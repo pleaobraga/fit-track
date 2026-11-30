@@ -1,0 +1,10 @@
+docs/
+.superpowers/
+README.md
+LICENSE
+pnpm-lock.yaml
+assets/
+node_modules/
+.expo/
+dist/
+coverage/

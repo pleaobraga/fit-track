@@ -1,0 +1,186 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+
+import { matchesQuery } from '@/domain/text';
+import { colors, radius, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
+import { Screen } from '@/ui/Screen';
+import { SearchField } from '@/ui/SearchField';
+import { TopBar } from '@/ui/TopBar';
+
+import { GroupFilterStrip } from './GroupFilterStrip';
+import { PickerRow } from './PickerRow';
+import {
+  deliverPickedIds,
+  parseExclude,
+  subscribeExerciseCreated,
+  type PickerMode,
+} from './pickerResult';
+import { useExercises } from './useExercises';
+import { useMuscleGroups } from './useMuscleGroups';
+
+/** The typed text, trimmed, with its first letter in upper case: the name offered for a new exercise. */
+function proposedName(query: string): string {
+  const name = query.trim();
+  return name.charAt(0).toLocaleUpperCase('pt-BR') + name.slice(1);
+}
+
+function addLabel(count: number): string {
+  if (count === 0) return 'Adicionar exercícios';
+  return count === 1 ? 'Adicionar 1 exercício' : `Adicionar ${count} exercícios`;
+}
+
+/**
+ * `/pick-exercise`: search the exercises and choose one (`mode=single`) or several
+ * (`mode=multiple`) for the screen that opened it, which gets the ids from `pickerResult`.
+ * Exercises in `exclude` (comma-separated ids) are shown but cannot be chosen.
+ */
+export default function ExercisePickerScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ mode?: string; exclude?: string }>();
+  const mode: PickerMode = params.mode === 'single' ? 'single' : 'multiple';
+  const excluded = useMemo(() => new Set(parseExclude(params.exclude)), [params.exclude]);
+  const { items, reload } = useExercises();
+  const groups = useMuscleGroups();
+  const [query, setQuery] = useState('');
+  const [chosenGroupId, setChosenGroupId] = useState<string | null>(null);
+  const [checked, setChecked] = useState<string[]>([]);
+
+  // A user-created group disappears when its last exercise is moved away.
+  const groupId = groups.some((group) => group.id === chosenGroupId) ? chosenGroupId : null;
+
+  const visible = useMemo(
+    () =>
+      items.filter(
+        (item) =>
+          (groupId === null || item.group.id === groupId) &&
+          matchesQuery([item.name, item.group.name], query),
+      ),
+    [items, groupId, query],
+  );
+
+  // The form opened by "Criar" reports the exercise it saved: it comes back checked, or, in
+  // single mode, is delivered at once (the form closes itself, this call closes the picker).
+  useEffect(
+    () =>
+      subscribeExerciseCreated((id) => {
+        if (mode === 'single') {
+          deliverPickedIds([id]);
+          router.back();
+          return;
+        }
+        reload();
+        setChecked((current) => (current.includes(id) ? current : [...current, id]));
+      }),
+    [mode, reload, router],
+  );
+
+  const choose = (id: string) => {
+    if (mode === 'single') {
+      deliverPickedIds([id]);
+      router.back();
+      return;
+    }
+    setChecked((current) =>
+      current.includes(id) ? current.filter((other) => other !== id) : [...current, id],
+    );
+  };
+
+  const add = () => {
+    deliverPickedIds(checked);
+    router.back();
+  };
+
+  const name = proposedName(query);
+
+  return (
+    <Screen>
+      <TopBar title="Adicionar exercício" onBack={() => router.back()} />
+      <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" autoFocus />
+      <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setChosenGroupId} />
+      <FlatList
+        testID="picker-list"
+        style={styles.list}
+        data={visible}
+        extraData={checked}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <PickerRow
+            item={item}
+            query={query}
+            mode={mode}
+            checked={checked.includes(item.id)}
+            disabled={excluded.has(item.id)}
+            onPress={() => choose(item.id)}
+          />
+        )}
+        // The first screenful plus some, so a filter by group (13 for "Costas") renders at once.
+        initialNumToRender={20}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <AppText variant="heading">Nenhum exercício encontrado</AppText>
+            {name !== '' ? (
+              <>
+                <AppText variant="body" color={colors.textMuted} style={styles.emptyText}>
+                  {`Não há exercício com "${query.trim()}" no seu cadastro.`}
+                </AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/exercises/new', params: { name } })}
+                  style={({ pressed }) => [styles.create, pressed && styles.createPressed]}
+                >
+                  <Icon name="plus" size={17} color={colors.accent} />
+                  <AppText variant="label" color={colors.accent}>
+                    {`Criar "${name}"`}
+                  </AppText>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+        }
+      />
+      {mode === 'multiple' ? (
+        <View style={styles.footer}>
+          <Button
+            variant="primary"
+            icon="plus"
+            label={addLabel(checked.length)}
+            disabled={checked.length === 0}
+            onPress={add}
+          />
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { flex: 1 },
+  empty: { alignItems: 'center', marginTop: 70 },
+  emptyText: { marginTop: spacing.xs, textAlign: 'center' },
+  create: {
+    alignSelf: 'stretch',
+    minHeight: 44,
+    marginTop: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: radius.md,
+  },
+  createPressed: { opacity: 0.8 },
+  // Full width line above the fixed button: cancels the screen's side padding.
+  footer: {
+    marginHorizontal: -spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.line1,
+  },
+});

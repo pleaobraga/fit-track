@@ -24,10 +24,15 @@ function highlightRanges(name: string, query: string): Range[] {
   return merged;
 }
 
-type Props = { name: string; query: string };
+type Props = {
+  name: string;
+  query: string;
+  /** For a row that cannot be chosen: the name and its matches are toned down. */
+  dimmed?: boolean;
+};
 
 /** An exercise name with the parts that match the search in the accent color. */
-export function HighlightedName({ name, query }: Props) {
+export function HighlightedName({ name, query, dimmed = false }: Props) {
   const ranges = highlightRanges(name, query);
   const parts: { start: number; text: string; match: boolean }[] = [];
   let cursor = 0;
@@ -40,10 +45,10 @@ export function HighlightedName({ name, query }: Props) {
   if (cursor < name.length) parts.push({ start: cursor, text: name.slice(cursor), match: false });
 
   return (
-    <AppText variant="heading" style={styles.name}>
+    <AppText variant="heading" color={dimmed ? colors.textFaint : colors.text} style={styles.name}>
       {parts.map((part) =>
         part.match ? (
-          <Text key={part.start} style={styles.match}>
+          <Text key={part.start} style={[styles.match, dimmed && styles.matchDimmed]}>
             {part.text}
           </Text>
         ) : (
@@ -57,4 +62,6 @@ export function HighlightedName({ name, query }: Props) {
 const styles = StyleSheet.create({
   name: { flexShrink: 1 },
   match: { color: colors.accent },
+  // The mockup mutes the match to a dark amber that has no token: the accent at half strength.
+  matchDimmed: { opacity: 0.5 },
 });

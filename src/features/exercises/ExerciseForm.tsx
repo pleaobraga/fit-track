@@ -24,6 +24,7 @@ import { TopBar } from '@/ui/TopBar';
 
 import { GroupPicker, type GroupChoice } from './GroupPicker';
 import { HeaderButton } from './HeaderButton';
+import { notifyExerciseCreated } from './pickerResult';
 import { UsedInNote } from './UsedInNote';
 import { notifyExercisesChanged } from './useExercises';
 
@@ -84,8 +85,9 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   };
 
   const save = () => {
+    let saved: { id: string };
     try {
-      saveExercise(db, {
+      saved = saveExercise(db, {
         id: exercise?.id,
         name,
         group: groupInput(choice, newGroupName),
@@ -98,6 +100,8 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
       }
       return;
     }
+    // An exercise created from the picker comes back checked there; nobody listens otherwise.
+    if (!exercise) notifyExerciseCreated(saved.id);
     router.back();
     toast.show({ message: 'Exercício salvo' });
   };

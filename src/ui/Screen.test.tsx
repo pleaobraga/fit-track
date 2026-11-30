@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { Keyboard, StyleSheet, Text } from 'react-native';
 
 import { PlaceholderScreen } from './PlaceholderScreen';
 import { Screen } from './Screen';
@@ -45,5 +45,85 @@ describe('Screen', () => {
   it('is what the placeholder tab screens use', async () => {
     await render(<PlaceholderScreen title="Hoje" />);
     expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({ bottom: 'off' });
+  });
+
+  describe('with the keyboard open', () => {
+    // Jest's Keyboard has no `emit`: capture the listeners the screen registers and call them.
+    const handlers: Record<string, (event: unknown) => void> = {};
+    beforeEach(() => {
+      jest.spyOn(Keyboard, 'addListener').mockImplementation((name, handler) => {
+        handlers[name] = handler as (event: unknown) => void;
+        return { remove: jest.fn() };
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const show = (height: number) =>
+      act(() => handlers.keyboardDidShow?.({ endCoordinates: { height } }));
+    const hide = () => act(() => handlers.keyboardDidHide?.({}));
+
+    it('ends at the top of the keyboard, without the bottom inset on top of it', async () => {
+      await render(
+        <Screen>
+          <Text>conteúdo</Text>
+        </Screen>,
+      );
+
+      await show(300);
+
+      expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({
+        top: 'additive',
+        bottom: 'off',
+      });
+      const content = screen.getByText('conteúdo').parent;
+      expect(StyleSheet.flatten(content?.props.style).paddingBottom).toBe(300 + 8);
+    });
+
+    it('goes back to the usual bottom space when the keyboard closes', async () => {
+      await render(
+        <Screen>
+          <Text>conteúdo</Text>
+        </Screen>,
+      );
+
+      await show(300);
+      await hide();
+
+      expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({
+        bottom: 'additive',
+      });
+      const content = screen.getByText('conteúdo').parent;
+      expect(StyleSheet.flatten(content?.props.style).paddingBottom).toBe(20);
+    });
+
+    it('does the same for a scrolling stack screen', async () => {
+      await render(
+        <Screen scroll>
+          <Text>conteúdo</Text>
+        </Screen>,
+      );
+
+      await show(300);
+
+      expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({ bottom: 'off' });
+      // The scroll view's content container style, as the last bottom padding in the list.
+      const scroll = screen.getByText('conteúdo').parent?.parent;
+      const styles = StyleSheet.flatten(scroll?.props.contentContainerStyle);
+      expect(styles.paddingBottom).toBe(308);
+    });
+
+    it('leaves a tab screen alone', async () => {
+      await render(
+        <Screen inTab>
+          <Text>conteúdo</Text>
+        </Screen>,
+      );
+
+      await show(300);
+
+      expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({ bottom: 'off' });
+      const content = screen.getByText('conteúdo').parent;
+      expect(StyleSheet.flatten(content?.props.style).paddingBottom).toBe(0);
+    });
   });
 });

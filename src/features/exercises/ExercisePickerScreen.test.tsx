@@ -198,6 +198,11 @@ describe('ExercisePickerScreen', () => {
     await fireEvent.changeText(screen.getByPlaceholderText('Buscar exercício'), 'remada');
 
     expect(within(row(taken.id)).getByText('já está nesta ficha')).toBeOnTheScreen();
+    // The match is a real, dimmer colour: `opacity` on nested text is ignored on Android.
+    const dimmedHit = within(row(taken.id)).getByText('Remada');
+    expect(StyleSheet.flatten(dimmedHit.props.style).color).toBe(colors.accentDim);
+    const liveHit = within(row(free.id)).getByText('Remada');
+    expect(StyleSheet.flatten(liveHit.props.style).color).toBe(colors.accent);
     expect(screen.getAllByText('já está nesta ficha')).toHaveLength(1);
     expect(screen.queryByTestId(`picker-check-${taken.id}`)).not.toBeOnTheScreen();
     expect(screen.getByTestId(`picker-check-${free.id}`)).toBeOnTheScreen();

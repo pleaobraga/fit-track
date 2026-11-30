@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { matchesQuery } from '@/domain/text';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -19,6 +18,7 @@ import {
   subscribeExerciseCreated,
   type PickerMode,
 } from './pickerResult';
+import { useExerciseFilter, INITIAL_ROWS } from './useExerciseFilter';
 import { useExercises } from './useExercises';
 import { useMuscleGroups } from './useMuscleGroups';
 
@@ -46,21 +46,8 @@ export default function ExercisePickerScreen() {
   const { items, reload } = useExercises();
   const groups = useMuscleGroups();
   const [query, setQuery] = useState('');
-  const [chosenGroupId, setChosenGroupId] = useState<string | null>(null);
   const [checked, setChecked] = useState<string[]>([]);
-
-  // A user-created group disappears when its last exercise is moved away.
-  const groupId = groups.some((group) => group.id === chosenGroupId) ? chosenGroupId : null;
-
-  const visible = useMemo(
-    () =>
-      items.filter(
-        (item) =>
-          (groupId === null || item.group.id === groupId) &&
-          matchesQuery([item.name, item.group.name], query),
-      ),
-    [items, groupId, query],
-  );
+  const { groupId, setGroupId, visible } = useExerciseFilter(items, groups, query);
 
   // The form opened by "Criar" reports the exercise it saved: it comes back checked, or, in
   // single mode, is delivered at once (the form closes itself, this call closes the picker).
@@ -100,7 +87,7 @@ export default function ExercisePickerScreen() {
     <Screen>
       <TopBar title="Adicionar exercício" onBack={() => router.back()} />
       <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" autoFocus />
-      <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setChosenGroupId} />
+      <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
         testID="picker-list"
         style={styles.list}
@@ -117,8 +104,7 @@ export default function ExercisePickerScreen() {
             onPress={() => choose(item.id)}
           />
         )}
-        // The first screenful plus some, so a filter by group (13 for "Costas") renders at once.
-        initialNumToRender={20}
+        initialNumToRender={INITIAL_ROWS}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <View style={styles.empty}>

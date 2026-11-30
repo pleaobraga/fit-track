@@ -1,0 +1,49 @@
+# fit-track — telas
+
+Desenhos das telas do app Android, no estilo "Anilha". Acompanham o documento [2026-11-30-fit-track-design.md](../2026-11-30-fit-track-design.md), que traz as regras de comportamento.
+
+Cada tela existe em dois formatos: um `.html`, que abre direto no navegador, e um `.png`, para ver sem abrir nada.
+
+Todas estão na paleta final, escolhida pelo usuário na rodada de cores: fundo preto puro, com amarelo para destaque e séries de trabalho, azul para aquecimento e verde para repetições. Os valores exatos estão no documento de desenho.
+
+Atualizado em 30/11/2026.
+
+## Telas
+
+| Arquivo | O que mostra | Situação |
+| --- | --- | --- |
+| [01-comecar-treino](01-comecar-treino.html) | Tela inicial com a ficha programada, "Conferir o treino" e troca de ficha | Aprovada |
+| [02-registrar-serie-e-pausar](02-registrar-serie-e-pausar.html) | Registro de série com a barra de anilhas, e o treino pausado com "Encerrar" e "Continuar" | Aprovada |
+| [03-nao-concluido-e-toasts](03-nao-concluido-e-toasts.html) | Treino não concluído e os dois toasts | Vista pelo usuário, sem pedido de mudança |
+| [04-calendario](04-calendario.html) | Calendário por dia, semana e mês | Aprovada |
+| [05-fichas](05-fichas.html) | Lista de fichas, edição, séries previstas e histórico de alterações | Aprovada |
+| [06-arquivar-ficha](06-arquivar-ficha.html) | Menu de três pontos da ficha, toast com "Desfazer" e lista de fichas arquivadas | Aprovada |
+| [07-exercicios](07-exercicios.html) | Lista de exercícios, evolução de um exercício com gráficos, e cadastro | Aprovada |
+| [08-grupo-muscular-novo](08-grupo-muscular-novo.html) | "Outro" no grupo muscular abre um campo para criar um grupo novo | Aprovada |
+| [09-analises-e-configuracoes](09-analises-e-configuracoes.html) | Histórico de treinos, análise de um treino, simulador de trabalho e configurações | Aprovada |
+| [10-treino-estilo-final](10-treino-estilo-final.html) | Registrar série com a origem da carga, digitar o valor direto, um aquecimento a mais e o resumo do treino | Aprovada |
+
+| [11-icone](11-icone.html) | Ícone do app: barra com anilhas dentro de um anel de progresso | Aprovado |
+| [12-adicionar-exercicio](12-adicionar-exercicio.html) | Tela de adicionar exercício, com busca, filtros e criação quando não encontra | Aprovada |
+
+Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
+
+A tela `10` substitui quatro desenhos antigos, feitos antes de o estilo final ser fechado. Os comportamentos que eles registravam continuam valendo e estão no documento de desenho.
+
+## O que falta
+
+- A aprovação do documento de desenho pelo usuário. A lista de exercícios pré-carregados já está fechada, no anexo A.
+
+As durações estimadas que aparecem nas telas ("cerca de 44 min") são ilustrativas. Os valores padrão decididos depois são 1 minuto por série e 2 minutos de descanso.
+
+## Diferenças pequenas entre telas
+
+Algumas telas foram aprovadas antes de decisões posteriores e ainda mostram o desenho anterior num detalhe. Vale o que está no documento de desenho.
+
+- Em `02`, a tela de registro ainda traz "Exercício 2 de 4, costas" em texto. O formato atual, com a tag do grupo muscular, está em `10`.
+- Em `06`, o menu da ficha não mostra "Excluir ficha", porque a ficha do exemplo já foi usada em treinos. A opção só aparece para fichas nunca usadas.
+- Nas telas `03` e `04`, as barras de anilhas por exercício ainda não mostram o comportamento de deslizar quando há muitas séries. Ele está desenhado no resumo do treino, em `10`.
+
+## Rascunhos
+
+Todas as versões intermediárias, inclusive as descartadas, estão em `.superpowers/brainstorm/` na raiz do projeto. Servem só como registro do caminho; a referência são as telas desta pasta.

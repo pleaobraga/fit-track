@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fit-track: ícone</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --text-primary: #f5f5f7; --text-secondary: #9a9aa0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #151517; color: var(--text-primary); line-height: 1.5; padding: 2rem; }
+h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; }
+h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
+.subtitle { color: var(--text-secondary); margin-bottom: 1.5rem; }
+</style>
+</head>
+<body>
+<style>
+.ic-wrap { display: flex; flex-wrap: wrap; gap: 26px; justify-content: center; margin-top: 10px; }
+.ic-opt { width: 404px; cursor: pointer; padding: 20px; border-radius: 18px; border: 2px solid transparent; background: #1E1E20; }
+.ic-opt.selected { border-color: #4c9ffe; }
+.ic-opt h3 { margin: 14px 0 6px; }
+.ic-opt p { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; margin: 0 0 6px; }
+.ic-row { display: flex; align-items: flex-end; gap: 14px; }
+.tile { background: #000; overflow: hidden; flex: none; }
+.tile svg { display: block; width: 100%; height: 100%; }
+.t-big { width: 150px; height: 150px; border-radius: 34px; }
+.t-round { width: 64px; height: 64px; border-radius: 50%; }
+.t-small { width: 40px; height: 40px; border-radius: 10px; }
+.t-mono { width: 64px; height: 64px; border-radius: 50%; background: #2B3A4A; color: #D6E6F7; --plate: currentColor; --bar: currentColor; --aq: currentColor; --track: rgba(214,230,247,.25); --ko: #2B3A4A; }
+.ic-labels { display: flex; gap: 14px; font-size: 0.7rem; color: var(--text-secondary); margin-top: 6px; }
+.ic-labels span:nth-child(1) { width: 150px; }
+.ic-labels span:nth-child(2), .ic-labels span:nth-child(4) { width: 64px; text-align: center; }
+.ic-labels span:nth-child(3) { width: 40px; text-align: center; }
+</style>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="barra">
+      <rect x="21" y="52" width="66" height="4" rx="2" fill="var(--bar, #B9BBBF)"/>
+      <g fill="var(--plate, #F2B824)">
+        <rect x="63" y="35" width="7" height="38" rx="2.5"/><rect x="72" y="40" width="6" height="28" rx="2.5"/><rect x="80" y="45" width="5" height="18" rx="2"/>
+        <rect x="38" y="35" width="7" height="38" rx="2.5"/><rect x="30" y="40" width="6" height="28" rx="2.5"/><rect x="23" y="45" width="5" height="18" rx="2"/>
+      </g>
+    </g>
+    <!-- a mesma barra, mais gorda e na cor do fundo, para abrir espaço no anel onde a barra passa -->
+    <g id="barra-ko" fill="var(--ko, #000)">
+      <rect x="17" y="48" width="74" height="12" rx="6"/>
+      <rect x="59" y="31" width="15" height="46" rx="6"/><rect x="68" y="36" width="14" height="36" rx="6"/><rect x="76" y="41" width="13" height="26" rx="5"/>
+      <rect x="34" y="31" width="15" height="46" rx="6"/><rect x="26" y="36" width="14" height="36" rx="6"/><rect x="19" y="41" width="13" height="26" rx="5"/>
+    </g>
+
+    <symbol id="a1" viewBox="0 0 108 108">
+      <circle cx="54" cy="54" r="31" fill="none" stroke="var(--track, #2A2C2F)" stroke-width="6"/>
+      <circle cx="54" cy="54" r="31" fill="none" stroke="var(--plate, #F2B824)" stroke-width="6" stroke-linecap="round" stroke-dasharray="146 195" transform="rotate(-90 54 54)"/>
+      <g transform="translate(54 54) scale(.64) translate(-54 -54)"><use href="#barra"/></g>
+    </symbol>
+
+    <symbol id="a2" viewBox="0 0 108 108">
+      <circle cx="54" cy="54" r="31" fill="none" stroke="var(--plate, #F2B824)" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="150 195" transform="rotate(-90 54 54)"/>
+      <g transform="translate(54 54) scale(.66) translate(-54 -54)"><use href="#barra"/></g>
+    </symbol>
+
+    <symbol id="a3" viewBox="0 0 108 108">
+      <circle cx="54" cy="54" r="31" fill="none" stroke="var(--track, #2A2C2F)" stroke-width="6"/>
+      <g fill="none" stroke-width="6" stroke-linecap="round" transform="rotate(-90 54 54)">
+        <circle cx="54" cy="54" r="31" stroke="var(--aq, #5B9BF0)" stroke-dasharray="25.3 195"/>
+        <circle cx="54" cy="54" r="31" stroke="var(--plate, #F2B824)" stroke-dasharray="107 195" stroke-dashoffset="-39"/>
+      </g>
+      <g transform="translate(54 54) scale(.64) translate(-54 -54)"><use href="#barra"/></g>
+    </symbol>
+
+    <symbol id="a4" viewBox="0 0 108 108">
+      <circle cx="54" cy="54" r="27" fill="none" stroke="var(--track, #2A2C2F)" stroke-width="6"/>
+      <circle cx="54" cy="54" r="27" fill="none" stroke="var(--plate, #F2B824)" stroke-width="6" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate(-90 54 54)"/>
+      <use href="#barra-ko"/>
+      <use href="#barra"/>
+    </symbol>
+  </defs>
+</svg>
+
+<h2>Ícone do fit-track</h2>
+<p class="subtitle">Uma barra com anilhas que diminuem de dentro para fora, dentro de um anel de progresso. Mostrado grande, recortado em círculo, pequeno como na tela inicial, e numa cor só, como o Android exibe nos ícones temáticos.</p>
+
+<div class="cards ic-wrap">
+
+  <div class="ic-opt" data-choice="a1-equilibrado" onclick="toggleSelect(this)">
+    <div class="ic-row">
+      <div class="tile t-big"><svg><use href="#a1"/></svg></div>
+      <div class="tile t-round"><svg><use href="#a1"/></svg></div>
+      <div class="tile t-small"><svg><use href="#a1"/></svg></div>
+      <div class="tile t-mono"><svg><use href="#a1"/></svg></div>
+    </div>
+    <div class="ic-labels"><span>grande</span><span>círculo</span><span>pequeno</span><span>uma cor</span></div>
+    <h3>Anel de progresso com trilho</h3>
+    <p>O anel amarelo preenche três quartos de um trilho cinza, e a barra fica no centro.</p>
+    <p>Os arquivos do ícone estão na pasta <code>icone/</code>: completo, só a camada da frente, e a versão de uma cor.</p>
+  </div>
+
+
+</div>
+
+</body>
+</html>

@@ -22,7 +22,9 @@ let installed = false;
 
 /**
  * Sends uncaught JavaScript errors and unhandled promise rejections through `reportError`.
- * Installs only once. The previous global error handler still runs after ours.
+ * Installs only once. In development the previous global error handler still runs after ours, so
+ * the red screen appears. In a release build it does not: there it would close the app on a fatal
+ * error, while the app should keep running and show the error toast.
  */
 export function installGlobalErrorHandlers(): void {
   if (installed) return;
@@ -32,9 +34,21 @@ export function installGlobalErrorHandlers(): void {
   const errorUtils = runtime.ErrorUtils;
   if (errorUtils) {
     const previous = errorUtils.getGlobalHandler();
+    let handling = false;
     errorUtils.setGlobalHandler((error, isFatal) => {
-      reportError(error, { screen: 'app', action: 'uncaught error' });
-      previous(error, isFatal);
+      if (handling) {
+        // Raised while handling another error (for example by the toast): handling it again
+        // could loop, so it only goes to the console.
+        console.error(error);
+        return;
+      }
+      handling = true;
+      try {
+        reportError(error, { screen: 'app', action: 'uncaught error' });
+        if (__DEV__) previous(error, isFatal);
+      } finally {
+        handling = false;
+      }
     });
   }
 

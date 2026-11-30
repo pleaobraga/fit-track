@@ -32,6 +32,8 @@ export const exercises = sqliteTable(
     ...entityColumns,
     name: text('name').notNull(),
     nameNormalized: text('name_normalized').notNull(),
+    // Foreign keys here and below deliberately have no `ON DELETE CASCADE`: with it, a migration
+    // that rebuilds a parent table would silently delete the children instead of failing.
     muscleGroupId: text('muscle_group_id')
       .notNull()
       .references(() => muscleGroups.id),

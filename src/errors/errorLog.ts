@@ -32,6 +32,41 @@ function describeMessage(error: unknown): string {
   }
 }
 
+/** How many levels of `cause` the stored message keeps. */
+const MAX_CAUSE_DEPTH = 3;
+
+/**
+ * The messages of the error's `cause` chain, as ` (cause: …)` suffixes. A failed query keeps the
+ * SQLite reason (for example `FOREIGN KEY constraint failed`) only in its cause. SQLite reasons
+ * carry no workout data, and query parameters are never added.
+ */
+function describeCauses(error: unknown): string {
+  if (!isErrorLike(error)) return '';
+  const seen = new Set<unknown>([error]);
+  let suffix = '';
+  let cause: unknown = error.cause;
+  for (let depth = 0; depth < MAX_CAUSE_DEPTH; depth += 1) {
+    if (cause === undefined || cause === null || seen.has(cause)) break;
+    seen.add(cause);
+    suffix += ` (cause: ${isErrorLike(cause) ? cause.message : describeMessage(cause)})`;
+    cause = isErrorLike(cause) ? cause.cause : undefined;
+  }
+  return suffix;
+}
+
+/**
+ * An `Error`, or an error object from another realm (a native driver's error can fail
+ * `instanceof Error`).
+ */
+function isErrorLike(value: unknown): value is { message: string; cause?: unknown } {
+  return (
+    value instanceof Error ||
+    (typeof value === 'object' &&
+      value !== null &&
+      typeof (value as { message?: unknown }).message === 'string')
+  );
+}
+
 /** Builds an entry without touching the database. Also used when the database is unavailable. */
 export function createErrorEntry(
   error: unknown,
@@ -43,7 +78,7 @@ export function createErrorEntry(
     occurredAt: now,
     screen: context.screen,
     action: context.action,
-    message: describeMessage(error),
+    message: describeMessage(error) + describeCauses(error),
     stack: error instanceof Error ? (error.stack ?? null) : null,
     appVersion: APP_VERSION,
   };

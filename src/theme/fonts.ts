@@ -11,13 +11,12 @@ const fontMap = {
   [fontFamilies.condensedSemiBold]: BarlowCondensed_600SemiBold,
 };
 
-/** Loads the bundled fonts. Returns true once they are ready to use. */
-export function useAppFonts(): boolean {
+/**
+ * Loads the bundled fonts. `loaded` turns true once they are ready to use. Fonts are bundled with
+ * the app, so `error` means a broken build: the root layout shows it on the startup error screen
+ * instead of leaving the app on a blank screen.
+ */
+export function useAppFonts(): { loaded: boolean; error: Error | null } {
   const [loaded, error] = useFonts(fontMap);
-  if (error) {
-    // Fonts are bundled with the app, so a failure is a build problem: surface it
-    // through the error boundary instead of leaving the app on a blank screen.
-    throw error;
-  }
-  return loaded;
+  return { loaded, error };
 }

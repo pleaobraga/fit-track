@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import migrations from '../../drizzle/migrations';
 
+import { migrateWithForeignKeysOffAsync } from './migrate';
 import { seedDatabase } from './seed';
 import type { Db } from './types';
 
@@ -13,9 +14,7 @@ const DATABASE_NAME = 'fit-track.db';
 let instance: ReturnType<typeof createExpoDb> | undefined;
 
 function createExpoDb() {
-  const sqlite = openDatabaseSync(DATABASE_NAME);
-  sqlite.execSync('PRAGMA foreign_keys = ON;');
-  return drizzle(sqlite);
+  return drizzle(openDatabaseSync(DATABASE_NAME));
 }
 
 function getExpoDb() {
@@ -23,14 +22,27 @@ function getExpoDb() {
   return instance;
 }
 
-/** The app's database, opened once. Only `app/_layout.tsx` may call this. */
+/**
+ * The app's database, opened once. Only `app/_layout.tsx` may call this, and only once
+ * `useDatabaseReady` says the database is ready (foreign keys are on from then on).
+ */
 export function getDb(): Db {
   return getExpoDb();
 }
 
-/** Applies pending migrations, then the initial data. */
-export function useDatabaseReady(): { ready: boolean; error: Error | null } {
+/** Opens the database, applies pending migrations, then the initial data. */
+async function prepareDatabase(): Promise<void> {
+  // Inside the promise, so a failure to open ends in the startup error screen instead of
+  // being thrown while the root layout renders.
   const database = getExpoDb();
+  await migrateWithForeignKeysOffAsync(database, async () => {
+    await migrate(database, migrations);
+  });
+  seedDatabase(database);
+}
+
+/** Prepares the database once. `error` holds anything that went wrong on the way. */
+export function useDatabaseReady(): { ready: boolean; error: Error | null } {
   const [state, setState] = useState<{ ready: boolean; error: Error | null }>({
     ready: false,
     error: null,
@@ -38,9 +50,8 @@ export function useDatabaseReady(): { ready: boolean; error: Error | null } {
 
   useEffect(() => {
     let cancelled = false;
-    migrate(database, migrations)
+    prepareDatabase()
       .then(() => {
-        seedDatabase(database);
         if (!cancelled) setState({ ready: true, error: null });
       })
       .catch((caught: unknown) => {
@@ -50,7 +61,12 @@ export function useDatabaseReady(): { ready: boolean; error: Error | null } {
     return () => {
       cancelled = true;
     };
-  }, [database]);
+  }, []);
 
   return state;
+}
+
+/** Lets tests open a new database. */
+export function resetDatabaseForTests(): void {
+  instance = undefined;
 }

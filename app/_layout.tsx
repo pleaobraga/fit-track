@@ -16,15 +16,17 @@ import { ToastProvider } from '@/ui/toast/ToastProvider';
 installGlobalErrorHandlers();
 
 export default function RootLayout() {
-  const fontsLoaded = useAppFonts();
-  const { ready, error } = useDatabaseReady();
+  const fonts = useAppFonts();
+  const database = useDatabaseReady();
 
-  // The database is not available here, so the error cannot be recorded, only shown and copied.
-  if (error) {
-    return <StartupErrorScreen error={error} />;
+  // Opening the database or loading the fonts failed. These happen before the error boundary and
+  // the error log exist, so the error cannot be recorded, only shown and copied.
+  const startupError = database.error ?? fonts.error;
+  if (startupError) {
+    return <StartupErrorScreen error={startupError} />;
   }
 
-  if (!fontsLoaded || !ready) {
+  if (!fonts.loaded || !database.ready) {
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   }
 

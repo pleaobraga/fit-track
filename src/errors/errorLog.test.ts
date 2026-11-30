@@ -1,6 +1,13 @@
+import { exercises } from '@/db/schema';
 import { createTestDb } from '@/db/testing/createTestDb';
 
-import { formatErrorLog, listErrors, recordError, type ErrorEntry } from './errorLog';
+import {
+  createErrorEntry,
+  formatErrorLog,
+  listErrors,
+  recordError,
+  type ErrorEntry,
+} from './errorLog';
 
 const context = { screen: 'Editar ficha', action: 'salvar' };
 
@@ -53,6 +60,67 @@ describe('error log', () => {
     expect(entry.message).toBe('falhou');
     expect(entry.stack).toBeNull();
     expect(listErrors(db)[0]?.stack).toBeNull();
+  });
+
+  it('keeps the SQLite reason of a failed query, without the query parameters', () => {
+    const db = createTestDb();
+    let failure: unknown;
+    try {
+      db.insert(exercises)
+        .values({
+          id: 'orphan',
+          name: 'Supino secreto',
+          nameNormalized: 'supino secreto',
+          muscleGroupId: 'missing-group',
+          createdAt: 1,
+          updatedAt: 1,
+        })
+        .run();
+    } catch (caught) {
+      failure = caught;
+    }
+    expect(failure).toBeInstanceOf(Error);
+
+    const entry = recordError(db, failure, context);
+
+    expect(entry.message).toMatch(
+      /^Failed query: insert into .*\(cause: FOREIGN KEY constraint failed\)$/,
+    );
+    expect(entry.message).not.toContain('Supino secreto');
+    expect(listErrors(db)[0]?.message).toBe(entry.message);
+  });
+
+  it('appends up to three levels of causes, including non-Error causes', () => {
+    const deepest = new Error('level 4');
+    const third = new Error('level 3', { cause: deepest });
+    const second = new Error('level 2', { cause: third });
+    const error = new Error('top', { cause: second });
+    expect(createErrorEntry(error, context).message).toBe(
+      'top (cause: level 2) (cause: level 3) (cause: level 4)',
+    );
+    const withText = new Error('top', { cause: new Error('middle', { cause: 'disk I/O error' }) });
+    expect(createErrorEntry(withText, context).message).toBe(
+      'top (cause: middle) (cause: disk I/O error)',
+    );
+    // A native driver's error can come from another realm and fail `instanceof Error`.
+    const foreign = { name: 'SqliteError', message: 'FOREIGN KEY constraint failed' };
+    expect(createErrorEntry(new Error('Failed query', { cause: foreign }), context).message).toBe(
+      'Failed query (cause: FOREIGN KEY constraint failed)',
+    );
+    const tooDeep = new Error('0', {
+      cause: new Error('1', { cause: new Error('2', { cause: new Error('3', { cause: '4' }) }) }),
+    });
+    expect(createErrorEntry(tooDeep, context).message).toBe('0 (cause: 1) (cause: 2) (cause: 3)');
+  });
+
+  it('stops at a cause chain that loops', () => {
+    const first = new Error('first');
+    const second = new Error('second', { cause: first });
+    (first as Error & { cause: unknown }).cause = second;
+    expect(createErrorEntry(first, context).message).toBe('first (cause: second)');
+    const self = new Error('self');
+    (self as Error & { cause: unknown }).cause = self;
+    expect(createErrorEntry(self, context).message).toBe('self');
   });
 
   it('formats an entry with date, screen, action, message, stack and app version', () => {

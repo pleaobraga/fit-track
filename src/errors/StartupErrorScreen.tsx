@@ -11,8 +11,9 @@ import { useCopyLog } from './useCopyLog';
 type Props = { error: Error };
 
 /**
- * Full-screen fallback for when the database cannot start. There is no database to record the
- * error in, so the log copied is built in memory from this one error.
+ * Full-screen fallback for when the app cannot start: the database cannot be opened or prepared,
+ * or the bundled fonts cannot be loaded. There is no error log to record the error in yet, so the
+ * log copied is built in memory from this one error.
  */
 export function StartupErrorScreen({ error }: Props) {
   const entry = useMemo(

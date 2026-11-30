@@ -1,0 +1,49 @@
+import { useEffect, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { colors, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Button } from '@/ui/Button';
+
+import { createErrorEntry } from './errorLog';
+import { useCopyLog } from './useCopyLog';
+
+type Props = { error: Error };
+
+/**
+ * Full-screen fallback for when the database cannot start. There is no database to record the
+ * error in, so the log copied is built in memory from this one error.
+ */
+export function StartupErrorScreen({ error }: Props) {
+  const entry = useMemo(
+    () => createErrorEntry(error, { screen: 'app', action: 'abrir o banco de dados' }),
+    [error],
+  );
+  const { copied, copy } = useCopyLog(entry);
+
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
+  return (
+    <View style={styles.screen}>
+      <AppText variant="heading">Aconteceu um erro</AppText>
+      <Button
+        label={copied ? 'Copiado' : 'Copiar log'}
+        icon={copied ? 'check' : 'copy'}
+        variant="tonal"
+        onPress={copy}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+    padding: spacing.xl,
+    gap: spacing.lg,
+    justifyContent: 'center',
+  },
+});

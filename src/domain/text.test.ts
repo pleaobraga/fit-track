@@ -1,4 +1,10 @@
-import { matchesQuery, matchRanges, normalizeText } from '@/domain/text';
+import { cleanName, matchesQuery, matchRanges, normalizeText } from '@/domain/text';
+
+describe('cleanName', () => {
+  it('trims and collapses inner whitespace, keeping case and accents', () => {
+    expect(cleanName('  Ficha   Á\t1 ')).toBe('Ficha Á 1');
+  });
+});
 
 describe('normalizeText', () => {
   it('strips accents, lowercases, trims and collapses spaces', () => {

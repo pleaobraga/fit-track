@@ -72,4 +72,12 @@ describe('variationLabel', () => {
     expect(variationLabel('Ficha pesada', 0, 2)).toBe('Ficha pesada 1');
     expect(variationLabel('Ficha pesada', 0, 1)).toBe('Ficha pesada');
   });
+
+  it('ignores whitespace around the name', () => {
+    expect(variationLabel('Ficha A ', 0, 2)).toBe('A1');
+    expect(variationLabel('  Ficha B', 1, 2)).toBe('B2');
+    expect(variationLabel(' Ficha C ', 0, 1)).toBe('C');
+    expect(variationLabel(' Peito e ombro ', 1, 2)).toBe('Peito e ombro 2');
+    expect(variationLabel('Peito e ombro  ', 0, 1)).toBe('Peito e ombro');
+  });
 });

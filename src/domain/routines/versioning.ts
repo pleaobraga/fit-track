@@ -131,7 +131,11 @@ function setCountLine(
   const after = countSets(current.sets)[kind];
   if (before === after) return [];
   const what = kind === 'work' ? 'trabalho' : 'aquecimento';
-  return [`${label}: ${current.exerciseName} passou de ${before} para ${after} séries de ${what}.`];
+  // The noun agrees with the new count: "de 0 para 1 série", "de 3 para 4 séries".
+  const noun = after === 1 ? 'série' : 'séries';
+  return [
+    `${label}: ${current.exerciseName} passou de ${before} para ${after} ${noun} de ${what}.`,
+  ];
 }
 
 /**

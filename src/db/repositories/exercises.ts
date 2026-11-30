@@ -1,6 +1,6 @@
 import { and, asc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
 
-import { normalizeText } from '@/domain/text';
+import { cleanName, normalizeText } from '@/domain/text';
 
 import { newId } from '../ids';
 import { exercises, muscleGroups } from '../schema';
@@ -52,11 +52,6 @@ function toListItem(row: ExerciseRow): ExerciseListItem {
     lastDoneOn: null,
     archivedAt: row.archivedAt,
   };
-}
-
-/** Trims and collapses inner runs of whitespace, keeping case and accents. */
-function cleanName(value: string): string {
-  return value.trim().replace(/\s+/gu, ' ');
 }
 
 /** Active exercises by default, or only the archived ones, by normalized name. */

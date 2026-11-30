@@ -11,6 +11,11 @@ export function normalizeText(value: string): string {
     .replace(/\s+/gu, ' ');
 }
 
+/** Trims and collapses inner runs of whitespace, keeping case and accents. */
+export function cleanName(value: string): string {
+  return value.trim().replace(/\s+/gu, ' ');
+}
+
 /** One normalized character together with the span it covers in the original text. */
 type MappedChar = { char: string; start: number; end: number };
 

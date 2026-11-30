@@ -98,6 +98,7 @@ Uma ficha (A, B, C…) tem:
 - **Nome.** (decidido)
 - **Uma ou mais variações** (A1, A2…). Cada variação tem a sua lista completa de exercícios, na ordem em que serão feitos. Uma variação nova nasce por "duplicar" outra, e depois é editada. Variações não compartilham nada entre si: mudar um exercício comum exige mudar em cada uma. (variações: decidido; listas independentes: proposta)
 - **Séries planejadas por exercício.** Cada série é de aquecimento ou de trabalho, com carga e repetições previstas opcionais. (dois tipos de série: decidido; previsão opcional: proposta)
+  - Um exercício adicionado à ficha nasce com 2 séries de trabalho, sem carga nem repetições previstas. O número de séries é de cada exercício: o usuário acrescenta ou tira séries conforme o caso (alguns exercícios terão 3, outros 1). (decidido)
 - **Tempo de descanso entre séries**, opcional, um valor único para a ficha inteira. Não existe descanso por exercício nem por série. (decidido)
 - **Regra de repetição**, uma de duas:
   - *Descanso de N dias:* a ficha volta N+1 dias depois de feita. Com 3 dias de descanso, volta sempre no 4º dia. (decidido)

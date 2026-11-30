@@ -4,7 +4,11 @@ import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/rout
 const warmup: SetDraft = { kind: 'warmup', loadGrams: 20000, reps: 12 };
 const work: SetDraft = { kind: 'work', loadGrams: 80000, reps: 10 };
 
-function exercise(id: string, name: string, sets: SetDraft[] = [work, work, work]): RoutineExerciseDraft {
+function exercise(
+  id: string,
+  name: string,
+  sets: SetDraft[] = [work, work, work],
+): RoutineExerciseDraft {
   return { exerciseId: id, exerciseName: name, groupName: 'Grupo', sets };
 }
 
@@ -13,7 +17,10 @@ const curvedRow = exercise('row', 'Remada curvada com barra');
 const barbellCurl = exercise('curl', 'Rosca direta com barra');
 const unilateralRow = exercise('urow', 'Remada unilateral com halter');
 
-function makeDraft(variations: RoutineExerciseDraft[][], overrides: Partial<RoutineDraft> = {}): RoutineDraft {
+function makeDraft(
+  variations: RoutineExerciseDraft[][],
+  overrides: Partial<RoutineDraft> = {},
+): RoutineDraft {
   return {
     name: 'Ficha A',
     restSeconds: 60,
@@ -30,12 +37,17 @@ function base(): RoutineDraft {
 
 describe('summarizeChanges', () => {
   it('summarizes a new routine with the distinct exercise count', () => {
-    const draft = makeDraft([[legPress, curvedRow], [curvedRow, barbellCurl]]);
+    const draft = makeDraft([
+      [legPress, curvedRow],
+      [curvedRow, barbellCurl],
+    ]);
     expect(summarizeChanges(null, draft)).toEqual(['Ficha criada com 3 exercícios.']);
   });
 
   it('uses the singular for a new routine with one exercise', () => {
-    expect(summarizeChanges(null, makeDraft([[legPress]]))).toEqual(['Ficha criada com 1 exercício.']);
+    expect(summarizeChanges(null, makeDraft([[legPress]]))).toEqual([
+      'Ficha criada com 1 exercício.',
+    ]);
   });
 
   it('returns nothing when nothing changed', () => {
@@ -59,24 +71,29 @@ describe('summarizeChanges', () => {
   });
 
   it('reports a rest that was set', () => {
-    expect(summarizeChanges({ ...base(), restSeconds: null }, { ...base(), restSeconds: 90 })).toEqual([
-      'Descanso entre séries definido em 1 min 30 s.',
-    ]);
+    expect(
+      summarizeChanges({ ...base(), restSeconds: null }, { ...base(), restSeconds: 90 }),
+    ).toEqual(['Descanso entre séries definido em 1 min 30 s.']);
   });
 
   it('reports a rest that was removed', () => {
-    expect(summarizeChanges({ ...base(), restSeconds: 90 }, { ...base(), restSeconds: null })).toEqual([
-      'Descanso entre séries removido.',
-    ]);
+    expect(
+      summarizeChanges({ ...base(), restSeconds: 90 }, { ...base(), restSeconds: null }),
+    ).toEqual(['Descanso entre séries removido.']);
   });
 
   it('reports a recurrence change', () => {
     const next: RoutineDraft = { ...base(), recurrence: { type: 'weekdays', weekdays: [4] } };
-    expect(summarizeChanges(base(), next)).toEqual(['Repetição passou de "a cada 4 dias" para "toda quinta".']);
+    expect(summarizeChanges(base(), next)).toEqual([
+      'Repetição passou de "a cada 4 dias" para "toda quinta".',
+    ]);
   });
 
   it('does not report weekdays that only changed order', () => {
-    const previous: RoutineDraft = { ...base(), recurrence: { type: 'weekdays', weekdays: [1, 3] } };
+    const previous: RoutineDraft = {
+      ...base(),
+      recurrence: { type: 'weekdays', weekdays: [1, 3] },
+    };
     const next: RoutineDraft = { ...base(), recurrence: { type: 'weekdays', weekdays: [3, 1] } };
     expect(summarizeChanges(previous, next)).toEqual([]);
   });

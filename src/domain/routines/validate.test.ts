@@ -1,10 +1,19 @@
-import { countSets, describeSets, routineGroups, validateRoutine } from '@/domain/routines/validate';
+import {
+  countSets,
+  describeSets,
+  routineGroups,
+  validateRoutine,
+} from '@/domain/routines/validate';
 import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 
 const warmup: SetDraft = { kind: 'warmup', loadGrams: 20000, reps: 12 };
 const work: SetDraft = { kind: 'work', loadGrams: 80000, reps: 10 };
 
-function exercise(name: string, groupName: string, sets: SetDraft[] = [work]): RoutineExerciseDraft {
+function exercise(
+  name: string,
+  groupName: string,
+  sets: SetDraft[] = [work],
+): RoutineExerciseDraft {
   return { exerciseId: `id-${name}`, exerciseName: name, groupName, sets };
 }
 
@@ -50,7 +59,13 @@ describe('routineGroups', () => {
   it('lists group names without repeats, in order of appearance', () => {
     const draft = validDraft();
     draft.variations = [
-      { exercises: [exercise('Supino', 'Peito'), exercise('Crucifixo', 'Peito'), exercise('Tríceps', 'Braços')] },
+      {
+        exercises: [
+          exercise('Supino', 'Peito'),
+          exercise('Crucifixo', 'Peito'),
+          exercise('Tríceps', 'Braços'),
+        ],
+      },
       { exercises: [exercise('Rosca', 'Braços'), exercise('Remada', 'Costas')] },
     ];
     expect(routineGroups(draft)).toEqual(['Peito', 'Braços', 'Costas']);
@@ -101,26 +116,30 @@ describe('validateRoutine', () => {
   });
 
   it('rejects fixed weekdays without any day', () => {
-    expect(validateRoutine({ ...validDraft(), recurrence: { type: 'weekdays', weekdays: [] } })).toEqual([
-      { field: 'recurrence', message: 'Marque pelo menos um dia da semana.' },
-    ]);
+    expect(
+      validateRoutine({ ...validDraft(), recurrence: { type: 'weekdays', weekdays: [] } }),
+    ).toEqual([{ field: 'recurrence', message: 'Marque pelo menos um dia da semana.' }]);
   });
 
   it('rejects rest days above 30', () => {
-    expect(validateRoutine({ ...validDraft(), recurrence: { type: 'rest_days', restDays: 31 } })).toEqual([
-      { field: 'recurrence', message: 'O descanso deve ficar entre 0 e 30 dias.' },
-    ]);
+    expect(
+      validateRoutine({ ...validDraft(), recurrence: { type: 'rest_days', restDays: 31 } }),
+    ).toEqual([{ field: 'recurrence', message: 'O descanso deve ficar entre 0 e 30 dias.' }]);
   });
 
   it('rejects negative rest days', () => {
-    expect(validateRoutine({ ...validDraft(), recurrence: { type: 'rest_days', restDays: -1 } })).toEqual([
-      { field: 'recurrence', message: 'O descanso deve ficar entre 0 e 30 dias.' },
-    ]);
+    expect(
+      validateRoutine({ ...validDraft(), recurrence: { type: 'rest_days', restDays: -1 } }),
+    ).toEqual([{ field: 'recurrence', message: 'O descanso deve ficar entre 0 e 30 dias.' }]);
   });
 
   it('accepts the rest days limits 0 and 30', () => {
-    expect(validateRoutine({ ...validDraft(), recurrence: { type: 'rest_days', restDays: 0 } })).toEqual([]);
-    expect(validateRoutine({ ...validDraft(), recurrence: { type: 'rest_days', restDays: 30 } })).toEqual([]);
+    expect(
+      validateRoutine({ ...validDraft(), recurrence: { type: 'rest_days', restDays: 0 } }),
+    ).toEqual([]);
+    expect(
+      validateRoutine({ ...validDraft(), recurrence: { type: 'rest_days', restDays: 30 } }),
+    ).toEqual([]);
   });
 
   it('labels variations with the routine name', () => {

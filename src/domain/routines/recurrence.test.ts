@@ -26,7 +26,9 @@ describe('describeRecurrence', () => {
   });
 
   it('joins several weekdays with commas and a final "e"', () => {
-    expect(describeRecurrence({ type: 'weekdays', weekdays: [1, 3, 5] })).toBe('toda seg, qua e sex');
+    expect(describeRecurrence({ type: 'weekdays', weekdays: [1, 3, 5] })).toBe(
+      'toda seg, qua e sex',
+    );
     expect(describeRecurrence({ type: 'weekdays', weekdays: [2, 4] })).toBe('toda ter e qui');
   });
 
@@ -35,11 +37,15 @@ describe('describeRecurrence', () => {
   });
 
   it('sorts weekdays and ignores duplicates', () => {
-    expect(describeRecurrence({ type: 'weekdays', weekdays: [5, 1, 3, 3] })).toBe('toda seg, qua e sex');
+    expect(describeRecurrence({ type: 'weekdays', weekdays: [5, 1, 3, 3] })).toBe(
+      'toda seg, qua e sex',
+    );
   });
 
   it('describes all seven weekdays as every day', () => {
-    expect(describeRecurrence({ type: 'weekdays', weekdays: [7, 6, 5, 4, 3, 2, 1] })).toBe('todo dia');
+    expect(describeRecurrence({ type: 'weekdays', weekdays: [7, 6, 5, 4, 3, 2, 1] })).toBe(
+      'todo dia',
+    );
   });
 });
 

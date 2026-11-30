@@ -1,6 +1,11 @@
 import { formatSeconds } from '@/domain/duration';
 import { describeRecurrence, variationLabel } from '@/domain/routines/recurrence';
-import type { RoutineDraft, RoutineExerciseDraft, SetDraft, VariationDraft } from '@/domain/routines/types';
+import type {
+  RoutineDraft,
+  RoutineExerciseDraft,
+  SetDraft,
+  VariationDraft,
+} from '@/domain/routines/types';
 import { countSets } from '@/domain/routines/validate';
 
 /** Summarizes, in pt-BR sentences, what changed between two versions of a routine. */
@@ -51,7 +56,9 @@ function summarizeVariations(previous: RoutineDraft, next: RoutineDraft): string
     if (before === undefined && after !== undefined) {
       lines.push(`Variação ${variationLabel(next.name, index, next.variations.length)} criada.`);
     } else if (before !== undefined && after === undefined) {
-      lines.push(`Variação ${variationLabel(previous.name, index, previous.variations.length)} removida.`);
+      lines.push(
+        `Variação ${variationLabel(previous.name, index, previous.variations.length)} removida.`,
+      );
     } else if (before !== undefined && after !== undefined) {
       const label = variationLabel(next.name, index, next.variations.length);
       lines.push(...summarizeVariation(label, before, after));
@@ -60,11 +67,19 @@ function summarizeVariations(previous: RoutineDraft, next: RoutineDraft): string
   return lines;
 }
 
-function summarizeVariation(label: string, before: VariationDraft, after: VariationDraft): string[] {
+function summarizeVariation(
+  label: string,
+  before: VariationDraft,
+  after: VariationDraft,
+): string[] {
   const beforeIds = new Set(before.exercises.map((e) => e.exerciseId));
   const afterIds = new Set(after.exercises.map((e) => e.exerciseId));
-  const removed = indexed(before.exercises).filter(({ exercise }) => !afterIds.has(exercise.exerciseId));
-  const added = indexed(after.exercises).filter(({ exercise }) => !beforeIds.has(exercise.exerciseId));
+  const removed = indexed(before.exercises).filter(
+    ({ exercise }) => !afterIds.has(exercise.exerciseId),
+  );
+  const added = indexed(after.exercises).filter(
+    ({ exercise }) => !beforeIds.has(exercise.exerciseId),
+  );
 
   // A removed and an added exercise at the same position count as a swap.
   const swaps = removed.flatMap((out) => {
@@ -86,17 +101,23 @@ function summarizeVariation(label: string, before: VariationDraft, after: Variat
     ...removed
       .filter(({ exercise }) => !swappedOut.has(exercise.exerciseId))
       .map(({ exercise }) => `${label}: saiu ${exercise.exerciseName}.`),
-    ...swaps.map((swap) => `${label}: ${swap.incoming.exerciseName} no lugar de ${swap.out.exerciseName}.`),
+    ...swaps.map(
+      (swap) => `${label}: ${swap.incoming.exerciseName} no lugar de ${swap.out.exerciseName}.`,
+    ),
     ...common.flatMap(({ old, current }) => setCountLine(label, 'work', old, current)),
     ...common.flatMap(({ old, current }) => setCountLine(label, 'warmup', old, current)),
     ...common
       .filter(({ old, current }) => predictionChanged(old.sets, current.sets))
       .map(({ current }) => `${label}: previsão de ${current.exerciseName} alterada.`),
-    ...(orderChanged(before.exercises, after.exercises) ? [`${label}: ordem dos exercícios alterada.`] : []),
+    ...(orderChanged(before.exercises, after.exercises)
+      ? [`${label}: ordem dos exercícios alterada.`]
+      : []),
   ];
 }
 
-function indexed(exercises: RoutineExerciseDraft[]): { index: number; exercise: RoutineExerciseDraft }[] {
+function indexed(
+  exercises: RoutineExerciseDraft[],
+): { index: number; exercise: RoutineExerciseDraft }[] {
   return exercises.map((exercise, index) => ({ index, exercise }));
 }
 
@@ -123,7 +144,10 @@ function predictionChanged(before: SetDraft[], after: SetDraft[]): boolean {
     const current = after.filter((set) => set.kind === kind);
     return old.some((set, i) => {
       const counterpart = current[i];
-      return counterpart !== undefined && (set.loadGrams !== counterpart.loadGrams || set.reps !== counterpart.reps);
+      return (
+        counterpart !== undefined &&
+        (set.loadGrams !== counterpart.loadGrams || set.reps !== counterpart.reps)
+      );
     });
   });
   if (perKindChanged) return true;
@@ -134,7 +158,9 @@ function predictionChanged(before: SetDraft[], after: SetDraft[]): boolean {
     const counterpart = after[i];
     return (
       counterpart !== undefined &&
-      (set.kind !== counterpart.kind || set.loadGrams !== counterpart.loadGrams || set.reps !== counterpart.reps)
+      (set.kind !== counterpart.kind ||
+        set.loadGrams !== counterpart.loadGrams ||
+        set.reps !== counterpart.reps)
     );
   });
 }

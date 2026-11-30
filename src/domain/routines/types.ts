@@ -1,7 +1,6 @@
 /** Weekdays are numbered 1 = Monday ... 7 = Sunday. */
 export type Recurrence =
-  | { type: 'rest_days'; restDays: number }
-  | { type: 'weekdays'; weekdays: number[] };
+  { type: 'rest_days'; restDays: number } | { type: 'weekdays'; weekdays: number[] };
 
 export type SetDraft = {
   kind: 'warmup' | 'work';

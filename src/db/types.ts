@@ -7,3 +7,14 @@ import type { SQLiteAsyncDatabase } from 'drizzle-orm/sqlite-core';
  * and so does the `tx` handed to a `db.transaction` callback.
  */
 export type Db = SQLiteAsyncDatabase<'sync', unknown, EmptyRelations>;
+
+/** A user-correctable input problem. `message` is shown to the user as is (pt-BR). */
+export class ValidationError extends Error {
+  readonly field: string;
+
+  constructor(field: string, message: string) {
+    super(message);
+    this.name = 'ValidationError';
+    this.field = field;
+  }
+}

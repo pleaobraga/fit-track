@@ -1,0 +1,208 @@
+import { useCallback, useState } from 'react';
+
+import { useDb } from '@/db/DbProvider';
+import { getExercise } from '@/db/repositories/exercises';
+import { getRoutineDraft, saveRoutine } from '@/db/repositories/routines';
+import type { Db } from '@/db/types';
+import { todayIsoDate } from '@/domain/dates';
+import type { Recurrence, RoutineDraft } from '@/domain/routines/types';
+
+import {
+  addSetAt,
+  appendExercises,
+  draftKey,
+  duplicateVariationAt,
+  moveExerciseAt,
+  newRoutineDraft,
+  newRoutineExercise,
+  removeExerciseAt,
+  removeSetAt,
+  removeVariationAt,
+  replaceExerciseAt,
+  updateSetAt,
+  type SetKind,
+  type SetPatch,
+} from './routineDraftOps';
+
+export type SaveResult = { id: string; version: number; changed: boolean };
+
+export type RoutineEditor = {
+  draft: RoutineDraft;
+  /** Index of the selected variation; the exercise and set operations work on it. */
+  selectedVariation: number;
+  /** The routine's id; null until a new routine is saved. */
+  routineId: string | null;
+  /** True while the routine has never been saved. */
+  isNew: boolean;
+  /** The routine was already used in workouts. */
+  used: boolean;
+  /** The saved version the draft started from; null for a routine never saved. */
+  version: number | null;
+  /** The id asked for does not exist. */
+  notFound: boolean;
+  /** The draft differs from what was last loaded or saved. */
+  dirty: boolean;
+  setName(name: string): void;
+  setRestSeconds(seconds: number | null): void;
+  setRecurrence(recurrence: Recurrence): void;
+  setStartDate(date: string): void;
+  selectVariation(index: number): void;
+  duplicateVariation(): void;
+  removeVariation(index: number): void;
+  addExercises(ids: string[]): void;
+  replaceExercise(index: number, id: string): void;
+  removeExercise(index: number): void;
+  moveExercise(from: number, to: number): void;
+  addSet(exerciseIndex: number, kind: SetKind): void;
+  updateSet(exerciseIndex: number, setIndex: number, patch: SetPatch): void;
+  removeSet(exerciseIndex: number, setIndex: number): void;
+  /** Saves the draft. A `ValidationError` for an invalid draft reaches the caller. */
+  save(): SaveResult;
+};
+
+type EditorState = {
+  /** The id the hook was last asked for; null for a new routine. */
+  requested: string | null;
+  routineId: string | null;
+  draft: RoutineDraft;
+  /** `draftKey` of the draft as last loaded or saved. */
+  baseline: string;
+  selected: number;
+  version: number | null;
+  used: boolean;
+  notFound: boolean;
+};
+
+function loadState(db: Db, requested: string | null): EditorState {
+  const found = requested === null ? null : getRoutineDraft(db, requested);
+  const draft = found?.draft ?? newRoutineDraft(todayIsoDate());
+  return {
+    requested,
+    routineId: found ? requested : null,
+    draft,
+    baseline: draftKey(draft),
+    selected: 0,
+    version: found?.version ?? null,
+    used: found?.used ?? false,
+    notFound: requested !== null && found === null,
+  };
+}
+
+/**
+ * The routine being edited, kept while the user moves between the editor and the planned sets.
+ * With no `id` (or `'new'`) it starts a new routine; otherwise it loads that routine.
+ */
+export function useRoutineEditor(id?: string): RoutineEditor {
+  const db = useDb();
+  const requested = id === undefined || id === 'new' ? null : id;
+  const [stored, setStored] = useState(() => loadState(db, requested));
+
+  // Asked for another routine: start over from it, unless it is the one just saved as new.
+  let state = stored;
+  if (stored.requested !== requested) {
+    state =
+      stored.routineId !== null && stored.routineId === requested
+        ? { ...stored, requested }
+        : loadState(db, requested);
+    setStored(state);
+  }
+
+  const change = useCallback((update: (current: EditorState) => EditorState) => {
+    setStored(update);
+  }, []);
+  const changeDraft = useCallback(
+    (update: (draft: RoutineDraft, selected: number) => RoutineDraft) =>
+      change((current) => ({ ...current, draft: update(current.draft, current.selected) })),
+    [change],
+  );
+
+  const addExercises = useCallback(
+    (ids: string[]) => {
+      // Looked up before touching the draft, so an unknown id changes nothing.
+      const added = ids.map((exerciseId) => {
+        const exercise = getExercise(db, exerciseId);
+        if (!exercise) throw new Error(`Exercise not found: ${exerciseId}`);
+        return newRoutineExercise({
+          id: exercise.id,
+          name: exercise.name,
+          groupName: exercise.group.name,
+        });
+      });
+      changeDraft((draft, selected) => appendExercises(draft, selected, added));
+    },
+    [db, changeDraft],
+  );
+
+  const replaceExercise = useCallback(
+    (index: number, exerciseId: string) => {
+      const exercise = getExercise(db, exerciseId);
+      if (!exercise) throw new Error(`Exercise not found: ${exerciseId}`);
+      const replacement = newRoutineExercise({
+        id: exercise.id,
+        name: exercise.name,
+        groupName: exercise.group.name,
+      });
+      changeDraft((draft, selected) => replaceExerciseAt(draft, selected, index, replacement));
+    },
+    [db, changeDraft],
+  );
+
+  const save = useCallback((): SaveResult => {
+    const result = saveRoutine(db, { id: state.routineId ?? undefined, draft: state.draft });
+    const saved = state.draft;
+    change((current) => ({
+      ...current,
+      routineId: result.id,
+      version: result.version,
+      baseline: draftKey(saved),
+    }));
+    return result;
+  }, [db, state.routineId, state.draft, change]);
+
+  return {
+    draft: state.draft,
+    selectedVariation: state.selected,
+    routineId: state.routineId,
+    isNew: state.routineId === null,
+    used: state.used,
+    version: state.version,
+    notFound: state.notFound,
+    dirty: draftKey(state.draft) !== state.baseline,
+    setName: (name) => changeDraft((draft) => ({ ...draft, name })),
+    setRestSeconds: (restSeconds) => changeDraft((draft) => ({ ...draft, restSeconds })),
+    setRecurrence: (recurrence) => changeDraft((draft) => ({ ...draft, recurrence })),
+    setStartDate: (startDate) => changeDraft((draft) => ({ ...draft, startDate })),
+    selectVariation: (index) =>
+      change((current) =>
+        index >= 0 && index < current.draft.variations.length
+          ? { ...current, selected: index }
+          : current,
+      ),
+    duplicateVariation: () =>
+      change((current) => ({
+        ...current,
+        draft: duplicateVariationAt(current.draft, current.selected),
+        selected: current.selected + 1,
+      })),
+    removeVariation: (index) =>
+      change((current) => ({
+        ...current,
+        ...removeVariationAt(current.draft, index, current.selected),
+      })),
+    addExercises,
+    replaceExercise,
+    removeExercise: (index) =>
+      changeDraft((draft, selected) => removeExerciseAt(draft, selected, index)),
+    moveExercise: (from, to) =>
+      changeDraft((draft, selected) => moveExerciseAt(draft, selected, from, to)),
+    addSet: (exerciseIndex, kind) =>
+      changeDraft((draft, selected) => addSetAt(draft, selected, exerciseIndex, kind)),
+    updateSet: (exerciseIndex, setIndex, patch) =>
+      changeDraft((draft, selected) =>
+        updateSetAt(draft, selected, exerciseIndex, setIndex, patch),
+      ),
+    removeSet: (exerciseIndex, setIndex) =>
+      changeDraft((draft, selected) => removeSetAt(draft, selected, exerciseIndex, setIndex)),
+    save,
+  };
+}

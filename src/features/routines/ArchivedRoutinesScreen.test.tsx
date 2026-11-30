@@ -1,0 +1,107 @@
+import { fireEvent, screen, within } from '@testing-library/react-native';
+
+import { archiveRoutine, listRoutines } from '@/db/repositories/routines';
+import { listErrors } from '@/errors/errorLog';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+
+import ArchivedRoutinesScreen from './ArchivedRoutinesScreen';
+
+const mockBack = jest.fn();
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useRouter: () => ({ back: mockBack }),
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+
+beforeEach(() => mockBack.mockReset());
+
+function dbWithArchived() {
+  const db = seededDb();
+  const active = saveTestRoutine(db);
+  const c = saveTestRoutine(db, {
+    name: 'Ficha C',
+    variations: [
+      { exercises: [exerciseDraft(db, 'Leg press 45°'), exerciseDraft(db, 'Abdominal supra')] },
+    ],
+  });
+  const d = saveTestRoutine(db, {
+    name: 'Ficha D',
+    variations: [{ exercises: [exerciseDraft(db, 'Voador'), exerciseDraft(db, 'Barra fixa')] }],
+  });
+  // Archived on a known local day, so the date shown is predictable.
+  const now = jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 10, 30, 18, 42).getTime());
+  archiveRoutine(db, c);
+  archiveRoutine(db, d);
+  now.mockRestore();
+  return { db, active, c, d };
+}
+
+describe('ArchivedRoutinesScreen', () => {
+  it('lists only the archived routines, with groups, archive date and workouts', async () => {
+    const { db, active, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+
+    expect(screen.getAllByTestId(/^archived-row-/)).toHaveLength(2);
+    expect(screen.queryByTestId(`archived-row-${active}`)).not.toBeOnTheScreen();
+    const row = within(screen.getByTestId(`archived-row-${c}`));
+    expect(row.getByText('Ficha C')).toBeOnTheScreen();
+    expect(row.getByText('Quadríceps')).toBeOnTheScreen();
+    expect(row.getByText('Abdômen')).toBeOnTheScreen();
+    expect(
+      row.getByText('Arquivada em 30/11/2026. Nenhum treino feito com ela.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Fichas arquivadas não entram no calendário. Os treinos feitos com elas continuam no histórico e nas análises.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('brings a routine back with a toast', async () => {
+    const { db, c, d } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+
+    const row = within(screen.getByTestId(`archived-row-${c}`));
+    await fireEvent.press(row.getByRole('button', { name: 'Reativar' }));
+
+    expect(listRoutines(db).map((item) => item.id)).toContain(c);
+    expect(listRoutines(db, { archived: true }).map((item) => item.id)).toEqual([d]);
+    expect(screen.getByText('Ficha C reativada')).toBeOnTheScreen();
+    expect(screen.queryByTestId(`archived-row-${c}`)).not.toBeOnTheScreen();
+    expect(screen.getByTestId(`archived-row-${d}`)).toBeOnTheScreen();
+  });
+
+  it('says so when no routine is archived', async () => {
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db: seededDb() });
+
+    expect(screen.getByText('Nenhuma ficha arquivada')).toBeOnTheScreen();
+  });
+
+  it('reports the error when bringing a routine back fails', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { db, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+    // Only the first write fails: recording the error in the log goes through the database too.
+    jest.spyOn(db, 'update').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    const row = within(screen.getByTestId(`archived-row-${c}`));
+    await fireEvent.press(row.getByRole('button', { name: 'Reativar' }));
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(listErrors(db)[0]?.message).toBe('disk full');
+    expect(screen.queryByText('Ficha C reativada')).not.toBeOnTheScreen();
+    expect(screen.getByTestId(`archived-row-${c}`)).toBeOnTheScreen();
+    consoleError.mockRestore();
+  });
+
+  it('goes back', async () => {
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db: dbWithArchived().db });
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+});

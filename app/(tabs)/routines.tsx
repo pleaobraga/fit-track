@@ -1,1 +1,1 @@
-export { default } from '@/features/routines/RoutinesScreen';
+export { default } from '@/features/routines/RoutineListScreen';

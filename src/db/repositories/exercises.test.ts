@@ -1,0 +1,349 @@
+import { eq } from 'drizzle-orm';
+
+import { exercises, muscleGroups } from '../schema';
+import { seedDatabase } from '../seed';
+import { createTestDb } from '../testing/createTestDb';
+import { ValidationError, type Db } from '../types';
+import {
+  archiveExercise,
+  getExercise,
+  listExercises,
+  saveExercise,
+  unarchiveExercise,
+} from './exercises';
+import { listMuscleGroups } from './muscleGroups';
+
+function setup(): Db {
+  const db = createTestDb();
+  seedDatabase(db);
+  return db;
+}
+
+function groupId(db: Db, name: string): string {
+  const group = listMuscleGroups(db).find((g) => g.name === name);
+  if (!group) throw new Error(`Group not found: ${name}`);
+  return group.id;
+}
+
+function exerciseId(db: Db, name: string): string {
+  const row = listExercises(db, { archived: true })
+    .concat(listExercises(db))
+    .find((e) => e.name === name);
+  if (!row) throw new Error(`Exercise not found: ${name}`);
+  return row.id;
+}
+
+function thrownBy(fn: () => unknown): unknown {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+describe('exercise repository', () => {
+  it('lists exercises alphabetically ignoring accents', () => {
+    const db = setup();
+    const names = listExercises(db).map((e) => e.name);
+    expect(names).toHaveLength(90);
+    expect(names.indexOf('Abdominal infra')).toBeGreaterThanOrEqual(0);
+    expect(names.indexOf('Abdominal infra')).toBeLessThan(names.indexOf('Afundo'));
+
+    db.insert(exercises)
+      .values({
+        id: 'zz',
+        name: 'Ágil',
+        nameNormalized: 'agil',
+        muscleGroupId: groupId(db, 'Peito'),
+        createdAt: 1,
+        updatedAt: 1,
+      })
+      .run();
+    const after = listExercises(db).map((e) => e.name);
+    expect(after.indexOf('Afundo')).toBeLessThan(after.indexOf('Agachamento livre'));
+    expect(after.indexOf('Agachamento livre')).toBeLessThan(after.indexOf('Ágil'));
+  });
+
+  it('creates an exercise in an existing group', () => {
+    const db = setup();
+    const peito = groupId(db, 'Peito');
+    const { id } = saveExercise(db, { name: 'Supino declinado', group: { id: peito } });
+
+    const item = listExercises(db).find((e) => e.id === id);
+    expect(item).toEqual({
+      id,
+      name: 'Supino declinado',
+      group: { id: peito, name: 'Peito', isBuiltin: true },
+      lastDoneOn: null,
+      archivedAt: null,
+    });
+  });
+
+  it('rejects an empty name', () => {
+    const db = setup();
+    const id = groupId(db, 'Peito');
+    const error = thrownBy(() => saveExercise(db, { name: '  ', group: { id } }));
+    expect(error).toBeInstanceOf(ValidationError);
+    expect(error).toEqual(new ValidationError('name', 'Informe o nome do exercício.'));
+    expect((error as ValidationError).field).toBe('name');
+    expect(listExercises(db)).toHaveLength(90);
+  });
+
+  it('rejects a duplicate name ignoring case and accents', () => {
+    const db = setup();
+    const id = groupId(db, 'Costas');
+    expect(() => saveExercise(db, { name: 'remada CURVADA com barra', group: { id } })).toThrow(
+      new ValidationError('name', 'Já existe um exercício com esse nome.'),
+    );
+    expect(() => saveExercise(db, { name: 'FLEXAO de braço', group: { id } })).toThrow(
+      new ValidationError('name', 'Já existe um exercício com esse nome.'),
+    );
+    expect(listExercises(db)).toHaveLength(90);
+  });
+
+  it('rejects a duplicate of an archived exercise', () => {
+    const db = setup();
+    archiveExercise(db, exerciseId(db, 'Voador'));
+    expect(() => saveExercise(db, { name: 'voador', group: { id: groupId(db, 'Peito') } })).toThrow(
+      new ValidationError('name', 'Já existe um exercício com esse nome.'),
+    );
+  });
+
+  it('allows keeping its own name when editing', () => {
+    const db = setup();
+    const id = exerciseId(db, 'Remada curvada com barra');
+    const costas = groupId(db, 'Costas');
+
+    expect(
+      saveExercise(db, { id, name: 'Remada curvada com barra', group: { id: costas } }),
+    ).toEqual({ id });
+    expect(
+      saveExercise(db, { id, name: 'remada curvada COM barra', group: { id: costas } }),
+    ).toEqual({ id });
+    expect(listExercises(db)).toHaveLength(90);
+    expect(getExercise(db, id)?.name).toBe('remada curvada COM barra');
+  });
+
+  it('rejects renaming onto another exercise name', () => {
+    const db = setup();
+    const id = exerciseId(db, 'Voador');
+    expect(() =>
+      saveExercise(db, { id, name: 'Barra fixa', group: { id: groupId(db, 'Peito') } }),
+    ).toThrow(new ValidationError('name', 'Já existe um exercício com esse nome.'));
+  });
+
+  it('stores the name trimmed with inner spaces collapsed', () => {
+    const db = setup();
+    const { id } = saveExercise(db, {
+      name: '  Supino   pegada fechada  ',
+      group: { id: groupId(db, 'Peito') },
+    });
+    const row = db.select().from(exercises).where(eq(exercises.id, id)).get();
+    expect(row?.name).toBe('Supino pegada fechada');
+    expect(row?.nameNormalized).toBe('supino pegada fechada');
+    expect(row?.archivedAt).toBeNull();
+    expect(row?.seedKey).toBeNull();
+  });
+
+  it('updates the group and keeps the timestamps consistent', () => {
+    const db = setup();
+    const id = exerciseId(db, 'Voador');
+    const before = db.select().from(exercises).where(eq(exercises.id, id)).get();
+    saveExercise(db, { id, name: 'Voador', group: { id: groupId(db, 'Costas') } });
+    const after = db.select().from(exercises).where(eq(exercises.id, id)).get();
+    expect(after?.muscleGroupId).toBe(groupId(db, 'Costas'));
+    expect(after?.createdAt).toBe(before?.createdAt);
+    expect(after?.updatedAt).toBeGreaterThanOrEqual(before?.updatedAt ?? 0);
+  });
+
+  it('throws a plain error when editing an id that does not exist', () => {
+    const db = setup();
+    const error = thrownBy(() =>
+      saveExercise(db, { id: 'missing', name: 'Qualquer', group: { id: groupId(db, 'Peito') } }),
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(ValidationError);
+  });
+
+  it('rejects a group id that does not exist', () => {
+    const db = setup();
+    expect(() => saveExercise(db, { name: 'Novo exercício', group: { id: 'missing' } })).toThrow(
+      new ValidationError('group', 'Escolha um grupo muscular.'),
+    );
+    expect(listExercises(db)).toHaveLength(90);
+  });
+
+  it('creates a new group from "Outro"', () => {
+    const db = setup();
+    const { id } = saveExercise(db, { name: 'Adução na máquina', group: { newName: 'Adutores' } });
+
+    const groups = listMuscleGroups(db);
+    expect(groups).toHaveLength(14);
+    const created = groups.find((g) => g.name === 'Adutores');
+    expect(created).toEqual({ id: expect.any(String), name: 'Adutores', isBuiltin: false });
+    expect(getExercise(db, id)?.group).toEqual(created);
+  });
+
+  it('stores a new group name trimmed with inner spaces collapsed', () => {
+    const db = setup();
+    saveExercise(db, { name: 'Exercício A', group: { newName: '  Parte   interna ' } });
+    expect(listMuscleGroups(db).at(-1)?.name).toBe('Parte interna');
+  });
+
+  it('reuses an existing group when the new name matches one', () => {
+    const db = setup();
+    const { id } = saveExercise(db, { name: 'Rosca nova', group: { newName: ' bíceps ' } });
+
+    const groups = listMuscleGroups(db);
+    expect(groups).toHaveLength(13);
+    expect(getExercise(db, id)?.group.name).toBe('Bíceps');
+    expect(getExercise(db, id)?.group.isBuiltin).toBe(true);
+  });
+
+  it('reuses an existing user group when the new name matches it', () => {
+    const db = setup();
+    saveExercise(db, { name: 'Exercício A', group: { newName: 'Adutores' } });
+    const { id } = saveExercise(db, { name: 'Exercício B', group: { newName: 'ADUTORES' } });
+
+    expect(listMuscleGroups(db)).toHaveLength(14);
+    expect(getExercise(db, id)?.group.name).toBe('Adutores');
+  });
+
+  it('rejects an empty new group name', () => {
+    const db = setup();
+    expect(() => saveExercise(db, { name: 'Novo', group: { newName: '   ' } })).toThrow(
+      new ValidationError('group', 'Informe o nome do grupo.'),
+    );
+    expect(listMuscleGroups(db)).toHaveLength(13);
+    expect(listExercises(db)).toHaveLength(90);
+  });
+
+  it('leaves no half-created group when the exercise name is a duplicate', () => {
+    const db = setup();
+    expect(() => saveExercise(db, { name: 'Voador', group: { newName: 'Adutores' } })).toThrow(
+      ValidationError,
+    );
+    expect(listMuscleGroups(db)).toHaveLength(13);
+  });
+
+  it('removes a user group that no exercise uses anymore', () => {
+    const db = setup();
+    const { id } = saveExercise(db, { name: 'Adução na máquina', group: { newName: 'Adutores' } });
+    expect(listMuscleGroups(db).map((g) => g.name)).toContain('Adutores');
+
+    saveExercise(db, {
+      id,
+      name: 'Adução na máquina',
+      group: { id: groupId(db, 'Glúteos') },
+    });
+
+    expect(listMuscleGroups(db).map((g) => g.name)).not.toContain('Adutores');
+    expect(listMuscleGroups(db)).toHaveLength(13);
+    expect(getExercise(db, id)?.group.name).toBe('Glúteos');
+  });
+
+  it('keeps a user group while another exercise still uses it', () => {
+    const db = setup();
+    const first = saveExercise(db, { name: 'Exercício A', group: { newName: 'Adutores' } });
+    saveExercise(db, { name: 'Exercício B', group: { newName: 'Adutores' } });
+
+    saveExercise(db, {
+      id: first.id,
+      name: 'Exercício A',
+      group: { id: groupId(db, 'Glúteos') },
+    });
+    expect(listMuscleGroups(db).map((g) => g.name)).toContain('Adutores');
+  });
+
+  it('keeps a user group while an archived exercise still uses it', () => {
+    const db = setup();
+    const { id } = saveExercise(db, { name: 'Adução na máquina', group: { newName: 'Adutores' } });
+    archiveExercise(db, id);
+    expect(listMuscleGroups(db).map((g) => g.name)).toContain('Adutores');
+    expect(getExercise(db, id)?.group.name).toBe('Adutores');
+  });
+
+  it('never removes a built-in group', () => {
+    const db = setup();
+    const lombar = groupId(db, 'Lombar');
+    for (const item of listExercises(db).filter((e) => e.group.id === lombar)) {
+      archiveExercise(db, item.id);
+    }
+    expect(listExercises(db).filter((e) => e.group.id === lombar)).toHaveLength(0);
+    expect(listMuscleGroups(db).map((g) => g.name)).toContain('Lombar');
+
+    // Moving the last active exercise out of a built-in group does not remove it either.
+    const peito = groupId(db, 'Peito');
+    for (const item of listExercises(db).filter((e) => e.group.id === peito)) {
+      saveExercise(db, { id: item.id, name: item.name, group: { id: groupId(db, 'Costas') } });
+    }
+    expect(listMuscleGroups(db).map((g) => g.name)).toContain('Peito');
+    expect(db.select().from(muscleGroups).all()).toHaveLength(13);
+  });
+
+  it('lists built-in groups in spec order followed by user groups alphabetically', () => {
+    const db = setup();
+    saveExercise(db, { name: 'Exercício Z', group: { newName: 'Zigomático' } });
+    saveExercise(db, { name: 'Exercício A', group: { newName: 'Adutores' } });
+    saveExercise(db, { name: 'Exercício E', group: { newName: 'Élitro' } });
+
+    const groups = listMuscleGroups(db);
+    expect(groups).toHaveLength(16);
+    expect(groups.slice(0, 13).every((g) => g.isBuiltin)).toBe(true);
+    expect(groups[0]?.name).toBe('Peito');
+    expect(groups[1]?.name).toBe('Costas');
+    expect(groups.slice(13).map((g) => g.name)).toEqual(['Adutores', 'Élitro', 'Zigomático']);
+    expect(groups.slice(13).every((g) => !g.isBuiltin)).toBe(true);
+  });
+
+  it('hides archived exercises from the default list and shows them when asked', () => {
+    const db = setup();
+    const id = exerciseId(db, 'Voador');
+    archiveExercise(db, id);
+
+    expect(listExercises(db).map((e) => e.id)).not.toContain(id);
+    expect(listExercises(db)).toHaveLength(89);
+    expect(listExercises(db, { archived: false })).toHaveLength(89);
+
+    const archived = listExercises(db, { archived: true });
+    expect(archived).toHaveLength(1);
+    expect(archived[0]?.id).toBe(id);
+    expect(archived[0]?.archivedAt).toEqual(expect.any(Number));
+    expect(getExercise(db, id)?.archivedAt).toEqual(archived[0]?.archivedAt);
+  });
+
+  it('unarchives an exercise, even when its name now collides', () => {
+    const db = setup();
+    const id = exerciseId(db, 'Voador');
+    archiveExercise(db, id);
+    expect(() => saveExercise(db, { name: 'Voador', group: { id: groupId(db, 'Peito') } })).toThrow(
+      ValidationError,
+    );
+
+    unarchiveExercise(db, id);
+    expect(listExercises(db).map((e) => e.id)).toContain(id);
+    expect(getExercise(db, id)?.archivedAt).toBeNull();
+    expect(listExercises(db, { archived: true })).toHaveLength(0);
+  });
+
+  it('returns the exercise detail with an empty usedIn, or null when missing', () => {
+    const db = setup();
+    const id = exerciseId(db, 'Voador');
+    expect(getExercise(db, id)).toEqual({
+      id,
+      name: 'Voador',
+      group: { id: groupId(db, 'Peito'), name: 'Peito', isBuiltin: true },
+      lastDoneOn: null,
+      archivedAt: null,
+      usedIn: [],
+    });
+    expect(getExercise(db, 'missing')).toBeNull();
+  });
+
+  it('throws a plain error when archiving or unarchiving an unknown id', () => {
+    const db = setup();
+    expect(() => archiveExercise(db, 'missing')).toThrow('Exercise not found: missing');
+    expect(() => unarchiveExercise(db, 'missing')).toThrow('Exercise not found: missing');
+  });
+});

@@ -1,0 +1,142 @@
+/** Built-in muscle groups and exercises (design spec, Anexo A), in display order. */
+export type SeedGroup = { name: string; exercises: string[] };
+
+export const SEED_GROUPS: SeedGroup[] = [
+  {
+    name: 'Peito',
+    exercises: [
+      'Supino reto com halteres',
+      'Supino inclinado com halteres',
+      'Supino na máquina',
+      'Crucifixo com halteres',
+      'Crucifixo inclinado com halteres',
+      'Crucifixo na máquina',
+      'Voador',
+      'Crossover na polia',
+      'Flexão de braço',
+    ],
+  },
+  {
+    name: 'Costas',
+    exercises: [
+      'Puxada alta pela frente',
+      'Puxada alta com pegada supinada',
+      'Puxada com triângulo',
+      'Barra fixa',
+      'Remada curvada com barra',
+      'Remada unilateral com halter',
+      'Remada baixa na polia',
+      'Remada baixa articulada',
+      'Remada alta articulada',
+      'Remada na máquina',
+      'Remada cavalinho',
+      'Pulldown com corda',
+      'Pulldown com barra',
+    ],
+  },
+  {
+    name: 'Ombros',
+    exercises: [
+      'Desenvolvimento com barra',
+      'Desenvolvimento com halteres',
+      'Desenvolvimento na máquina',
+      'Desenvolvimento Arnold',
+      'Elevação lateral com halteres',
+      'Elevação lateral na polia',
+      'Elevação lateral na máquina articulada',
+      'Elevação frontal com halteres',
+      'Crucifixo invertido com halteres',
+      'Voador invertido',
+      'Face pull',
+    ],
+  },
+  {
+    name: 'Trapézio',
+    exercises: ['Encolhimento com barra', 'Encolhimento com halteres', 'Remada alta'],
+  },
+  {
+    name: 'Bíceps',
+    exercises: [
+      'Rosca direta com barra',
+      'Rosca direta com barra W',
+      'Rosca alternada com halteres',
+      'Rosca martelo',
+      'Rosca martelo unilateral',
+      'Rosca Scott',
+      'Rosca Scott unilateral',
+      'Rosca concentrada',
+      'Rosca inclinada com halteres',
+      'Rosca na polia baixa',
+    ],
+  },
+  {
+    name: 'Tríceps',
+    exercises: [
+      'Tríceps na polia com barra',
+      'Tríceps na polia com corda',
+      'Tríceps na polia unilateral',
+      'Tríceps testa',
+      'Tríceps francês',
+      'Tríceps coice',
+      'Supino fechado',
+      'Mergulho nas paralelas',
+      'Mergulho no banco',
+    ],
+  },
+  {
+    name: 'Antebraço',
+    exercises: ['Rosca de punho', 'Rosca de punho invertida', 'Rosca inversa'],
+  },
+  {
+    name: 'Quadríceps',
+    exercises: [
+      'Agachamento livre',
+      'Agachamento no Smith',
+      'Agachamento hack',
+      'Agachamento pêndulo',
+      'Agachamento búlgaro',
+      'Leg press 45°',
+      'Leg press horizontal',
+      'Cadeira extensora',
+      'Afundo',
+      'Passada',
+    ],
+  },
+  {
+    name: 'Posterior de coxa',
+    exercises: ['Mesa flexora', 'Cadeira flexora', 'Flexora em pé unilateral', 'Stiff'],
+  },
+  {
+    name: 'Glúteos',
+    exercises: ['Elevação pélvica', 'Glúteo na polia', 'Glúteo na máquina', 'Cadeira abdutora'],
+  },
+  {
+    name: 'Panturrilha',
+    exercises: [
+      'Panturrilha em pé',
+      'Panturrilha em pé unilateral',
+      'Panturrilha sentado',
+      'Panturrilha no leg press',
+    ],
+  },
+  {
+    name: 'Abdômen',
+    exercises: [
+      'Abdominal supra',
+      'Abdominal infra',
+      'Abdominal oblíquo',
+      'Abdominal na máquina',
+      'Abdominal na polia',
+      'Elevação de pernas na barra',
+    ],
+  },
+  {
+    name: 'Lombar',
+    exercises: [
+      'Levantamento terra',
+      'Hiperextensão lombar',
+      'Bom dia',
+      'Extensão lombar na máquina',
+    ],
+  },
+];

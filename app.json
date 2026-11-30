@@ -27,7 +27,8 @@
           "imageWidth": 200
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-sqlite"
     ]
   }
 }

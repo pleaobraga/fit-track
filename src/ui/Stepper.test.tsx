@@ -25,3 +25,10 @@ it('does not go below min or above max', async () => {
   await fireEvent.press(screen.getByLabelText('Aumentar'));
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it('shows the caption under the value', async () => {
+  await render(
+    <Stepper value={3} onChange={jest.fn()} min={0} max={30} format={format} caption="legenda" />,
+  );
+  expect(screen.getByText('legenda')).toBeOnTheScreen();
+});

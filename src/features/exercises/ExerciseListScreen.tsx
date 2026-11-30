@@ -4,13 +4,13 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { SearchField } from '@/ui/SearchField';
 
 import { ExerciseRow } from './ExerciseRow';
 import { GroupFilterStrip } from './GroupFilterStrip';
-import { HeaderButton } from './HeaderButton';
 import { useExerciseFilter, INITIAL_ROWS } from './useExerciseFilter';
 import { useExercises } from './useExercises';
 import { useMuscleGroups } from './useMuscleGroups';

@@ -1,7 +1,8 @@
 import { formatSeconds } from '@/domain/duration';
 import { formatLoad } from '@/domain/load';
+import type { Option } from '@/ui/OptionSheet';
 
-export type Option = { value: number; label: string };
+export type { Option };
 
 const seconds = (values: number[]): Option[] =>
   values.map((value) => ({ value, label: formatSeconds(value) }));

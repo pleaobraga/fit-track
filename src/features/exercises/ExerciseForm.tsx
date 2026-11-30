@@ -16,6 +16,7 @@ import { reportError } from '@/errors/reportError';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { HeaderButton } from '@/ui/HeaderButton';
 import { Menu } from '@/ui/Menu';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
@@ -23,7 +24,6 @@ import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
 import { GroupPicker, type GroupChoice } from './GroupPicker';
-import { HeaderButton } from './HeaderButton';
 import { notifyExerciseCreated } from './pickerResult';
 import { UsedInNote } from './UsedInNote';
 import { notifyExercisesChanged } from './useExercises';

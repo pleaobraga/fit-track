@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, todayIsoDate } from './dates';
+import { formatDate, formatDateTime, formatIsoDate, parseIsoDate, todayIsoDate } from './dates';
 
 describe('todayIsoDate', () => {
   it('uses the local date as yyyy-mm-dd', () => {
@@ -19,5 +19,20 @@ describe('formatDate', () => {
 describe('formatDateTime', () => {
   it('formats a timestamp as dd/mm/aaaa, hh:mm in local time', () => {
     expect(formatDateTime(new Date(2026, 10, 22, 19, 5).getTime())).toBe('22/11/2026, 19:05');
+  });
+});
+
+describe('formatIsoDate', () => {
+  it('turns yyyy-mm-dd into dd/mm/aaaa', () => {
+    expect(formatIsoDate('2026-11-30')).toBe('30/11/2026');
+  });
+});
+
+describe('parseIsoDate', () => {
+  it('reads yyyy-mm-dd as local midnight of that day', () => {
+    const date = parseIsoDate('2026-01-05');
+    expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([
+      2026, 0, 5, 0,
+    ]);
   });
 });

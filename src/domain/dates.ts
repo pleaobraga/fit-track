@@ -18,3 +18,15 @@ export function formatDateTime(timestamp: number): string {
   const date = new Date(timestamp);
   return `${formatDate(timestamp)}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+/** `dd/mm/aaaa` from a `yyyy-mm-dd` string. */
+export function formatIsoDate(iso: string): string {
+  const [year, month, day] = iso.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+/** Local midnight of a `yyyy-mm-dd` day. */
+export function parseIsoDate(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
+}

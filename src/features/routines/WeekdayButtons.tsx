@@ -1,0 +1,53 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+
+/** Monday = 1 ... Sunday = 7, as the routine rules number them. */
+const DAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+
+type Props = { selected: number[]; onToggle: (weekday: number) => void };
+
+/** Seven toggle buttons, one per day of the week, from Monday to Sunday. */
+export function WeekdayButtons({ selected, onToggle }: Props) {
+  return (
+    <View style={styles.row}>
+      {DAYS.map((label, index) => {
+        const weekday = index + 1;
+        const on = selected.includes(weekday);
+        return (
+          <Pressable
+            key={label}
+            accessibilityRole="togglebutton"
+            accessibilityState={{ selected: on }}
+            onPress={() => onToggle(weekday)}
+            style={[styles.day, on && styles.on]}
+          >
+            <AppText
+              variant="label"
+              color={on ? colors.background : colors.textSecondary}
+              style={on && styles.textOn}
+            >
+              {label}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Seven 44 pt buttons fill the 320 pt of a 360 dp screen with 2 pt between them.
+  row: { flexDirection: 'row', gap: 2, marginTop: 8 },
+  day: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  on: { backgroundColor: colors.accent },
+  textOn: { fontFamily: fontFamilies.semiBold },
+});

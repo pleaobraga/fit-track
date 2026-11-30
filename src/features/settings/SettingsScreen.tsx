@@ -13,6 +13,7 @@ import { reportError } from '@/errors/reportError';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { OptionSheet } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
@@ -24,7 +25,6 @@ import {
   SECONDS_PER_SET_OPTIONS,
   type Option,
 } from './options';
-import { OptionSheet } from './OptionSheet';
 import { SettingRow } from './SettingRow';
 
 const SCREEN = 'Configurações';

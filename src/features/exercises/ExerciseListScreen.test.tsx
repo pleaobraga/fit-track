@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { archiveExercise, listExercises } from '@/db/repositories/exercises';
 import { seedDatabase } from '@/db/seed';
@@ -156,5 +157,16 @@ describe('ExerciseListScreen', () => {
 
     await fireEvent.press(screen.getByText('Exercícios arquivados (2)'));
     expect(mockPush).toHaveBeenLastCalledWith('/exercises/archived');
+  });
+
+  it('keeps the filter strip at the height of its chips and reaches the tab bar', async () => {
+    await renderWithProviders(<ExerciseListScreen />, { db: seededDb() });
+
+    // A horizontal ScrollView shrinks by default, which cut the chips at the bottom.
+    const strip = StyleSheet.flatten(screen.getByTestId('group-filter').props.style);
+    expect(strip.flexShrink).toBe(0);
+    expect(strip.flexGrow).toBe(0);
+    // The tab bar already sits above the bottom inset, so the screen adds none of its own.
+    expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({ bottom: 'off' });
   });
 });

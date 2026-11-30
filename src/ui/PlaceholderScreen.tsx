@@ -14,10 +14,10 @@ type Props = {
   right?: ReactNode;
 };
 
-/** A tab screen that only shows its title, until the task that builds it replaces it. */
+/** A tab screen (so it adds no bottom space of its own) that only shows its title, until the task that builds it replaces it. */
 export function PlaceholderScreen({ title, message, right }: Props) {
   return (
-    <Screen>
+    <Screen inTab>
       <View style={styles.header}>
         <AppText variant="title" numberOfLines={1} style={styles.title}>
           {title}

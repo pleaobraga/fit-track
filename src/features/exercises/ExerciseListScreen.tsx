@@ -37,7 +37,7 @@ export default function ExerciseListScreen() {
   );
 
   return (
-    <Screen>
+    <Screen inTab>
       <View style={styles.header}>
         <AppText variant="title" numberOfLines={1} style={styles.title}>
           Exercícios
@@ -76,6 +76,7 @@ export default function ExerciseListScreen() {
         )}
         // The first screenful plus some, so a filter by group (13 for "Costas") renders at once.
         initialNumToRender={20}
+        contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <AppText variant="body" color={colors.textMuted} style={styles.empty}>
@@ -111,8 +112,15 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   title: { flex: 1 },
-  filterStrip: { flexGrow: 0, marginHorizontal: -spacing.xl, marginVertical: spacing.sm },
+  // A horizontal ScrollView may shrink by default, which cut the chips; keep its content height.
+  filterStrip: {
+    flexGrow: 0,
+    flexShrink: 0,
+    marginHorizontal: -spacing.xl,
+    marginVertical: spacing.sm,
+  },
   filterContent: { gap: 6, paddingHorizontal: spacing.xl },
+  listContent: { paddingBottom: spacing.xl },
   empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
   archivedLink: {
     minHeight: 44,

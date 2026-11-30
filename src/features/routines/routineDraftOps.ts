@@ -1,0 +1,233 @@
+import type {
+  Recurrence,
+  RoutineDraft,
+  RoutineExerciseDraft,
+  SetDraft,
+  VariationDraft,
+} from '@/domain/routines/types';
+
+export type SetKind = SetDraft['kind'];
+
+/** How many work sets an exercise starts with when it is added to a routine. */
+const INITIAL_WORK_SETS = 2;
+
+/** A routine that is being created: one empty variation, resting 3 days between workouts. */
+export function newRoutineDraft(today: string): RoutineDraft {
+  return {
+    name: '',
+    restSeconds: null,
+    recurrence: { type: 'rest_days', restDays: 3 },
+    startDate: today,
+    variations: [{ exercises: [] }],
+  };
+}
+
+function normalizedRecurrence(recurrence: Recurrence) {
+  return recurrence.type === 'rest_days'
+    ? recurrence
+    : { type: recurrence.type, weekdays: [...new Set(recurrence.weekdays)].sort((a, b) => a - b) };
+}
+
+/**
+ * Everything the user can edit, as text: two drafts with the same key are the same routine.
+ * Names of exercises and groups come from the exercise itself, so only the id counts.
+ */
+export function draftKey(draft: RoutineDraft): string {
+  return JSON.stringify({
+    name: draft.name,
+    restSeconds: draft.restSeconds,
+    recurrence: normalizedRecurrence(draft.recurrence),
+    startDate: draft.startDate,
+    variations: draft.variations.map((variation) =>
+      variation.exercises.map((exercise) => ({
+        exerciseId: exercise.exerciseId,
+        sets: exercise.sets.map((set) => [set.kind, set.loadGrams, set.reps]),
+      })),
+    ),
+  });
+}
+
+/** A new exercise for a variation: two work sets, with no load and no repetitions planned. */
+export function newRoutineExercise(exercise: {
+  id: string;
+  name: string;
+  groupName: string;
+}): RoutineExerciseDraft {
+  return {
+    exerciseId: exercise.id,
+    exerciseName: exercise.name,
+    groupName: exercise.groupName,
+    sets: Array.from({ length: INITIAL_WORK_SETS }, () => ({
+      kind: 'work' as const,
+      loadGrams: null,
+      reps: null,
+    })),
+  };
+}
+
+function inRange(index: number, length: number): boolean {
+  return Number.isInteger(index) && index >= 0 && index < length;
+}
+
+function withVariation(
+  draft: RoutineDraft,
+  index: number,
+  change: (variation: VariationDraft) => VariationDraft,
+): RoutineDraft {
+  if (!inRange(index, draft.variations.length)) return draft;
+  return {
+    ...draft,
+    variations: draft.variations.map((variation, i) =>
+      i === index ? change(variation) : variation,
+    ),
+  };
+}
+
+function withExercise(
+  draft: RoutineDraft,
+  variationIndex: number,
+  exerciseIndex: number,
+  change: (exercise: RoutineExerciseDraft) => RoutineExerciseDraft,
+): RoutineDraft {
+  return withVariation(draft, variationIndex, (variation) =>
+    inRange(exerciseIndex, variation.exercises.length)
+      ? {
+          exercises: variation.exercises.map((exercise, i) =>
+            i === exerciseIndex ? change(exercise) : exercise,
+          ),
+        }
+      : variation,
+  );
+}
+
+/** A copy of the variation right after it. The caller selects the copy, at `index + 1`. */
+export function duplicateVariationAt(draft: RoutineDraft, index: number): RoutineDraft {
+  const original = draft.variations[index];
+  if (!original) return draft;
+  const copy: VariationDraft = {
+    exercises: original.exercises.map((exercise) => ({
+      ...exercise,
+      sets: exercise.sets.map((set) => ({ ...set })),
+    })),
+  };
+  return {
+    ...draft,
+    variations: [
+      ...draft.variations.slice(0, index + 1),
+      copy,
+      ...draft.variations.slice(index + 1),
+    ],
+  };
+}
+
+/** Removes a variation unless it is the last one. Gives the selection to keep as well. */
+export function removeVariationAt(
+  draft: RoutineDraft,
+  index: number,
+  selected: number,
+): { draft: RoutineDraft; selected: number } {
+  if (draft.variations.length <= 1 || !inRange(index, draft.variations.length)) {
+    return { draft, selected };
+  }
+  const variations = draft.variations.filter((_, i) => i !== index);
+  const kept = index < selected ? selected - 1 : selected;
+  return { draft: { ...draft, variations }, selected: Math.min(kept, variations.length - 1) };
+}
+
+export function appendExercises(
+  draft: RoutineDraft,
+  variationIndex: number,
+  added: RoutineExerciseDraft[],
+): RoutineDraft {
+  return withVariation(draft, variationIndex, (variation) => ({
+    exercises: [...variation.exercises, ...added],
+  }));
+}
+
+/** Swaps the exercise, keeping the planned sets. */
+export function replaceExerciseAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  exerciseIndex: number,
+  replacement: RoutineExerciseDraft,
+): RoutineDraft {
+  return withExercise(draft, variationIndex, exerciseIndex, (current) => ({
+    ...replacement,
+    sets: current.sets,
+  }));
+}
+
+export function removeExerciseAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  exerciseIndex: number,
+): RoutineDraft {
+  return withVariation(draft, variationIndex, (variation) => ({
+    exercises: variation.exercises.filter((_, i) => i !== exerciseIndex),
+  }));
+}
+
+/** Takes the exercise out of `from` and puts it at `to`, as dragging a row does. */
+export function moveExerciseAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  from: number,
+  to: number,
+): RoutineDraft {
+  return withVariation(draft, variationIndex, (variation) => {
+    const { length } = variation.exercises;
+    const moved = variation.exercises[from];
+    if (!moved || !inRange(from, length) || !inRange(to, length)) return variation;
+    const rest = variation.exercises.filter((_, i) => i !== from);
+    return { exercises: [...rest.slice(0, to), moved, ...rest.slice(to)] };
+  });
+}
+
+/** A warm-up goes after the last warm-up (first, if there is none); a work set at the end. */
+export function addSetAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  exerciseIndex: number,
+  kind: SetKind,
+): RoutineDraft {
+  const created: SetDraft = { kind, loadGrams: null, reps: null };
+  return withExercise(draft, variationIndex, exerciseIndex, (exercise) => {
+    if (kind === 'work') return { ...exercise, sets: [...exercise.sets, created] };
+    const lastWarmup = exercise.sets.map((set) => set.kind).lastIndexOf('warmup');
+    return {
+      ...exercise,
+      sets: [
+        ...exercise.sets.slice(0, lastWarmup + 1),
+        created,
+        ...exercise.sets.slice(lastWarmup + 1),
+      ],
+    };
+  });
+}
+
+export type SetPatch = { loadGrams?: number | null; reps?: number | null };
+
+export function updateSetAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  exerciseIndex: number,
+  setIndex: number,
+  patch: SetPatch,
+): RoutineDraft {
+  return withExercise(draft, variationIndex, exerciseIndex, (exercise) => ({
+    ...exercise,
+    sets: exercise.sets.map((set, i) => (i === setIndex ? { ...set, ...patch } : set)),
+  }));
+}
+
+export function removeSetAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  exerciseIndex: number,
+  setIndex: number,
+): RoutineDraft {
+  return withExercise(draft, variationIndex, exerciseIndex, (exercise) => ({
+    ...exercise,
+    sets: exercise.sets.filter((_, i) => i !== setIndex),
+  }));
+}

@@ -19,6 +19,7 @@ import {
   Settings2,
   Trash2,
   TriangleAlert,
+  Upload,
   X,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -42,6 +43,7 @@ const icons = {
   'chevron-right': ChevronRight,
   edit: Pencil,
   alert: TriangleAlert,
+  upload: Upload,
   // Tab bar and top bar glyphs: the lucide shapes closest to the ones in the mockups.
   dumbbell: Dumbbell,
   routines: ClipboardList,

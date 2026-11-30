@@ -1,0 +1,58 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+
+import { AppText } from './AppText';
+
+type Props<T extends string> = {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+};
+
+export function Segmented<T extends string>({ options, value, onChange }: Props<T>) {
+  return (
+    <View accessibilityRole="radiogroup" style={styles.container}>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
+            onPress={() => onChange(option.value)}
+            style={[styles.option, selected && styles.selected]}
+          >
+            <AppText
+              variant="label"
+              color={selected ? colors.text : colors.textMuted}
+              style={[styles.text, selected && styles.textSelected]}
+            >
+              {option.label}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface1,
+  },
+  option: {
+    flex: 1,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selected: { backgroundColor: colors.surface3 },
+  text: { textAlign: 'center' },
+  textSelected: { fontFamily: fontFamilies.semiBold },
+});

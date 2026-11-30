@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { StyleSheet, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+
+import { colors, radius, spacing, typography } from '@/theme/tokens';
+
+import { AppText } from './AppText';
+
+type Props = {
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder?: string;
+  keyboardType?: KeyboardTypeOptions;
+  error?: string;
+};
+
+export function TextField({ label, value, onChangeText, placeholder, keyboardType, error }: Props) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={styles.field}>
+      <AppText variant="caption" color={colors.textMuted}>
+        {label}
+      </AppText>
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textFaint}
+        keyboardType={keyboardType}
+        selectionColor={colors.accent}
+        cursorColor={colors.accent}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[styles.input, focused && styles.focused, error ? styles.invalid : null]}
+      />
+      {error ? (
+        <AppText variant="caption" color={colors.danger}>
+          {error}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: { gap: 5 },
+  input: {
+    ...typography.body,
+    height: 48,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.surface3,
+    backgroundColor: colors.surface1,
+    color: colors.text,
+  },
+  focused: { borderColor: colors.accent },
+  invalid: { borderColor: colors.danger },
+});

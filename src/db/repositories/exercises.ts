@@ -6,6 +6,7 @@ import { newId } from '../ids';
 import { exercises, muscleGroups } from '../schema';
 import { ValidationError, type Db } from '../types';
 import { removeUnusedUserGroups, type MuscleGroup } from './muscleGroups';
+import { listRoutinesUsingExercise } from './routines';
 
 export type ExerciseListItem = {
   id: string;
@@ -80,7 +81,7 @@ export function getExercise(db: Db, id: string): ExerciseDetail | null {
     .innerJoin(muscleGroups, eq(exercises.muscleGroupId, muscleGroups.id))
     .where(eq(exercises.id, id))
     .get();
-  return row ? { ...toListItem(row), usedIn: [] } : null;
+  return row ? { ...toListItem(row), usedIn: listRoutinesUsingExercise(db, id) } : null;
 }
 
 /** Resolves the chosen group to an id, creating a user group when the name is new. */

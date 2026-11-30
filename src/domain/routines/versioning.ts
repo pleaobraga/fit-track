@@ -113,15 +113,29 @@ function setCountLine(
   return [`${label}: ${current.exerciseName} passou de ${before} para ${after} séries de ${what}.`];
 }
 
-/** Compares planned load and reps of the sets both versions have, kind by kind. */
+/**
+ * Compares planned load and reps of the sets both versions have, kind by kind. When both
+ * have the same number of sets of each kind, a different order of the sets also counts.
+ */
 function predictionChanged(before: SetDraft[], after: SetDraft[]): boolean {
-  return (['warmup', 'work'] as const).some((kind) => {
+  const perKindChanged = (['warmup', 'work'] as const).some((kind) => {
     const old = before.filter((set) => set.kind === kind);
     const current = after.filter((set) => set.kind === kind);
     return old.some((set, i) => {
       const counterpart = current[i];
       return counterpart !== undefined && (set.loadGrams !== counterpart.loadGrams || set.reps !== counterpart.reps);
     });
+  });
+  if (perKindChanged) return true;
+  const oldCounts = countSets(before);
+  const newCounts = countSets(after);
+  if (oldCounts.warmup !== newCounts.warmup || oldCounts.work !== newCounts.work) return false;
+  return before.some((set, i) => {
+    const counterpart = after[i];
+    return (
+      counterpart !== undefined &&
+      (set.kind !== counterpart.kind || set.loadGrams !== counterpart.loadGrams || set.reps !== counterpart.reps)
+    );
   });
 }
 

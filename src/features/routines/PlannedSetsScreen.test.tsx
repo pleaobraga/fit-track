@@ -171,6 +171,62 @@ describe('PlannedSetsScreen', () => {
     expect(screen.getByLabelText('Carga do Trabalho 2')).toHaveDisplayValue('62,5');
   });
 
+  describe('with sets that share a load', () => {
+    async function renderEqualLoads() {
+      const db = seededDb();
+      const sets = [warmupSet, workSet, workSet];
+      const id = saveTestRoutine(db, {
+        variations: [{ exercises: [exerciseDraft(db, 'Voador', sets)] }],
+      });
+      await renderPlannedSets(db, '0', { routineId: id });
+    }
+
+    const field = (label: string) => screen.getByLabelText(`Carga do ${label}`);
+
+    it('does not move an invalid text to another set when a set is removed', async () => {
+      await renderEqualLoads();
+      await fireEvent.changeText(field('Trabalho 1'), '62,55');
+      expect(field('Trabalho 1')).toHaveStyle({ borderColor: colors.danger });
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Remover Aquecimento 1' }));
+
+      expect(setsOf(0).map((set) => set.loadGrams)).toEqual([80000, 80000]);
+      for (const label of ['Trabalho 1', 'Trabalho 2']) {
+        expect(field(label)).toHaveDisplayValue('80');
+        expect(field(label)).not.toHaveStyle({ borderColor: colors.danger });
+      }
+    });
+
+    it('does not move an invalid text to another set when a warm-up is added', async () => {
+      await renderEqualLoads();
+      await fireEvent.changeText(field('Trabalho 1'), '62,55');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Aquecimento' }));
+
+      // A new warm-up has no forecast yet.
+      expect(setsOf(0).map((set) => set.loadGrams)).toEqual([20000, null, 80000, 80000]);
+      expect(field('Aquecimento 1')).toHaveDisplayValue('20');
+      expect(field('Aquecimento 2')).toHaveDisplayValue('');
+      expect(field('Trabalho 1')).toHaveDisplayValue('80');
+      expect(field('Trabalho 2')).toHaveDisplayValue('80');
+      for (const label of ['Aquecimento 1', 'Aquecimento 2', 'Trabalho 1', 'Trabalho 2']) {
+        expect(field(label)).not.toHaveStyle({ borderColor: colors.danger });
+      }
+    });
+
+    it('does not move a valid text typed another way to another set', async () => {
+      await renderEqualLoads();
+      await fireEvent.changeText(field('Trabalho 1'), '80,0');
+      expect(field('Trabalho 1')).toHaveDisplayValue('80,0');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Trabalho' }));
+
+      expect(field('Trabalho 1')).toHaveDisplayValue('80');
+      expect(field('Trabalho 2')).toHaveDisplayValue('80');
+      expect(field('Trabalho 3')).toHaveDisplayValue('');
+    });
+  });
+
   it('stores whole repetitions, digits only, and null for an empty field', async () => {
     const db = seededDb();
     await renderPlannedSets(db, '0');

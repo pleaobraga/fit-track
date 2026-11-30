@@ -23,6 +23,10 @@ import { ToastContext, type ToastApi, type ToastInput } from './useToast';
 /** A confirmation toast goes away by itself after this long. */
 const CONFIRMATION_MS = 4000;
 
+const ACTION_HEIGHT = 34;
+/** Grows the 34 pt action buttons to a 44 pt touch target without making them look taller. */
+const ACTION_HIT_SLOP = { top: 5, bottom: 5 };
+
 type ToastState =
   | ({ id: number; kind: 'confirmation' } & ToastInput)
   | { id: number; kind: 'error'; entry: ErrorEntry };
@@ -117,6 +121,7 @@ function ConfirmationToast({ input, onDismiss }: { input: ToastInput; onDismiss:
       {action ? (
         <Pressable
           accessibilityRole="button"
+          hitSlop={ACTION_HIT_SLOP}
           onPress={() => {
             // Dismiss first: the action may show a toast of its own.
             onDismiss();
@@ -147,6 +152,7 @@ function ErrorToast({ entry, onDismiss }: { entry: ErrorEntry; onDismiss: () => 
       </View>
       <Pressable
         accessibilityRole="button"
+        hitSlop={ACTION_HIT_SLOP}
         onPress={copy}
         style={({ pressed }) => [
           styles.actionButton,
@@ -193,7 +199,7 @@ const styles = StyleSheet.create({
   },
   message: { flex: 1 },
   actionButton: {
-    minHeight: 34,
+    minHeight: ACTION_HEIGHT,
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
     flexDirection: 'row',

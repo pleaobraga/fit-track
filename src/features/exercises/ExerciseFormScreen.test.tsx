@@ -319,6 +319,47 @@ describe('ExerciseFormScreen: existing exercise', () => {
     expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
   });
 
+  it('asks before archiving with unsaved changes, and archives when the user leaves', async () => {
+    const db = seededDb();
+    const exercise = await renderEditing(db);
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Voador máquina');
+    await fireEvent.press(screen.getByLabelText('Mais opções'));
+    await fireEvent.press(screen.getByText('Arquivar'));
+
+    expect(screen.getByText('Sair sem salvar?')).toBeOnTheScreen();
+    expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText('Sair'));
+
+    expect(getExercise(db, exercise.id)).toMatchObject({ name: 'Voador' });
+    expect(getExercise(db, exercise.id)?.archivedAt).not.toBeNull();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Exercício arquivado')).toBeOnTheScreen();
+  });
+
+  it('keeps editing, without archiving, when the user cancels the archive question', async () => {
+    const db = seededDb();
+    const exercise = await renderEditing(db);
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Voador máquina');
+    await fireEvent.press(screen.getByLabelText('Mais opções'));
+    await fireEvent.press(screen.getByText('Arquivar'));
+    await fireEvent.press(screen.getByText('Continuar editando'));
+
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
+    expect(screen.getByLabelText('Nome').props.value).toBe('Voador máquina');
+    expect(mockBack).not.toHaveBeenCalled();
+
+    // A later "Voltar" still leaves without archiving.
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    await fireEvent.press(screen.getByText('Sair'));
+    expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
   it('shows where the exercise is used', async () => {
     const db = seededDb();
     saveRoutine(db, {

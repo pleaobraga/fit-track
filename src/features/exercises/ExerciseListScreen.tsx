@@ -47,6 +47,7 @@ export default function ExerciseListScreen() {
         initialNumToRender={INITIAL_ROWS}
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListEmptyComponent={
           <AppText variant="body" color={colors.textMuted} style={styles.empty}>
             Nenhum exercício encontrado

@@ -1,10 +1,10 @@
 import {
   Archive,
-  ArrowLeft,
   ArrowLeftRight,
   Calendar,
   Check,
   ChartColumn,
+  ChevronLeft,
   ChevronRight,
   ClipboardList,
   Copy,
@@ -29,7 +29,7 @@ import {
 import { colors } from '@/theme/tokens';
 
 const icons = {
-  back: ArrowLeft,
+  back: ChevronLeft,
   more: EllipsisVertical,
   plus: Plus,
   minus: Minus,

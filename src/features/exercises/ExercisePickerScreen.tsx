@@ -85,7 +85,10 @@ export default function ExercisePickerScreen() {
 
   return (
     <Screen>
-      <TopBar title="Adicionar exercício" onBack={() => router.back()} />
+      <TopBar
+        title={mode === 'single' ? 'Trocar exercício' : 'Adicionar exercício'}
+        onBack={() => router.back()}
+      />
       <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" autoFocus />
       <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
@@ -106,6 +109,7 @@ export default function ExercisePickerScreen() {
         )}
         initialNumToRender={INITIAL_ROWS}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListEmptyComponent={
           <View style={styles.empty}>
             <AppText variant="heading">Nenhum exercício encontrado</AppText>

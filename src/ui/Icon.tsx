@@ -1,6 +1,7 @@
 import {
   Archive,
   ArrowLeft,
+  ArrowLeftRight,
   Calendar,
   Check,
   ChartColumn,
@@ -45,6 +46,8 @@ const icons = {
   edit: Pencil,
   alert: TriangleAlert,
   upload: Upload,
+  // "Trocar exercício": the two opposite arrows of the mockup.
+  swap: ArrowLeftRight,
   // The six dots of the drag handle in the mockups.
   grip: GripVertical,
   // Tab bar and top bar glyphs: the lucide shapes closest to the ones in the mockups.

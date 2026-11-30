@@ -1,27 +1,41 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme/tokens';
 
 type Props = {
   children: ReactNode;
   scroll?: boolean;
+  /**
+   * For a screen inside the tab bar, which already sits above the system bottom inset: the
+   * screen then adds no bottom space of its own, so its content reaches the tab bar. Spacing at
+   * the end of a scrolling list belongs in the list's own content.
+   */
+  inTab?: boolean;
 };
 
-export function Screen({ children, scroll = false }: Props) {
+const STACK_EDGES: Edge[] = ['top', 'right', 'bottom', 'left'];
+const TAB_EDGES: Edge[] = ['top', 'right', 'left'];
+
+export function Screen({ children, scroll = false, inTab = false }: Props) {
+  const content = [styles.content, inTab && styles.contentInTab];
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView
+      testID="screen-safe-area"
+      edges={inTab ? TAB_EDGES : STACK_EDGES}
+      style={styles.safe}
+    >
       {scroll ? (
         <ScrollView
           style={styles.fill}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={content}
           keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.fill, styles.content]}>{children}</View>
+        <View style={[styles.fill, content]}>{children}</View>
       )}
     </SafeAreaView>
   );
@@ -31,4 +45,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
   content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
+  contentInTab: { paddingBottom: 0 },
 });

@@ -21,17 +21,23 @@ type Props = {
   routineId: string;
   /** The routine was already used in workouts, so it can only be archived. */
   used: boolean;
+  /** The draft has unsaved changes: duplicating or archiving then asks before leaving. */
+  dirty: boolean;
 };
+
+type LeavingAction = 'duplicate' | 'archive';
 
 /**
  * The three-dots menu of a routine that already exists: history, duplicate, archive and, for a
- * routine never used, delete. The actions work on the saved routine, not on the draft.
+ * routine never used, delete. The actions work on the saved routine, not on the draft, so
+ * duplicating or archiving with unsaved changes first asks the same question as leaving does.
  */
-export function RoutineMenu({ routineId, used }: Props) {
+export function RoutineMenu({ routineId, used, dirty }: Props) {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<LeavingAction | null>(null);
 
   const savedName = () => getRoutineDraft(db, routineId)?.draft.name ?? '';
 
@@ -75,6 +81,14 @@ export function RoutineMenu({ routineId, used }: Props) {
     }
   };
 
+  const leaveWith = (action: LeavingAction, run: () => void) => {
+    if (dirty) {
+      setConfirming(action);
+    } else {
+      run();
+    }
+  };
+
   const askToDelete = () => {
     try {
       setDeleting(savedName());
@@ -105,8 +119,17 @@ export function RoutineMenu({ routineId, used }: Props) {
             icon: 'history',
             onPress: () => router.push(`/routines/${routineId}/history`),
           },
-          { label: 'Duplicar ficha', icon: 'copy', onPress: duplicate },
-          { label: 'Arquivar ficha', icon: 'archive', onPress: archive, separated: true },
+          {
+            label: 'Duplicar ficha',
+            icon: 'copy',
+            onPress: () => leaveWith('duplicate', duplicate),
+          },
+          {
+            label: 'Arquivar ficha',
+            icon: 'archive',
+            onPress: () => leaveWith('archive', archive),
+            separated: true,
+          },
           ...(used
             ? []
             : [
@@ -118,6 +141,21 @@ export function RoutineMenu({ routineId, used }: Props) {
                 },
               ]),
         ]}
+      />
+      <ConfirmDialog
+        visible={confirming !== null}
+        title="Sair sem salvar?"
+        message="As mudanças feitas nesta ficha serão perdidas."
+        confirmLabel="Sair"
+        cancelLabel="Continuar editando"
+        danger
+        onConfirm={() => {
+          const action = confirming;
+          setConfirming(null);
+          if (action === 'duplicate') duplicate();
+          if (action === 'archive') archive();
+        }}
+        onCancel={() => setConfirming(null)}
       />
       <ConfirmDialog
         visible={deleting !== null}

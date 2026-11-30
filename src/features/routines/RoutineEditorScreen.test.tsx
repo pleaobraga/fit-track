@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { BackHandler } from 'react-native';
+import { BackHandler, FlatList } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as routinesRepo from '@/db/repositories/routines';
@@ -382,18 +382,33 @@ describe('RoutineEditorScreen: saving', () => {
     expect(mockBack).not.toHaveBeenCalled();
   });
 
-  it('shows other validation messages in a line at the top of the form', async () => {
+  it('shows other validation messages in a line outside the scrolling list', async () => {
     const db = seededDb();
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
     await renderEditor(db, 'new');
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Treino');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('A variação Treino está sem exercícios.');
+    // Not in the list's header, which scrolls away: the line stays where it is seen.
+    expect(within(screen.getByTestId('exercise-list')).queryByRole('alert')).not.toBeOnTheScreen();
+    expect(scroll).not.toHaveBeenCalled();
     expect(listRoutines(db)).toHaveLength(0);
 
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Treino B');
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+
+  it('scrolls the list to the top to show the name error', async () => {
+    const db = seededDb();
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+    await renderEditor(db, 'new');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Informe o nome da ficha.')).toBeOnTheScreen();
+    expect(scroll).toHaveBeenCalledWith({ offset: 0, animated: true });
   });
 
   it('saves from the top bar, shows a toast and goes back', async () => {
@@ -656,15 +671,102 @@ describe('RoutineEditorScreen: menu', () => {
     expect(mockBack).not.toHaveBeenCalled();
   });
 
-  it('names the routine as saved, not as being edited, in the toasts', async () => {
+  describe('with unsaved changes', () => {
+    const editName = () => fireEvent.changeText(screen.getByLabelText('Nome'), 'Outro nome');
+    const exitQuestion = () => screen.queryByText('Sair sem salvar?');
+
+    it('asks before duplicating and duplicates the saved routine on "Sair"', async () => {
+      const db = seededDb();
+      const id = ficha(db, 'Ficha C');
+      await renderEditor(db, id);
+      await editName();
+
+      await openMenu();
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Duplicar ficha' }));
+
+      expect(exitQuestion()).toBeOnTheScreen();
+      expect(screen.getByText('As mudanças feitas nesta ficha serão perdidas.')).toBeOnTheScreen();
+      expect(listRoutines(db)).toHaveLength(1);
+      expect(mockBack).not.toHaveBeenCalled();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Sair' }));
+
+      // The copy is of the saved routine: the edited name was not saved.
+      expect(listRoutines(db).map((item) => item.name)).toEqual(['Ficha C', 'Ficha C (cópia)']);
+      expect(mockBack).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Ficha C (cópia) criada')).toBeOnTheScreen();
+    });
+
+    it('asks before archiving and archives nothing on "Continuar editando"', async () => {
+      const db = seededDb();
+      const id = ficha(db, 'Ficha C');
+      await renderEditor(db, id);
+      await editName();
+
+      await openMenu();
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Arquivar ficha' }));
+      expect(exitQuestion()).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Continuar editando' }));
+
+      expect(exitQuestion()).not.toBeOnTheScreen();
+      expect(listRoutines(db, { archived: true })).toHaveLength(0);
+      expect(listRoutines(db)).toHaveLength(1);
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Nome')).toHaveDisplayValue('Outro nome');
+    });
+
+    it('archives the saved routine, named as saved, on "Sair"', async () => {
+      const db = seededDb();
+      const id = ficha(db, 'Ficha C');
+      await renderEditor(db, id);
+      await editName();
+
+      await openMenu();
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Arquivar ficha' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Sair' }));
+
+      expect(listRoutines(db, { archived: true }).map((item) => item.id)).toEqual([id]);
+      expect(screen.getByText('Ficha C arquivada')).toBeOnTheScreen();
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask for the history, which is forward navigation', async () => {
+      const db = seededDb();
+      const id = ficha(db, 'Ficha C');
+      await renderEditor(db, id);
+      await editName();
+
+      await openMenu();
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Histórico de alterações' }));
+
+      expect(exitQuestion()).not.toBeOnTheScreen();
+      expect(mockPush).toHaveBeenCalledWith(`/routines/${id}/history`);
+    });
+
+    it('keeps the delete confirmation as the only question', async () => {
+      const db = seededDb();
+      const id = ficha(db, 'Ficha C');
+      await renderEditor(db, id);
+      await editName();
+
+      await openMenu();
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Excluir ficha' }));
+
+      expect(exitQuestion()).not.toBeOnTheScreen();
+      expect(screen.getByText('Excluir a ficha Ficha C?')).toBeOnTheScreen();
+    });
+  });
+
+  it('does not ask before duplicating or archiving when nothing changed', async () => {
     const db = seededDb();
     const id = ficha(db, 'Ficha C');
     await renderEditor(db, id);
-    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Outro nome');
 
     await openMenu();
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Arquivar ficha' }));
 
-    expect(screen.getByText('Ficha C arquivada')).toBeOnTheScreen();
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(listRoutines(db, { archived: true }).map((item) => item.id)).toEqual([id]);
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });

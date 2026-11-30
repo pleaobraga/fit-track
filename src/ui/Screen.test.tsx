@@ -62,7 +62,7 @@ describe('Screen', () => {
       act(() => handlers.keyboardDidShow?.({ endCoordinates: { height } }));
     const hide = () => act(() => handlers.keyboardDidHide?.({}));
 
-    it('ends at the top of the keyboard, without the bottom inset on top of it', async () => {
+    it('adds the keyboard height to the padding and keeps the navigation bar inset', async () => {
       await render(
         <Screen>
           <Text>conteúdo</Text>
@@ -71,9 +71,10 @@ describe('Screen', () => {
 
       await show(300);
 
+      // The keyboard height excludes the navigation bar: its inset stays on, on top of the padding.
       expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({
         top: 'additive',
-        bottom: 'off',
+        bottom: 'additive',
       });
       const content = screen.getByText('conteúdo').parent;
       expect(StyleSheet.flatten(content?.props.style).paddingBottom).toBe(300 + 8);
@@ -105,7 +106,9 @@ describe('Screen', () => {
 
       await show(300);
 
-      expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({ bottom: 'off' });
+      expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({
+        bottom: 'additive',
+      });
       // The scroll view's content container style, as the last bottom padding in the list.
       const scroll = screen.getByText('conteúdo').parent?.parent;
       const styles = StyleSheet.flatten(scroll?.props.contentContainerStyle);

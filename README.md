@@ -31,6 +31,7 @@ The script prints `ok` or `MISSING` for each requirement and exits with an error
 ## Checks
 
 ```bash
+pnpm format:check
 pnpm lint
 pnpm typecheck
 pnpm test

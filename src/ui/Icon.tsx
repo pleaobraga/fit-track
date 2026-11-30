@@ -3,8 +3,12 @@ import {
   ArrowLeft,
   Calendar,
   Check,
+  ChartColumn,
   ChevronRight,
+  ClipboardList,
   Copy,
+  Disc,
+  Dumbbell,
   EllipsisVertical,
   History,
   Minus,
@@ -12,6 +16,7 @@ import {
   Plus,
   Repeat,
   Search,
+  Settings2,
   Trash2,
   TriangleAlert,
   X,
@@ -37,6 +42,12 @@ const icons = {
   'chevron-right': ChevronRight,
   edit: Pencil,
   alert: TriangleAlert,
+  // Tab bar and top bar glyphs: the lucide shapes closest to the ones in the mockups.
+  dumbbell: Dumbbell,
+  routines: ClipboardList,
+  plate: Disc,
+  chart: ChartColumn,
+  settings: Settings2,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

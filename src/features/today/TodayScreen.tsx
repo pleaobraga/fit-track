@@ -1,24 +1,21 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
-import { colors } from '@/theme/tokens';
+import { IconButton } from '@/ui/IconButton';
+import { PlaceholderScreen } from '@/ui/PlaceholderScreen';
 
 export default function TodayScreen() {
+  const router = useRouter();
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Hoje</Text>
-    </View>
+    <PlaceholderScreen
+      title="Hoje"
+      message="Chega numa próxima entrega."
+      right={
+        <IconButton
+          icon="settings"
+          accessibilityLabel="Configurações"
+          onPress={() => router.push('/settings')}
+        />
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 32,
-  },
-});

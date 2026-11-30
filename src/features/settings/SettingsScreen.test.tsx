@@ -1,0 +1,151 @@
+import { fireEvent, screen, within } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
+
+import { getSettings } from '@/db/repositories/settings';
+import { formatErrorLog, listErrors, recordError } from '@/errors/errorLog';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+
+import SettingsScreen from './SettingsScreen';
+
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
+
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
+
+const setStringAsync = jest.mocked(Clipboard.setStringAsync);
+
+beforeEach(() => {
+  mockBack.mockReset();
+  setStringAsync.mockReset();
+  setStringAsync.mockResolvedValue(true);
+});
+
+describe('SettingsScreen', () => {
+  it('shows the current values', async () => {
+    await renderWithProviders(<SettingsScreen />);
+
+    expect(screen.getByText('Tempo por série')).toBeOnTheScreen();
+    expect(screen.getByText('1 min')).toBeOnTheScreen();
+    expect(screen.getByText('Descanso padrão')).toBeOnTheScreen();
+    expect(screen.getByText('2 min')).toBeOnTheScreen();
+    expect(screen.getByText('Passo da carga')).toBeOnTheScreen();
+    expect(screen.getByText('2,5 kg')).toBeOnTheScreen();
+    expect(screen.getByText('Versão do app')).toBeOnTheScreen();
+    expect(screen.getByText('0.1.0')).toBeOnTheScreen();
+  });
+
+  it('shows the values stored in the database', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+    expect(getSettings(db).secondsPerSet).toBe(60);
+  });
+
+  it('offers the exact options of each setting', async () => {
+    await renderWithProviders(<SettingsScreen />);
+
+    const optionsOf = async (row: string) => {
+      await fireEvent.press(screen.getByText(row));
+      const options = screen
+        .getAllByRole('radio')
+        .map((option) => within(option).getByText(/.+/).props.children as string);
+      await fireEvent.press(screen.getByText('Cancelar'));
+      return options;
+    };
+
+    expect(await optionsOf('Tempo por série')).toEqual([
+      '30 s',
+      '45 s',
+      '1 min',
+      '1 min 30 s',
+      '2 min',
+    ]);
+    expect(await optionsOf('Descanso padrão')).toEqual([
+      '1 min',
+      '1 min 30 s',
+      '2 min',
+      '2 min 30 s',
+      '3 min',
+    ]);
+    expect(await optionsOf('Passo da carga')).toEqual(['0,5 kg', '1 kg', '2 kg', '2,5 kg', '5 kg']);
+  });
+
+  it('changes the load step', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('1 kg'));
+
+    expect(getSettings(db).loadStepGrams).toBe(1000);
+    expect(screen.queryByRole('radio')).not.toBeOnTheScreen();
+    expect(screen.getByText('1 kg')).toBeOnTheScreen();
+    expect(screen.queryByText('2,5 kg')).not.toBeOnTheScreen();
+  });
+
+  it('changes the time per set and the default rest', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Tempo por série'));
+    await fireEvent.press(screen.getByText('1 min 30 s'));
+    await fireEvent.press(screen.getByText('Descanso padrão'));
+    await fireEvent.press(screen.getByText('3 min'));
+
+    const stored = getSettings(db);
+    expect(stored.secondsPerSet).toBe(90);
+    expect(stored.defaultRestSeconds).toBe(180);
+    expect(stored.loadStepGrams).toBe(2500);
+  });
+
+  it('keeps the old value and reports the error when saving fails', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { db } = await renderWithProviders(<SettingsScreen />);
+    jest.spyOn(db, 'transaction').mockImplementation(() => {
+      throw new Error('disk full');
+    });
+
+    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('1 kg'));
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(screen.getByText('2,5 kg')).toBeOnTheScreen();
+    consoleError.mockRestore();
+  });
+
+  it('copies the error log', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+    recordError(db, new Error('something broke'), { screen: 'Hoje', action: 'abrir' });
+
+    await fireEvent.press(screen.getByText('Registro de erros'));
+
+    expect(setStringAsync).toHaveBeenCalledTimes(1);
+    expect(setStringAsync).toHaveBeenCalledWith(formatErrorLog(listErrors(db)));
+    expect(setStringAsync.mock.calls[0]?.[0]).toContain('something broke');
+    expect(await screen.findByText('Registro copiado')).toBeOnTheScreen();
+  });
+
+  it('reports the error when the copy fails', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    setStringAsync.mockRejectedValue(new Error('clipboard unavailable'));
+    const { db } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Registro de erros'));
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(screen.queryByText('Registro copiado')).not.toBeOnTheScreen();
+    expect(listErrors(db)[0]?.message).toBe('clipboard unavailable');
+    consoleError.mockRestore();
+  });
+
+  it('says there is no backup yet', async () => {
+    await renderWithProviders(<SettingsScreen />);
+    expect(
+      screen.getByText(
+        'Seus dados ficam só neste aparelho. Ainda não há backup: se o celular for perdido ou restaurado, o histórico vai junto.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('goes back', async () => {
+    await renderWithProviders(<SettingsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+});

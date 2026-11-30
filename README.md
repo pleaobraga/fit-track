@@ -1,38 +1,49 @@
 # fit-track
 
-Aplicativo Android para registrar treinos de musculação: fichas com variações, séries de aquecimento e de trabalho, carga e repetições de cada série. Tudo fica guardado no próprio aparelho, sem conta, sem nuvem e sem internet.
+An Android app for logging weight-training workouts: routines with variations, warm-up and work sets, and the load and reps of every set. Everything is stored on the device itself: no account, no cloud, no internet connection. The app's interface is in Brazilian Portuguese.
 
-![Registro de uma série, com a barra de anilhas](docs/superpowers/specs/telas/10-treino-estilo-final.png)
+![Logging a set, with the plate bar](docs/superpowers/specs/telas/10-treino-estilo-final.png)
 
-## Estado do projeto
+## Project status
 
-Em construção, na entrega 1 de 4:
+Under construction, on delivery 1 of 4:
 
-1. Base do app, exercícios e fichas
-2. Registro do treino
-3. Planejamento e calendário
-4. Análises
+1. App foundation, exercises and routines
+2. Workout logging
+3. Scheduling and calendar
+4. Analysis
 
-## Requisitos
+## Requirements
 
-- Node 20 ou superior e pnpm
+- Node 20 or newer, and pnpm
 - JDK 17
-- Android SDK com `platform-tools`, `platforms;android-36` e `build-tools` 36
+- Android SDK with `platform-tools`, `platforms;android-36` and `build-tools` 36
 
-## Preparar o ambiente
+## Setting up
 
 ```bash
 bash scripts/check-env.sh
+pnpm install
 ```
 
-O script imprime `ok` ou `FALTA` para cada requisito e sai com erro se algum estiver faltando.
+The script prints `ok` or `MISSING` for each requirement and exits with an error if anything is missing.
 
-## Desenho
+## Checks
 
-- [Documento de desenho](docs/superpowers/specs/2026-11-30-fit-track-design.md): as regras de comportamento do app.
-- [Telas](docs/superpowers/specs/telas/README.md): o desenho de cada tela e do ícone.
-- [Planos de implementação](docs/superpowers/plans/): um por entrega.
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+```
 
-## Licença
+## Design
+
+The design documents are written in Portuguese.
+
+- [Design document](docs/superpowers/specs/2026-11-30-fit-track-design.md): the app's behaviour rules.
+- [Screens](docs/superpowers/specs/telas/README.md): the design of every screen and of the icon.
+- [Implementation plans](docs/superpowers/plans/): one per delivery.
+
+## License
 
 [MIT](LICENSE)

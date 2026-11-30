@@ -17,7 +17,7 @@ Este é o primeiro de quatro planos, um por entrega instalável: (1) base, exerc
 - Plataforma: só Android. Aparelho de referência: Samsung Galaxy S23, Android 17, One UI 9.0. Nada de iOS nem de web.
 - Tudo local: o app não faz nenhuma chamada de rede e funciona inteiro sem internet. Nenhuma dependência de serviço pago nem de conta em serviço externo para compilar ou rodar.
 - Interface inteira em português do Brasil. Números e datas no formato brasileiro: vírgula decimal (`62,5`), datas `dd/mm/aaaa`.
-- Identificadores de código, nomes de tabelas e mensagens de commit em inglês. Textos de interface, README e documentação em português.
+- Código inteiro em inglês: identificadores, nomes de tabelas, comentários, nomes de testes, mensagens de scripts e mensagens de commit. O `README.md` também é em inglês. Só os textos que o usuário vê dentro do app ficam em português do Brasil; o documento de desenho e os planos continuam em português.
 - Tema escuro único. Nenhuma cor escrita à mão fora de `src/theme/tokens.ts`. Valores exatos da paleta: fundo `#000000`; superfícies `#0E0F10`, `#141516`, `#202224`, `#2A2C2F`; linhas `#1F2123`, `#33363A`, `#4A4E53`; texto `#F2F0EA`, `#B9BBBF`, `#8C9096`, `#6E7278`; destaque e trabalho `#F2B824`; aquecimento `#5B9BF0`; repetições `#5FD4A8`; perigo `#F08A7B`.
 - O verde `#5FD4A8` é usado só para repetições. Confirmações e estados de "concluído" não usam verde.
 - Ícones de uma única biblioteca (lucide-react-native). Fontes embutidas no app: Barlow (texto) e Barlow Condensed (títulos e números).
@@ -138,7 +138,7 @@ Ignorar: `node_modules/`, `.expo/`, `dist/`, `android/`, `ios/`, `.superpowers/`
 
 - [ ] **Step 2: Criar `LICENSE` (MIT) e `README.md`**
 
-`LICENSE`: texto padrão da licença MIT, ano 2026, titular igual ao `user.name` do git. `README.md`, em português: o que é o fit-track em duas frases; a imagem `docs/superpowers/specs/telas/10-treino-estilo-final.png`; estado do projeto ("em construção, entrega 1 de 4"); requisitos; como preparar o ambiente (`scripts/check-env.sh`); onde estão o desenho e as telas; licença.
+`LICENSE`: texto padrão da licença MIT, ano 2026, titular igual ao `user.name` do git. `README.md`, em inglês: o que é o fit-track em duas frases; a imagem `docs/superpowers/specs/telas/10-treino-estilo-final.png`; estado do projeto ("em construção, entrega 1 de 4"); requisitos; como preparar o ambiente (`scripts/check-env.sh`); onde estão o desenho e as telas; licença.
 
 - [ ] **Step 3: Conferir que nada sensível será publicado**
 

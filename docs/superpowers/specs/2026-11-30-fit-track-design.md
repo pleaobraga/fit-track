@@ -388,6 +388,7 @@ Decisões tomadas com o usuário depois de fechado o desenho.
 
 - O código fica num repositório público e de código aberto no GitHub, na conta do usuário. (decidido)
 - Licença MIT. (decidido)
+- O código inteiro é em inglês (nomes, comentários, testes, mensagens de scripts e de commits), e o `README.md` também. Só o que aparece dentro do app é em português do Brasil. Este documento e os planos continuam em português. (decidido)
 - Vão para o repositório o código, este documento, as telas e o ícone. A pasta de rascunhos `.superpowers/` fica de fora. Como o repositório é público, nada de dados pessoais nem de treinos reais entra nele. (proposta)
 - O app chega ao celular por Wi-Fi, com a depuração sem fio do Android. (decidido)
 - O aparelho roda Android 17 com One UI 9.0. (informado pelo usuário)

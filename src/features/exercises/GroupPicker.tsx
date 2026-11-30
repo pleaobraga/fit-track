@@ -1,0 +1,75 @@
+import { StyleSheet, View } from 'react-native';
+
+import type { MuscleGroup } from '@/db/repositories/muscleGroups';
+import { colors, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Chip } from '@/ui/Chip';
+import { TextField } from '@/ui/TextField';
+
+/** What is chosen: an existing group, "Outro" (a new group) or nothing yet. */
+export type GroupChoice = { type: 'group'; id: string } | { type: 'other' } | null;
+
+type Props = {
+  groups: MuscleGroup[];
+  choice: GroupChoice;
+  onChoose: (choice: GroupChoice) => void;
+  newGroupName: string;
+  onChangeNewGroupName: (name: string) => void;
+  /** The message for the group, shown under the options or, for "Outro", on its own field. */
+  error?: string;
+};
+
+/** The muscle group options of the exercise form, ending with "Outro" for a new group. */
+export function GroupPicker({
+  groups,
+  choice,
+  onChoose,
+  newGroupName,
+  onChangeNewGroupName,
+  error,
+}: Props) {
+  const isOther = choice?.type === 'other';
+  return (
+    <View style={styles.picker}>
+      <AppText variant="caption" color={colors.textMuted}>
+        Grupo muscular
+      </AppText>
+      <View testID="group-picker" style={styles.options}>
+        {groups.map((group) => (
+          <Chip
+            key={group.id}
+            label={group.name}
+            dashed={!group.isBuiltin}
+            selected={choice?.type === 'group' && choice.id === group.id}
+            onPress={() => onChoose({ type: 'group', id: group.id })}
+          />
+        ))}
+        <Chip label="Outro" selected={isOther} onPress={() => onChoose({ type: 'other' })} />
+      </View>
+      {isOther ? (
+        <View style={styles.newGroup}>
+          <TextField
+            autoFocus
+            label="Nome do grupo"
+            value={newGroupName}
+            onChangeText={onChangeNewGroupName}
+            error={error}
+          />
+          <AppText variant="caption" color={colors.textMuted}>
+            Digite o nome do grupo. Ele será criado ao salvar o exercício.
+          </AppText>
+        </View>
+      ) : error ? (
+        <AppText variant="caption" color={colors.danger}>
+          {error}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  picker: { gap: 5 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  newGroup: { gap: 6, marginTop: spacing.xs },
+});

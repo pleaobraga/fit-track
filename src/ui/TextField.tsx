@@ -12,9 +12,18 @@ type Props = {
   placeholder?: string;
   keyboardType?: KeyboardTypeOptions;
   error?: string;
+  autoFocus?: boolean;
 };
 
-export function TextField({ label, value, onChangeText, placeholder, keyboardType, error }: Props) {
+export function TextField({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  keyboardType,
+  error,
+  autoFocus,
+}: Props) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -28,6 +37,7 @@ export function TextField({ label, value, onChangeText, placeholder, keyboardTyp
         placeholder={placeholder}
         placeholderTextColor={colors.textFaint}
         keyboardType={keyboardType}
+        autoFocus={autoFocus}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
         onFocus={() => setFocused(true)}

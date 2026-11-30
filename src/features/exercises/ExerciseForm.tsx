@@ -1,0 +1,205 @@
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
+
+import { useDb } from '@/db/DbProvider';
+import {
+  archiveExercise,
+  saveExercise,
+  unarchiveExercise,
+  type ExerciseDetail,
+  type SaveExerciseInput,
+} from '@/db/repositories/exercises';
+import type { MuscleGroup } from '@/db/repositories/muscleGroups';
+import { ValidationError } from '@/db/types';
+import { reportError } from '@/errors/reportError';
+import { colors, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { Menu } from '@/ui/Menu';
+import { Screen } from '@/ui/Screen';
+import { TextField } from '@/ui/TextField';
+import { useToast } from '@/ui/toast/useToast';
+import { TopBar } from '@/ui/TopBar';
+
+import { GroupPicker, type GroupChoice } from './GroupPicker';
+import { HeaderButton } from './HeaderButton';
+import { UsedInNote } from './UsedInNote';
+import { notifyExercisesChanged } from './useExercises';
+
+const SCREEN = 'Cadastro de exercício';
+
+type Props = {
+  groups: MuscleGroup[];
+  /** The exercise being edited; `null` for a new one. */
+  exercise: ExerciseDetail | null;
+  /** The name a new exercise starts with. */
+  initialName: string;
+};
+
+type Errors = { name?: string; group?: string };
+
+function sameChoice(a: GroupChoice, b: GroupChoice): boolean {
+  if (a === null || b === null) return a === b;
+  return a.type === 'group' && b.type === 'group' ? a.id === b.id : a.type === b.type;
+}
+
+/** The group to save. With nothing chosen, an empty id makes the repository ask for a group. */
+function groupInput(choice: GroupChoice, newGroupName: string): SaveExerciseInput['group'] {
+  if (choice?.type === 'group') return { id: choice.id };
+  if (choice?.type === 'other') return { newName: newGroupName };
+  return { id: '' };
+}
+
+export function ExerciseForm({ groups, exercise, initialName }: Props) {
+  const db = useDb();
+  const router = useRouter();
+  const toast = useToast();
+
+  const savedName = exercise?.name ?? '';
+  const savedChoice: GroupChoice = exercise ? { type: 'group', id: exercise.group.id } : null;
+  const [name, setName] = useState(exercise?.name ?? initialName);
+  const [choice, setChoice] = useState<GroupChoice>(savedChoice);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [errors, setErrors] = useState<Errors>({});
+  const [confirmingExit, setConfirmingExit] = useState(false);
+
+  const hasChanges = name !== savedName || !sameChoice(choice, savedChoice);
+
+  useEffect(() => {
+    if (!hasChanges) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setConfirmingExit(true);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [hasChanges]);
+
+  const goBack = () => {
+    if (hasChanges) {
+      setConfirmingExit(true);
+    } else {
+      router.back();
+    }
+  };
+
+  const save = () => {
+    try {
+      saveExercise(db, {
+        id: exercise?.id,
+        name,
+        group: groupInput(choice, newGroupName),
+      });
+    } catch (error) {
+      if (error instanceof ValidationError && (error.field === 'name' || error.field === 'group')) {
+        setErrors({ [error.field]: error.message });
+      } else {
+        reportError(error, { screen: SCREEN, action: 'salvar exercício' });
+      }
+      return;
+    }
+    router.back();
+    toast.show({ message: 'Exercício salvo' });
+  };
+
+  const archive = (id: string) => {
+    try {
+      archiveExercise(db, id);
+    } catch (error) {
+      reportError(error, { screen: SCREEN, action: 'arquivar exercício' });
+      return;
+    }
+    router.back();
+    toast.show({
+      message: 'Exercício arquivado',
+      action: { label: 'Desfazer', onPress: () => undoArchive(id) },
+    });
+  };
+
+  const undoArchive = (id: string) => {
+    try {
+      unarchiveExercise(db, id);
+      notifyExercisesChanged();
+    } catch (error) {
+      reportError(error, { screen: SCREEN, action: 'desfazer arquivamento' });
+    }
+  };
+
+  return (
+    <Screen scroll>
+      <TopBar
+        title={exercise ? 'Editar exercício' : 'Novo exercício'}
+        onBack={goBack}
+        right={
+          <>
+            {exercise ? (
+              <Menu
+                items={[
+                  {
+                    label: 'Arquivar',
+                    icon: 'archive',
+                    onPress: () => archive(exercise.id),
+                  },
+                ]}
+              />
+            ) : null}
+            <HeaderButton label="Salvar" icon="check" onPress={save} />
+          </>
+        }
+      />
+      <View style={styles.fields}>
+        <TextField
+          label="Nome"
+          value={name}
+          placeholder="Nome do exercício"
+          error={errors.name}
+          onChangeText={(text) => {
+            setName(text);
+            setErrors((current) => ({ ...current, name: undefined }));
+          }}
+        />
+        <GroupPicker
+          groups={groups}
+          choice={choice}
+          onChoose={(next) => {
+            setChoice(next);
+            setErrors((current) => ({ ...current, group: undefined }));
+          }}
+          newGroupName={newGroupName}
+          onChangeNewGroupName={(text) => {
+            setNewGroupName(text);
+            setErrors((current) => ({ ...current, group: undefined }));
+          }}
+          error={errors.group}
+        />
+      </View>
+      {exercise ? (
+        <>
+          <UsedInNote usages={exercise.usedIn} />
+          <AppText variant="caption" color={colors.textMuted} style={styles.hint}>
+            Mudar o nome ou o grupo vale para todo o histórico deste exercício. Para tirá-lo das
+            listas sem perder o histórico, use &quot;Arquivar&quot; no menu de três pontos.
+          </AppText>
+        </>
+      ) : null}
+      <ConfirmDialog
+        visible={confirmingExit}
+        title="Sair sem salvar?"
+        message="As mudanças feitas neste exercício serão perdidas."
+        confirmLabel="Sair"
+        cancelLabel="Continuar editando"
+        danger
+        onConfirm={() => {
+          setConfirmingExit(false);
+          router.back();
+        }}
+        onCancel={() => setConfirmingExit(false)}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  fields: { gap: spacing.lg, marginTop: spacing.md },
+  hint: { marginTop: 14, lineHeight: 17 },
+});

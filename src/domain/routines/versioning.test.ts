@@ -138,6 +138,13 @@ describe('summarizeChanges', () => {
     ]);
   });
 
+  it('reports a reordering of the sets of an exercise as a prediction change', () => {
+    const reordered = { ...legPress, sets: [work, warmup, work, work] };
+    expect(summarizeChanges(base(), makeDraft([[reordered], [curvedRow]]))).toEqual([
+      'A1: previsão de Leg press 45° alterada.',
+    ]);
+  });
+
   it('reports a change of the exercise order', () => {
     const previous = makeDraft([[legPress, barbellCurl], [curvedRow]]);
     const next = makeDraft([[barbellCurl, legPress], [curvedRow]]);

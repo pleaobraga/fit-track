@@ -24,7 +24,7 @@ export function seedDatabase(db: Db): void {
     const now = Date.now();
 
     SEED_GROUPS.forEach((group, index) => {
-      const groupKey = `group:${normalizeText(group.name)}`;
+      const groupKey = group.seedKey;
       let groupId: string | undefined;
 
       if (!applied.has(groupKey)) {
@@ -43,9 +43,7 @@ export function seedDatabase(db: Db): void {
         tx.insert(appliedSeeds).values({ seedKey: groupKey, createdAt: now, updatedAt: now }).run();
       }
 
-      const pending = group.exercises
-        .map((name) => ({ name, seedKey: `exercise:${normalizeText(name)}` }))
-        .filter((exercise) => !applied.has(exercise.seedKey));
+      const pending = group.exercises.filter((exercise) => !applied.has(exercise.seedKey));
       if (pending.length === 0) return;
 
       // The group row may predate this run (a new exercise added to an existing group).

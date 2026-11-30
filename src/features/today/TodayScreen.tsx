@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { colors } from '@/theme/tokens';
+
 export default function TodayScreen() {
   return (
     <View style={styles.container}>
@@ -13,10 +15,10 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#000000',
+    backgroundColor: colors.background,
   },
   title: {
-    color: '#F2F0EA',
+    color: colors.text,
     fontSize: 32,
   },
 });

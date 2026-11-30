@@ -1,0 +1,80 @@
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+
+import { colors, radius, spacing } from '@/theme/tokens';
+
+import { AppText } from './AppText';
+import { Button } from './Button';
+
+type Props = {
+  visible: boolean;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  danger?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+};
+
+export function ConfirmDialog({
+  visible,
+  title,
+  message,
+  confirmLabel,
+  cancelLabel,
+  danger = false,
+  onConfirm,
+  onCancel,
+}: Props) {
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onCancel}
+    >
+      <View style={styles.root}>
+        <Pressable
+          accessibilityLabel={cancelLabel}
+          accessibilityRole="button"
+          onPress={onCancel}
+          style={styles.dim}
+        />
+        <View style={styles.sheet} accessibilityViewIsModal>
+          <AppText variant="title" style={styles.title}>
+            {title}
+          </AppText>
+          <AppText variant="body" color={colors.textSecondary} style={styles.message}>
+            {message}
+          </AppText>
+          <View style={styles.actions}>
+            <Button
+              label={confirmLabel}
+              variant={danger ? 'danger' : 'primary'}
+              onPress={onConfirm}
+            />
+            <Button label={cancelLabel} variant="tonal" onPress={onCancel} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, justifyContent: 'flex-end' },
+  // The dim layer is the background color at partial opacity, so no color literal is needed.
+  dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.62 },
+  sheet: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: 22,
+    paddingBottom: 26,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: colors.surface1,
+  },
+  title: { fontSize: 28, lineHeight: 32 },
+  message: { marginTop: 10 },
+  actions: { gap: 10, marginTop: spacing.lg },
+});

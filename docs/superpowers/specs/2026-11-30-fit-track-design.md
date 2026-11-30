@@ -39,7 +39,8 @@ O app tem três papéis:
 - Backup. Entra com o projeto 2: o sistema web gera o arquivo de backup e o app passa a ler esse arquivo. (decidido; ver o risco na seção 3)
 - Integração com relógio ou com o Garmin Connect. Avaliada e descartada pelo usuário, porque o Garmin não exporta todos os dados necessários. (decidido)
 - Dieta, peso corporal, medidas. (proposta)
-- Cardio e exercícios medidos por distância. (proposta) Exercícios medidos por tempo entraram em 30/11/2026; ver 5.1.
+- Cardio e exercícios medidos por distância. (proposta)
+- Exercícios medidos por tempo, como a prancha. O usuário precisa deles (pedido em 30/11/2026), mas decidiu deixar para depois que o app estiver pronto, para pensar com calma em como exibir e aprovar as telas antes. Ver a nota em 5.1. (decidido)
 - Vídeos, imagens ou instruções de execução. (proposta)
 - Cronômetro de descanso durante o treino. O tempo de descanso serve apenas para a estimativa de duração. (proposta)
 - Restaurar uma versão antiga de ficha. O histórico é só para consulta. (proposta)
@@ -82,10 +83,9 @@ Consequências do caminho 1:
 - Cadastro único com nome e grupo muscular. O grupo muscular é obrigatório, porque alimenta os cards das fichas. (decidido)
 - O app já vem com uma lista de exercícios pré-carregada, escolhida pelo usuário (anexo A). Eles se comportam como qualquer outro: podem ser editados ou arquivados. (decidido; lista ainda a receber)
 - Grupos musculares que vêm com o app: Peito, Costas, Ombros, Trapézio, Bíceps, Tríceps, Antebraço, Quadríceps, Posterior de coxa, Glúteos, Panturrilha, Abdômen e Lombar. O usuário pediu que "Pernas" fosse dividido em Quadríceps e Posterior de coxa. (decidido)
-- Um exercício pode ser **medido por tempo** em vez de repetições. É o caso da prancha: o que se registra em cada série é quanto tempo o usuário aguentou, em segundos (por exemplo, 50 s). (decidido em 30/11/2026)
-  - Isso é uma característica do exercício, marcada no cadastro. Na ficha, a previsão da série passa a ser um tempo; no treino, o campo de repetições dá lugar ao tempo. (proposta; telas ainda a desenhar e aprovar)
-  - A prancha é o único exercício assim que o usuário faz hoje. Ela entra na lista pré-carregada, no grupo Abdômen. (prancha: decidido; grupo: proposta)
-  - Nas análises, uma série por tempo conta como trabalho 0, como já acontece com exercício feito só com o peso do corpo; a evolução dela é mostrada pelo tempo. (proposta)
+- **Para depois do app pronto:** exercício medido por tempo em vez de repetições. É o caso da prancha, o único exercício assim que o usuário faz hoje: o que se registra em cada série é quanto tempo ele aguentou, em segundos (por exemplo, 50 s). (necessidade: decidido em 30/11/2026)
+  - Nada disso é implementado nas quatro entregas. Ficam em aberto, para desenhar e aprovar em tela: como marcar o exercício no cadastro, como aparece a previsão na ficha, como se registra o tempo no treino e como a evolução aparece nas análises.
+  - Até lá, a prancha não entra na lista pré-carregada.
 - No cadastro, o grupo muscular é escolhido dessa lista. Ao escolher "Outro", o usuário digita o nome de um grupo novo. (decidido)
   - O grupo é criado ao salvar o exercício e passa a aparecer na lista de opções, nas tags, nos cards das fichas e no filtro da lista de exercícios. (proposta)
   - Um nome igual ao de um grupo existente, sem diferenciar maiúsculas e acentos, usa o grupo existente em vez de criar outro. (proposta)
@@ -450,7 +450,7 @@ O que o projeto 1 precisa garantir para isso: os cuidados com os dados descritos
 
 Lista montada com o usuário: o autor propôs uma primeira versão e o usuário tirou, acrescentou e renomeou até aprová-la. São 90 exercícios em 13 grupos. (decidido)
 
-Cada exercício pertence a um grupo muscular só. A prancha, medida por tempo, não estava na lista aprovada e foi pedida pelo usuário em 30/11/2026: entra no grupo Abdômen quando o registro por tempo estiver implementado (ver 5.1), e a lista passa a ter 91 exercícios.
+Cada exercício pertence a um grupo muscular só. Exercícios medidos por tempo, como a prancha, ficam de fora por enquanto, porque o app registra carga e repetições. O usuário pediu a prancha em 30/11/2026 e decidiu tratá-la depois que o app estiver pronto (ver 5.1).
 
 | Grupo | Exercícios |
 | --- | --- |

@@ -1,0 +1,358 @@
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
+
+import {
+  archiveExercise,
+  getExercise,
+  listExercises,
+  saveExercise,
+} from '@/db/repositories/exercises';
+import { listMuscleGroups } from '@/db/repositories/muscleGroups';
+import { saveRoutine } from '@/db/repositories/routines';
+import { seedDatabase } from '@/db/seed';
+import { createTestDb } from '@/db/testing/createTestDb';
+import type { Db } from '@/db/types';
+import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
+import { listErrors } from '@/errors/errorLog';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+
+import ExerciseFormScreen from './ExerciseFormScreen';
+
+const mockBack = jest.fn();
+let mockParams: { id?: string; name?: string } = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack }),
+  useLocalSearchParams: () => mockParams,
+}));
+
+beforeEach(() => {
+  mockBack.mockReset();
+  mockParams = {};
+});
+
+function seededDb(): Db {
+  const db = createTestDb();
+  seedDatabase(db);
+  return db;
+}
+
+function find(db: Db, name: string) {
+  const found = listExercises(db).find((item) => item.name === name);
+  if (!found) throw new Error(`Exercise not found: ${name}`);
+  return found;
+}
+
+function inRoutine(db: Db, name: string): RoutineExerciseDraft {
+  const found = find(db, name);
+  return {
+    exerciseId: found.id,
+    exerciseName: found.name,
+    groupName: found.group.name,
+    sets: [{ kind: 'work', loadGrams: 50000, reps: 10 }],
+  };
+}
+
+function routineDraft(name: string, variations: string[][], db: Db): RoutineDraft {
+  return {
+    name,
+    restSeconds: 60,
+    recurrence: { type: 'rest_days', restDays: 3 },
+    startDate: '2026-11-30',
+    variations: variations.map((names) => ({
+      exercises: names.map((exerciseName) => inRoutine(db, exerciseName)),
+    })),
+  };
+}
+
+describe('ExerciseFormScreen: new exercise', () => {
+  it('requires a name', async () => {
+    const db = seededDb();
+    const before = listExercises(db).length;
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Informe o nome do exercício.')).toBeOnTheScreen();
+    expect(listExercises(db)).toHaveLength(before);
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('shows the 13 groups plus "Outro"', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    const groups = within(screen.getByTestId('group-picker'))
+      .getAllByRole('button')
+      .map((chip) => within(chip).getByText(/.+/).props.children as string);
+    expect(groups).toHaveLength(14);
+    expect(groups.slice(0, 3)).toEqual(['Peito', 'Costas', 'Ombros']);
+    expect(groups.slice(-2)).toEqual(['Lombar', 'Outro']);
+  });
+
+  it('shows a user-created group before "Outro"', async () => {
+    const db = seededDb();
+    saveExercise(db, { name: 'Cadeira adutora', group: { newName: 'Adutores' } });
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    const groups = within(screen.getByTestId('group-picker'))
+      .getAllByRole('button')
+      .map((chip) => within(chip).getByText(/.+/).props.children as string);
+    expect(groups.slice(-2)).toEqual(['Adutores', 'Outro']);
+  });
+
+  it('asks for a group before saving', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Cadeira adutora');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Escolha um grupo muscular.')).toBeOnTheScreen();
+    expect(listExercises(db).find((item) => item.name === 'Cadeira adutora')).toBeUndefined();
+  });
+
+  it('asks for the new group name when "Outro" is chosen', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+    expect(screen.queryByLabelText('Nome do grupo')).not.toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Cadeira adutora');
+    await fireEvent.press(screen.getByRole('button', { name: 'Outro' }));
+    expect(screen.getByLabelText('Nome do grupo')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Digite o nome do grupo. Ele será criado ao salvar o exercício.'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(screen.getByText('Informe o nome do grupo.')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('creates the new group together with the exercise', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Cadeira adutora');
+    await fireEvent.press(screen.getByRole('button', { name: 'Outro' }));
+    await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), 'Adutores');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    const saved = find(db, 'Cadeira adutora');
+    expect(saved.group).toMatchObject({ name: 'Adutores', isBuiltin: false });
+    expect(listMuscleGroups(db)).toHaveLength(14);
+  });
+
+  it('saves and goes back with a toast', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), '  Exercício   de teste ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Peito' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(find(db, 'Exercício de teste').group.name).toBe('Peito');
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Exercício salvo')).toBeOnTheScreen();
+  });
+
+  it('shows the repository message when the name already exists', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'voador');
+    await fireEvent.press(screen.getByRole('button', { name: 'Peito' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Já existe um exercício com esse nome.')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('starts with the name from the route, if any', async () => {
+    mockParams = { name: 'Cadeira adutora' };
+    await renderWithProviders(<ExerciseFormScreen />, { db: seededDb() });
+
+    expect(screen.getByLabelText('Nome').props.value).toBe('Cadeira adutora');
+    expect(screen.getByText('Novo exercício')).toBeOnTheScreen();
+  });
+
+  it('has no three-dots menu', async () => {
+    await renderWithProviders(<ExerciseFormScreen />, { db: seededDb() });
+    expect(screen.queryByLabelText('Mais opções')).not.toBeOnTheScreen();
+  });
+
+  it('reports an unexpected error and keeps the form open', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+    // Only the first write fails: recording the error in the log goes through the database too.
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Cadeira adutora');
+    await fireEvent.press(screen.getByRole('button', { name: 'Peito' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(listErrors(db)[0]?.message).toBe('disk full');
+    expect(mockBack).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+});
+
+describe('ExerciseFormScreen: existing exercise', () => {
+  async function renderEditing(db: Db, name = 'Voador') {
+    const exercise = find(db, name);
+    mockParams = { id: exercise.id };
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+    return exercise;
+  }
+
+  it('shows the saved name and group', async () => {
+    await renderEditing(seededDb());
+
+    expect(screen.getByText('Editar exercício')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome').props.value).toBe('Voador');
+    expect(screen.getByRole('button', { name: 'Peito' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Costas' })).not.toBeSelected();
+  });
+
+  it('saves the changes and goes back with a toast', async () => {
+    const db = seededDb();
+    const exercise = await renderEditing(db);
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Voador máquina');
+    await fireEvent.press(screen.getByRole('button', { name: 'Ombros' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(getExercise(db, exercise.id)).toMatchObject({
+      name: 'Voador máquina',
+      group: { name: 'Ombros' },
+    });
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Exercício salvo')).toBeOnTheScreen();
+  });
+
+  it('asks before leaving with unsaved changes', async () => {
+    await renderEditing(seededDb());
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Voador máquina');
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.getByText('Sair sem salvar?')).toBeOnTheScreen();
+    expect(screen.getByText('Sair')).toBeOnTheScreen();
+    expect(screen.getByText('Continuar editando')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText('Continuar editando'));
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome').props.value).toBe('Voador máquina');
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('leaves without saving when the user confirms', async () => {
+    const db = seededDb();
+    const exercise = await renderEditing(db);
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Voador máquina');
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    await fireEvent.press(screen.getByText('Sair'));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(getExercise(db, exercise.id)?.name).toBe('Voador');
+  });
+
+  it('asks the same question on the hardware back button', async () => {
+    const addListener = jest.spyOn(BackHandler, 'addEventListener');
+    await renderEditing(seededDb());
+    const pressHardwareBack = (): boolean => {
+      const handlers = addListener.mock.calls.map(([, handler]) => handler);
+      const latest = handlers[handlers.length - 1];
+      return latest?.({ type: 'hardwareBackPress', timeStamp: 0 }) ?? false;
+    };
+
+    // Nothing changed yet: the system handles the button.
+    expect(addListener).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Voador máquina');
+    let handled = false;
+    await act(async () => {
+      handled = pressHardwareBack();
+    });
+
+    expect(handled).toBe(true);
+    expect(screen.getByText('Sair sem salvar?')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+    addListener.mockRestore();
+  });
+
+  it('goes back without asking when nothing changed', async () => {
+    await renderEditing(seededDb());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask again after saving', async () => {
+    await renderEditing(seededDb());
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Voador máquina');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+  });
+
+  it('archives from the menu with an undo toast', async () => {
+    const db = seededDb();
+    const exercise = await renderEditing(db);
+
+    await fireEvent.press(screen.getByLabelText('Mais opções'));
+    await fireEvent.press(screen.getByText('Arquivar'));
+
+    expect(getExercise(db, exercise.id)?.archivedAt).not.toBeNull();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Exercício arquivado')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Desfazer'));
+    expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
+  });
+
+  it('shows where the exercise is used', async () => {
+    const db = seededDb();
+    saveRoutine(db, {
+      draft: routineDraft('Ficha A', [['Voador', 'Barra fixa'], ['Voador']], db),
+    });
+    await renderEditing(db);
+
+    expect(screen.getByText('Usado em Ficha A (variações A1 e A2)')).toBeOnTheScreen();
+  });
+
+  it('says nothing about use when no routine has the exercise', async () => {
+    await renderEditing(seededDb());
+    expect(screen.queryByText(/Usado em/)).not.toBeOnTheScreen();
+  });
+
+  it('explains what renaming does and where archiving is', async () => {
+    await renderEditing(seededDb());
+    expect(
+      screen.getByText(
+        'Mudar o nome ou o grupo vale para todo o histórico deste exercício. Para tirá-lo das listas sem perder o histórico, use "Arquivar" no menu de três pontos.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps an archived exercise archived when it is only edited', async () => {
+    const db = seededDb();
+    const exercise = find(db, 'Voador');
+    archiveExercise(db, exercise.id);
+    mockParams = { id: exercise.id };
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Voador máquina');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(getExercise(db, exercise.id)?.archivedAt).not.toBeNull();
+  });
+});

@@ -1,1 +1,1 @@
-export { default } from '@/features/exercises/ExercisesScreen';
+export { default } from '@/features/exercises/ExerciseListScreen';

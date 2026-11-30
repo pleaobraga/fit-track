@@ -1,0 +1,135 @@
+import { formatSeconds } from '@/domain/duration';
+import { describeRecurrence, variationLabel } from '@/domain/routines/recurrence';
+import type { RoutineDraft, RoutineExerciseDraft, SetDraft, VariationDraft } from '@/domain/routines/types';
+import { countSets } from '@/domain/routines/validate';
+
+/** Summarizes, in pt-BR sentences, what changed between two versions of a routine. */
+export function summarizeChanges(previous: RoutineDraft | null, next: RoutineDraft): string[] {
+  if (previous === null) return [summarizeCreation(next)];
+  return [
+    ...summarizeName(previous, next),
+    ...summarizeRest(previous, next),
+    ...summarizeRecurrence(previous, next),
+    ...summarizeVariations(previous, next),
+  ];
+}
+
+function summarizeCreation(draft: RoutineDraft): string {
+  const ids = new Set(draft.variations.flatMap((v) => v.exercises.map((e) => e.exerciseId)));
+  return `Ficha criada com ${ids.size} ${ids.size === 1 ? 'exercício' : 'exercícios'}.`;
+}
+
+function summarizeName(previous: RoutineDraft, next: RoutineDraft): string[] {
+  if (previous.name === next.name) return [];
+  return [`Nome passou de "${previous.name}" para "${next.name}".`];
+}
+
+function summarizeRest(previous: RoutineDraft, next: RoutineDraft): string[] {
+  if (previous.restSeconds === next.restSeconds) return [];
+  if (next.restSeconds === null) return ['Descanso entre séries removido.'];
+  if (previous.restSeconds === null) {
+    return [`Descanso entre séries definido em ${formatSeconds(next.restSeconds)}.`];
+  }
+  return [
+    `Descanso entre séries passou de ${formatSeconds(previous.restSeconds)} para ${formatSeconds(next.restSeconds)}.`,
+  ];
+}
+
+function summarizeRecurrence(previous: RoutineDraft, next: RoutineDraft): string[] {
+  const before = describeRecurrence(previous.recurrence);
+  const after = describeRecurrence(next.recurrence);
+  if (before === after) return [];
+  return [`Repetição passou de "${before}" para "${after}".`];
+}
+
+function summarizeVariations(previous: RoutineDraft, next: RoutineDraft): string[] {
+  const lines: string[] = [];
+  const total = Math.max(previous.variations.length, next.variations.length);
+  for (let index = 0; index < total; index += 1) {
+    const before = previous.variations[index];
+    const after = next.variations[index];
+    if (before === undefined && after !== undefined) {
+      lines.push(`Variação ${variationLabel(next.name, index, next.variations.length)} criada.`);
+    } else if (before !== undefined && after === undefined) {
+      lines.push(`Variação ${variationLabel(previous.name, index, previous.variations.length)} removida.`);
+    } else if (before !== undefined && after !== undefined) {
+      const label = variationLabel(next.name, index, next.variations.length);
+      lines.push(...summarizeVariation(label, before, after));
+    }
+  }
+  return lines;
+}
+
+function summarizeVariation(label: string, before: VariationDraft, after: VariationDraft): string[] {
+  const beforeIds = new Set(before.exercises.map((e) => e.exerciseId));
+  const afterIds = new Set(after.exercises.map((e) => e.exerciseId));
+  const removed = indexed(before.exercises).filter(({ exercise }) => !afterIds.has(exercise.exerciseId));
+  const added = indexed(after.exercises).filter(({ exercise }) => !beforeIds.has(exercise.exerciseId));
+
+  // A removed and an added exercise at the same position count as a swap.
+  const swaps = removed.flatMap((out) => {
+    const incoming = added.find((candidate) => candidate.index === out.index);
+    return incoming === undefined ? [] : [{ out: out.exercise, incoming: incoming.exercise }];
+  });
+  const swappedOut = new Set(swaps.map((swap) => swap.out.exerciseId));
+  const swappedIn = new Set(swaps.map((swap) => swap.incoming.exerciseId));
+
+  const common = after.exercises.flatMap((exercise) => {
+    const old = before.exercises.find((e) => e.exerciseId === exercise.exerciseId);
+    return old === undefined ? [] : [{ old, current: exercise }];
+  });
+
+  return [
+    ...added
+      .filter(({ exercise }) => !swappedIn.has(exercise.exerciseId))
+      .map(({ exercise }) => `${label}: entrou ${exercise.exerciseName}.`),
+    ...removed
+      .filter(({ exercise }) => !swappedOut.has(exercise.exerciseId))
+      .map(({ exercise }) => `${label}: saiu ${exercise.exerciseName}.`),
+    ...swaps.map((swap) => `${label}: ${swap.incoming.exerciseName} no lugar de ${swap.out.exerciseName}.`),
+    ...common.flatMap(({ old, current }) => setCountLine(label, 'work', old, current)),
+    ...common.flatMap(({ old, current }) => setCountLine(label, 'warmup', old, current)),
+    ...common
+      .filter(({ old, current }) => predictionChanged(old.sets, current.sets))
+      .map(({ current }) => `${label}: previsão de ${current.exerciseName} alterada.`),
+    ...(orderChanged(before.exercises, after.exercises) ? [`${label}: ordem dos exercícios alterada.`] : []),
+  ];
+}
+
+function indexed(exercises: RoutineExerciseDraft[]): { index: number; exercise: RoutineExerciseDraft }[] {
+  return exercises.map((exercise, index) => ({ index, exercise }));
+}
+
+function setCountLine(
+  label: string,
+  kind: SetDraft['kind'],
+  old: RoutineExerciseDraft,
+  current: RoutineExerciseDraft,
+): string[] {
+  const before = countSets(old.sets)[kind];
+  const after = countSets(current.sets)[kind];
+  if (before === after) return [];
+  const what = kind === 'work' ? 'trabalho' : 'aquecimento';
+  return [`${label}: ${current.exerciseName} passou de ${before} para ${after} séries de ${what}.`];
+}
+
+/** Compares planned load and reps of the sets both versions have, kind by kind. */
+function predictionChanged(before: SetDraft[], after: SetDraft[]): boolean {
+  return (['warmup', 'work'] as const).some((kind) => {
+    const old = before.filter((set) => set.kind === kind);
+    const current = after.filter((set) => set.kind === kind);
+    return old.some((set, i) => {
+      const counterpart = current[i];
+      return counterpart !== undefined && (set.loadGrams !== counterpart.loadGrams || set.reps !== counterpart.reps);
+    });
+  });
+}
+
+/** Compares the relative order of the exercises both versions have. */
+function orderChanged(before: RoutineExerciseDraft[], after: RoutineExerciseDraft[]): boolean {
+  const afterIds = new Set(after.map((e) => e.exerciseId));
+  const beforeIds = new Set(before.map((e) => e.exerciseId));
+  const oldOrder = before.map((e) => e.exerciseId).filter((id) => afterIds.has(id));
+  const newOrder = after.map((e) => e.exerciseId).filter((id) => beforeIds.has(id));
+  return oldOrder.some((id, i) => id !== newOrder[i]);
+}

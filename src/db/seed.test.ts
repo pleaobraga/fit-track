@@ -1,7 +1,10 @@
 import { eq } from 'drizzle-orm';
 
+import { normalizeText } from '@/domain/text';
+
 import { appliedSeeds, exercises, muscleGroups } from './schema';
 import { seedDatabase } from './seed';
+import { SEED_GROUPS } from './seedData';
 import { createTestDb } from './testing/createTestDb';
 
 const GROUP_ORDER = [
@@ -114,6 +117,36 @@ describe('seedDatabase', () => {
       .all();
     expect(archived?.archivedAt).toBe(1_700_000_000_000);
     expect(db.select().from(exercises).where(eq(exercises.name, 'Voador')).all()).toHaveLength(0);
+  });
+});
+
+describe('seed keys', () => {
+  const entries = SEED_GROUPS.flatMap((group) => [
+    { name: group.name, seedKey: group.seedKey, prefix: 'group:' },
+    ...group.exercises.map((exercise) => ({
+      name: exercise.name,
+      seedKey: exercise.seedKey,
+      prefix: 'exercise:',
+    })),
+  ]);
+
+  it('has 103 unique keys', () => {
+    expect(entries).toHaveLength(103);
+    expect(new Set(entries.map((entry) => entry.seedKey)).size).toBe(103);
+  });
+
+  it('follows the prefix plus normalized name convention', () => {
+    for (const entry of entries) {
+      expect(entry.seedKey).toBe(`${entry.prefix}${normalizeText(entry.name)}`);
+    }
+  });
+
+  it('pins accented keys as literals, so they never change', () => {
+    const keys = new Set(entries.map((entry) => entry.seedKey));
+    expect(keys.has('group:triceps')).toBe(true);
+    expect(keys.has('group:abdomen')).toBe(true);
+    expect(keys.has('exercise:elevacao pelvica')).toBe(true);
+    expect(keys.has('exercise:leg press 45°')).toBe(true);
   });
 });
 

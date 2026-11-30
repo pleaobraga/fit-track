@@ -11,6 +11,7 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "io.github.pleaobraga.fittrack",
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",

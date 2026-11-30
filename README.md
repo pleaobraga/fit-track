@@ -37,6 +37,10 @@ pnpm typecheck
 pnpm test
 ```
 
+### Database migrations
+
+Never edit or rename a migration folder under `drizzle/` once the app has been installed with it: the installed app has already applied it, and would either skip the change or fail to start. Add a new migration instead.
+
 ## Building the APK
 
 ```bash
@@ -45,7 +49,7 @@ bash scripts/build-apk.sh
 
 The script checks the environment, installs dependencies, generates the Android project and builds `dist/fit-track-<version>.apk` for `arm64-v8a` phones. Set `FITTRACK_ARCHS` to build for other architectures (for example `FITTRACK_ARCHS=x86_64` for the emulator).
 
-The APK is signed with your own key when `~/.gradle/gradle.properties` defines these four properties; without them it carries the debug signature:
+The APK is signed with your own key, named in `~/.gradle/gradle.properties` by these four properties:
 
 ```properties
 FITTRACK_UPLOAD_STORE_FILE=/absolute/path/to/your.keystore
@@ -54,7 +58,9 @@ FITTRACK_UPLOAD_STORE_PASSWORD=...
 FITTRACK_UPLOAD_KEY_PASSWORD=...
 ```
 
-Keep the keystore outside the repository and back it up: Android only installs an update over an app signed with the same key, and uninstalling the app erases its data.
+Without them the script stops before building anything. Set `FITTRACK_ALLOW_DEBUG_SIGNING=1` to build with the debug signature instead: fine for the emulator, never for the phone. The script's last lines show the signer's certificate DN and SHA-256 digest.
+
+Keep the keystore outside the repository and back it up: Android only installs an update over an app signed with the same key, and uninstalling the app erases its data. If the phone's app was signed with a different key, `scripts/install-apk.sh` stops with an explanation instead of uninstalling anything.
 
 ## Installing over Wi-Fi
 
@@ -70,7 +76,7 @@ bash scripts/install-apk.sh <ip:port>
 
 ```bash
 bash scripts/emulator.sh            # starts the "fit-track-s23" virtual device
-FITTRACK_ARCHS=x86_64 bash scripts/build-apk.sh
+FITTRACK_ALLOW_DEBUG_SIGNING=1 FITTRACK_ARCHS=x86_64 bash scripts/build-apk.sh
 adb -s emulator-5554 install -r dist/fit-track-*.apk
 ```
 

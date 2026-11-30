@@ -1,5 +1,5 @@
-import type { ReactElement } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import type { ReactElement, RefObject } from 'react';
+import { Pressable, StyleSheet, type FlatList } from 'react-native';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
@@ -12,6 +12,8 @@ import { ExerciseRow } from './ExerciseRow';
 type Props = {
   /** Everything above the exercises: the routine's fields and the variation tabs. */
   header: ReactElement;
+  /** The list, so the screen can scroll it back to the top. */
+  listRef: RefObject<FlatList<RoutineExerciseDraft> | null>;
   exercises: RoutineExerciseDraft[];
   onOpen: (index: number) => void;
   onMove: (from: number, to: number) => void;
@@ -23,9 +25,10 @@ type Props = {
  * also the scroller of the whole form: the fields are its header and "Adicionar exercício" its
  * footer, because a list may not sit inside a scroll view that scrolls the same way.
  */
-export function EditorExerciseList({ header, exercises, onOpen, onMove, onAdd }: Props) {
+export function EditorExerciseList({ header, listRef, exercises, onOpen, onMove, onAdd }: Props) {
   return (
     <ReorderableList
+      ref={listRef}
       testID="exercise-list"
       style={styles.list}
       contentContainerStyle={styles.content}

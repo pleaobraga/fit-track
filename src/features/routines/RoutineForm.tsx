@@ -13,24 +13,15 @@ import { VariationTabs } from './VariationTabs';
 type Props = {
   /** The message of a failed validation for the name, shown on the name field. */
   nameError?: string;
-  /** Any other validation message, shown as a line above the fields. */
-  formError?: string;
   onChangeName: (name: string) => void;
 };
 
 /** The routine's fields and the variation tabs: everything above the list of exercises. */
-export function RoutineForm({ nameError, formError, onChangeName }: Props) {
+export function RoutineForm({ nameError, onChangeName }: Props) {
   const editor = useRoutineEditorContext();
   const { draft } = editor;
   return (
     <View style={styles.form}>
-      {formError ? (
-        <View accessible accessibilityRole="alert">
-          <AppText variant="label" color={colors.danger}>
-            {formError}
-          </AppText>
-        </View>
-      ) : null}
       <View style={styles.pair}>
         <View style={styles.half}>
           <TextField

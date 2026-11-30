@@ -1,11 +1,13 @@
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { BackHandler, StyleSheet, View, type FlatList } from 'react-native';
 
 import { ValidationError } from '@/db/types';
-import type { RoutineDraft } from '@/domain/routines/types';
+import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
+import { colors, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Screen } from '@/ui/Screen';
@@ -31,6 +33,7 @@ export default function RoutineEditorScreen() {
 
   const [saveError, setSaveError] = useState<SaveError | null>(null);
   const [confirmingExit, setConfirmingExit] = useState(false);
+  const listRef = useRef<FlatList<RoutineExerciseDraft>>(null);
   const picker = usePickerResult((ids) => {
     try {
       editor.addExercises(ids);
@@ -83,6 +86,8 @@ export default function RoutineEditorScreen() {
     } catch (error) {
       if (error instanceof ValidationError) {
         setSaveError({ draft: editor.draft, field: error.field, message: error.message });
+        // The name field is in the list's header: bring it back into view.
+        if (error.field === 'name') listRef.current?.scrollToOffset({ offset: 0, animated: true });
       } else {
         reportError(error, { screen: EDITOR_SCREEN, action: 'salvar ficha' });
       }
@@ -106,16 +111,23 @@ export default function RoutineEditorScreen() {
         right={
           <>
             {editor.routineId !== null ? (
-              <RoutineMenu routineId={editor.routineId} used={editor.used} />
+              <RoutineMenu routineId={editor.routineId} used={editor.used} dirty={editor.dirty} />
             ) : null}
             <HeaderButton label="Salvar" icon="check" onPress={save} />
           </>
         }
       />
+      {formError ? (
+        // Outside the list, so it stays in view however far the list is scrolled.
+        <View accessible accessibilityRole="alert" style={styles.error}>
+          <AppText variant="label" color={colors.danger}>
+            {formError}
+          </AppText>
+        </View>
+      ) : null}
       <EditorExerciseList
-        header={
-          <RoutineForm nameError={nameError} formError={formError} onChangeName={editor.setName} />
-        }
+        listRef={listRef}
+        header={<RoutineForm nameError={nameError} onChangeName={editor.setName} />}
         exercises={exercises}
         onOpen={(index) => router.push(`/routines/${idSegment}/exercise/${index}`)}
         onMove={editor.moveExercise}
@@ -142,3 +154,5 @@ export default function RoutineEditorScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ error: { paddingBottom: spacing.sm } });

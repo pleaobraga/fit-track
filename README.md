@@ -37,6 +37,45 @@ pnpm typecheck
 pnpm test
 ```
 
+## Building the APK
+
+```bash
+bash scripts/build-apk.sh
+```
+
+The script checks the environment, installs dependencies, generates the Android project and builds `dist/fit-track-<version>.apk` for `arm64-v8a` phones. Set `FITTRACK_ARCHS` to build for other architectures (for example `FITTRACK_ARCHS=x86_64` for the emulator).
+
+The APK is signed with your own key when `~/.gradle/gradle.properties` defines these four properties; without them it carries the debug signature:
+
+```properties
+FITTRACK_UPLOAD_STORE_FILE=/absolute/path/to/your.keystore
+FITTRACK_UPLOAD_KEY_ALIAS=your-alias
+FITTRACK_UPLOAD_STORE_PASSWORD=...
+FITTRACK_UPLOAD_KEY_PASSWORD=...
+```
+
+Keep the keystore outside the repository and back it up: Android only installs an update over an app signed with the same key, and uninstalling the app erases its data.
+
+## Installing over Wi-Fi
+
+1. On the phone, open Settings, Developer options, Wireless debugging, and choose "Pair device with pairing code".
+2. Pair once, with the address and code the phone shows: `adb pair <ip:pairing-port> <code>`.
+3. Install the newest APK from `dist/` and open the app, using the address shown on the Wireless debugging screen:
+
+```bash
+bash scripts/install-apk.sh <ip:port>
+```
+
+## Running on the emulator
+
+```bash
+bash scripts/emulator.sh            # starts the "fit-track-s23" virtual device
+FITTRACK_ARCHS=x86_64 bash scripts/build-apk.sh
+adb -s emulator-5554 install -r dist/fit-track-*.apk
+```
+
+The script expects an Android virtual device created beforehand with `avdmanager` and a user in the `kvm` group.
+
 ## Design
 
 The design documents are written in Portuguese.

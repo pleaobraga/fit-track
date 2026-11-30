@@ -1,0 +1,187 @@
+import { summarizeChanges } from '@/domain/routines/versioning';
+import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
+
+const warmup: SetDraft = { kind: 'warmup', loadGrams: 20000, reps: 12 };
+const work: SetDraft = { kind: 'work', loadGrams: 80000, reps: 10 };
+
+function exercise(id: string, name: string, sets: SetDraft[] = [work, work, work]): RoutineExerciseDraft {
+  return { exerciseId: id, exerciseName: name, groupName: 'Grupo', sets };
+}
+
+const legPress = exercise('leg', 'Leg press 45°', [warmup, work, work, work]);
+const curvedRow = exercise('row', 'Remada curvada com barra');
+const barbellCurl = exercise('curl', 'Rosca direta com barra');
+const unilateralRow = exercise('urow', 'Remada unilateral com halter');
+
+function makeDraft(variations: RoutineExerciseDraft[][], overrides: Partial<RoutineDraft> = {}): RoutineDraft {
+  return {
+    name: 'Ficha A',
+    restSeconds: 60,
+    recurrence: { type: 'rest_days', restDays: 3 },
+    startDate: '2026-11-30',
+    variations: variations.map((exercises) => ({ exercises })),
+    ...overrides,
+  };
+}
+
+function base(): RoutineDraft {
+  return makeDraft([[legPress], [curvedRow]]);
+}
+
+describe('summarizeChanges', () => {
+  it('summarizes a new routine with the distinct exercise count', () => {
+    const draft = makeDraft([[legPress, curvedRow], [curvedRow, barbellCurl]]);
+    expect(summarizeChanges(null, draft)).toEqual(['Ficha criada com 3 exercícios.']);
+  });
+
+  it('uses the singular for a new routine with one exercise', () => {
+    expect(summarizeChanges(null, makeDraft([[legPress]]))).toEqual(['Ficha criada com 1 exercício.']);
+  });
+
+  it('returns nothing when nothing changed', () => {
+    expect(summarizeChanges(base(), base())).toEqual([]);
+  });
+
+  it('ignores a change of the start date', () => {
+    expect(summarizeChanges(base(), { ...base(), startDate: '2026-12-15' })).toEqual([]);
+  });
+
+  it('reports a name change', () => {
+    expect(summarizeChanges(base(), { ...base(), name: 'Ficha A pesada' })).toEqual([
+      'Nome passou de "Ficha A" para "Ficha A pesada".',
+    ]);
+  });
+
+  it('reports a rest change', () => {
+    expect(summarizeChanges(base(), { ...base(), restSeconds: 90 })).toEqual([
+      'Descanso entre séries passou de 1 min para 1 min 30 s.',
+    ]);
+  });
+
+  it('reports a rest that was set', () => {
+    expect(summarizeChanges({ ...base(), restSeconds: null }, { ...base(), restSeconds: 90 })).toEqual([
+      'Descanso entre séries definido em 1 min 30 s.',
+    ]);
+  });
+
+  it('reports a rest that was removed', () => {
+    expect(summarizeChanges({ ...base(), restSeconds: 90 }, { ...base(), restSeconds: null })).toEqual([
+      'Descanso entre séries removido.',
+    ]);
+  });
+
+  it('reports a recurrence change', () => {
+    const next: RoutineDraft = { ...base(), recurrence: { type: 'weekdays', weekdays: [4] } };
+    expect(summarizeChanges(base(), next)).toEqual(['Repetição passou de "a cada 4 dias" para "toda quinta".']);
+  });
+
+  it('does not report weekdays that only changed order', () => {
+    const previous: RoutineDraft = { ...base(), recurrence: { type: 'weekdays', weekdays: [1, 3] } };
+    const next: RoutineDraft = { ...base(), recurrence: { type: 'weekdays', weekdays: [3, 1] } };
+    expect(summarizeChanges(previous, next)).toEqual([]);
+  });
+
+  it('reports an added variation', () => {
+    const previous = makeDraft([[legPress]]);
+    const next = makeDraft([[legPress], [curvedRow]]);
+    expect(summarizeChanges(previous, next)).toEqual(['Variação A2 criada.']);
+  });
+
+  it('reports a removed variation with the label it had before', () => {
+    const previous = makeDraft([[legPress], [curvedRow]]);
+    const next = makeDraft([[legPress]]);
+    expect(summarizeChanges(previous, next)).toEqual(['Variação A2 removida.']);
+  });
+
+  it('reports an added exercise', () => {
+    const next = makeDraft([[legPress, barbellCurl], [curvedRow]]);
+    expect(summarizeChanges(base(), next)).toEqual(['A1: entrou Rosca direta com barra.']);
+  });
+
+  it('reports a removed exercise', () => {
+    const previous = makeDraft([[legPress, barbellCurl], [curvedRow]]);
+    expect(summarizeChanges(previous, base())).toEqual(['A1: saiu Rosca direta com barra.']);
+  });
+
+  it('reports an exercise swapped at the same position', () => {
+    const next = makeDraft([[legPress], [unilateralRow]]);
+    expect(summarizeChanges(base(), next)).toEqual([
+      'A2: Remada unilateral com halter no lugar de Remada curvada com barra.',
+    ]);
+  });
+
+  it('reports a change in the number of work sets', () => {
+    const more = { ...legPress, sets: [warmup, work, work, work, work] };
+    expect(summarizeChanges(base(), makeDraft([[more], [curvedRow]]))).toEqual([
+      'A1: Leg press 45° passou de 3 para 4 séries de trabalho.',
+    ]);
+  });
+
+  it('reports a change in the number of warmup sets', () => {
+    const more = { ...legPress, sets: [warmup, warmup, work, work, work] };
+    expect(summarizeChanges(base(), makeDraft([[more], [curvedRow]]))).toEqual([
+      'A1: Leg press 45° passou de 1 para 2 séries de aquecimento.',
+    ]);
+  });
+
+  it('reports a change of the planned load', () => {
+    const heavier = { ...curvedRow, sets: [work, work, { ...work, loadGrams: 85000 }] };
+    expect(summarizeChanges(base(), makeDraft([[legPress], [heavier]]))).toEqual([
+      'A2: previsão de Remada curvada com barra alterada.',
+    ]);
+  });
+
+  it('reports a change of the planned reps', () => {
+    const moreReps = { ...curvedRow, sets: [{ ...work, reps: 12 }, work, work] };
+    expect(summarizeChanges(base(), makeDraft([[legPress], [moreReps]]))).toEqual([
+      'A2: previsão de Remada curvada com barra alterada.',
+    ]);
+  });
+
+  it('reports a change of the exercise order', () => {
+    const previous = makeDraft([[legPress, barbellCurl], [curvedRow]]);
+    const next = makeDraft([[barbellCurl, legPress], [curvedRow]]);
+    expect(summarizeChanges(previous, next)).toEqual(['A1: ordem dos exercícios alterada.']);
+  });
+
+  it('does not report the order when an exercise is only added', () => {
+    const previous = makeDraft([[legPress, barbellCurl], [curvedRow]]);
+    const next = makeDraft([[unilateralRow, legPress, barbellCurl], [curvedRow]]);
+    expect(summarizeChanges(previous, next)).toEqual(['A1: entrou Remada unilateral com halter.']);
+  });
+
+  it('lists several changes in order: name, rest, recurrence, then variations by position', () => {
+    const previous = makeDraft([[legPress], [curvedRow]]);
+    const more = { ...legPress, sets: [warmup, work, work, work, work] };
+    const next = makeDraft([[more], [unilateralRow], [barbellCurl]], {
+      name: 'Ficha B',
+      restSeconds: 90,
+      recurrence: { type: 'weekdays', weekdays: [4] },
+    });
+    expect(summarizeChanges(previous, next)).toEqual([
+      'Nome passou de "Ficha A" para "Ficha B".',
+      'Descanso entre séries passou de 1 min para 1 min 30 s.',
+      'Repetição passou de "a cada 4 dias" para "toda quinta".',
+      'B1: Leg press 45° passou de 3 para 4 séries de trabalho.',
+      'B2: Remada unilateral com halter no lugar de Remada curvada com barra.',
+      'Variação B3 criada.',
+    ]);
+  });
+
+  it('orders the lines of a variation: entered, left, swapped, sets, prediction, order', () => {
+    const deadlift = exercise('dead', 'Levantamento terra');
+    const squat = exercise('squat', 'Agachamento livre');
+    const previous = makeDraft([[legPress, curvedRow, barbellCurl, deadlift]]);
+    const moreWork = { ...legPress, sets: [warmup, work, work, work, work] };
+    const heavierCurl = { ...barbellCurl, sets: [{ ...work, loadGrams: 1000 }, work, work] };
+    const next = makeDraft([[heavierCurl, moreWork, unilateralRow, squat]]);
+    expect(summarizeChanges(previous, next)).toEqual([
+      'A: entrou Remada unilateral com halter.',
+      'A: saiu Remada curvada com barra.',
+      'A: Agachamento livre no lugar de Levantamento terra.',
+      'A: Leg press 45° passou de 3 para 4 séries de trabalho.',
+      'A: previsão de Rosca direta com barra alterada.',
+      'A: ordem dos exercícios alterada.',
+    ]);
+  });
+});

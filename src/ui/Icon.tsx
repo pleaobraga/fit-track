@@ -13,6 +13,7 @@ import {
   Repeat,
   Search,
   Trash2,
+  TriangleAlert,
   X,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -35,6 +36,7 @@ const icons = {
   history: History,
   'chevron-right': ChevronRight,
   edit: Pencil,
+  alert: TriangleAlert,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;
@@ -43,9 +45,10 @@ type Props = {
   name: IconName;
   size?: number;
   color?: string;
+  testID?: string;
 };
 
-export function Icon({ name, size = 22, color = colors.text }: Props) {
+export function Icon({ name, size = 22, color = colors.text, testID }: Props) {
   const Glyph = icons[name];
-  return <Glyph size={size} color={color} strokeWidth={1.8} />;
+  return <Glyph size={size} color={color} strokeWidth={1.8} testID={testID} />;
 }

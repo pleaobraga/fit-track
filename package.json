@@ -35,6 +35,7 @@
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
     "drizzle-orm": "1.0.0-rc.6",
     "expo": "~58.1.0",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-font": "~58.0.12",

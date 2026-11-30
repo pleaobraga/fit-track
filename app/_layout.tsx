@@ -3,21 +3,24 @@ import { View } from 'react-native';
 
 import { getDb, useDatabaseReady } from '@/db/client';
 import { DbProvider } from '@/db/DbProvider';
+import { ErrorBoundary } from '@/errors/ErrorBoundary';
+import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
+import { installGlobalErrorHandlers } from '@/errors/globalHandlers';
+import { StartupErrorScreen } from '@/errors/StartupErrorScreen';
 import { useAppFonts } from '@/theme/fonts';
-import { colors, spacing } from '@/theme/tokens';
-import { AppText } from '@/ui/AppText';
+import { colors } from '@/theme/tokens';
+import { ToastProvider } from '@/ui/toast/ToastProvider';
+
+// Once, as soon as the app loads: later errors, even outside React, go through `reportError`.
+installGlobalErrorHandlers();
 
 export default function RootLayout() {
   const fontsLoaded = useAppFonts();
   const { ready, error } = useDatabaseReady();
 
-  // Placeholder: the shared error path arrives with the error-handling task.
+  // The database is not available here, so the error cannot be recorded, only shown and copied.
   if (error) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.xl }}>
-        <AppText variant="body">Aconteceu um erro</AppText>
-      </View>
-    );
+    return <StartupErrorScreen error={error} />;
   }
 
   if (!fontsLoaded || !ready) {
@@ -26,9 +29,17 @@ export default function RootLayout() {
 
   return (
     <DbProvider db={getDb()}>
-      <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-      />
+      <ToastProvider>
+        <ErrorSinkRegistration />
+        <ErrorBoundary screen="app">
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          />
+        </ErrorBoundary>
+      </ToastProvider>
     </DbProvider>
   );
 }

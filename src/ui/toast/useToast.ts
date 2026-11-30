@@ -1,0 +1,26 @@
+import { createContext, useContext } from 'react';
+
+import type { ErrorEntry } from '@/errors/errorLog';
+
+export type ToastInput = {
+  message: string;
+  action?: { label: string; onPress: () => void };
+};
+
+export type ToastApi = {
+  /** Shows a confirmation toast. It goes away by itself after 4 seconds. */
+  show: (input: ToastInput) => void;
+  /** Shows the error toast. It stays until dismissed. Screens use `reportError` instead. */
+  showError: (entry: ErrorEntry) => void;
+};
+
+export const ToastContext = createContext<ToastApi | null>(null);
+
+/** Shows toasts. Throws when used outside a `ToastProvider`. */
+export function useToast(): ToastApi {
+  const api = useContext(ToastContext);
+  if (api === null) {
+    throw new Error('useToast must be used inside a ToastProvider');
+  }
+  return api;
+}

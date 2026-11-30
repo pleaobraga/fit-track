@@ -1,17 +1,17 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { matchesQuery } from '@/domain/text';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Chip } from '@/ui/Chip';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { SearchField } from '@/ui/SearchField';
 
 import { ExerciseRow } from './ExerciseRow';
+import { GroupFilterStrip } from './GroupFilterStrip';
 import { HeaderButton } from './HeaderButton';
+import { useExerciseFilter, INITIAL_ROWS } from './useExerciseFilter';
 import { useExercises } from './useExercises';
 import { useMuscleGroups } from './useMuscleGroups';
 
@@ -21,20 +21,7 @@ export default function ExerciseListScreen() {
   const { items: archived } = useExercises({ archived: true });
   const groups = useMuscleGroups();
   const [query, setQuery] = useState('');
-  const [chosenGroupId, setChosenGroupId] = useState<string | null>(null);
-
-  // A user-created group disappears when its last exercise is moved away.
-  const groupId = groups.some((group) => group.id === chosenGroupId) ? chosenGroupId : null;
-
-  const visible = useMemo(
-    () =>
-      items.filter(
-        (item) =>
-          (groupId === null || item.group.id === groupId) &&
-          matchesQuery([item.name, item.group.name], query),
-      ),
-    [items, groupId, query],
-  );
+  const { groupId, setGroupId, visible } = useExerciseFilter(items, groups, query);
 
   return (
     <Screen inTab>
@@ -45,24 +32,7 @@ export default function ExerciseListScreen() {
         <HeaderButton label="Novo" icon="plus" onPress={() => router.push('/exercises/new')} />
       </View>
       <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" />
-      <ScrollView
-        testID="group-filter"
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        style={styles.filterStrip}
-        contentContainerStyle={styles.filterContent}
-      >
-        <Chip label="Todos" selected={groupId === null} onPress={() => setChosenGroupId(null)} />
-        {groups.map((group) => (
-          <Chip
-            key={group.id}
-            label={group.name}
-            selected={groupId === group.id}
-            onPress={() => setChosenGroupId(group.id)}
-          />
-        ))}
-      </ScrollView>
+      <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
         testID="exercise-list"
         data={visible}
@@ -74,8 +44,7 @@ export default function ExerciseListScreen() {
             onPress={() => router.push(`/exercises/${item.id}`)}
           />
         )}
-        // The first screenful plus some, so a filter by group (13 for "Costas") renders at once.
-        initialNumToRender={20}
+        initialNumToRender={INITIAL_ROWS}
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
@@ -112,14 +81,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   title: { flex: 1 },
-  // A horizontal ScrollView may shrink by default, which cut the chips; keep its content height.
-  filterStrip: {
-    flexGrow: 0,
-    flexShrink: 0,
-    marginHorizontal: -spacing.xl,
-    marginVertical: spacing.sm,
-  },
-  filterContent: { gap: 6, paddingHorizontal: spacing.xl },
   listContent: { paddingBottom: spacing.xl },
   empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
   archivedLink: {

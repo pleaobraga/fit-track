@@ -48,7 +48,7 @@ export function HighlightedName({ name, query, dimmed = false }: Props) {
     <AppText variant="heading" color={dimmed ? colors.textFaint : colors.text} style={styles.name}>
       {parts.map((part) =>
         part.match ? (
-          <Text key={part.start} style={[styles.match, dimmed && styles.matchDimmed]}>
+          <Text key={part.start} style={dimmed ? styles.matchDimmed : styles.match}>
             {part.text}
           </Text>
         ) : (
@@ -62,6 +62,5 @@ export function HighlightedName({ name, query, dimmed = false }: Props) {
 const styles = StyleSheet.create({
   name: { flexShrink: 1 },
   match: { color: colors.accent },
-  // The mockup mutes the match to a dark amber that has no token: the accent at half strength.
-  matchDimmed: { opacity: 0.5 },
+  matchDimmed: { color: colors.accentDim },
 });

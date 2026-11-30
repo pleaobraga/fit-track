@@ -14,6 +14,7 @@ it('uses the approved palette', () => {
   expect(colors.textMuted).toBe('#8C9096');
   expect(colors.textFaint).toBe('#6E7278');
   expect(colors.accent).toBe('#F2B824');
+  expect(colors.accentDim).toBe('#8C7A3A');
   expect(colors.warmup).toBe('#5B9BF0');
   expect(colors.reps).toBe('#5FD4A8');
   expect(colors.danger).toBe('#F08A7B');

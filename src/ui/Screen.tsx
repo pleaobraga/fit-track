@@ -4,6 +4,8 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme/tokens';
 
+import { useKeyboardHeight } from './useKeyboardHeight';
+
 type Props = {
   children: ReactNode;
   scroll?: boolean;
@@ -17,15 +19,20 @@ type Props = {
 
 const STACK_EDGES: Edge[] = ['top', 'right', 'bottom', 'left'];
 const TAB_EDGES: Edge[] = ['top', 'right', 'left'];
+// With the keyboard open, it covers the system navigation bar: no inset of its own is needed.
+const KEYBOARD_EDGES: Edge[] = ['top', 'right', 'left'];
 
 export function Screen({ children, scroll = false, inTab = false }: Props) {
-  const content = [styles.content, inTab && styles.contentInTab];
+  const keyboardHeight = useKeyboardHeight();
+  const keyboardOpen = !inTab && keyboardHeight > 0;
+  const content = [
+    styles.content,
+    inTab && styles.contentInTab,
+    keyboardOpen && { paddingBottom: keyboardHeight + spacing.sm },
+  ];
+  const edges = inTab ? TAB_EDGES : keyboardOpen ? KEYBOARD_EDGES : STACK_EDGES;
   return (
-    <SafeAreaView
-      testID="screen-safe-area"
-      edges={inTab ? TAB_EDGES : STACK_EDGES}
-      style={styles.safe}
-    >
+    <SafeAreaView testID="screen-safe-area" edges={edges} style={styles.safe}>
       {scroll ? (
         <ScrollView
           style={styles.fill}

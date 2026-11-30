@@ -12,6 +12,8 @@ export const colors = {
   textMuted: '#8C9096',
   textFaint: '#6E7278',
   accent: '#F2B824',
+  // The search match in a row that cannot be chosen (mockup 12).
+  accentDim: '#8C7A3A',
   warmup: '#5B9BF0',
   reps: '#5FD4A8',
   danger: '#F08A7B',

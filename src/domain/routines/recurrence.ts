@@ -27,7 +27,8 @@ const SHORT_LABEL_PATTERN = /^Ficha (.{1,3})$/;
  * number for other names. With a single variation the number is left out.
  */
 export function variationLabel(routineName: string, index: number, total: number): string {
-  const short = SHORT_LABEL_PATTERN.exec(routineName)?.[1];
-  if (total === 1) return short ?? routineName;
-  return short === undefined ? `${routineName} ${index + 1}` : `${short}${index + 1}`;
+  const name = routineName.trim();
+  const short = SHORT_LABEL_PATTERN.exec(name)?.[1];
+  if (total === 1) return short ?? name;
+  return short === undefined ? `${name} ${index + 1}` : `${short}${index + 1}`;
 }

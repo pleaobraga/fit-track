@@ -177,6 +177,50 @@ describe('routine repository', () => {
     expect(listRoutineVersions(db, id)).toHaveLength(1);
   });
 
+  it('cleans the name once on save: rows, labels, snapshot and later comparisons', () => {
+    const db = setup();
+    const { id } = saveRoutine(db, { draft: fichaA(db, { name: '  Ficha   A ' }) }, 1000);
+
+    expect(db.select().from(routines).get()?.name).toBe('Ficha A');
+    expect(listRoutines(db)[0]).toMatchObject({ name: 'Ficha A', variationLabels: ['A1', 'A2'] });
+    expect(getRoutineDraft(db, id)?.draft.name).toBe('Ficha A');
+    expect(getRoutineVersion(db, id, 1)?.name).toBe('Ficha A');
+
+    expect(saveRoutine(db, { id, draft: fichaA(db) }, 2000)).toEqual({
+      id,
+      version: 1,
+      changed: false,
+    });
+    expect(listRoutineVersions(db, id)).toHaveLength(1);
+  });
+
+  it('labels the variations in the change summary from the cleaned name', () => {
+    const db = setup();
+    const { id } = saveRoutine(db, { draft: fichaA(db) }, 1000);
+    saveRoutine(db, { id, draft: fichaA(db, { name: 'Ficha A ', restSeconds: 90 }) }, 2000);
+    const edited = fichaA(db, { name: 'Ficha A ', restSeconds: 90 });
+    edited.variations[1]?.exercises.pop();
+    saveRoutine(db, { id, draft: edited }, 3000);
+
+    expect(listRoutineVersions(db, id).map((version) => version.summary)).toEqual([
+      ['A2: saiu Agachamento livre.'],
+      ['Descanso entre séries passou de 1 min para 1 min 30 s.'],
+      ['Ficha criada com 4 exercícios.'],
+    ]);
+  });
+
+  it('stores the weekdays sorted and without repeats, in the row and in the snapshot', () => {
+    const db = setup();
+    const draft = fichaA(db, { recurrence: { type: 'weekdays', weekdays: [5, 1, 3, 1, 5] } });
+    const { id } = saveRoutine(db, { draft });
+
+    expect(db.select().from(routines).get()?.weekdays).toBe('[1,3,5]');
+    expect(getRoutineVersion(db, id, 1)?.recurrence).toEqual({
+      type: 'weekdays',
+      weekdays: [1, 3, 5],
+    });
+  });
+
   it('updates only the start date, without a new version', () => {
     const db = setup();
     const { id } = saveRoutine(db, { draft: fichaA(db) }, 1000);

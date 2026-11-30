@@ -10,6 +10,7 @@ import type {
 } from '@/domain/routines/types';
 import { routineGroups, validateRoutine } from '@/domain/routines/validate';
 import { summarizeChanges } from '@/domain/routines/versioning';
+import { cleanName } from '@/domain/text';
 
 import { newId } from '../ids';
 import {
@@ -148,6 +149,23 @@ function sortedWeekdays(weekdays: number[]): number[] {
   return [...new Set(weekdays)].sort((a, b) => a - b);
 }
 
+/**
+ * The draft as it is stored: the name trimmed with inner whitespace collapsed (a keyboard
+ * suggestion leaves a trailing space) and the weekdays sorted without repeats. `saveRoutine`
+ * uses only this form for validation, rows, snapshot, comparison and summary.
+ */
+function normalizeDraft(draft: RoutineDraft): RoutineDraft {
+  const { recurrence } = draft;
+  return {
+    ...draft,
+    name: cleanName(draft.name),
+    recurrence:
+      recurrence.type === 'weekdays'
+        ? { type: 'weekdays', weekdays: sortedWeekdays(recurrence.weekdays) }
+        : recurrence,
+  };
+}
+
 function deleteChildren(db: Db, routineId: string): void {
   const variationIds = db
     .select({ id: routineVariations.id })
@@ -284,7 +302,7 @@ export function saveRoutine(
   input: { id?: string; draft: RoutineDraft },
   now: number = Date.now(),
 ): { id: string; version: number; changed: boolean } {
-  const { draft } = input;
+  const draft = normalizeDraft(input.draft);
   const [first] = validateRoutine(draft);
   if (first) throw new ValidationError(first.field, first.message);
 

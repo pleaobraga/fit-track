@@ -141,6 +141,29 @@ describe('summarizeChanges', () => {
     ]);
   });
 
+  it('uses the singular when the new count of warmup sets is one', () => {
+    const before = { ...legPress, sets: [work, work, work] };
+    const after = { ...legPress, sets: [warmup, work, work, work] };
+    expect(summarizeChanges(makeDraft([[before]]), makeDraft([[after]]))).toEqual([
+      'A: Leg press 45° passou de 0 para 1 série de aquecimento.',
+    ]);
+  });
+
+  it('uses the singular when the new count of work sets is one', () => {
+    const fewer = { ...curvedRow, sets: [work] };
+    const previous = makeDraft([[legPress], [{ ...curvedRow, sets: [work, work] }]]);
+    expect(summarizeChanges(previous, makeDraft([[legPress], [fewer]]))).toEqual([
+      'A2: Remada curvada com barra passou de 2 para 1 série de trabalho.',
+    ]);
+  });
+
+  it('keeps the plural when the new count of sets is zero', () => {
+    const none = { ...legPress, sets: [work, work, work] };
+    expect(summarizeChanges(base(), makeDraft([[none], [curvedRow]]))).toEqual([
+      'A1: Leg press 45° passou de 1 para 0 séries de aquecimento.',
+    ]);
+  });
+
   it('reports a change of the planned load', () => {
     const heavier = { ...curvedRow, sets: [work, work, { ...work, loadGrams: 85000 }] };
     expect(summarizeChanges(base(), makeDraft([[legPress], [heavier]]))).toEqual([

@@ -13,6 +13,24 @@ if [ -z "$apk" ]; then
 fi
 
 adb connect "$target"
-adb -s "$target" install -r "$apk"
+
+status=0
+output=$(adb -s "$target" install -r "$apk" 2>&1) || status=$?
+printf '%s\n' "$output"
+if printf '%s\n' "$output" | grep -q 'INSTALL_FAILED_UPDATE_INCOMPATIBLE'; then
+  cat >&2 <<MESSAGE
+
+The fit-track app on the phone was signed with a different key than $apk,
+so Android refuses to update it. Do NOT uninstall the app to get around this: uninstalling
+erases all the training data, and there is no backup. Build the APK with the same key as the
+installed app (see "Building the APK" in README.md) and install again.
+MESSAGE
+  exit 1
+fi
+if [ "$status" -ne 0 ]; then
+  echo "adb install failed (exit code $status)." >&2
+  exit "$status"
+fi
+
 adb -s "$target" shell monkey -p io.github.pleaobraga.fittrack -c android.intent.category.LAUNCHER 1 >/dev/null
 echo "Installed $apk on $target"

@@ -1,9 +1,1 @@
-import { Tabs } from 'expo-router';
-
-export default function TabsLayout() {
-  return (
-    <Tabs screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="index" options={{ title: 'Hoje' }} />
-    </Tabs>
-  );
-}
+export { default } from '@/navigation/TabsLayout';

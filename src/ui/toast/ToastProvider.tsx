@@ -16,14 +16,12 @@ import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
+import { TAB_BAR_HEIGHT } from '@/ui/layout';
 
 import { ToastContext, type ToastApi, type ToastInput } from './useToast';
 
 /** A confirmation toast goes away by itself after this long. */
 const CONFIRMATION_MS = 4000;
-
-/** Room kept below the toast for the tab bar (64 in the mockups). */
-const TAB_BAR_HEIGHT = 64;
 
 type ToastState =
   | ({ id: number; kind: 'confirmation' } & ToastInput)

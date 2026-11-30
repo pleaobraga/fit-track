@@ -1,0 +1,13 @@
+import { render } from '@testing-library/react-native';
+
+import { Icon } from './Icon';
+
+describe('Icon', () => {
+  it('draws "back" as the chevron of the mockups, not an arrow', async () => {
+    const { toJSON } = await render(<Icon name="back" />);
+    const svg = toJSON();
+    if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+    // lucide names the glyph it drew in the class name of its svg.
+    expect(svg.props.className).toBe('lucide lucide-chevron-left');
+  });
+});

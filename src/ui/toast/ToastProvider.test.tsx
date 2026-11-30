@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import type { ReactNode } from 'react';
+import { StyleSheet, type Insets, type ViewStyle } from 'react-native';
 
 import { formatErrorLog, type ErrorEntry } from '@/errors/errorLog';
 import { colors } from '@/theme/tokens';
@@ -56,6 +57,16 @@ async function renderToasts(children: ReactNode = <Triggers />) {
   return render(<ToastProvider>{children}</ToastProvider>);
 }
 
+/** The height a finger can hit: the button's own height plus its vertical hit slop. */
+function touchHeight(button: { props: { style?: unknown; hitSlop?: number | Insets } }): number {
+  const style: ViewStyle = StyleSheet.flatten(button.props.style as ViewStyle) ?? {};
+  const own = Number(style.height ?? style.minHeight ?? 0);
+  const { hitSlop } = button.props;
+  const slop =
+    typeof hitSlop === 'number' ? 2 * hitSlop : (hitSlop?.top ?? 0) + (hitSlop?.bottom ?? 0);
+  return own + slop;
+}
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
@@ -73,6 +84,14 @@ afterEach(() => {
 });
 
 describe('confirmation toast', () => {
+  it('gives the action button a touch target at least 44 pt high', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar com ação'));
+    expect(touchHeight(screen.getByRole('button', { name: 'Desfazer' }))).toBeGreaterThanOrEqual(
+      44,
+    );
+  });
+
   it('shows a confirmation toast that goes away by itself', async () => {
     await renderToasts();
     await fireEvent.press(screen.getByText('mostrar'));
@@ -122,6 +141,14 @@ describe('confirmation toast', () => {
 });
 
 describe('error toast', () => {
+  it('gives "Copiar log" a touch target at least 44 pt high', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar erro'));
+    expect(touchHeight(screen.getByRole('button', { name: 'Copiar log' }))).toBeGreaterThanOrEqual(
+      44,
+    );
+  });
+
   it('shows the error toast until dismissed', async () => {
     await renderToasts();
     await fireEvent.press(screen.getByText('mostrar erro'));

@@ -133,6 +133,11 @@ describe('ExerciseListScreen', () => {
     expect(chips.slice(0, 3)).toEqual(['Todos', 'Peito', 'Costas']);
   });
 
+  it('lets a drag on the list close the keyboard, so the last rows can be reached', async () => {
+    await renderWithProviders(<ExerciseListScreen />, { db: seededDb() });
+    expect(screen.getByTestId('exercise-list')).toHaveProp('keyboardDismissMode', 'on-drag');
+  });
+
   it('opens the form from the add button and from an exercise', async () => {
     const db = seededDb();
     await renderWithProviders(<ExerciseListScreen />, { db });

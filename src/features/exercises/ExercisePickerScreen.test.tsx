@@ -92,6 +92,23 @@ describe('ExercisePickerScreen', () => {
     });
   });
 
+  it('is titled "Adicionar exercício" in multiple mode', async () => {
+    await openPicker(seededDb(), { mode: 'multiple' });
+    expect(screen.getByText('Adicionar exercício')).toBeOnTheScreen();
+    expect(screen.queryByText('Trocar exercício')).not.toBeOnTheScreen();
+  });
+
+  it('is titled "Trocar exercício" in single mode', async () => {
+    await openPicker(seededDb(), { mode: 'single' });
+    expect(screen.getByText('Trocar exercício')).toBeOnTheScreen();
+    expect(screen.queryByText('Adicionar exercício')).not.toBeOnTheScreen();
+  });
+
+  it('lets a drag on the list close the keyboard', async () => {
+    await openPicker(seededDb());
+    expect(screen.getByTestId('picker-list')).toHaveProp('keyboardDismissMode', 'on-drag');
+  });
+
   it('focuses the search field on open', async () => {
     await openPicker(seededDb());
     expect(screen.getByPlaceholderText('Buscar exercício')).toHaveProp('autoFocus', true);

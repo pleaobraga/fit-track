@@ -63,14 +63,15 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   const [choice, setChoice] = useState<GroupChoice>(savedChoice);
   const [newGroupName, setNewGroupName] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  const [confirmingExit, setConfirmingExit] = useState(false);
+  // What "Sair" in the "Sair sem salvar?" dialog does: go back, or archive (which also goes back).
+  const [pendingExit, setPendingExit] = useState<'back' | 'archive' | null>(null);
 
   const hasChanges = name !== savedName || !sameChoice(choice, savedChoice);
 
   useEffect(() => {
     if (!hasChanges) return undefined;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setConfirmingExit(true);
+      setPendingExit('back');
       return true;
     });
     return () => subscription.remove();
@@ -78,7 +79,7 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
 
   const goBack = () => {
     if (hasChanges) {
-      setConfirmingExit(true);
+      setPendingExit('back');
     } else {
       router.back();
     }
@@ -120,6 +121,15 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
     });
   };
 
+  /** "Arquivar" drops unsaved edits, so with any it first asks, like leaving does. */
+  const requestArchive = (id: string) => {
+    if (hasChanges) {
+      setPendingExit('archive');
+    } else {
+      archive(id);
+    }
+  };
+
   const undoArchive = (id: string) => {
     try {
       unarchiveExercise(db, id);
@@ -142,7 +152,7 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
                   {
                     label: 'Arquivar',
                     icon: 'archive',
-                    onPress: () => archive(exercise.id),
+                    onPress: () => requestArchive(exercise.id),
                   },
                 ]}
               />
@@ -187,17 +197,22 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
         </>
       ) : null}
       <ConfirmDialog
-        visible={confirmingExit}
+        visible={pendingExit !== null}
         title="Sair sem salvar?"
         message="As mudanças feitas neste exercício serão perdidas."
         confirmLabel="Sair"
         cancelLabel="Continuar editando"
         danger
         onConfirm={() => {
-          setConfirmingExit(false);
-          router.back();
+          const action = pendingExit;
+          setPendingExit(null);
+          if (action === 'archive' && exercise) {
+            archive(exercise.id);
+          } else {
+            router.back();
+          }
         }}
-        onCancel={() => setConfirmingExit(false)}
+        onCancel={() => setPendingExit(null)}
       />
     </Screen>
   );

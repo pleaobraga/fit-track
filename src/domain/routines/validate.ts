@@ -54,7 +54,10 @@ export function validateRoutine(draft: RoutineDraft): ValidationError[] {
   if (recurrence.type === 'weekdays' && recurrence.weekdays.length === 0) {
     errors.push({ field: 'recurrence', message: 'Marque pelo menos um dia da semana.' });
   }
-  if (recurrence.type === 'rest_days' && (recurrence.restDays < 0 || recurrence.restDays > MAX_REST_DAYS)) {
+  if (
+    recurrence.type === 'rest_days' &&
+    (recurrence.restDays < 0 || recurrence.restDays > MAX_REST_DAYS)
+  ) {
     errors.push({ field: 'recurrence', message: 'O descanso deve ficar entre 0 e 30 dias.' });
   }
   return errors;

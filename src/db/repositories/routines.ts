@@ -106,16 +106,14 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
   const variations: VariationDraft[] = variationRows.map((variation) => ({
     exercises: exerciseRows
       .filter((e) => e.variationId === variation.id)
-      .map(
-        (e): RoutineExerciseDraft => ({
-          exerciseId: e.exerciseId,
-          exerciseName: e.exerciseName,
-          groupName: e.groupName,
-          sets: setRows
-            .filter((s) => s.routineExerciseId === e.id)
-            .map((s): SetDraft => ({ kind: s.kind, loadGrams: s.loadGrams, reps: s.reps })),
-        }),
-      ),
+      .map((e): RoutineExerciseDraft => ({
+        exerciseId: e.exerciseId,
+        exerciseName: e.exerciseName,
+        groupName: e.groupName,
+        sets: setRows
+          .filter((s) => s.routineExerciseId === e.id)
+          .map((s): SetDraft => ({ kind: s.kind, loadGrams: s.loadGrams, reps: s.reps })),
+      })),
   }));
 
   return {
@@ -168,7 +166,13 @@ function insertChildren(db: Db, routineId: string, draft: RoutineDraft, now: num
   draft.variations.forEach((variation, variationPosition) => {
     const variationId = newId();
     db.insert(routineVariations)
-      .values({ id: variationId, routineId, position: variationPosition, createdAt: now, updatedAt: now })
+      .values({
+        id: variationId,
+        routineId,
+        position: variationPosition,
+        createdAt: now,
+        updatedAt: now,
+      })
       .run();
     variation.exercises.forEach((exercise, exercisePosition) => {
       const routineExerciseId = newId();
@@ -248,7 +252,9 @@ function toListItem(db: Db, row: RoutineRow): RoutineListItem {
 
 /** Active routines by default, or only the archived ones; by `sortOrder`, then creation. */
 export function listRoutines(db: Db, opts?: { archived?: boolean }): RoutineListItem[] {
-  const archivedFilter = opts?.archived ? isNotNull(routines.archivedAt) : isNull(routines.archivedAt);
+  const archivedFilter = opts?.archived
+    ? isNotNull(routines.archivedAt)
+    : isNull(routines.archivedAt);
   return db
     .select()
     .from(routines)
@@ -312,7 +318,14 @@ export function saveRoutine(
       })
       .where(eq(routines.id, row.id))
       .run();
-    insertVersion(tx, row.id, version, draft, summary.length === 0 ? [GENERIC_SUMMARY] : summary, now);
+    insertVersion(
+      tx,
+      row.id,
+      version,
+      draft,
+      summary.length === 0 ? [GENERIC_SUMMARY] : summary,
+      now,
+    );
     return { id: row.id, version, changed: true };
   });
 }
@@ -323,7 +336,11 @@ function createRoutine(
   now: number,
 ): { id: string; version: number; changed: boolean } {
   const id = newId();
-  const highest = db.select({ value: max(routines.sortOrder) }).from(routines).get()?.value ?? 0;
+  const highest =
+    db
+      .select({ value: max(routines.sortOrder) })
+      .from(routines)
+      .get()?.value ?? 0;
   db.insert(routines)
     .values({
       id,
@@ -408,7 +425,10 @@ export function deleteRoutine(db: Db, id: string): void {
   db.transaction((tx) => {
     requireRoutine(tx, id);
     if (isRoutineUsed(tx, id)) {
-      throw new ValidationError('routine', 'Esta ficha já foi usada em treinos e só pode ser arquivada.');
+      throw new ValidationError(
+        'routine',
+        'Esta ficha já foi usada em treinos e só pode ser arquivada.',
+      );
     }
     deleteChildren(tx, id);
     tx.delete(routineVersions).where(eq(routineVersions.routineId, id)).run();
@@ -452,8 +472,15 @@ export function listRoutinesUsingExercise(
 
   const result = new Map<string, { routineName: string; variationLabels: string[] }>();
   for (const row of rows) {
-    const entry = result.get(row.routineId) ?? { routineName: row.routineName, variationLabels: [] };
-    const label = variationLabel(row.routineName, row.variationPosition, totals.get(row.routineId) ?? 1);
+    const entry = result.get(row.routineId) ?? {
+      routineName: row.routineName,
+      variationLabels: [],
+    };
+    const label = variationLabel(
+      row.routineName,
+      row.variationPosition,
+      totals.get(row.routineId) ?? 1,
+    );
     // The same exercise may appear twice in one variation; list the variation once.
     if (!entry.variationLabels.includes(label)) entry.variationLabels.push(label);
     result.set(row.routineId, entry);

@@ -2,7 +2,13 @@ import { count } from 'drizzle-orm';
 
 import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 
-import { plannedSets, routineExercises, routines, routineVariations, routineVersions } from '../schema';
+import {
+  plannedSets,
+  routineExercises,
+  routines,
+  routineVariations,
+  routineVersions,
+} from '../schema';
 import { seedDatabase } from '../seed';
 import { createTestDb } from '../testing/createTestDb';
 import { ValidationError, type Db } from '../types';
@@ -29,7 +35,11 @@ function setup(): Db {
   return db;
 }
 
-function exerciseDraft(db: Db, name: string, sets: SetDraft[] = [work, work, work]): RoutineExerciseDraft {
+function exerciseDraft(
+  db: Db,
+  name: string,
+  sets: SetDraft[] = [work, work, work],
+): RoutineExerciseDraft {
   const found = listExercises(db).find((e) => e.name === name);
   if (!found) throw new Error(`Exercise not found: ${name}`);
   return { exerciseId: found.id, exerciseName: found.name, groupName: found.group.name, sets };
@@ -61,7 +71,15 @@ function fichaA(db: Db, overrides: Partial<RoutineDraft> = {}): RoutineDraft {
   };
 }
 
-function rowCount(db: Db, table: typeof routines | typeof routineVariations | typeof routineExercises | typeof plannedSets | typeof routineVersions): number {
+function rowCount(
+  db: Db,
+  table:
+    | typeof routines
+    | typeof routineVariations
+    | typeof routineExercises
+    | typeof plannedSets
+    | typeof routineVersions,
+): number {
   const row = db.select({ total: count() }).from(table).get();
   return row?.total ?? 0;
 }
@@ -123,7 +141,9 @@ describe('routine repository', () => {
       [2, true],
       [1, false],
     ]);
-    expect(versions[0]?.summary).toEqual(['Descanso entre séries passou de 1 min para 1 min 30 s.']);
+    expect(versions[0]?.summary).toEqual([
+      'Descanso entre séries passou de 1 min para 1 min 30 s.',
+    ]);
     expect(getRoutineDraft(db, id)).toMatchObject({ version: 2, draft: { restSeconds: 90 } });
   });
 
@@ -162,7 +182,10 @@ describe('routine repository', () => {
     const { id } = saveRoutine(db, { draft: fichaA(db) }, 1000);
     const result = saveRoutine(db, { id, draft: fichaA(db, { startDate: '2026-12-15' }) }, 2000);
     expect(result).toEqual({ id, version: 1, changed: false });
-    expect(getRoutineDraft(db, id)).toMatchObject({ version: 1, draft: { startDate: '2026-12-15' } });
+    expect(getRoutineDraft(db, id)).toMatchObject({
+      version: 1,
+      draft: { startDate: '2026-12-15' },
+    });
     expect(listRoutineVersions(db, id)).toHaveLength(1);
     expect(db.select().from(routines).get()).toMatchObject({ createdAt: 1000, updatedAt: 2000 });
   });
@@ -176,13 +199,19 @@ describe('routine repository', () => {
     first.sets = [work, warmup, work, work];
 
     expect(saveRoutine(db, { id, draft: reordered })).toEqual({ id, version: 2, changed: true });
-    expect(listRoutineVersions(db, id)[0]?.summary).toEqual(['A1: previsão de Leg press 45° alterada.']);
+    expect(listRoutineVersions(db, id)[0]?.summary).toEqual([
+      'A1: previsão de Leg press 45° alterada.',
+    ]);
   });
 
   it('uses a generic summary when the content changed but no sentence describes it', () => {
     const db = setup();
-    const { id } = saveRoutine(db, { draft: fichaA(db, { recurrence: { type: 'rest_days', restDays: 0 } }) });
-    const everyDay = fichaA(db, { recurrence: { type: 'weekdays', weekdays: [1, 2, 3, 4, 5, 6, 7] } });
+    const { id } = saveRoutine(db, {
+      draft: fichaA(db, { recurrence: { type: 'rest_days', restDays: 0 } }),
+    });
+    const everyDay = fichaA(db, {
+      recurrence: { type: 'weekdays', weekdays: [1, 2, 3, 4, 5, 6, 7] },
+    });
     expect(saveRoutine(db, { id, draft: everyDay })).toEqual({ id, version: 2, changed: true });
     expect(listRoutineVersions(db, id)[0]?.summary).toEqual(['Ficha alterada.']);
   });
@@ -256,13 +285,27 @@ describe('routine repository', () => {
     const first = saveRoutine(db, { draft: fichaA(db) }, 1000);
     const second = saveRoutine(
       db,
-      { draft: fichaA(db, { name: 'Ficha B', recurrence: { type: 'weekdays', weekdays: [1, 3, 5] } }) },
+      {
+        draft: fichaA(db, {
+          name: 'Ficha B',
+          recurrence: { type: 'weekdays', weekdays: [1, 3, 5] },
+        }),
+      },
       2000,
     );
     const list = listRoutines(db);
     expect(list.map((r) => r.id)).toEqual([first.id, second.id]);
-    expect(list[1]).toMatchObject({ recurrenceType: 'weekdays', recurrenceText: 'toda seg, qua e sex' });
-    expect(db.select({ sortOrder: routines.sortOrder }).from(routines).all().map((r) => r.sortOrder)).toEqual([1, 2]);
+    expect(list[1]).toMatchObject({
+      recurrenceType: 'weekdays',
+      recurrenceText: 'toda seg, qua e sex',
+    });
+    expect(
+      db
+        .select({ sortOrder: routines.sortOrder })
+        .from(routines)
+        .all()
+        .map((r) => r.sortOrder),
+    ).toEqual([1, 2]);
   });
 
   it('archives and restores keeping the recurrence', () => {
@@ -275,13 +318,24 @@ describe('routine repository', () => {
     expect(listRoutines(db)).toEqual([]);
     const archived = listRoutines(db, { archived: true });
     expect(archived).toHaveLength(1);
-    expect(archived[0]).toMatchObject({ id, recurrenceType: 'weekdays', recurrenceText: 'toda ter e qui' });
+    expect(archived[0]).toMatchObject({
+      id,
+      recurrenceType: 'weekdays',
+      recurrenceText: 'toda ter e qui',
+    });
     expect(archived[0]?.archivedAt).toEqual(expect.any(Number));
 
     unarchiveRoutine(db, id);
     expect(listRoutines(db, { archived: true })).toEqual([]);
-    expect(listRoutines(db)[0]).toMatchObject({ id, archivedAt: null, recurrenceText: 'toda ter e qui' });
-    expect(getRoutineDraft(db, id)?.draft.recurrence).toEqual({ type: 'weekdays', weekdays: [2, 4] });
+    expect(listRoutines(db)[0]).toMatchObject({
+      id,
+      archivedAt: null,
+      recurrenceText: 'toda ter e qui',
+    });
+    expect(getRoutineDraft(db, id)?.draft.recurrence).toEqual({
+      type: 'weekdays',
+      weekdays: [2, 4],
+    });
     expect(getRoutineDraft(db, id)?.version).toBe(1);
   });
 
@@ -312,7 +366,13 @@ describe('routine repository', () => {
     expect(rowCount(db, routineVersions)).toBe(1);
 
     deleteRoutine(db, other.id);
-    for (const table of [routines, routineVariations, routineExercises, plannedSets, routineVersions]) {
+    for (const table of [
+      routines,
+      routineVariations,
+      routineExercises,
+      plannedSets,
+      routineVersions,
+    ]) {
       expect(rowCount(db, table)).toBe(0);
     }
   });
@@ -335,8 +395,14 @@ describe('routine repository', () => {
       { version: 1, summary: ['Ficha criada com 4 exercícios.'], isCurrent: true },
     ]);
 
-    saveRoutine(db, { id: copy.id, draft: { ...original, name: 'Ficha A (cópia)', restSeconds: 30 } });
-    expect(getRoutineDraft(db, id)).toMatchObject({ version: 2, draft: { restSeconds: 90, name: 'Ficha A' } });
+    saveRoutine(db, {
+      id: copy.id,
+      draft: { ...original, name: 'Ficha A (cópia)', restSeconds: 30 },
+    });
+    expect(getRoutineDraft(db, id)).toMatchObject({
+      version: 2,
+      draft: { restSeconds: 90, name: 'Ficha A' },
+    });
     expect(listRoutines(db).map((r) => r.name)).toEqual(['Ficha A', 'Ficha A (cópia)']);
   });
 
@@ -347,7 +413,9 @@ describe('routine repository', () => {
     if (!remada) throw new Error('fixture');
     saveExercise(db, { id: remada.id, name: 'Remada com barra', group: { id: remada.group.id } });
 
-    const names = getRoutineDraft(db, id)?.draft.variations[0]?.exercises.map((e) => e.exerciseName);
+    const names = getRoutineDraft(db, id)?.draft.variations[0]?.exercises.map(
+      (e) => e.exerciseName,
+    );
     expect(names).toEqual(['Leg press 45°', 'Remada com barra']);
     // The stored snapshot keeps the name it had when the version was saved.
     expect(getRoutineVersion(db, id, 1)?.variations[0]?.exercises[1]?.exerciseName).toBe(
@@ -371,7 +439,9 @@ describe('routine repository', () => {
       { routineName: 'Ficha A', variationLabels: ['A1', 'A2'] },
       { routineName: 'Treino de costas', variationLabels: ['Treino de costas'] },
     ]);
-    expect(getExercise(db, rosca.id)?.usedIn).toEqual([{ routineName: 'Ficha A', variationLabels: ['A2'] }]);
+    expect(getExercise(db, rosca.id)?.usedIn).toEqual([
+      { routineName: 'Ficha A', variationLabels: ['A2'] },
+    ]);
     const unused = listExercises(db).find((e) => e.name === 'Voador');
     if (!unused) throw new Error('fixture');
     expect(getExercise(db, unused.id)?.usedIn).toEqual([]);

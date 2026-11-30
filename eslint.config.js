@@ -10,4 +10,11 @@ module.exports = defineConfig([
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
+  {
+    // Plain JavaScript tests (config plugins) run under Jest too.
+    files: ['**/*.test.js'],
+    languageOptions: {
+      globals: { describe: 'readonly', it: 'readonly', expect: 'readonly' },
+    },
+  },
 ]);

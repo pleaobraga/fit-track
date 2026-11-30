@@ -17,9 +17,6 @@ type Props = {
   onRemove: () => void;
 };
 
-/** What the user typed in the load field, and the draft's load once that text was handled. */
-type TypedLoad = { text: string; base: number | null };
-
 const MAX_LOAD_LENGTH = 5;
 const MAX_REPS_LENGTH = 3;
 
@@ -29,32 +26,21 @@ const MAX_REPS_LENGTH = 3;
  * is a valid load; while it is not, the draft stays as it was and the field shows the error.
  */
 export function PlannedSetRow({ set, label, onChange, onRemove }: Props) {
-  const [typed, setTyped] = useState<TypedLoad | null>(null);
+  // The text the user typed in the load field, kept only for this row's own set: the screen gives
+  // the row a new key whenever the exercise or the number of sets changes, which drops the text.
+  const [typed, setTyped] = useState<string | null>(null);
 
-  // The typed text only counts while the draft still holds what that text led to. Rows are
-  // matched by position, so after a set is removed or added the text of another set can land
-  // here: it no longer matches and the draft's own value is shown.
-  const loadText =
-    typed !== null && typed.base === set.loadGrams
-      ? typed.text
-      : set.loadGrams === null
-        ? ''
-        : formatLoad(set.loadGrams);
+  const loadText = typed ?? (set.loadGrams === null ? '' : formatLoad(set.loadGrams));
   const loadInvalid = loadText.trim() !== '' && parseLoad(loadText) === null;
 
   const changeLoad = (text: string) => {
+    setTyped(text);
     if (text.trim() === '') {
-      setTyped({ text, base: null });
       onChange({ loadGrams: null });
       return;
     }
     const grams = parseLoad(text);
-    if (grams === null) {
-      setTyped({ text, base: set.loadGrams });
-      return;
-    }
-    setTyped({ text, base: grams });
-    onChange({ loadGrams: grams });
+    if (grams !== null) onChange({ loadGrams: grams });
   };
 
   const changeReps = (text: string) => {

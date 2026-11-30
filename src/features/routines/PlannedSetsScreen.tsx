@@ -123,8 +123,10 @@ export default function PlannedSetsScreen() {
         <PlannedSetsColumns />
         {exercise.sets.map((set, setIndex) => (
           <PlannedSetRow
-            // The sets have no id of their own: rows are matched by position.
-            key={setIndex}
+            // The sets have no id of their own. A row holds the text typed in its load field, so
+            // the key changes with the exercise and the number of sets: adding or removing a set
+            // starts every row afresh, and no typed text can end up on another set.
+            key={`${exercise.exerciseId}-${exercise.sets.length}-${setIndex}`}
             set={set}
             label={labels[setIndex] ?? ''}
             onChange={(patch) => editor.updateSet(index, setIndex, patch)}

@@ -4,10 +4,11 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Button } from '@/ui/Button';
-import { Icon } from '@/ui/Icon';
 
-import type { Option } from './options';
+import { Button } from './Button';
+import { Icon } from './Icon';
+
+export type Option = { value: number; label: string };
 
 type Props = {
   visible: boolean;

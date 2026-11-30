@@ -19,6 +19,8 @@ type MenuItem = {
   icon: IconName;
   onPress: () => void;
   danger?: boolean;
+  /** Draws a line above the item. A `danger` item always has one. */
+  separated?: boolean;
 };
 
 type Props = { items: MenuItem[] };
@@ -69,7 +71,7 @@ export function Menu({ items }: Props) {
                 }}
                 style={({ pressed }) => [
                   styles.item,
-                  index > 0 && item.danger && styles.separated,
+                  index > 0 && (item.danger || item.separated) && styles.separated,
                   pressed && styles.pressed,
                 ]}
               >

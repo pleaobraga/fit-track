@@ -1,0 +1,71 @@
+import type { ReactElement } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
+
+import type { RoutineExerciseDraft } from '@/domain/routines/types';
+import { colors, radius, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Icon } from '@/ui/Icon';
+
+import { ExerciseRow } from './ExerciseRow';
+
+type Props = {
+  /** Everything above the exercises: the routine's fields and the variation tabs. */
+  header: ReactElement;
+  exercises: RoutineExerciseDraft[];
+  onOpen: (index: number) => void;
+  onMove: (from: number, to: number) => void;
+  onAdd: () => void;
+};
+
+/**
+ * The exercises of the selected variation, which can be dragged into another order. The list is
+ * also the scroller of the whole form: the fields are its header and "Adicionar exercício" its
+ * footer, because a list may not sit inside a scroll view that scrolls the same way.
+ */
+export function EditorExerciseList({ header, exercises, onOpen, onMove, onAdd }: Props) {
+  return (
+    <ReorderableList
+      testID="exercise-list"
+      style={styles.list}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      data={exercises}
+      keyExtractor={(exercise) => exercise.exerciseId}
+      onReorder={({ from, to }: ReorderableListReorderEvent) => onMove(from, to)}
+      renderItem={({ item, index }) => (
+        <ExerciseRow exercise={item} onPress={() => onOpen(index)} />
+      )}
+      ListHeaderComponent={header}
+      ListFooterComponent={
+        <Pressable
+          accessibilityRole="button"
+          onPress={onAdd}
+          style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+        >
+          <Icon name="plus" size={17} color={colors.accent} />
+          <AppText variant="label" color={colors.accent}>
+            Adicionar exercício
+          </AppText>
+        </Pressable>
+      }
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { flex: 1 },
+  content: { paddingBottom: spacing.xl },
+  add: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: radius.md,
+  },
+  pressed: { opacity: 0.8 },
+});

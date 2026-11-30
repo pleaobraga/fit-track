@@ -18,3 +18,18 @@ it('opens from the three-dots button and runs the chosen item', async () => {
   expect(onArchive).toHaveBeenCalledTimes(1);
   expect(screen.queryByText('Arquivar')).not.toBeOnTheScreen();
 });
+
+it('draws a line above an item marked as separated', async () => {
+  await render(
+    <Menu
+      items={[
+        { label: 'Duplicar', icon: 'copy', onPress: () => {} },
+        { label: 'Arquivar', icon: 'archive', onPress: () => {}, separated: true },
+      ]}
+    />,
+  );
+  await fireEvent.press(screen.getByLabelText('Mais opções'));
+  const items = screen.getAllByRole('menuitem');
+  expect(items[0]).not.toHaveStyle({ borderTopWidth: 1 });
+  expect(items[1]).toHaveStyle({ borderTopWidth: 1 });
+});

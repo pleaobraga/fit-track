@@ -1,0 +1,670 @@
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { BackHandler } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import * as routinesRepo from '@/db/repositories/routines';
+import {
+  getRoutineDraft,
+  getRoutineVersion,
+  listRoutines,
+  listRoutineVersions,
+} from '@/db/repositories/routines';
+import { todayIsoDate } from '@/domain/dates';
+import { listErrors } from '@/errors/errorLog';
+import { deliverPickedIds } from '@/features/exercises/pickerResult';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+import {
+  A1_EXERCISES,
+  exerciseDraft,
+  exerciseId,
+  saveTestRoutine,
+  seededDb,
+} from '@/testing/routineFixtures';
+
+import { RoutineEditorProvider } from './RoutineEditorContext';
+import RoutineEditorScreen from './RoutineEditorScreen';
+
+const mockBack = jest.fn();
+const mockPush = jest.fn();
+let mockParams: { id?: string } = {};
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useRouter: () => ({ back: mockBack, push: mockPush }),
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+
+beforeEach(() => {
+  mockBack.mockReset();
+  mockPush.mockReset();
+  mockParams = {};
+  jest.mocked(DateTimePickerAndroid.open).mockReset();
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+async function renderEditor(db: ReturnType<typeof seededDb>, id: string) {
+  mockParams = { id };
+  return renderWithProviders(
+    <GestureHandlerRootView>
+      <RoutineEditorProvider id={id}>
+        <RoutineEditorScreen />
+      </RoutineEditorProvider>
+    </GestureHandlerRootView>,
+    { db },
+  );
+}
+
+function ficha(db: ReturnType<typeof seededDb>, name: string) {
+  return saveTestRoutine(db, {
+    name,
+    variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+  });
+}
+
+/** Drops the exercise at index `from` on `to`, as the reorderable list reports a drag. */
+async function reorder(from: number, to: number) {
+  let fiber = screen.getByTestId('exercise-list').unstable_fiber;
+  while (fiber && typeof fiber.memoizedProps?.onReorder !== 'function') fiber = fiber.return;
+  const onReorder = fiber?.memoizedProps.onReorder as (event: { from: number; to: number }) => void;
+  await act(async () => onReorder({ from, to }));
+}
+
+function exerciseNames(): string[] {
+  return screen
+    .getAllByTestId(/^exercise-row-/)
+    .map((row) => within(row).getAllByText(/./)[0]?.props.children as string);
+}
+
+describe('RoutineEditorScreen: fields', () => {
+  it('shows the rest stepper text', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    expect(screen.getByText('3 dias de descanso')).toBeOnTheScreen();
+    expect(screen.getByText('volta sempre no 4º dia')).toBeOnTheScreen();
+  });
+
+  it('words one day and no days of rest', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 1 } }));
+
+    expect(screen.getByText('1 dia de descanso')).toBeOnTheScreen();
+    expect(screen.getByText('volta sempre no 2º dia')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByLabelText('Diminuir'));
+
+    expect(screen.getByText('0 dias de descanso')).toBeOnTheScreen();
+    expect(screen.getByText('todo dia')).toBeOnTheScreen();
+  });
+
+  it('switches to weekdays and toggles days', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dias da semana' }));
+    expect(screen.queryByText('3 dias de descanso')).not.toBeOnTheScreen();
+    for (const day of ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']) {
+      expect(screen.getByRole('togglebutton', { name: day })).toBeOnTheScreen();
+    }
+
+    await fireEvent.press(screen.getByRole('togglebutton', { name: 'qua' }));
+    await fireEvent.press(screen.getByRole('togglebutton', { name: 'seg' }));
+    await fireEvent.press(screen.getByRole('togglebutton', { name: 'ter' }));
+    await fireEvent.press(screen.getByRole('togglebutton', { name: 'ter' }));
+    expect(screen.getByRole('togglebutton', { name: 'seg' })).toBeSelected();
+    expect(screen.getByRole('togglebutton', { name: 'ter' })).not.toBeSelected();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(getRoutineDraft(db, id)?.draft.recurrence).toEqual({
+      type: 'weekdays',
+      weekdays: [1, 3],
+    });
+  });
+
+  it('switches back to rest days with three days of rest', async () => {
+    const db = seededDb();
+    await renderEditor(
+      db,
+      saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [4] } }),
+    );
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Descanso em dias' }));
+
+    expect(screen.getByText('3 dias de descanso')).toBeOnTheScreen();
+  });
+
+  it('chooses the rest between sets from the options, including "não definido"', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+
+    await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
+    const labels = screen.getAllByRole('radio').map((option) => within(option).getByText(/./));
+    expect(labels.slice(0, 8).map((label) => label.props.children)).toEqual([
+      'não definido',
+      '30 s',
+      '45 s',
+      '1 min',
+      '1 min 30 s',
+      '2 min',
+      '2 min 30 s',
+      '3 min',
+    ]);
+    await fireEvent.press(screen.getByRole('radio', { name: '2 min 30 s' }));
+    expect(
+      within(screen.getByLabelText('Descanso entre séries')).getByText('2 min 30 s'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'não definido' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(getRoutineDraft(db, id)?.draft.restSeconds).toBeNull();
+  });
+
+  it('shows the start date only while the routine was never used, and picks it from the dialog', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+
+    expect(within(screen.getByLabelText('Começa em')).getByText('30/11/2026')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Começa em'));
+    const options = jest.mocked(DateTimePickerAndroid.open).mock.calls[0]?.[0];
+    expect(options?.value).toEqual(new Date(2026, 10, 30));
+    await act(async () => {
+      options?.onChange?.({ type: 'set', nativeEvent: {} } as never, new Date(2026, 11, 5));
+    });
+    expect(within(screen.getByLabelText('Começa em')).getByText('05/12/2026')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(getRoutineDraft(db, id)?.draft.startDate).toBe('2026-12-05');
+  });
+
+  it('keeps the start date when the dialog is dismissed', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    await fireEvent.press(screen.getByLabelText('Começa em'));
+    const options = jest.mocked(DateTimePickerAndroid.open).mock.calls[0]?.[0];
+    await act(async () => {
+      options?.onChange?.({ type: 'dismissed', nativeEvent: {} } as never);
+    });
+
+    expect(within(screen.getByLabelText('Começa em')).getByText('30/11/2026')).toBeOnTheScreen();
+  });
+
+  it('hides the start date for a routine that was already used', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    const real = routinesRepo.getRoutineDraft;
+    jest.spyOn(routinesRepo, 'getRoutineDraft').mockImplementation((...args) => {
+      const found = real(...args);
+      return found && { ...found, used: true };
+    });
+    await renderEditor(db, id);
+
+    expect(screen.queryByLabelText('Começa em')).not.toBeOnTheScreen();
+  });
+
+  it('starts a new routine empty, today as the start date and the title "Nova ficha"', async () => {
+    const db = seededDb();
+    await renderEditor(db, 'new');
+
+    expect(screen.getByText('Nova ficha')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome')).toHaveDisplayValue('');
+    const [year, month, day] = todayIsoDate().split('-');
+    expect(
+      within(screen.getByLabelText('Começa em')).getByText(`${day}/${month}/${year}`),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Mais opções')).not.toBeOnTheScreen();
+  });
+
+  it('titles an existing routine "Editar ficha"', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    expect(screen.getByText('Editar ficha')).toBeOnTheScreen();
+  });
+});
+
+describe('RoutineEditorScreen: variations and exercises', () => {
+  it('shows each exercise with its group tag and set summary', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    const row = within(screen.getAllByTestId(/^exercise-row-/)[0]!);
+    expect(row.getByText('Leg press 45°')).toBeOnTheScreen();
+    expect(row.getByText('Quadríceps')).toBeOnTheScreen();
+    expect(row.getByText('1 aquec. + 2 trab.')).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^exercise-row-/)).toHaveLength(4);
+  });
+
+  it('labels the variations and switches the list with them', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    expect(screen.getByRole('button', { name: 'A1' })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
+
+    expect(screen.getByRole('button', { name: 'A2' })).toBeSelected();
+    expect(exerciseNames()).toEqual(['Agachamento livre']);
+  });
+
+  it('duplicates the variation with the plus button', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    await fireEvent.press(screen.getByLabelText('Duplicar variação'));
+
+    // The copy goes right after the one it was made from, and is selected.
+    expect(screen.getByRole('button', { name: 'A2' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'A3' })).not.toBeSelected();
+    expect(exerciseNames()).toEqual(A1_EXERCISES);
+  });
+
+  it('removes a variation after a long press and a confirmation', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    await fireEvent(screen.getByRole('button', { name: 'A2' }), 'longPress');
+    expect(screen.getByText('Remover a variação A2?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'A2' })).toBeOnTheScreen();
+
+    await fireEvent(screen.getByRole('button', { name: 'A2' }), 'longPress');
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover' }));
+
+    expect(screen.queryByRole('button', { name: 'A2' })).not.toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^exercise-row-/)).toHaveLength(4);
+  });
+
+  it('does not offer removing the only variation', async () => {
+    const db = seededDb();
+    await renderEditor(db, ficha(db, 'Ficha C'));
+
+    await fireEvent(screen.getByRole('button', { name: 'C' }), 'longPress');
+
+    expect(screen.queryByText(/Remover a variação/)).not.toBeOnTheScreen();
+  });
+
+  it('opens the planned sets of the tapped exercise', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+
+    await fireEvent.press(screen.getByText('Puxada alta pela frente'));
+
+    expect(mockPush).toHaveBeenCalledWith(`/routines/${id}/exercise/2`);
+  });
+
+  it('opens the planned sets of a new routine under the "new" segment', async () => {
+    const db = seededDb();
+    await renderEditor(db, 'new');
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
+    await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
+
+    await fireEvent.press(screen.getByText('Voador'));
+
+    expect(mockPush).toHaveBeenLastCalledWith('/routines/new/exercise/0');
+  });
+
+  it('opens the picker in multiple mode excluding the exercises of the variation, and adds the picks', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/pick-exercise',
+      params: {
+        mode: 'multiple',
+        exclude: A1_EXERCISES.map((name) => exerciseId(db, name)).join(','),
+      },
+    });
+    await act(async () =>
+      deliverPickedIds([exerciseId(db, 'Voador'), exerciseId(db, 'Barra fixa')]),
+    );
+
+    expect(exerciseNames().slice(-2)).toEqual(['Voador', 'Barra fixa']);
+    const added = within(screen.getByTestId(`exercise-row-${exerciseId(db, 'Voador')}`));
+    expect(added.getByText('2 trab.')).toBeOnTheScreen();
+  });
+
+  it('reports a picked exercise that does not exist', async () => {
+    const db = seededDb();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await renderEditor(db, saveTestRoutine(db));
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
+
+    await act(async () => deliverPickedIds(['unknown']));
+
+    expect(listErrors(db)[0]).toMatchObject({
+      screen: 'Editar ficha',
+      action: 'adicionar exercícios',
+    });
+    expect(screen.getAllByTestId(/^exercise-row-/)).toHaveLength(4);
+  });
+
+  it('moves an exercise when the list reports a drop', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+
+    await reorder(0, 2);
+
+    expect(exerciseNames()).toEqual([
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+      'Leg press 45°',
+      'Rosca direta com barra',
+    ]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(
+      getRoutineDraft(db, id)?.draft.variations[0]?.exercises.map((e) => e.exerciseName)[2],
+    ).toBe('Leg press 45°');
+  });
+});
+
+describe('RoutineEditorScreen: saving', () => {
+  it('shows the validation message on the name and does not save', async () => {
+    const db = seededDb();
+    await renderEditor(db, 'new');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Informe o nome da ficha.')).toBeOnTheScreen();
+    expect(listRoutines(db)).toHaveLength(0);
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('shows other validation messages in a line at the top of the form', async () => {
+    const db = seededDb();
+    await renderEditor(db, 'new');
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Treino');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('A variação Treino está sem exercícios.');
+    expect(listRoutines(db)).toHaveLength(0);
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Treino B');
+    expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
+  });
+
+  it('saves from the top bar, shows a toast and goes back', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha Z');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Ficha salva')).toBeOnTheScreen();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(listRoutineVersions(db, id)).toHaveLength(2);
+    expect(getRoutineVersion(db, id, 2)?.name).toBe('Ficha Z');
+  });
+
+  it('creates a new routine', async () => {
+    const db = seededDb();
+    await renderEditor(db, 'new');
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha N');
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
+    await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(listRoutines(db).map((item) => item.name)).toEqual(['Ficha N']);
+    expect(screen.getByText('Ficha salva')).toBeOnTheScreen();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing changed when saving an untouched routine', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    const save = jest.spyOn(routinesRepo, 'saveRoutine');
+    await renderEditor(db, id);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Nada mudou')).toBeOnTheScreen();
+    expect(save).not.toHaveBeenCalled();
+    expect(listRoutineVersions(db, id)).toHaveLength(1);
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('reports an unexpected failure to save and stays', async () => {
+    const db = seededDb();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const id = saveTestRoutine(db);
+    jest.spyOn(routinesRepo, 'saveRoutine').mockImplementation(() => {
+      throw new Error('disk full');
+    });
+    await renderEditor(db, id);
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha Z');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(listErrors(db)[0]).toMatchObject({ screen: 'Editar ficha', action: 'salvar ficha' });
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('RoutineEditorScreen: leaving', () => {
+  it('asks before leaving with unsaved changes', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha Z');
+
+    await fireEvent.press(screen.getByLabelText('Voltar'));
+
+    expect(screen.getByText('Sair sem salvar?')).toBeOnTheScreen();
+    expect(screen.getByText('As mudanças feitas nesta ficha serão perdidas.')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar editando' }));
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByLabelText('Voltar'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes back without asking when nothing changed', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    await fireEvent.press(screen.getByLabelText('Voltar'));
+
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the same question on the hardware back button, only once there are changes', async () => {
+    const db = seededDb();
+    const addListener = jest.spyOn(BackHandler, 'addEventListener');
+    await renderEditor(db, saveTestRoutine(db));
+    const pressHardwareBack = (): boolean => {
+      const handlers = addListener.mock.calls.map(([, handler]) => handler);
+      return handlers[handlers.length - 1]?.({ type: 'hardwareBackPress', timeStamp: 0 }) ?? false;
+    };
+    expect(addListener).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha Z');
+    let handled = false;
+    await act(async () => {
+      handled = pressHardwareBack();
+    });
+
+    expect(handled).toBe(true);
+    expect(screen.getByText('Sair sem salvar?')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('does not ask when going on to the picker', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha Z');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
+
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a routine that does not exist, goes back and offers no saving', async () => {
+    const db = seededDb();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await renderEditor(db, 'missing-id');
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(listErrors(db)[0]).toMatchObject({ screen: 'Editar ficha', action: 'abrir ficha' });
+    expect(screen.queryByRole('button', { name: 'Salvar' })).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('Mais opções')).not.toBeOnTheScreen();
+  });
+});
+
+describe('RoutineEditorScreen: menu', () => {
+  const openMenu = () => fireEvent.press(screen.getByLabelText('Mais opções'));
+  const menuItems = () =>
+    screen.getAllByRole('menuitem').map((item) => within(item).getByText(/./));
+
+  it('shows "Excluir ficha" only for a routine never used', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    await renderEditor(db, id);
+
+    await openMenu();
+
+    expect(menuItems().map((item) => item.props.children)).toEqual([
+      'Histórico de alterações',
+      'Duplicar ficha',
+      'Arquivar ficha',
+      'Excluir ficha',
+    ]);
+  });
+
+  it('leaves out "Excluir ficha" for a routine already used', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    const real = routinesRepo.getRoutineDraft;
+    jest.spyOn(routinesRepo, 'getRoutineDraft').mockImplementation((...args) => {
+      const found = real(...args);
+      return found && { ...found, used: true };
+    });
+    await renderEditor(db, id);
+
+    await openMenu();
+
+    expect(menuItems().map((item) => item.props.children)).toEqual([
+      'Histórico de alterações',
+      'Duplicar ficha',
+      'Arquivar ficha',
+    ]);
+  });
+
+  it('opens the history of changes', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    await renderEditor(db, id);
+
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Histórico de alterações' }));
+
+    expect(mockPush).toHaveBeenCalledWith(`/routines/${id}/history`);
+  });
+
+  it('duplicates the routine, goes back and says so', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    await renderEditor(db, id);
+
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Duplicar ficha' }));
+
+    expect(listRoutines(db).map((item) => item.name)).toContain('Ficha C (cópia)');
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Ficha C (cópia) criada')).toBeOnTheScreen();
+  });
+
+  it('confirms before deleting', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    await renderEditor(db, id);
+
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Excluir ficha' }));
+
+    expect(screen.getByText('Excluir a ficha Ficha C?')).toBeOnTheScreen();
+    expect(screen.getByText('Isso não pode ser desfeito.')).toBeOnTheScreen();
+    expect(getRoutineDraft(db, id)).not.toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByText('Excluir a ficha Ficha C?')).not.toBeOnTheScreen();
+    expect(getRoutineDraft(db, id)).not.toBeNull();
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Excluir ficha' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Excluir' }));
+
+    expect(getRoutineDraft(db, id)).toBeNull();
+    expect(listRoutineVersions(db, id)).toHaveLength(0);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Ficha C excluída')).toBeOnTheScreen();
+  });
+
+  it('archives with an undo toast', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    await renderEditor(db, id);
+
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Arquivar ficha' }));
+
+    expect(screen.getByText('Ficha C arquivada')).toBeOnTheScreen();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(listRoutines(db, { archived: true }).map((item) => item.id)).toEqual([id]);
+    expect(listRoutines(db)).toHaveLength(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Desfazer' }));
+
+    expect(listRoutines(db).map((item) => item.id)).toEqual([id]);
+    expect(listRoutines(db, { archived: true })).toHaveLength(0);
+  });
+
+  it('reports a failed archive and stays', async () => {
+    const db = seededDb();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const id = ficha(db, 'Ficha C');
+    jest.spyOn(routinesRepo, 'archiveRoutine').mockImplementation(() => {
+      throw new Error('locked');
+    });
+    await renderEditor(db, id);
+
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Arquivar ficha' }));
+
+    expect(listErrors(db)[0]).toMatchObject({ screen: 'Editar ficha', action: 'arquivar ficha' });
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('names the routine as saved, not as being edited, in the toasts', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    await renderEditor(db, id);
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Outro nome');
+
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Arquivar ficha' }));
+
+    expect(screen.getByText('Ficha C arquivada')).toBeOnTheScreen();
+  });
+});

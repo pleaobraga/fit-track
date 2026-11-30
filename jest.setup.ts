@@ -1,3 +1,5 @@
+import 'react-native-gesture-handler/jestSetup';
+
 import { randomUUID as mockRandomUUID } from 'node:crypto';
 
 // expo-crypto needs its native module, which does not exist under Jest (Node).
@@ -16,3 +18,13 @@ jest.mock('expo-constants', () => {
     default: { ...actual.default, expoConfig: jest.requireActual('./app.json').expo },
   };
 });
+
+// Reanimated and Worklets need their native runtime. Reanimated's Jest resolver (set in the Jest
+// config in package.json) loads its JavaScript implementation, and the mock below gives Gesture
+// Handler the UI runtime holder that Worklets only has on a device.
+jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
+
+// The date dialog is native. Tests make `open` do what they need.
+jest.mock('@react-native-community/datetimepicker', () => ({
+  DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn() },
+}));

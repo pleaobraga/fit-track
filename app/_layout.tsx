@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { getDb, useDatabaseReady } from '@/db/client';
 import { DbProvider } from '@/db/DbProvider';
@@ -28,18 +29,24 @@ export default function RootLayout() {
   }
 
   return (
-    <DbProvider db={getDb()}>
-      <ToastProvider>
-        <ErrorSinkRegistration />
-        <ErrorBoundary screen="app">
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          />
-        </ErrorBoundary>
-      </ToastProvider>
-    </DbProvider>
+    // Gesture Handler needs this view around everything it can recognize gestures in, such as the
+    // reorderable list of the routine editor.
+    <GestureHandlerRootView style={styles.root}>
+      <DbProvider db={getDb()}>
+        <ToastProvider>
+          <ErrorSinkRegistration />
+          <ErrorBoundary screen="app">
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
+              }}
+            />
+          </ErrorBoundary>
+        </ToastProvider>
+      </DbProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

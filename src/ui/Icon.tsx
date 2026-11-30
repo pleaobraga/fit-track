@@ -10,6 +10,7 @@ import {
   Disc,
   Dumbbell,
   EllipsisVertical,
+  GripVertical,
   History,
   Minus,
   Pencil,
@@ -44,6 +45,8 @@ const icons = {
   edit: Pencil,
   alert: TriangleAlert,
   upload: Upload,
+  // The six dots of the drag handle in the mockups.
+  grip: GripVertical,
   // Tab bar and top bar glyphs: the lucide shapes closest to the ones in the mockups.
   dumbbell: Dumbbell,
   routines: ClipboardList,

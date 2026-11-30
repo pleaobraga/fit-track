@@ -3,10 +3,10 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 
-import { HeaderButton } from '../exercises/HeaderButton';
 import { RoutineCard } from './RoutineCard';
 import { useRoutines } from './useRoutines';
 

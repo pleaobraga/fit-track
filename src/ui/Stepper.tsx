@@ -11,6 +11,8 @@ type Props = {
   min: number;
   max: number;
   format: (n: number) => string;
+  /** A small line under the value, such as what the value means. */
+  caption?: string;
 };
 
 type StepButtonProps = {
@@ -35,7 +37,7 @@ function StepButton({ icon, label, disabled, onPress }: StepButtonProps) {
   );
 }
 
-export function Stepper({ value, onChange, min, max, format }: Props) {
+export function Stepper({ value, onChange, min, max, format, caption }: Props) {
   return (
     <View style={styles.row}>
       <StepButton
@@ -48,6 +50,11 @@ export function Stepper({ value, onChange, min, max, format }: Props) {
         <AppText variant="number" style={styles.valueText}>
           {format(value)}
         </AppText>
+        {caption ? (
+          <AppText variant="caption" color={colors.textMuted} style={styles.caption}>
+            {caption}
+          </AppText>
+        ) : null}
       </View>
       <StepButton
         icon="plus"
@@ -72,4 +79,5 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   value: { flex: 1, alignItems: 'center', paddingHorizontal: spacing.xs },
   valueText: { textAlign: 'center' },
+  caption: { marginTop: 2, textAlign: 'center' },
 });

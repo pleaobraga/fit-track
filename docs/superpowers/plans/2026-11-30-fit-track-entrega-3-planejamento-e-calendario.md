@@ -27,6 +27,7 @@ Valem todas as restrições do plano da entrega 2 (seção "Global Constraints" 
 - No máximo um treino planejado por dia.
 - As migrações anteriores não são editadas. A migração desta entrega só cria uma tabela e acrescenta uma coluna com valor padrão; não recria tabela existente.
 - A regra de planejamento fica em `src/domain/planning/`, sem React e sem banco, e os exemplos da seção 5.4 da spec são casos de teste, com as mesmas fichas e os mesmos dias.
+- O ícone de descanso é sempre o nome `rest` de `src/ui/Icon.tsx`, nunca um ícone escolhido na tela. As telas 04 e 14 desenham uma lua; o usuário pediu outras opções (tela 17).
 - Marcas do calendário: cheia amarela para treino concluído, contorno amarelo para não concluído, contorno cinza para planejado, contorno em cor de perigo para falta. Nenhuma usa verde.
 
 ## Review Focus
@@ -534,7 +535,7 @@ Telas de referência: `04-calendario`, quadro "Semana"; `14-planejamento-estados
 **Files:**
 
 - Create: `src/features/calendar/useCalendar.ts`, `CalendarHeader.tsx`, `DayMark.tsx`, `WeekView.tsx`
-- Modify: `src/features/calendar/CalendarScreen.tsx` (deixa de ser a tela provisória), `src/ui/Icon.tsx` (`moon` → `Moon`)
+- Modify: `src/features/calendar/CalendarScreen.tsx` (deixa de ser a tela provisória), `src/ui/Icon.tsx` (`rest` → o ícone de descanso que o usuário escolher na tela `17-icone-de-descanso`; a sugestão é `BatteryCharging`, opção B. Não construir antes da escolha dele; trocar depois é mudar esta linha)
 - Test: `CalendarScreen.test.tsx`, `WeekView.test.tsx`, `DayMark.test.tsx`
 
 **Interfaces:**
@@ -573,7 +574,7 @@ Regras:
   - treino: o título, e embaixo o relógio com `formatMinutes` da duração (nada se `timesKnown` é falso); se não concluído, o aviso `"não concluído, 18 min"`;
   - falta: o título e `"não fui"` em cor de perigo;
   - planejado: o título e `"cerca de 44 min"`, com `"hoje"` antes quando for hoje;
-  - sem entrada: o ícone de lua e `"descanso"`.
+  - sem entrada: o ícone de descanso (`rest`) e `"descanso"`.
 - Dia com mais de um treino: uma linha de conteúdo por treino, dentro da mesma linha do dia.
 - Tocar num dia chama `onPressDay`, que muda para a visão de dia naquela data.
 
@@ -671,7 +672,7 @@ Regras, pelo que o dia tem:
 - **Planejado em dia futuro:** título, a marca `"planejado"`, `"cerca de 46 min"`, os grupos, e os exercícios da variação com tag, `MiniPlates` e `describeSets`. Nenhum botão.
 - **Planejado hoje:** o mesmo cartão "Programada para hoje" da tela Hoje, com "Começar treino".
 - **Falta:** título, a marca `"não fui"`, o texto `"A ficha passou para o dia seguinte."`, e o botão "Desfazer falta".
-- **Sem entrada, dia passado:** lua, `"descanso"` e `"Nada foi registrado neste dia."`. Sem entrada, hoje ou futuro: lua e `"descanso"`.
+- **Sem entrada, dia passado:** o ícone de descanso, `"descanso"` e `"Nada foi registrado neste dia."`. Sem entrada, hoje ou futuro: o ícone de descanso e `"descanso"`.
 - O botão "Lançar treino neste dia" dos quadros 5 e 6 entra na tarefa 11, junto com a tela que ele abre.
 - "Desfazer falta": `undoAbsence`, toast `"Falta desfeita"`, e a tela relê.
 

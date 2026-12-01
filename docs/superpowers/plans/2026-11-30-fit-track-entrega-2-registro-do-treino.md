@@ -430,7 +430,7 @@ export type PrefillInput = {
 };
 export type Prefill = { loadGrams: number | null; reps: number | null; note: string | null };
 export function prefillSet(input: PrefillInput): Prefill;
-/** What to write under each plate in the "last time" row: "65 × 10" parts, or null for "não fez". */
+/** Last time's load and reps for each plate, or null where there was no equivalent done set. */
 export function lastTimeValues(
   slots: Pick<Slot, 'kind' | 'ordinal'>[],
   last: LastTime | null,
@@ -793,7 +793,7 @@ git commit -m "feat: add workout lifecycle, start options and last-time queries"
 
 ### Task 8: Peças de interface: anilhas, teclado numérico e ajuste de valor
 
-Telas de referência: `10-treino-estilo-final`, quadros 1, 2 e 3 (barra grande, teclado, anilha tracejada) e quadro 4 (barra pequena); `01-comecar-treino`, quadro 2 (anilhas mínimas ao lado de "1 aquec. + 3 trab.").
+Telas de referência: `10-treino-estilo-final`, quadros 1, 2 e 3 (anilhas, teclado, anilha tracejada); `16-series-em-tabela`, quadros 1, 2 e 3 (o que vai escrito sob as anilhas, que substitui as duas linhas "hoje" e data da tela 10); `01-comecar-treino`, quadro 2 (anilhas mínimas ao lado de "1 aquec. + 3 trab.").
 
 **Files:**
 
@@ -815,13 +815,13 @@ export type PlateBarItem = {
   state: 'done' | 'pending' | 'add'; // 'add' is the dashed plate that offers one more set
   current: boolean;
   label?: string; // "aquec. 4"; "série" under the dashed plate
-  today?: PlateValues | 'now' | null; // 'now' writes "agora"
-  last?: PlateValues | 'none'; // 'none' writes "não fez"; leave undefined for no last-time row
+  today?: PlateValues | 'now' | null; // 'now' marks the current set: "hoje" header in the kind's colour
+  last?: PlateValues | 'none'; // 'none': no equivalent set last time, dashes in that column
 };
 export function PlateBar(props: {
   items: PlateBarItem[];
   size: 'large' | 'small';
-  lastLabel?: string; // "26/11": draws the second row with this label at the right end
+  lastLabel?: string; // "26/11": adds the last-time column, with this text as its header
   onPressItem?: (key: string) => void;
   testID?: string;
 }): JSX.Element;
@@ -871,7 +871,9 @@ Regras:
 
 - Anilha: aquecimento fina e baixa em `colors.warmup`; trabalho larga e alta em `colors.accent`; cheia quando feita, só contorno quando pendente, com anel em volta quando é a da vez; a de acrescentar é tracejada, com "+". Medidas do `.html`.
 - `PlateBar` desliza para os lados e mantém a anilha da vez no centro quando ela muda. Nas pontas, a marca de séries escondidas (`"‹ 3"`, `"2 ›"`), que não aparece quando o lado não esconde nada. Cada coluna tem alvo de toque de pelo menos 44 de largura.
-- Valores sob a anilha: `"62,5 × 10"`, carga em `colors.text` e repetições em `colors.reps`; campo nulo vira `"–"`. `"agora"` na cor do tipo; `"não fez"` em `colors.textFaint`. No fim das linhas, os rótulos `"hoje"` e `lastLabel`.
+- Sob cada anilha, o rótulo dela e uma tabelinha (tela `16-series-em-tabela`, quadros 1 e 2): duas colunas, a da última vez, com `lastLabel` no cabeçalho, e a de hoje, com `"hoje"` no cabeçalho; duas linhas, carga e repetições. À esquerda da barra, fixos, os rótulos das linhas: `"carga"` e `"reps"`. Carga em `colors.text` e repetições em `colors.reps`; os valores da última vez em tom apagado; campo nulo vira `"–"`.
+- Na série da vez (`today: 'now'`), o cabeçalho `"hoje"` fica na cor do tipo e as duas células mostram `"–"`. Onde não houve série equivalente (`last: 'none'`), a coluna da última vez mostra `"–"` nas duas linhas. A anilha tracejada de acrescentar não tem tabela.
+- Sem `lastLabel`, a tabela tem só a coluna de hoje e não tem cabeçalho: é assim no tamanho pequeno (quadro 3 da tela 16) e num exercício nunca feito.
 - `pressKey`: com `fresh` verdadeiro, a primeira tecla substitui o texto. Carga: até 3 dígitos inteiros, uma vírgula, um dígito decimal. Repetições: até 3 dígitos, sem vírgula. Tecla que quebraria a regra é ignorada.
 - `parsePadValue`: carga por `parseLoad`; repetições inteiras de 1 a 999; texto vazio ou inválido dá `null`.
 - `ValueStepper`: botões com o passo escrito (`"−2,5"` e `"+2,5"` a partir de `stepGrams`; `"−1"` e `"+1"`), número grande com a unidade (`"kg"`, `"reps"`), repetições em `colors.reps`. De valor nulo, "+" leva ao passo (ou 1) e "−" a 0 (ou 1). Limites: carga de 0 a 999 900, repetições de 1 a 999. Tocar no número chama `onPressValue`. Rótulos de acessibilidade: "Diminuir carga", "Aumentar carga", "Diminuir repetições", "Aumentar repetições", e no número `"Carga, 65 kg, toque para digitar"` ou `"Repetições, 10, toque para digitar"`.
@@ -902,9 +904,11 @@ expect(parsePadValue('0', 'reps')).toBeNull();
 expect(parsePadValue('12', 'reps')).toBe(12);
 
 // PlateBar.test.tsx
-it('writes the label and today’s values under each plate, and "agora" under the current one');
-it('writes last time’s values and "não fez", with the date at the end of the row');
-it('draws no last-time row without lastLabel');
+it('writes the label of each plate and today’s load and reps in the "hoje" column');
+it('marks the current set and shows dashes in its "hoje" column');
+it('writes last time’s load and reps under the date header, and dashes where there was no equivalent set');
+it('labels the two rows "carga" and "reps" once, at the left');
+it('draws only today’s column, with no header, without lastLabel');
 it('tells which plate was pressed');
 // NumberPad.test.tsx
 it('sends each key, hides the comma for reps, and disables OK when it cannot confirm');
@@ -1157,7 +1161,7 @@ Regras:
 
 - A tela lê o treino do banco e relê depois de cada ação. A única coisa que vive só na tela é a seleção, o tipo ligado e os dois números ainda não gravados.
 - Ao abrir, a série da vez é `initialSelection`. Sempre que a seleção muda para uma série pendente ou tentativa, os números voltam ao `prefillSet` dela, com `getLastTimes` do exercício; para uma série feita, voltam ao que está gravado. Enquanto a seleção não muda, o que o usuário ajustou fica.
-- A linha da última vez usa `sameVariation ?? anywhere`: `lastLabel` é `formatDayMonth(startedAt)`, e cada anilha recebe `last` de `lastTimeValues` (`'none'` onde não houve). Sem última vez, a segunda linha não aparece. Série feita mostra o gravado em `today`; a da vez mostra `'now'`.
+- A linha da última vez usa `sameVariation ?? anywhere`: `lastLabel` é `formatDayMonth(startedAt)`, e cada anilha recebe `last` de `lastTimeValues` (`'none'` onde não houve). Sem última vez, a coluna da última vez não aparece. Série feita mostra o gravado em `today`; a da vez mostra `'now'`.
 - Depois da última anilha vem a tracejada, rotulada "série". Tocá-la seleciona `selectNewAtEnd` com o tipo ligado. Ela não aparece quando a própria série da vez já é uma tentativa no fim.
 - Tocar numa anilha seleciona aquela série. O seletor "Aquecimento / Trabalho": com série pendente ou tentativa, aplica `selectKind`; com série feita (correção), só muda o tipo que será gravado em "Salvar correção".
 - Cabeçalho do cartão: `"2ª série"` na cor do tipo, o seletor, e o menu de três pontos, que só existe para série já gravada: `"Desfazer série"` na feita; `"Remover série"`, em cor de perigo, na pendente.
@@ -1315,7 +1319,7 @@ Tela de referência: `10-treino-estilo-final`, quadro 4.
 export function WorkoutExerciseBlock(props: {
   exercise: WorkoutExercise;
   highlighted: boolean; // the exercise in progress: name in the accent colour
-  currentSetId?: string | null; // writes "agora" under this plate
+  currentSetId?: string | null; // marks this plate as the current set
   onPress: () => void;
 }): JSX.Element;
 
@@ -1333,7 +1337,7 @@ Regras:
 - Título por `workoutTitle`. Três dados: "Início" (`formatTime(startedAt)`), "Tempo" (`"26 min de 44"`: o decorrido por `elapsedNow`, atualizado a cada 20 segundos, e o número de minutos da estimativa) e "Descanso" (`formatClock(restSeconds)`).
 - A lista de exercícios rola; o topo e os três dados ficam fixos.
 - `WorkoutExerciseBlock`: nome, tag do grupo no fim da linha, uma linha com `"trocado, era Leg press."` (se houve troca) seguida de `describeSetCount`, e a barra de anilhas pequena com carga e repetições sob cada série feita. Exercício pulado: nome riscado, a tag mantida, e abaixo do nome a marca `"pulado"` com `"toque para desfazer"`, sem barra.
-- O exercício em andamento é o de `currentPosition`; se ele estiver pulado, o primeiro não pulado. Ele aparece destacado, com `"agora"` sob a série da vez (`initialSelection`, quando ela é uma série gravada).
+- O exercício em andamento é o de `currentPosition`; se ele estiver pulado, o primeiro não pulado. Ele aparece destacado, com a série da vez marcada na barra (`initialSelection`, quando ela é uma série gravada).
 - Tocar num exercício grava `setCurrentPosition` e abre `/workout/<id>/exercise/<posição>`. Tocar num exercício pulado desfaz o pulo, sem navegar.
 - "Adicionar exercício" abre o seletor em modo `multiple`, excluindo os do treino, e chama `addWorkoutExercises`.
 - Rodapé fixo: o botão `"Continuar: Remada curvada"`, que abre o exercício em andamento. Com todos pulados, o botão não aparece.
@@ -1351,7 +1355,7 @@ it('shows a skipped exercise struck through and undoes the skip on press');
 it('adds exercises from the picker at the end');
 it('dims the list while paused and ends the workout from the top bar');
 // WorkoutExerciseBlock.test.tsx
-it('writes "agora" under the current set and nothing under pending ones');
+it('marks the current set and shows dashes under pending ones');
 ```
 
 - [ ] **Step 2: Rodar e ver falhar**

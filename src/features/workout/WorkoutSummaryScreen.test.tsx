@@ -22,7 +22,7 @@ import { expectWarning } from '@/testing/toastAssertions';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 import { colors } from '@/theme/tokens';
 
-import { useWorkout } from './useWorkout';
+import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
 import WorkoutSummaryScreen from './WorkoutSummaryScreen';
 
 const mockPush = jest.fn();
@@ -275,6 +275,105 @@ describe('WorkoutSummaryScreen', () => {
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
     expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when everything is done', () => {
+    /** Every set of the workout done, except those of the exercise at `leave`, so it can be pending. */
+    const finishAll = (database: Db, id: string, leave?: number) => {
+      getWorkout(database, id)?.exercises.forEach((exercise, position) => {
+        if (position === leave) return;
+        for (const set of exercise.sets) {
+          completeSet(database, set.id, { kind: set.kind, loadGrams: 20_000, reps: 10 });
+        }
+      });
+    };
+    const allDone = (database: Db, id: string) => finishAll(database, id);
+    const endAsked = () => screen.queryByText('Encerrar o treino?');
+
+    it('shows "Continuar: …" while a set is pending, and "Encerrar treino" once everything is done or skipped', async () => {
+      const { db, workoutId } = await renderSummary({
+        prepare: (database, id) => {
+          finishAll(database, id, 3);
+          setCurrentPosition(database, id, 3);
+        },
+      });
+      expect(
+        screen.getByRole('button', { name: 'Continuar: Rosca direta com barra' }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Encerrar treino' })).not.toBeOnTheScreen();
+
+      // Skipping the exercise that still has pending sets leaves nothing to do.
+      await act(async () => {
+        setExerciseSkipped(db, exerciseOf(db, workoutId, 3).id, true);
+        notifyWorkoutsChanged();
+      });
+
+      expect(screen.getByRole('button', { name: 'Encerrar treino' })).toBeOnTheScreen();
+      expect(screen.queryByText(/^Continuar:/)).not.toBeOnTheScreen();
+    });
+
+    it('draws "Encerrar treino" as the primary button, where "Continuar" was', async () => {
+      await renderSummary({ prepare: allDone });
+
+      const button = screen.getByRole('button', { name: 'Encerrar treino' });
+      expect(button).toHaveStyle({ backgroundColor: colors.accent });
+    });
+
+    it('keeps "Salvar alterações" in edit mode, and brings "Encerrar treino" back when it is left', async () => {
+      await renderSummary({ prepare: allDone });
+
+      await press('Editar exercícios');
+      expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Encerrar treino' })).not.toBeOnTheScreen();
+
+      await press('Editar exercícios');
+      expect(screen.getByRole('button', { name: 'Encerrar treino' })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Salvar alterações' })).not.toBeOnTheScreen();
+    });
+
+    it('asks "Encerrar o treino?" with no message, and "Cancelar" only closes it', async () => {
+      const { db, workoutId } = await renderSummary({ prepare: allDone });
+      expect(endAsked()).not.toBeOnTheScreen();
+
+      await press('Encerrar treino');
+
+      expect(endAsked()).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Encerrar' })).toBeOnTheScreen();
+      expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+
+      await press('Cancelar');
+
+      expect(endAsked()).not.toBeOnTheScreen();
+      expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+      expect(mockDismissAll).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('ends on "Encerrar", closes the screens and opens the completed workout', async () => {
+      const { db, workoutId } = await renderSummary({ prepare: allDone });
+      await press('Encerrar treino');
+
+      await press('Encerrar');
+
+      expect(getWorkout(db, workoutId)?.status).toBe('completed');
+      expect(mockDismissAll).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}`);
+      expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
+    });
+
+    it('ends once when "Encerrar" is pressed twice', async () => {
+      await renderSummary({ prepare: allDone });
+      await press('Encerrar treino');
+      const confirm = screen.getByRole('button', { name: 'Encerrar' });
+
+      await act(async () => {
+        await fireEvent.press(confirm);
+        await fireEvent.press(confirm);
+      });
+
+      expect(mockDismissAll).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('edit mode', () => {

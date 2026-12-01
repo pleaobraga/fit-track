@@ -14,10 +14,11 @@ import { PausedDim, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 import { useReloadOnWorkoutsChanged, useWorkout } from './useWorkout';
 
 const mockDismissAll = jest.fn();
+const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    useRouter: () => ({ dismissAll: mockDismissAll }),
+    useRouter: () => ({ dismissAll: mockDismissAll, push: mockPush }),
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
@@ -27,6 +28,7 @@ const order: string[] = [];
 
 beforeEach(() => {
   mockDismissAll.mockReset();
+  mockPush.mockReset();
   order.length = 0;
 });
 
@@ -129,6 +131,20 @@ describe('WorkoutTopBar', () => {
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
   });
 
+  it('ends from pause without a dialog and lands on the ended workout', async () => {
+    const { db, workoutId } = await renderBar();
+    const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
+    completeSet(db, first?.id ?? '', { kind: first?.kind ?? 'work', loadGrams: 20_000, reps: 10 });
+    await press('Pausar treino');
+
+    await press('Encerrar');
+
+    expect(screen.queryByText('Encerrar o treino?')).not.toBeOnTheScreen();
+    expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
+    expect(mockDismissAll).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}`);
+  });
+
   it('closes the screens before telling the readers, so the leaving screen is not redrawn as ended', async () => {
     const { db, workoutId } = await renderBar();
     const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
@@ -136,10 +152,11 @@ describe('WorkoutTopBar', () => {
     await press('Pausar treino');
     order.length = 0;
     mockDismissAll.mockImplementation(() => order.push('dismiss'));
+    mockPush.mockImplementation(() => order.push('push'));
 
     await press('Encerrar');
 
-    expect(order).toEqual(['dismiss', 'notify']);
+    expect(order).toEqual(['dismiss', 'notify', 'push']);
   });
 
   it('discards a workout with no set done, and says "Treino descartado"', async () => {
@@ -151,6 +168,7 @@ describe('WorkoutTopBar', () => {
     expect(getWorkout(db, workoutId)).toBeNull();
     expect(screen.getByText('Treino descartado')).toBeOnTheScreen();
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('ends the workout once when "Encerrar" is pressed twice', async () => {
@@ -166,6 +184,7 @@ describe('WorkoutTopBar', () => {
     });
 
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
   });
 

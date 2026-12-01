@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getCalendarDays, recordMissedDays, type CalendarDay } from '@/db/repositories/planning';
@@ -64,7 +64,7 @@ function rangeOf(view: CalendarView, date: string): { from: string; to: string }
  * What the calendar screen shows: the selected view, the day it is anchored on and the entries of
  * the days it covers. Opens on the week of today, or on the `view` and `date` of the route, and
  * follows the route when its params change on a tab that stays open. The days are read while
- * rendering, for the range being rendered. On focus and on `notifyWorkoutsChanged` it first records
+ * rendering, for the range being rendered. On focus and on `notifyWorkoutsChanged` (while focused) it first records
  * the planned days that went by without a record, then reads again; moving never writes.
  */
 export function useCalendar(): Calendar {
@@ -121,8 +121,23 @@ export function useCalendar(): Calendar {
     setVersion((current) => current + 1);
   }, [db]);
 
-  useFocusEffect(reload);
-  useReloadOnWorkoutsChanged(reload);
+  // A change announced while another screen is on top (every set recorded) only matters once this
+  // one is back: it reads on focus anyway, so until then the announcement is left alone.
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      reload();
+      return () => {
+        focused.current = false;
+      };
+    }, [reload]),
+  );
+  useReloadOnWorkoutsChanged(
+    useCallback(() => {
+      if (focused.current) reload();
+    }, [reload]),
+  );
 
   const goTo = useCallback((target: string, nextView?: CalendarView) => {
     setDate(target);

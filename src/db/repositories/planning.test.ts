@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 import { addDays } from '@/domain/planning/calendar';
+import * as plan from '@/domain/planning/plan';
 import { absences, workouts } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { ValidationError } from '@/db/types';
@@ -12,6 +13,7 @@ import {
   getCalendarDays,
   getNextPlannedDates,
   getPlannedToday,
+  getTodayPlan,
   recordMissedDays,
   registerAbsence,
   undoAbsence,
@@ -439,6 +441,66 @@ describe('planned entries', () => {
     expect(next[routineB]).toBe('2026-12-02');
     expect(next[routineA]).toBe('2026-12-05');
     expect(next).not.toHaveProperty(routineC);
+  });
+});
+
+describe('getTodayPlan', () => {
+  function weekDb(): { db: Db; a: string } {
+    const db = seededDb();
+    const a = fixedWeekday(db, 'Ficha A', 1);
+    fixedWeekday(db, 'Ficha B', 3);
+    fixedWeekday(db, 'Ficha C', 5);
+    return { db, a };
+  }
+
+  /** What the three separate reads give for the day. */
+  function separately(db: Db, today: string) {
+    const [first] = getCalendarDays(db, today, today, today)[0]?.entries ?? [];
+    return {
+      planned: getPlannedToday(db, today),
+      absenceToday: first?.kind === 'absence' ? first : null,
+      nextDates: getNextPlannedDates(db, today),
+    };
+  }
+
+  it('gives what the separate reads give, on a planned day and on a rest day', () => {
+    const { db } = weekDb();
+
+    expect(getTodayPlan(db, '2026-11-30')).toEqual(separately(db, '2026-11-30'));
+    expect(getTodayPlan(db, '2026-11-30').planned).not.toBeNull();
+
+    const rest = seededDb();
+    fixedWeekday(rest, 'Ficha B', 3);
+    const restDay = getTodayPlan(rest, '2026-12-01');
+    expect(restDay).toEqual(separately(rest, '2026-12-01'));
+    expect(restDay.planned).toBeNull();
+    expect(restDay.nextDates).not.toEqual({});
+  });
+
+  it('gives what the separate reads give with an absence today, and with a workout over it', () => {
+    const { db, a } = weekDb();
+    registerAbsence(db, '2026-11-30', a, '2026-11-30');
+
+    const absent = getTodayPlan(db, '2026-11-30');
+    expect(absent).toEqual(separately(db, '2026-11-30'));
+    expect(absent.planned).toBeNull();
+    expect(absent.absenceToday).toMatchObject({ kind: 'absence', routineId: a });
+
+    workoutOn(db, a, '2026-11-30');
+    const worked = getTodayPlan(db, '2026-11-30');
+    expect(worked).toEqual(separately(db, '2026-11-30'));
+    expect(worked.planned).toBeNull();
+    expect(worked.absenceToday).toBeNull();
+  });
+
+  it('builds the plan once', () => {
+    const { db } = weekDb();
+    const build = jest.spyOn(plan, 'buildPlan');
+
+    getTodayPlan(db, '2026-11-30');
+
+    expect(build).toHaveBeenCalledTimes(1);
+    build.mockRestore();
   });
 });
 

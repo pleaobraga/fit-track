@@ -12,6 +12,7 @@ import {
 } from '@/db/repositories/exercises';
 import type { MuscleGroup } from '@/db/repositories/muscleGroups';
 import { ValidationError } from '@/db/types';
+import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { colors, spacing } from '@/theme/tokens';
@@ -20,6 +21,7 @@ import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Menu } from '@/ui/Menu';
 import { Screen } from '@/ui/Screen';
+import { Segmented } from '@/ui/Segmented';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
@@ -38,6 +40,11 @@ type Props = {
   /** The name a new exercise starts with. */
   initialName: string;
 };
+
+const MEASURE_OPTIONS: { value: Measure; label: string }[] = [
+  { value: 'reps', label: 'Repetições' },
+  { value: 'time', label: 'Tempo' },
+];
 
 type Errors = { name?: string; group?: string };
 
@@ -60,15 +67,18 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   const attempt = useAttempt(SCREEN);
 
   const savedName = exercise?.name ?? '';
+  const savedMeasure: Measure = exercise?.measure ?? 'reps';
   const savedChoice: GroupChoice = exercise ? { type: 'group', id: exercise.group.id } : null;
   const [name, setName] = useState(exercise?.name ?? initialName);
+  const [measure, setMeasure] = useState<Measure>(savedMeasure);
   const [choice, setChoice] = useState<GroupChoice>(savedChoice);
   const [newGroupName, setNewGroupName] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   // What "Sair" in the "Sair sem salvar?" dialog does: go back, or archive (which also goes back).
   const [pendingExit, setPendingExit] = useState<'back' | 'archive' | null>(null);
 
-  const hasChanges = name !== savedName || !sameChoice(choice, savedChoice);
+  const hasChanges =
+    name !== savedName || measure !== savedMeasure || !sameChoice(choice, savedChoice);
 
   useEffect(() => {
     if (!hasChanges) return undefined;
@@ -93,6 +103,7 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
       saved = saveExercise(db, {
         id: exercise?.id,
         name,
+        measure,
         group: groupInput(choice, newGroupName),
       });
     } catch (error) {
@@ -166,6 +177,12 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
             setErrors((current) => ({ ...current, name: undefined }));
           }}
         />
+        <View style={styles.measure}>
+          <AppText variant="caption" color={colors.textMuted}>
+            Como se mede
+          </AppText>
+          <Segmented options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
+        </View>
         <GroupPicker
           groups={groups}
           choice={choice}
@@ -214,5 +231,6 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
 
 const styles = StyleSheet.create({
   fields: { gap: spacing.lg, marginTop: spacing.md },
+  measure: { gap: 5 },
   hint: { marginTop: 14, lineHeight: 17 },
 });

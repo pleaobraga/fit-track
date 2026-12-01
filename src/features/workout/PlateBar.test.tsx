@@ -150,10 +150,48 @@ describe('the bar', () => {
     await fireEvent(scroll, 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 100 } },
     });
-    // Set 3 of 5 (index 2) is centred: 2 * 78 + 39 - 100 = 95 points in; so two sets are cut off on
-    // each side.
+    // 200 wide: one whole set between two gutters of 61. Set 3 of 5 (index 2) is the whole one, so
+    // two sets are beyond each gutter.
     expect(screen.getByText('‹ 2')).toBeOnTheScreen();
     expect(screen.getByText('2 ›')).toBeOnTheScreen();
+  });
+
+  it('rests only with the left edge on the boundary of a set, so no set is cut mid-word', async () => {
+    await render(<PlateBar items={items} size="large" />);
+    const scroll = screen.getByTestId('plate-bar-scroll');
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 100 } },
+    });
+    expect(screen.getByTestId('plate-bar-scroll').props.snapToOffsets).toEqual([
+      0, 78, 156, 234, 312,
+    ]);
+    // The gutters keep room at both ends of the row, so the first and the last set can rest whole.
+    expect(screen.getByTestId('plate-bar-scroll').props.contentContainerStyle).toEqual({
+      paddingHorizontal: 61,
+    });
+  });
+
+  it('puts each edge mark on a strip as wide as the gutter, outside the sets in view', async () => {
+    await render(<PlateBar items={items} size="large" />);
+    await fireEvent(screen.getByTestId('plate-bar-scroll'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 100 } },
+    });
+    for (const side of ['left', 'right'] as const) {
+      const edge = screen.getByTestId(`plate-bar-edge-${side}`);
+      expect(edge).toHaveStyle({ width: 61, [side]: 0 });
+      // Touches go to what is under the strip, not to the mark.
+      expect(edge.props.pointerEvents).toBe('none');
+    }
+  });
+
+  it('has no gutter, no mark and nothing to scroll to when every set fits', async () => {
+    await render(<PlateBar items={items} size="large" />);
+    await fireEvent(screen.getByTestId('plate-bar-scroll'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 100 } },
+    });
+    expect(screen.queryByText(/[‹›]/)).toBeNull();
+    expect(screen.getByTestId('plate-bar-scroll').props.snapToOffsets).toEqual([0]);
+    expect(screen.getByTestId('plate-bar-scroll').props.contentContainerStyle).toBeUndefined();
   });
 
   it('tells which plate was pressed', async () => {
@@ -183,13 +221,14 @@ describe('the bar', () => {
     await fireEvent(scroll, 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 100 } },
     });
-    // 78 wide each: two whole sets are visible, the other three are cut off or out of sight.
-    expect(screen.getByText('3 ›')).toBeOnTheScreen();
+    // One whole set (78) between two gutters of 61: the other four are beyond the right gutter.
+    expect(screen.getByText('4 ›')).toBeOnTheScreen();
     expect(screen.queryByText(/‹/)).toBeNull();
 
-    // Scrolled to the end: three sets are cut off on the left and none on the right.
-    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 190, y: 0 } } });
-    expect(screen.getByText('‹ 3')).toBeOnTheScreen();
+    // Scrolled to the last resting place: the last set, the dashed one, is whole and nothing is
+    // beyond the right gutter, so no mark covers it.
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 312, y: 0 } } });
+    expect(screen.getByText('‹ 4')).toBeOnTheScreen();
     expect(screen.queryByText(/›/)).toBeNull();
   });
 
@@ -200,8 +239,8 @@ describe('the bar', () => {
     await fireEvent(scroll, 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 100 } },
     });
-    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 190, y: 0 } } });
-    expect(screen.getByText('‹ 3')).toBeOnTheScreen();
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 312, y: 0 } } });
+    expect(screen.getByText('‹ 4')).toBeOnTheScreen();
     expect(screen.queryByText(/›/)).toBeNull();
 
     // One more set at the end: no scroll event, but it is out of sight at the right.
@@ -209,6 +248,6 @@ describe('the bar', () => {
     await rerender(<PlateBar items={[...noneCurrent, extra]} size="large" />);
 
     expect(screen.getByText('1 ›')).toBeOnTheScreen();
-    expect(screen.getByText('‹ 3')).toBeOnTheScreen();
+    expect(screen.getByText('‹ 4')).toBeOnTheScreen();
   });
 });

@@ -760,6 +760,18 @@ describe('LogSetScreen', () => {
       expect(mockReplace).toHaveBeenLastCalledWith(`/workout/${setup.workoutId}/exercise/0`);
     });
 
+    it('puts "Anterior" and "Próximo" in the scrolling content under the card, and pins only the two actions', async () => {
+      await renderLogSet(fixture(), 1);
+
+      const content = within(screen.getByTestId('log-set-scroll'));
+      expect(content.getByRole('button', { name: /Anterior/ })).toBeOnTheScreen();
+      expect(content.queryByRole('button', { name: 'Pular' })).not.toBeOnTheScreen();
+      expect(content.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Pular' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Trocar exercício' })).toBeOnTheScreen();
+      expect(screen.getByTestId('log-set-scroll').props.showsVerticalScrollIndicator).toBe(false);
+    });
+
     it('hides the navigation and the actions while the number pad is open', async () => {
       await renderLogSet(fixture());
 

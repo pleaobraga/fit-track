@@ -5,7 +5,7 @@ import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
-import { startTestWorkout } from '@/testing/workoutFixtures';
+import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
 
 import IncompleteWorkoutsScreen from './IncompleteWorkoutsScreen';
 import { notifyWorkoutsChanged } from './useWorkout';
@@ -79,6 +79,18 @@ describe('IncompleteWorkoutsScreen', () => {
     await fireEvent.press(screen.getByTestId(`incomplete-row-${older}`));
 
     expect(mockPush).toHaveBeenCalledWith(`/workout/${older}`);
+  });
+
+  it('says the time was not informed for a launched workout, and shows the times of the others', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    incompleteWorkout(db, routineId, 0, new Date(2026, 10, 27, 18, 5));
+    launchTestPastWorkout(db, { routineId, date: '2026-11-25', today: '2026-11-30' });
+    await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
+
+    expect(screen.getByText('sexta, 27/11, 18:05 a 18:41')).toBeOnTheScreen();
+    expect(screen.getByText('quarta, 25/11, horário não informado')).toBeOnTheScreen();
+    expect(screen.queryByText(/12:00/)).not.toBeOnTheScreen();
   });
 
   it('goes back from the bar', async () => {

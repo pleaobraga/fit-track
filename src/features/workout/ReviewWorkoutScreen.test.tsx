@@ -525,6 +525,56 @@ describe('ReviewWorkoutScreen launching a workout for a past day', () => {
     expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
   });
 
+  it('opens the variation that was due on that day, not the one due today', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const doneOn = (day: number, variationIndex: number) => {
+      const at = new Date(2026, 10, day, 18).getTime();
+      const id = startTestWorkout(db, { routineId, variationIndex, now: at });
+      const first = getWorkout(db, id)?.exercises[0]?.sets[0];
+      completeSet(
+        db,
+        first?.id ?? '',
+        { kind: 'warmup', loadGrams: 50_000, reps: 10 },
+        at + 60_000,
+      );
+      finishWorkout(db, id);
+    };
+    doneOn(20, 0);
+    // A later workout makes A1 the one due today, but not the one due on the 25th.
+    doneOn(27, 1);
+    await renderReview(db, routineId, DAY);
+
+    expect(screen.getByRole('button', { name: /A2/ })).toBeSelected();
+    expect(screen.getByRole('button', { name: /A1/ })).not.toBeSelected();
+  });
+
+  it('opens the first variation for a day before every workout of the routine', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const at = new Date(2026, 10, 20, 18).getTime();
+    const id = startTestWorkout(db, { routineId, now: at });
+    const first = getWorkout(db, id)?.exercises[0]?.sets[0];
+    completeSet(db, first?.id ?? '', { kind: 'warmup', loadGrams: 50_000, reps: 10 }, at + 60_000);
+    finishWorkout(db, id);
+    await renderReview(db, routineId, '2026-11-18');
+
+    expect(screen.getByRole('button', { name: /A1/ })).toBeSelected();
+  });
+
+  it('keeps the variation due today for the normal review', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const at = new Date(2026, 10, 20, 18).getTime();
+    const id = startTestWorkout(db, { routineId, now: at });
+    const first = getWorkout(db, id)?.exercises[0]?.sets[0];
+    completeSet(db, first?.id ?? '', { kind: 'warmup', loadGrams: 50_000, reps: 10 }, at + 60_000);
+    finishWorkout(db, id);
+    await renderReview(db, routineId);
+
+    expect(screen.getByRole('button', { name: /A2/ })).toBeSelected();
+  });
+
   it('creates the workout on that day and opens it, once even with two presses', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);

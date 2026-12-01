@@ -21,6 +21,7 @@ import {
   getWorkout,
   nextVariationIndex,
   startWorkout,
+  variationDueOn,
   type StartWorkoutInput,
 } from './workouts';
 
@@ -231,6 +232,38 @@ describe('nextVariationIndex', () => {
     const routineId = saveTestRoutine(db);
     finish(db, startTestWorkout(db, { routineId: other, now: at }));
     expect(nextVariationIndex(db, routineId, 2)).toBe(0);
+  });
+});
+
+describe('variationDueOn', () => {
+  const dayAt = (dayOfMonth: number) => new Date(2026, 10, dayOfMonth, 18).getTime();
+
+  it('follows the last workout before the day, not the last one there is', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    finish(db, startTestWorkout(db, { routineId, variationIndex: 0, now: dayAt(20) }));
+    finish(db, startTestWorkout(db, { routineId, variationIndex: 1, now: dayAt(27) }));
+
+    expect(variationDueOn(db, routineId, 2, '2026-11-18')).toBe(0);
+    expect(variationDueOn(db, routineId, 2, '2026-11-20')).toBe(0);
+    expect(variationDueOn(db, routineId, 2, '2026-11-25')).toBe(1);
+    expect(variationDueOn(db, routineId, 2, '2026-11-28')).toBe(0);
+    expect(nextVariationIndex(db, routineId, 2)).toBe(0);
+  });
+
+  it('counts an incomplete workout, and looks only at the workouts of that routine', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const other = saveTestRoutine(db, { name: 'Ficha B' });
+    finish(
+      db,
+      startTestWorkout(db, { routineId, variationIndex: 0, now: dayAt(20) }),
+      'incomplete',
+    );
+    finish(db, startTestWorkout(db, { routineId: other, variationIndex: 1, now: dayAt(22) }));
+
+    expect(variationDueOn(db, routineId, 2, '2026-11-25')).toBe(1);
+    expect(variationDueOn(db, other, 2, '2026-11-21')).toBe(0);
   });
 });
 

@@ -6,7 +6,11 @@ import { getNextPlannedDates } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { getSettings } from '@/db/repositories/settings';
 import { listStartOptions, type StartOption } from '@/db/repositories/workoutQueries';
-import { nextVariationIndex, type StartWorkoutInput } from '@/db/repositories/workouts';
+import {
+  nextVariationIndex,
+  variationDueOn,
+  type StartWorkoutInput,
+} from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
 import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
@@ -127,14 +131,20 @@ export type Review = {
 /** The routine as stored, to start a variation over, and what is on the screen from it. */
 type Opened = { draft: RoutineDraft; review: Review };
 
-/** The routine opened on its next variation; `null` when it does not exist. */
-function openRoutine(db: Db, routineId: string): Opened | null {
+/**
+ * The routine opened on its next variation, or on the one due on `date` (a past day a workout is
+ * launched for); `null` when it does not exist.
+ */
+function openRoutine(db: Db, routineId: string, date: string | null): Opened | null {
   const stored = getRoutineDraft(db, routineId);
   if (!stored) return null;
   const { draft } = stored;
   const settings = getSettings(db);
   const variationCount = draft.variations.length;
-  const nextIndex = nextVariationIndex(db, routineId, variationCount);
+  const nextIndex =
+    date === null
+      ? nextVariationIndex(db, routineId, variationCount)
+      : variationDueOn(db, routineId, variationCount, date);
   const review: Review = {
     routineId,
     routineName: draft.name,
@@ -172,9 +182,10 @@ function lookUp(db: Db, id: string): ExerciseInfo {
 
 /**
  * The state of the review screen. Nothing is written: the routine is read, and the changes live
- * here until "Iniciar treino". `replace` and `add` throw for an unknown exercise.
+ * here until "Iniciar treino". With a `date` (a past day) the routines open on the variation due
+ * on that day. `replace` and `add` throw for an unknown exercise.
  */
-export function useReviewDraft(routineId: string): ReviewDraftApi {
+export function useReviewDraft(routineId: string, date: string | null = null): ReviewDraftApi {
   const db = useDb();
   // Read once, while rendering, so the screen never shows an empty frame. A failure is kept to
   // be reported by the effect below: reporting shows a toast, which does not belong in a render.
@@ -185,7 +196,7 @@ export function useReviewDraft(routineId: string): ReviewDraftApi {
     failure: unknown;
   }>(() => {
     try {
-      const opened = openRoutine(db, routineId);
+      const opened = openRoutine(db, routineId, date);
       if (opened === null) {
         const failure = new Error(`Routine not found: ${routineId}`);
         return { opened, options: [], nextDates: {}, failure };
@@ -231,14 +242,14 @@ export function useReviewDraft(routineId: string): ReviewDraftApi {
   const selectRoutine = useCallback(
     (id: string) => {
       try {
-        const next = openRoutine(db, id);
+        const next = openRoutine(db, id, date);
         if (next === null) throw new Error(`Routine not found: ${id}`);
         setOpened(next);
       } catch (error) {
         reportError(error, { screen: SCREEN, action: 'trocar ficha' });
       }
     },
-    [db],
+    [db, date],
   );
 
   const changeList = useCallback(

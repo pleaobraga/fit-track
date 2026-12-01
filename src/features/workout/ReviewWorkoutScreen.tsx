@@ -55,7 +55,7 @@ export default function ReviewWorkoutScreen() {
   const date = (Array.isArray(params.date) ? params.date[0] : params.date) || null;
   const launching = date !== null;
   const attempt = useAttempt(SCREEN);
-  const draft = useReviewDraft(routineId);
+  const draft = useReviewDraft(routineId, date);
   const { review } = draft;
 
   const [switching, setSwitching] = useState(false);

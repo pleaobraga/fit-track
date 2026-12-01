@@ -28,7 +28,7 @@ export function setsWork(sets: readonly WorkCandidate[]): number {
   return total;
 }
 
-function roundedKilograms(work: number): number {
+export function roundedKilograms(work: number): number {
   return Math.round(work / 1000);
 }
 

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, max, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, max, ne } from 'drizzle-orm';
 
 import { describeRecurrence, variationLabel } from '@/domain/routines/recurrence';
 import type {
@@ -324,6 +324,13 @@ export function saveRoutine(
 
     const row = requireRoutine(tx, input.id);
     const previous = readDraft(tx, row);
+    // A routine never trained, started later than it was: the absences it holds before the new
+    // start would be days it was never planned for.
+    if (draft.startDate > previous.startDate && !isRoutineUsed(tx, row.id)) {
+      tx.delete(absences)
+        .where(and(eq(absences.routineId, row.id), lt(absences.date, draft.startDate)))
+        .run();
+    }
     if (contentKey(previous) === contentKey(draft)) {
       if (previous.startDate !== draft.startDate) {
         tx.update(routines)
@@ -446,27 +453,22 @@ export function unarchiveRoutine(db: Db, id: string): void {
   setArchivedAt(db, id, null);
 }
 
-/** True once any workout, in any status, or any absence refers to the routine. */
+/**
+ * True once any workout, in any status, refers to the routine. Absences do not count: they are
+ * deleted with the routine, or with the days before a later start date.
+ */
 export function isRoutineUsed(db: Db, id: string): boolean {
-  const hasWorkout =
+  return (
     db
       .select({ id: workouts.id })
       .from(workouts)
       .where(eq(workouts.routineId, id))
       .limit(1)
-      .get() !== undefined;
-  if (hasWorkout) return true;
-  return (
-    db
-      .select({ id: absences.id })
-      .from(absences)
-      .where(eq(absences.routineId, id))
-      .limit(1)
       .get() !== undefined
   );
 }
 
-/** Deletes a never-used routine and every row that belongs to it, children first. */
+/** Deletes a never-used routine and every row that belongs to it, absences included, children first. */
 export function deleteRoutine(db: Db, id: string): void {
   db.transaction((tx) => {
     requireRoutine(tx, id);
@@ -476,6 +478,7 @@ export function deleteRoutine(db: Db, id: string): void {
         'Esta ficha já foi usada em treinos e só pode ser arquivada.',
       );
     }
+    tx.delete(absences).where(eq(absences.routineId, id)).run();
     deleteChildren(tx, id);
     tx.delete(routineVersions).where(eq(routineVersions.routineId, id)).run();
     tx.delete(routines).where(eq(routines.id, id)).run();

@@ -512,11 +512,86 @@ describe('routine repository', () => {
     expect(getRoutineDraft(db, id)).not.toBeNull();
   });
 
-  it('reports a routine as used when only an absence refers to it, and refuses to delete it', () => {
+  describe('a routine with absences and no workout', () => {
+    function absenceOn(db: Db, routineId: string, date: string): void {
+      db.insert(absences)
+        .values({
+          id: `absence-${date}`,
+          createdAt: 1000,
+          updatedAt: 1000,
+          date,
+          routineId,
+          automatic: true,
+        })
+        .run();
+    }
+
+    it('is not used: only workouts make a routine used', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      absenceOn(db, id, '2026-11-30');
+
+      expect(isRoutineUsed(db, id)).toBe(false);
+      expect(getRoutineDraft(db, id)?.used).toBe(false);
+    });
+
+    it('can be deleted, taking its absences along', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      absenceOn(db, id, '2026-11-30');
+      absenceOn(db, id, '2026-12-03');
+      const other = saveRoutine(db, { draft: fichaA(db, { name: 'Ficha B' }) });
+      absenceOn(db, other.id, '2026-12-05');
+
+      deleteRoutine(db, id);
+
+      expect(getRoutineDraft(db, id)).toBeNull();
+      expect(
+        db
+          .select()
+          .from(absences)
+          .all()
+          .map((row) => row.routineId),
+      ).toEqual([other.id]);
+    });
+
+    it('drops the absences before a start date moved later, keeping the others', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db, { startDate: '2026-11-20' }) });
+      absenceOn(db, id, '2026-11-22');
+      absenceOn(db, id, '2026-11-29');
+      absenceOn(db, id, '2026-11-30');
+      absenceOn(db, id, '2026-12-03');
+
+      saveRoutine(db, { id, draft: fichaA(db, { startDate: '2026-11-30' }) });
+
+      expect(
+        db
+          .select()
+          .from(absences)
+          .all()
+          .map((row) => row.date)
+          .sort(),
+      ).toEqual(['2026-11-30', '2026-12-03']);
+    });
+
+    it('drops them as well when the same save changes the content, and not when the date moves earlier', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db, { startDate: '2026-11-20' }) });
+      absenceOn(db, id, '2026-11-25');
+
+      saveRoutine(db, { id, draft: fichaA(db, { startDate: '2026-11-10', name: 'Ficha A2' }) });
+      expect(db.select().from(absences).all()).toHaveLength(1);
+
+      saveRoutine(db, { id, draft: fichaA(db, { startDate: '2026-11-28', name: 'Ficha A3' }) });
+      expect(db.select().from(absences).all()).toHaveLength(0);
+    });
+  });
+
+  it('refuses to delete a routine that has a workout, keeping its absences', () => {
     const db = setup();
     const { id } = saveRoutine(db, { draft: fichaA(db) });
-    expect(isRoutineUsed(db, id)).toBe(false);
-
+    startTestWorkout(db, { routineId: id, now: new Date(2026, 10, 30, 12).getTime() });
     db.insert(absences)
       .values({
         id: 'absence-1',
@@ -529,9 +604,28 @@ describe('routine repository', () => {
       .run();
 
     expect(isRoutineUsed(db, id)).toBe(true);
-    expect(getRoutineDraft(db, id)?.used).toBe(true);
     expect(() => deleteRoutine(db, id)).toThrow(ValidationError);
     expect(getRoutineDraft(db, id)).not.toBeNull();
+    expect(db.select().from(absences).all()).toHaveLength(1);
+  });
+
+  it('keeps the absences of a routine that has a workout when its start date moves later', () => {
+    const db = setup();
+    const { id } = saveRoutine(db, { draft: fichaA(db, { startDate: '2026-11-20' }) });
+    startTestWorkout(db, { routineId: id, now: new Date(2026, 10, 30, 12).getTime() });
+    db.insert(absences)
+      .values({
+        id: 'absence-1',
+        createdAt: 1000,
+        updatedAt: 1000,
+        date: '2026-11-22',
+        routineId: id,
+        automatic: true,
+      })
+      .run();
+
+    saveRoutine(db, { id, draft: fichaA(db, { startDate: '2026-11-30' }) });
+
     expect(db.select().from(absences).all()).toHaveLength(1);
   });
 

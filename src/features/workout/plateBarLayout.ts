@@ -1,7 +1,7 @@
 // A set that is only partly in view counts as hidden: the edge mark covers it anyway.
 const TOLERANCE = 0.5;
 
-/** The least room kept free at each side of a bar that scrolls, for the mark that says what is hidden. */
+/** The width of the strip at an end of a bar that scrolls, where the mark of that edge sits. */
 export const MIN_GUTTER = 28;
 
 type Measures = {
@@ -11,37 +11,49 @@ type Measures = {
 };
 
 export type BarLayout = {
-  /** Room at each end of the scrolling row: the faded strip of the next set, where its mark sits. */
+  /** `MIN_GUTTER` when the row scrolls, 0 when every set fits. */
   gutter: number;
-  /** Sets that are whole in view at a time. */
-  whole: number;
-  /** How many sets the row can be scrolled by: it only rests with a set's edge at the gutter. */
-  maxStep: number;
+  /** The last offset of the row: the last set flush with the right edge. Never below 0. */
+  maxOffset: number;
 };
 
 /**
- * How a row of sets sits in the bar. When every set fits it is plain: no gutter, no scrolling.
- * Otherwise the row shows as many whole sets as fit between two gutters of at least `MIN_GUTTER`,
- * centred, with the leftover split evenly into the two gutters; each gutter shows the edge of the
- * set beyond it. The row scrolls by whole sets, so its left edge is always on a set's boundary.
+ * How a row of sets sits in the bar. The row has no room of its own at the sides: at offset 0 its
+ * first set touches the left edge. When every set fits it is plain, with no gutter and nothing to
+ * scroll. Otherwise a strip of `MIN_GUTTER` at an end shows the edge of the set beyond it, with its
+ * mark, wherever the row rests with sets hidden at that side.
  */
 export function barLayout({ viewportWidth, itemWidth, count }: Measures): BarLayout {
   // Not measured yet, or every set fits.
-  if (viewportWidth <= 0 || count * itemWidth <= viewportWidth)
-    return { gutter: 0, whole: count, maxStep: 0 };
-  const fit = Math.floor((viewportWidth - 2 * MIN_GUTTER) / itemWidth);
-  const whole = Math.max(1, Math.min(count - 1, fit));
-  return {
-    gutter: Math.max(0, (viewportWidth - whole * itemWidth) / 2),
-    whole,
-    maxStep: count - whole,
-  };
+  if (viewportWidth <= 0 || count * itemWidth <= viewportWidth) return { gutter: 0, maxOffset: 0 };
+  return { gutter: MIN_GUTTER, maxOffset: count * itemWidth - viewportWidth };
 }
 
-/** The scroll offsets the row rests at: one per set, each a multiple of the set's width. */
+/**
+ * The scroll offsets the row rests at: 0, then each set from the second on starting just after the
+ * left strip (so the edge of the one before shows under its mark), then the last offset, which
+ * shows the last set whole against the right edge.
+ */
 export function restingOffsets(measures: Measures): number[] {
-  const { maxStep } = barLayout(measures);
-  return Array.from({ length: maxStep + 1 }, (_, step) => step * measures.itemWidth);
+  const { gutter, maxOffset } = barLayout(measures);
+  if (maxOffset <= 0) return [0];
+  const offsets = [0];
+  for (let set = 1; set * measures.itemWidth - gutter < maxOffset; set += 1) {
+    offsets.push(set * measures.itemWidth - gutter);
+  }
+  offsets.push(maxOffset);
+  return offsets;
+}
+
+/** The edges of the bar where a set is clear of the marks, in the coordinates of the row. */
+function usefulEdges(offsetX: number, measures: Measures): { left: number; right: number } {
+  const { gutter, maxOffset } = barLayout(measures);
+  const atStart = offsetX <= TOLERANCE;
+  const atEnd = offsetX >= maxOffset - TOLERANCE;
+  return {
+    left: atStart ? 0 : offsetX + gutter,
+    right: offsetX + measures.viewportWidth - (atEnd ? 0 : gutter),
+  };
 }
 
 /** How many sets are cut off or out of sight on each side of the scrolled bar. */
@@ -49,12 +61,10 @@ export function hiddenCounts({ offsetX, ...measures }: Measures & { offsetX: num
   left: number;
   right: number;
 } {
-  const { viewportWidth, itemWidth, count } = measures;
-  const { gutter } = barLayout(measures);
-  const left = Math.ceil((offsetX - gutter - TOLERANCE) / itemWidth);
-  const fullyVisibleToTheRight = Math.floor(
-    (offsetX + viewportWidth - gutter + TOLERANCE) / itemWidth,
-  );
+  const { itemWidth, count } = measures;
+  const edges = usefulEdges(offsetX, measures);
+  const left = Math.ceil((edges.left - TOLERANCE) / itemWidth);
+  const fullyVisibleToTheRight = Math.floor((edges.right + TOLERANCE) / itemWidth);
   return {
     left: Math.min(count, Math.max(0, left)),
     right: Math.min(count, Math.max(0, count - fullyVisibleToTheRight)),
@@ -62,11 +72,21 @@ export function hiddenCounts({ offsetX, ...measures }: Measures & { offsetX: num
 }
 
 /**
- * The scroll offset that puts the set at `index` as close to the middle of the bar as the row's
- * resting places allow. It is a multiple of the set's width, and the set is whole in view.
+ * The resting place that puts the set at `index` whole between the clear edges of the bar and as
+ * close to its middle as the resting places allow. When no place shows the set whole (a bar
+ * narrower than a set), the one that gets it nearest the middle.
  */
 export function offsetToCenter({ index, ...measures }: Measures & { index: number }): number {
-  const { whole, maxStep } = barLayout(measures);
-  const step = Math.round(index - (whole - 1) / 2);
-  return Math.min(maxStep, Math.max(0, step)) * measures.itemWidth;
+  const { itemWidth, viewportWidth } = measures;
+  const start = index * itemWidth;
+  const end = start + itemWidth;
+  const places = restingOffsets(measures);
+  const whole = places.filter((offset) => {
+    const edges = usefulEdges(offset, measures);
+    return start >= edges.left - TOLERANCE && end <= edges.right + TOLERANCE;
+  });
+  const candidates = whole.length > 0 ? whole : places;
+  const distance = (offset: number) =>
+    Math.abs(start + itemWidth / 2 - (offset + viewportWidth / 2));
+  return candidates.reduce((best, offset) => (distance(offset) < distance(best) ? offset : best));
 }

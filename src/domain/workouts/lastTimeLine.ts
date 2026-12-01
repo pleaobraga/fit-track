@@ -53,11 +53,9 @@ export function lastTimeLine(current: Values, last: Values | null): LastTimeLine
   const load = last.loadGrams === null ? '--' : `${formatLoad(last.loadGrams)} kg`;
   const reps = last.reps === null ? '--' : String(last.reps);
   const spokenLast = [
-    last.loadGrams === null ? null : load,
-    last.reps === null ? null : `${last.reps} ${repsWord(last.reps, true)}`,
-  ]
-    .filter((part) => part !== null)
-    .join(', ');
+    last.loadGrams === null ? 'sem carga registrada' : load,
+    last.reps === null ? 'sem repetições registradas' : `${last.reps} ${repsWord(last.reps, true)}`,
+  ].join(', ');
   const spokenDiffs =
     diffs.length > 0 ? `; hoje ${diffs.map((diff) => diff.spoken).join(', ')}` : '';
   return {

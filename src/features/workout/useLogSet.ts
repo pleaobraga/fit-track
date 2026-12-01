@@ -156,6 +156,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const exerciseId = exercise?.exerciseId;
   const routineId = workout?.routineId;
   const variationIndex = workout?.variationIndex;
+  const workoutDate = workout?.date;
+  const workoutStartedAt = workout?.startedAt;
+  const running = workout?.status === 'in_progress';
   const lastRead = useMemo((): LastRead => {
     if (exerciseId === undefined || routineId === undefined || variationIndex === undefined) {
       return NO_LAST;
@@ -166,12 +169,27 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         routineId,
         variationIndex,
         excludeWorkoutId: workoutId,
+        // A finished workout opened to be corrected is compared with the one before it, not with
+        // a newer one. The one in progress is the latest, so nothing bounds it.
+        before:
+          running || workoutDate === undefined || workoutStartedAt === undefined
+            ? undefined
+            : { date: workoutDate, startedAt: workoutStartedAt },
       });
       return { sameVariation, anywhere, error: null };
     } catch (error) {
       return { ...NO_LAST, error };
     }
-  }, [db, exerciseId, routineId, variationIndex, workoutId]);
+  }, [
+    db,
+    exerciseId,
+    routineId,
+    variationIndex,
+    workoutId,
+    running,
+    workoutDate,
+    workoutStartedAt,
+  ]);
   useEffect(() => {
     if (lastRead.error !== null) {
       reportError(lastRead.error, { screen: SCREEN, action: 'ler a última vez' });

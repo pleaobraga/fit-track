@@ -1,29 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { LastTimeLine, ValueDiff } from '@/domain/workouts/lastTimeLine';
+import type { LastTimeLine } from '@/domain/workouts/lastTimeLine';
 import { colors, fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-
-/** Width and height of a triangle: wide enough to read as an arrow next to 13-point text. */
-const TRIANGLE_WIDTH = 9;
-const TRIANGLE_HEIGHT = 8;
-
-const DIFF_COLOR = { up: colors.up, down: colors.danger } as const;
-
-/** A filled triangle drawn with borders: no font glyph, so it looks the same on every phone. */
-function Triangle({ direction }: { direction: ValueDiff['direction'] }) {
-  const color = DIFF_COLOR[direction];
-  return (
-    <View
-      testID={`diff-${direction}`}
-      style={
-        direction === 'up'
-          ? { ...styles.triangle, ...styles.pointsUp, borderBottomColor: color }
-          : { ...styles.triangle, ...styles.pointsDown, borderTopColor: color }
-      }
-    />
-  );
-}
+import { DIFF_COLOR, DiffTriangle } from '@/ui/DiffTriangle';
 
 /**
  * The "last time" line of the set card: what the same set was last time, then a triangle with its
@@ -37,7 +17,7 @@ export function LastTimeRow({ line }: { line: LastTimeLine }) {
       </AppText>
       {line.diffs.map((diff) => (
         <View key={diff.field} style={styles.diff}>
-          <Triangle direction={diff.direction} />
+          <DiffTriangle direction={diff.direction} />
           <AppText variant="label" color={DIFF_COLOR[diff.direction]} style={styles.diffText}>
             {diff.text}
           </AppText>
@@ -58,14 +38,4 @@ const styles = StyleSheet.create({
   },
   diff: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   diffText: { fontFamily: fontFamilies.semiBold },
-  triangle: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: TRIANGLE_WIDTH / 2,
-    borderRightWidth: TRIANGLE_WIDTH / 2,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-  },
-  pointsUp: { borderBottomWidth: TRIANGLE_HEIGHT },
-  pointsDown: { borderTopWidth: TRIANGLE_HEIGHT },
 });

@@ -14,6 +14,8 @@ export const colors = {
   accent: '#F2B824',
   // The search match in a row that cannot be chosen (mockup 12).
   accentDim: '#8C7A3A',
+  // The tint of a row whose position changed: rgba(242,184,36,.07) over black (mockup 29).
+  accentSurface: '#110D03',
   warmup: '#5B9BF0',
   // The same blue under its semantic name: the aviso toast and its tinted surface (mockup 23).
   info: '#5B9BF0',

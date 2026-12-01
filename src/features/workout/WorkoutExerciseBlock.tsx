@@ -68,6 +68,10 @@ export function WorkoutExerciseBlock({
     >
       <View style={styles.head}>
         <AppText
+          // A text that only has its style changed in place keeps its old look on Android: the
+          // strike-through is not repainted when the skip is made or undone. A new key makes the
+          // name a new text each time.
+          key={skipped ? 'skipped' : 'active'}
           variant="heading"
           color={nameColor}
           numberOfLines={2}

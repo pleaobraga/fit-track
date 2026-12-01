@@ -132,6 +132,36 @@ describe('WorkoutExerciseBlock', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('draws the name again, as a new text, when the skip is made or undone', async () => {
+    // Android does not repaint the strike-through of a text that only had its style changed in
+    // place (the name went grey but was never struck), so the name is a new text each time.
+    const { rerender } = await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    const name = () => screen.getByText('Remada curvada com barra');
+    const active = name();
+
+    await rerender(<WorkoutExerciseBlock exercise={exercise} highlighted onPress={jest.fn()} />);
+    expect(name()).toBe(active);
+
+    await rerender(
+      <WorkoutExerciseBlock
+        exercise={{ ...exercise, skipped: true }}
+        highlighted={false}
+        onPress={jest.fn()}
+      />,
+    );
+    const skipped = name();
+    expect(skipped).not.toBe(active);
+    expect(skipped).toHaveStyle({ textDecorationLine: 'line-through' });
+
+    await rerender(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    expect(name()).not.toBe(skipped);
+    expect(name()).not.toHaveStyle({ textDecorationLine: 'line-through' });
+  });
+
   it('does not offer to undo a skip, nor react to a touch, where a skip cannot be undone', async () => {
     const onPress = jest.fn();
     await render(

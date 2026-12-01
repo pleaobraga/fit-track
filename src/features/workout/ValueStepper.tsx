@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
-import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { colors, fontFamilies, radius, typography } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import type { PadMode } from './numberPadInput';
@@ -20,6 +20,12 @@ const MAX_LOAD = 999_900;
 const MIN_REPS = 1;
 const MAX_REPS = 999;
 const MINUS = '−';
+
+/**
+ * Width of the unit column ("kg", "reps") after the number, left padding included. It is the same
+ * in every row, so the digits of all rows end at the same x and the units start at the same x.
+ */
+export const UNIT_WIDTH = 42;
 
 type Limits = { min: number; max: number; step: number };
 
@@ -90,13 +96,20 @@ export function ValueStepper({
         onPress={onPressValue}
         style={[styles.value, editing && styles.editing]}
       >
-        <View style={styles.numberRow}>
+        <View testID={`${mode}-number`} style={styles.numberColumn}>
           <View style={[styles.number, !editing && styles.underline]}>
-            <AppText variant="title" color={color} style={styles.numberText}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[styles.numberText, { color }]}
+            >
               {editing ? editingText : shown}
-            </AppText>
+            </Text>
             {editing ? <View style={styles.caret} /> : null}
           </View>
+        </View>
+        <View testID={`${mode}-unit`} style={styles.unitColumn}>
           <AppText variant="label" color={colors.textMuted} style={styles.unit}>
             {unit}
           </AppText>
@@ -115,9 +128,9 @@ export function ValueStepper({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   button: {
-    width: 54,
-    height: 50,
-    borderRadius: 13,
+    width: 56,
+    height: 56,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -127,23 +140,26 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: fontFamilies.medium, fontSize: 15 },
   value: {
     flex: 1,
-    minHeight: 54,
+    minHeight: 56,
     marginHorizontal: 8,
     borderRadius: radius.md,
     borderWidth: 2,
     borderColor: 'transparent',
-    alignItems: 'center',
+    flexDirection: 'row',
+    alignItems: 'baseline',
     justifyContent: 'center',
   },
   editing: { backgroundColor: colors.background, borderColor: colors.accent },
-  numberRow: { flexDirection: 'row', alignItems: 'baseline' },
-  number: { flexDirection: 'row', alignItems: 'center' },
+  // The number runs to the right edge of its column: that edge is the axis the rows share.
+  numberColumn: { flex: 1, alignItems: 'flex-end' },
+  number: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   underline: {
     borderBottomWidth: 2,
     borderBottomColor: colors.textFaint,
     borderStyle: 'dotted',
   },
-  numberText: { fontSize: 48, lineHeight: 52 },
+  numberText: { ...typography.title, fontSize: 46, lineHeight: 52, flexShrink: 1 },
   caret: { width: 2, height: 34, marginLeft: 3, backgroundColor: colors.accent },
-  unit: { marginLeft: 4, fontSize: 16, lineHeight: 22 },
+  unitColumn: { width: UNIT_WIDTH, paddingLeft: 5 },
+  unit: { fontSize: 16, lineHeight: 22 },
 });

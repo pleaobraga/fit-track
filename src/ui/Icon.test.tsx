@@ -24,4 +24,11 @@ describe('Icon', () => {
     if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
     expect(svg.props.className).toBe('lucide lucide-info');
   });
+
+  it('has the "chevron-down" of the unit selector', async () => {
+    const { toJSON } = await render(<Icon name="chevron-down" />);
+    const svg = toJSON();
+    if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+    expect(svg.props.className).toBe('lucide lucide-chevron-down');
+  });
 });

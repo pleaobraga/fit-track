@@ -1,0 +1,65 @@
+import { heaviestSet } from './evolution';
+import { formatWorkNumber, roundedKilograms, setWork } from './work';
+
+export type Combination = { sets: number; reps: number; loadGrams: number };
+
+export const MIN_COMBINATIONS = 2;
+export const MAX_COMBINATIONS = 6;
+
+/** What a new combination starts as: 1 set of 10 reps with 50 kg. */
+export const DEFAULT_COMBINATION: Combination = { sets: 1, reps: 10, loadGrams: 50000 };
+
+const FIRST_LETTER_CODE = 'A'.charCodeAt(0);
+const LETTER_COUNT = 26;
+
+/** "A", "B", …; "?" for an index that is not a position in the alphabet (never reached with six). */
+export function combinationLetter(index: number): string {
+  if (!Number.isInteger(index) || index < 0 || index >= LETTER_COUNT) return '?';
+  return String.fromCharCode(FIRST_LETTER_CODE + index);
+}
+
+/** Sets × reps × load, in gram-reps. Zero for any number that is not finite or is negative. */
+export function combinationWork(c: Combination): number {
+  const work = c.sets * setWork(c.loadGrams, c.reps);
+  return Number.isFinite(work) && work > 0 ? work : 0;
+}
+
+/** The work of a combination over the largest of the list (0 to 1); 0 when that is zero or the index is not in the list. */
+export function barFraction(list: readonly Combination[], index: number): number {
+  const combination = list[index];
+  if (combination === undefined) return 0;
+  const largest = Math.max(0, ...list.map(combinationWork));
+  return largest === 0 ? 0 : combinationWork(combination) / largest;
+}
+
+/**
+ * Compares the combination with the most work against the one with the least (a tie goes to the
+ * lowest letter). It works on the whole kilograms the screen shows, so that the difference is
+ * the difference of the two printed numbers and the percentage is over the printed smallest one.
+ */
+export function describeDifference(list: readonly Combination[]): string | null {
+  if (list.length < MIN_COMBINATIONS) return null;
+  const kilograms = list.map((combination) => roundedKilograms(combinationWork(combination)));
+  let largest = 0;
+  let smallest = 0;
+  kilograms.forEach((value, index) => {
+    if (value > (kilograms[largest] ?? 0)) largest = index;
+    if (value < (kilograms[smallest] ?? 0)) smallest = index;
+  });
+  const most = kilograms[largest] ?? 0;
+  const least = kilograms[smallest] ?? 0;
+  if (most === least) return 'As combinações geram o mesmo trabalho.';
+  const amount = formatWorkNumber((most - least) * 1000);
+  const sentence = `A combinação ${combinationLetter(largest)} gera ${amount} kg a mais de trabalho que a ${combinationLetter(smallest)}`;
+  if (least === 0) return `${sentence}.`;
+  return `${sentence}, ${Math.round(((most - least) / least) * 100)}% a mais.`;
+}
+
+/** The number of work sets of the last session, with the load and reps of its heaviest set; null for no sets. */
+export function fromLastSession(
+  sets: readonly { loadGrams: number; reps: number }[],
+): Combination | null {
+  const heaviest = heaviestSet(sets);
+  if (heaviest === null) return null;
+  return { sets: sets.length, reps: heaviest.reps, loadGrams: heaviest.loadGrams };
+}

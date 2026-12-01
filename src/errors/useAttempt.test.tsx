@@ -10,10 +10,12 @@ jest.mock('@/errors/reportError', () => ({ reportError: jest.fn() }));
 jest.mock('@/ui/toast/useToast', () => ({ useToast: jest.fn() }));
 
 const show = jest.fn();
+const warn = jest.fn();
 beforeEach(() => {
   jest.mocked(reportError).mockReset();
   show.mockReset();
-  jest.mocked(useToast).mockReturnValue({ show, warn: jest.fn(), showError: jest.fn() });
+  warn.mockReset();
+  jest.mocked(useToast).mockReturnValue({ show, warn, showError: jest.fn() });
 });
 
 async function attemptHook() {
@@ -34,10 +36,11 @@ describe('useAttempt', () => {
     expect(done).toBe(true);
     expect(work).toHaveBeenCalledTimes(1);
     expect(show).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
     expect(reportError).not.toHaveBeenCalled();
   });
 
-  it('shows a refused rule as a toast with its own message and returns false', async () => {
+  it('shows a refused rule as an aviso with its own message and returns false', async () => {
     const result = await attemptHook();
 
     let done = true;
@@ -48,7 +51,8 @@ describe('useAttempt', () => {
     });
 
     expect(done).toBe(false);
-    expect(show).toHaveBeenCalledWith({ message: 'Não pode.' });
+    expect(warn).toHaveBeenCalledWith({ message: 'Não pode.' });
+    expect(show).not.toHaveBeenCalled();
     expect(reportError).not.toHaveBeenCalled();
   });
 
@@ -69,5 +73,6 @@ describe('useAttempt', () => {
       action: 'fazer algo',
     });
     expect(show).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
   });
 });

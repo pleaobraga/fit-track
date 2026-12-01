@@ -14,7 +14,7 @@ import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/toast/useToast';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
-import { useAttempt } from './useAttempt';
+import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged } from './useWorkout';
 
 const SCREEN = 'Treino';

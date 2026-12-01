@@ -26,7 +26,7 @@ import type { SetKind, Workout, WorkoutExercise, WorkoutSet } from '@/domain/wor
 import { reportError } from '@/errors/reportError';
 
 import type { PlateBarItem } from './PlateBar';
-import { useAttempt } from './useAttempt';
+import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
 
@@ -316,7 +316,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       if (!canSave(confirmedLoad, confirmedReps) || !exercise) return;
       if (confirmedLoad === null || confirmedReps === null) return;
       run(
-        'concluir série',
+        mode === 'correct' ? 'corrigir série' : 'concluir série',
         () => {
           const values = { kind, loadGrams: confirmedLoad, reps: confirmedReps };
           if (selection.type === 'tentative') {

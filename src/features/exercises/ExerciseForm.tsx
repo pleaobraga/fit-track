@@ -13,6 +13,7 @@ import {
 import type { MuscleGroup } from '@/db/repositories/muscleGroups';
 import { ValidationError } from '@/db/types';
 import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -56,6 +57,7 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
+  const attempt = useAttempt(SCREEN);
 
   const savedName = exercise?.name ?? '';
   const savedChoice: GroupChoice = exercise ? { type: 'group', id: exercise.group.id } : null;
@@ -108,12 +110,7 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   };
 
   const archive = (id: string) => {
-    try {
-      archiveExercise(db, id);
-    } catch (error) {
-      reportError(error, { screen: SCREEN, action: 'arquivar exercício' });
-      return;
-    }
+    if (!attempt('arquivar exercício', () => archiveExercise(db, id))) return;
     router.back();
     toast.show({
       message: 'Exercício arquivado',
@@ -131,12 +128,10 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   };
 
   const undoArchive = (id: string) => {
-    try {
+    attempt('desfazer arquivamento', () => {
       unarchiveExercise(db, id);
       notifyExercisesChanged();
-    } catch (error) {
-      reportError(error, { screen: SCREEN, action: 'desfazer arquivamento' });
-    }
+    });
   };
 
   return (

@@ -22,7 +22,7 @@ import { Screen } from '@/ui/Screen';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { positionInProgress } from './exerciseOrder';
-import { useAttempt } from './useAttempt';
+import { useAttempt } from '@/errors/useAttempt';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';

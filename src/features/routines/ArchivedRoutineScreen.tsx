@@ -10,6 +10,7 @@ import { describeRecurrence, variationLabel } from '@/domain/routines/recurrence
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
 import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
@@ -75,6 +76,7 @@ export default function ArchivedRoutineScreen() {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
+  const attempt = useAttempt(SCREEN);
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const [loaded] = useState(() => load(db, id));
@@ -96,12 +98,12 @@ export default function ArchivedRoutineScreen() {
   const reactivate = () => {
     if (reactivating.current) return;
     reactivating.current = true;
-    try {
+    const done = attempt('reativar ficha', () => {
       unarchiveRoutine(db, id);
       notifyRoutinesChanged();
-    } catch (error) {
+    });
+    if (!done) {
       reactivating.current = false;
-      reportError(error, { screen: SCREEN, action: 'reativar ficha' });
       return;
     }
     router.back();

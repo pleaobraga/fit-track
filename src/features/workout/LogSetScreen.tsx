@@ -29,7 +29,7 @@ import { parsePadValue, pressKey, type PadKey, type PadMode } from './numberPadI
 import { PlateBar } from './PlateBar';
 import { SetCard, type Editing } from './SetCard';
 import { SetCountText } from './SetCountText';
-import { useAttempt } from './useAttempt';
+import { useAttempt } from '@/errors/useAttempt';
 import { useLogSet, type PadOverride } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';

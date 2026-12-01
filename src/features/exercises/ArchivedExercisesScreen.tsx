@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { unarchiveExercise, type ExerciseListItem } from '@/db/repositories/exercises';
-import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -18,16 +18,13 @@ export default function ArchivedExercisesScreen() {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
+  const attempt = useAttempt('Exercícios arquivados');
   const { items, reload } = useExercises({ archived: true });
 
   const restore = (item: ExerciseListItem) => {
-    try {
-      unarchiveExercise(db, item.id);
-      reload();
-      toast.show({ message: 'Exercício reativado' });
-    } catch (error) {
-      reportError(error, { screen: 'Exercícios arquivados', action: 'reativar exercício' });
-    }
+    if (!attempt('reativar exercício', () => unarchiveExercise(db, item.id))) return;
+    reload();
+    toast.show({ message: 'Exercício reativado' });
   };
 
   return (

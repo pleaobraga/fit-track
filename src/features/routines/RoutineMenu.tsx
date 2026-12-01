@@ -9,7 +9,7 @@ import {
   getRoutineDraft,
   unarchiveRoutine,
 } from '@/db/repositories/routines';
-import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Menu } from '@/ui/Menu';
 import { useToast } from '@/ui/toast/useToast';
@@ -36,35 +36,31 @@ export function RoutineMenu({ routineId, used, dirty }: Props) {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
+  const attempt = useAttempt(EDITOR_SCREEN);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<LeavingAction | null>(null);
 
   const savedName = () => getRoutineDraft(db, routineId)?.draft.name ?? '';
 
   const duplicate = () => {
-    let copyName: string;
-    try {
-      const copy = duplicateRoutine(db, routineId);
-      copyName = getRoutineDraft(db, copy.id)?.draft.name ?? '';
+    let copyName = '';
+    const done = attempt('duplicar ficha', () => {
+      copyName = duplicateRoutine(db, routineId).name;
       notifyRoutinesChanged();
-    } catch (error) {
-      reportError(error, { screen: EDITOR_SCREEN, action: 'duplicar ficha' });
-      return;
-    }
+    });
+    if (!done) return;
     router.back();
     toast.show({ message: `${copyName} criada` });
   };
 
   const archive = () => {
-    let name: string;
-    try {
+    let name = '';
+    const done = attempt('arquivar ficha', () => {
       name = savedName();
       archiveRoutine(db, routineId);
       notifyRoutinesChanged();
-    } catch (error) {
-      reportError(error, { screen: EDITOR_SCREEN, action: 'arquivar ficha' });
-      return;
-    }
+    });
+    if (!done) return;
     router.back();
     toast.show({
       message: `${name} arquivada`,
@@ -73,12 +69,10 @@ export function RoutineMenu({ routineId, used, dirty }: Props) {
   };
 
   const undoArchive = () => {
-    try {
+    attempt('desfazer arquivamento', () => {
       unarchiveRoutine(db, routineId);
       notifyRoutinesChanged();
-    } catch (error) {
-      reportError(error, { screen: EDITOR_SCREEN, action: 'desfazer arquivamento' });
-    }
+    });
   };
 
   const leaveWith = (action: LeavingAction, run: () => void) => {
@@ -90,22 +84,16 @@ export function RoutineMenu({ routineId, used, dirty }: Props) {
   };
 
   const askToDelete = () => {
-    try {
-      setDeleting(savedName());
-    } catch (error) {
-      reportError(error, { screen: EDITOR_SCREEN, action: 'excluir ficha' });
-    }
+    attempt('excluir ficha', () => setDeleting(savedName()));
   };
 
   const remove = (name: string) => {
     setDeleting(null);
-    try {
+    const done = attempt('excluir ficha', () => {
       deleteRoutine(db, routineId);
       notifyRoutinesChanged();
-    } catch (error) {
-      reportError(error, { screen: EDITOR_SCREEN, action: 'excluir ficha' });
-      return;
-    }
+    });
+    if (!done) return;
     router.back();
     toast.show({ message: `${name} excluída` });
   };

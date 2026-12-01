@@ -432,12 +432,13 @@ export function getRoutineVersion(db: Db, id: string, version: number): RoutineD
   return row ? (JSON.parse(row.snapshot) as RoutineDraft) : null;
 }
 
-/** Creates an active copy named "<name> (cópia)" at version 1. */
-export function duplicateRoutine(db: Db, id: string): { id: string } {
+/** Creates an active copy named "<name> (cópia)" at version 1, and gives back its id and name. */
+export function duplicateRoutine(db: Db, id: string): { id: string; name: string } {
   const row = requireRoutine(db, id);
   const draft = readDraft(db, row);
-  const { id: copyId } = saveRoutine(db, { draft: { ...draft, name: `${draft.name} (cópia)` } });
-  return { id: copyId };
+  const name = cleanName(`${draft.name} (cópia)`);
+  const { id: copyId } = saveRoutine(db, { draft: { ...draft, name } });
+  return { id: copyId, name };
 }
 
 function setArchivedAt(db: Db, id: string, archivedAt: number | null): void {

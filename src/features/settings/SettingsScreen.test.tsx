@@ -111,6 +111,31 @@ describe('SettingsScreen', () => {
     consoleError.mockRestore();
   });
 
+  it('reports a failed setting change through the shared hook', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { db } = await renderWithProviders(<SettingsScreen />);
+    // Only the first write fails: recording the error in the log goes through the database too.
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('1 kg'));
+
+    expect(listErrors(db)[0]).toMatchObject({
+      message: 'disk full',
+      screen: 'Configurações',
+      action: 'salvar ajuste',
+    });
+    expect(getSettings(db).loadStepGrams).toBe(2500);
+
+    // The same change goes through the next time.
+    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('1 kg'));
+    expect(getSettings(db).loadStepGrams).toBe(1000);
+    consoleError.mockRestore();
+  });
+
   it('copies the error log', async () => {
     const { db } = await renderWithProviders(<SettingsScreen />);
     recordError(db, new Error('something broke'), { screen: 'Hoje', action: 'abrir' });

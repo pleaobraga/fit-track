@@ -659,4 +659,102 @@ describe('TodayScreen with the planning', () => {
     expect(screen.getByRole('button', { name: 'Não fui hoje' })).toBeOnTheScreen();
     consoleError.mockRestore();
   });
+
+  describe('when recording the missed days fails', () => {
+    function failRecording() {
+      return jest.spyOn(planning, 'recordMissedDays').mockImplementation(() => {
+        throw new Error('locked');
+      });
+    }
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('reports it once and still shows today', async () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const db = seededDb();
+      saveWeek(db);
+      failRecording();
+      await renderWithProviders(<TodayScreen />, { db });
+
+      expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+      const errors = listErrors(db);
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatchObject({
+        message: 'locked',
+        screen: 'Hoje',
+        action: 'registrar faltas',
+      });
+      expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+      expect(screen.getByText('Outras fichas')).toBeOnTheScreen();
+      consoleError.mockRestore();
+    });
+
+    it('still goes to the workout in progress on launch', async () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const db = seededDb();
+      const id = startTestWorkout(db, { now: startedAt });
+      setCurrentPosition(db, id, 1);
+      failRecording();
+      await renderWithProviders(<TodayScreen />, { db });
+
+      expect(mockPush.mock.calls).toEqual([[`/workout/${id}`], [`/workout/${id}/exercise/1`]]);
+      expect(screen.getByText('Em andamento')).toBeOnTheScreen();
+      consoleError.mockRestore();
+    });
+
+    it('still tells the open workout readers that a forgotten workout was closed', async () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const db = seededDb();
+      saveTestRoutine(db);
+      const yesterday = startedAt - day;
+      const id = startTestWorkout(db, { now: yesterday });
+      doSets(db, id, yesterday, 1);
+      failRecording();
+
+      await renderWithProviders(
+        <>
+          <StatusReader id={id} />
+          <TodayScreen />
+        </>,
+        { db },
+      );
+
+      expect(getWorkout(db, id)?.status).toBe('incomplete');
+      expect(screen.getByTestId('status-reader')).toHaveTextContent('incomplete');
+      consoleError.mockRestore();
+    });
+  });
+
+  describe('closing a forgotten workout comes before recording the missed days', () => {
+    /** "Ficha A" planned only on Sundays, from Sunday 29/11, the day before the mockup's Monday. */
+    function sundayRoutine(db: Db): string {
+      ensurePlanningSince(db, '2026-11-29');
+      return saveTestRoutine(db, {
+        recurrence: { type: 'weekdays', weekdays: [7] },
+        startDate: '2026-11-29',
+      });
+    }
+    const sundayEvening = new Date(2026, 10, 29, 18, 18).getTime();
+
+    it('keeps the workout left open yesterday as not concluded and records no absence for it', async () => {
+      const db = seededDb();
+      const routineId = sundayRoutine(db);
+      const id = startTestWorkout(db, { routineId, now: sundayEvening });
+      doSets(db, id, sundayEvening, 1);
+      await renderWithProviders(<TodayScreen />, { db });
+
+      expect(getWorkout(db, id)?.status).toBe('incomplete');
+      expect(absenceRows(db)).toHaveLength(0);
+    });
+
+    it('records yesterday as missed when the forgotten workout had no set done and is discarded', async () => {
+      const db = seededDb();
+      const routineId = sundayRoutine(db);
+      startTestWorkout(db, { routineId, now: sundayEvening });
+      await renderWithProviders(<TodayScreen />, { db });
+
+      // Closing came first: with the workout gone, the planned Sunday has no record.
+      expect(absenceRows(db)).toMatchObject([{ date: '2026-11-29', routineId, automatic: true }]);
+    });
+  });
 });

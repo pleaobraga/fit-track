@@ -14,6 +14,7 @@ import { cleanName } from '@/domain/text';
 
 import { newId } from '../ids';
 import {
+  absences,
   exercises,
   muscleGroups,
   plannedSets,
@@ -445,13 +446,21 @@ export function unarchiveRoutine(db: Db, id: string): void {
   setArchivedAt(db, id, null);
 }
 
-/** True once any workout, in any status, was started from the routine. */
+/** True once any workout, in any status, or any absence refers to the routine. */
 export function isRoutineUsed(db: Db, id: string): boolean {
-  return (
+  const hasWorkout =
     db
       .select({ id: workouts.id })
       .from(workouts)
       .where(eq(workouts.routineId, id))
+      .limit(1)
+      .get() !== undefined;
+  if (hasWorkout) return true;
+  return (
+    db
+      .select({ id: absences.id })
+      .from(absences)
+      .where(eq(absences.routineId, id))
       .limit(1)
       .get() !== undefined
   );

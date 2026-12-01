@@ -195,6 +195,8 @@ export const workouts = sqliteTable(
     lastSetAt: integer('last_set_at'),
     elapsedAtLastSetMs: integer('elapsed_at_last_set_ms').notNull().default(0),
     currentPosition: integer('current_position').notNull().default(0),
+    /** False only for a workout logged afterwards, on a past day, without its times. */
+    timesKnown: integer('times_known', { mode: 'boolean' }).notNull().default(true),
   },
   (table) => [
     index('workouts_routine_id_idx').on(table.routineId),
@@ -249,5 +251,27 @@ export const workoutSets = sqliteTable(
   (table) => [
     index('workout_sets_workout_exercise_id_idx').on(table.workoutExerciseId),
     check('workout_sets_kind_check', sql`${table.kind} in ('warmup', 'work')`),
+  ],
+);
+
+/** A day the planned routine was not done: one row per day, a fact kept for the calendar. */
+export const absences = sqliteTable(
+  'absences',
+  {
+    ...entityColumns,
+    /** Local calendar day as yyyy-mm-dd. */
+    date: text('date').notNull(),
+    /** The routine that was planned for the day. */
+    routineId: text('routine_id')
+      .notNull()
+      .references(() => routines.id),
+    /** True when the app recorded it by itself; false when the user marked it. */
+    automatic: integer('automatic', { mode: 'boolean' }).notNull(),
+    /** Null while the absence stands; set when the user undid it. */
+    dismissedAt: integer('dismissed_at'),
+  },
+  (table) => [
+    uniqueIndex('absences_date_unique').on(table.date),
+    index('absences_routine_id_idx').on(table.routineId),
   ],
 );

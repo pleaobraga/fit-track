@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState, Text, type AppStateStatus } from 'react-native';
 
 import { listErrors } from '@/errors/errorLog';
 import { listStartOptions } from '@/db/repositories/workoutQueries';
@@ -13,7 +13,7 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import TodayScreen from './TodayScreen';
 import { resetLaunchResumeForTests } from './useToday';
-import { notifyWorkoutsChanged } from '../workout/useWorkout';
+import { notifyWorkoutsChanged, useWorkout } from '../workout/useWorkout';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => {
@@ -80,6 +80,11 @@ function incompleteWorkout(db: Db, routineId: string, at: number): string {
   doSets(db, id, at, 1);
   finishWorkout(db, id);
   return id;
+}
+
+function StatusReader({ id }: { id: string }) {
+  const { workout } = useWorkout(id);
+  return <Text testID="status-reader">{workout?.status ?? 'missing'}</Text>;
 }
 
 describe('TodayScreen', () => {
@@ -238,6 +243,38 @@ describe('TodayScreen', () => {
     expect(screen.getByText('Fichas')).toBeOnTheScreen();
     expect(getWorkout(db, id)?.status).toBe('incomplete');
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('tells the open workout readers when it closes a forgotten workout', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    const yesterday = startedAt - day;
+    const id = startTestWorkout(db, { now: yesterday });
+    doSets(db, id, yesterday, 1);
+
+    // The reader comes first, so it has read the workout as in progress before Today closes it.
+    await renderWithProviders(
+      <>
+        <StatusReader id={id} />
+        <TodayScreen />
+      </>,
+      { db },
+    );
+
+    expect(screen.getByTestId('status-reader')).toHaveTextContent('incomplete');
+  });
+
+  it('does not close a workout whose last set was a few minutes before midnight', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    const id = startTestWorkout(db, { now: new Date(2026, 10, 29, 23, 30).getTime() });
+    doSets(db, id, new Date(2026, 10, 29, 23, 56).getTime(), 1);
+    jest.setSystemTime(new Date(2026, 10, 30, 0, 1));
+
+    await renderWithProviders(<TodayScreen />, { db });
+
+    expect(getWorkout(db, id)?.status).toBe('in_progress');
+    expect(screen.getByText('Em andamento')).toBeOnTheScreen();
   });
 
   it('opens the only unfinished workout from the banner', async () => {

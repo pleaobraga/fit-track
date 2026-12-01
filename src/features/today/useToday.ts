@@ -17,7 +17,7 @@ import { todayIsoDate } from '@/domain/dates';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 
-import { useReloadOnWorkoutsChanged } from '../workout/useWorkout';
+import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from '../workout/useWorkout';
 
 export type TodayData = {
   active: Workout | null;
@@ -57,7 +57,7 @@ function readToday(db: Db): TodayData {
 }
 
 /**
- * What the Today screen shows. Every read first closes a workout left open on an earlier day.
+ * What the Today screen shows. Every read first closes a workout forgotten open since an earlier day.
  * Reads again on focus, on `notifyWorkoutsChanged` and when the app comes back to the front. The
  * first time it reads after the app opens, a workout in progress is opened straight away.
  */
@@ -80,13 +80,16 @@ export function useToday(): TodayData {
 
   const reload = useCallback(() => {
     try {
-      closeStaleWorkout(db);
+      // Open workout screens read their own copy: tell them when a workout was closed under them.
+      // The read that follows finds nothing to close, so this does not loop.
+      const closed = closeStaleWorkout(db) !== 'none';
       const next = readToday(db);
       setData(next);
       if (!launchResumeDone) {
         launchResumeDone = true;
         if (next.active) openWorkoutExercise(routerRef.current, next.active);
       }
+      if (closed) notifyWorkoutsChanged();
     } catch (error) {
       reportError(error, { screen: 'Hoje', action: 'carregar treinos' });
     }

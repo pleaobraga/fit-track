@@ -14,6 +14,7 @@ import {
   pauseWorkout,
   reopenWorkout,
   resumeWorkout,
+  STALE_WORKOUT_QUIET_MS,
 } from './workoutLifecycle';
 import { completeSet, getWorkout } from './workouts';
 
@@ -299,6 +300,62 @@ describe('closeStaleWorkout', () => {
 
     expect(outcome).toBe('none');
     expect(row(db, workoutId).status).toBe('in_progress');
+  });
+
+  it('leaves alone a workout whose last set was at 23:58 and is checked at 00:01', () => {
+    const { db, workoutId } = setup(new Date(2026, 10, 30, 23, 0).getTime());
+    const [firstSet] = allSets(db, workoutId);
+    completeSet(
+      db,
+      firstSet!.id,
+      { kind: 'warmup', loadGrams: 20_000, reps: 12 },
+      new Date(2026, 10, 30, 23, 58).getTime(),
+    );
+
+    const outcome = closeStaleWorkout(db, new Date(2026, 11, 1, 0, 1).getTime());
+
+    expect(outcome).toBe('none');
+    expect(row(db, workoutId).status).toBe('in_progress');
+  });
+
+  it('closes a workout whose last activity was yesterday at 20:00 when checked today at 08:00', () => {
+    const { db, workoutId } = setup(new Date(2026, 10, 30, 19, 0).getTime());
+    const [firstSet] = allSets(db, workoutId);
+    const last = new Date(2026, 10, 30, 20, 0).getTime();
+    completeSet(db, firstSet!.id, { kind: 'warmup', loadGrams: 20_000, reps: 12 }, last);
+
+    const outcome = closeStaleWorkout(db, new Date(2026, 11, 1, 8, 0).getTime());
+
+    expect(outcome).toBe('incomplete');
+    expect(row(db, workoutId)).toMatchObject({ status: 'incomplete', endedAt: last });
+  });
+
+  it('closes only once the quiet period has passed since the last activity on an earlier day', () => {
+    const { db, workoutId } = setup(new Date(2026, 10, 30, 22, 0).getTime());
+    const [firstSet] = allSets(db, workoutId);
+    const last = new Date(2026, 10, 30, 22, 30).getTime();
+    completeSet(db, firstSet!.id, { kind: 'warmup', loadGrams: 20_000, reps: 12 }, last);
+
+    expect(closeStaleWorkout(db, last + STALE_WORKOUT_QUIET_MS - 1)).toBe('none');
+    expect(closeStaleWorkout(db, last + STALE_WORKOUT_QUIET_MS)).toBe('incomplete');
+  });
+
+  it('keeps a set done after midnight in a workout that continues', () => {
+    const { db, workoutId } = setup(new Date(2026, 10, 30, 23, 0).getTime());
+    const [first, second] = allSets(db, workoutId);
+    completeSet(
+      db,
+      first!.id,
+      { kind: 'warmup', loadGrams: 20_000, reps: 12 },
+      new Date(2026, 10, 30, 23, 58).getTime(),
+    );
+    expect(closeStaleWorkout(db, new Date(2026, 11, 1, 0, 1).getTime())).toBe('none');
+    const after = new Date(2026, 11, 1, 0, 3).getTime();
+    completeSet(db, second!.id, { kind: 'warmup', loadGrams: 20_000, reps: 12 }, after);
+
+    expect(closeStaleWorkout(db, new Date(2026, 11, 1, 0, 10).getTime())).toBe('none');
+    expect(row(db, workoutId).status).toBe('in_progress');
+    expect(allSets(db, workoutId).filter((set) => set.completedAt !== null)).toHaveLength(2);
   });
 
   it('leaves alone a workout that was paused on the same day', () => {

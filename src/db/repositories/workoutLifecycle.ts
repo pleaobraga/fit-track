@@ -124,16 +124,21 @@ export function deleteWorkout(db: Db, id: string): void {
   db.transaction((tx) => deleteWorkoutRows(tx, id));
 }
 
+/** How long a workout must have been quiet, on top of being from an earlier day, to count as forgotten. */
+export const STALE_WORKOUT_QUIET_MS = 3 * 60 * 60 * 1000;
+
 /**
- * Closes a workout left in progress since an earlier local day: like `finishWorkout`, but
- * never `completed`, since the user did not say so. 'none' when there was nothing to close.
+ * Closes a workout left in progress and forgotten: its last activity is on an earlier local day
+ * and at least `STALE_WORKOUT_QUIET_MS` ago. Like `finishWorkout`, but never `completed`, since
+ * the user did not say so. 'none' when there was nothing to close.
  */
 export function closeStaleWorkout(db: Db, now: number = Date.now()): FinishOutcome | 'none' {
   return db.transaction((tx) => {
     const active = getActiveWorkout(tx);
     if (!active) return 'none';
-    const lastDay = todayIsoDate(new Date(lastActivityAt(active)));
-    if (lastDay >= todayIsoDate(new Date(now))) return 'none';
+    const last = lastActivityAt(active);
+    if (todayIsoDate(new Date(last)) >= todayIsoDate(new Date(now))) return 'none';
+    if (now - last < STALE_WORKOUT_QUIET_MS) return 'none';
     return finishRow(tx, active.id, true);
   });
 }

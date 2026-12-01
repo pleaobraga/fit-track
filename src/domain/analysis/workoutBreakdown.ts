@@ -17,7 +17,7 @@ export type WorkoutBreakdown = {
   work: number;
   byExercise: ExerciseWork[];
   byGroup: { group: string; work: number }[];
-  /** Some done set is measured by time. */
+  /** Some done work set is measured by time (a warm-up by time does not count). */
   hasTimedSets: boolean;
 };
 
@@ -67,7 +67,7 @@ export function workoutBreakdown(
     byExercise,
     byGroup: [...groupWork].map(([group, work]) => ({ group, work })),
     hasTimedSets: workout.exercises.some((exercise) =>
-      exercise.sets.some((set) => set.measure === 'time' && isDone(set)),
+      exercise.sets.some((set) => set.kind === 'work' && set.measure === 'time' && isDone(set)),
     ),
   };
 }

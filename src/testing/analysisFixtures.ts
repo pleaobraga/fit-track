@@ -12,7 +12,9 @@ export type DoneExercise = { exercise: string; sets: SetValues[] };
 /**
  * Starts a workout of the variation at `start`, does the listed exercises in the listed order
  * (the n-th values go to the n-th set of that exercise, extra values become extra sets), the
- * first set at `start` and each next one a minute after the previous, and ends it. Gives its id.
+ * first set at `start` and each next one a minute after the previous, and ends it: the workout ends
+ * at its last set, so its duration follows from `start` and the number of sets, not from the real
+ * clock. Gives its id.
  * Without `routineId` it saves "Ficha A" first, like `startTestWorkout`: a test with several
  * workouts of one routine passes the same `routineId` to every call. For tests only.
  */

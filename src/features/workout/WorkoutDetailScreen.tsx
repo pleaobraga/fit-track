@@ -31,6 +31,7 @@ import { Fact } from './Fact';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
 import { WorkoutTimesSheet } from './WorkoutTimesSheet';
+import { TopBarIconButton } from './WorkoutTopBar';
 
 const SCREEN = 'Treino encerrado';
 const SECOND_MS = 1000;
@@ -146,6 +147,13 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
       <TopBar
         title={completed ? 'Treino concluído' : 'Treino não concluído'}
         onBack={() => router.back()}
+        right={
+          <TopBarIconButton
+            icon="chart"
+            label="Ver análise deste treino"
+            onPress={() => router.push(`/analysis/workout/${workout.id}`)}
+          />
+        }
       />
 
       <ScrollView

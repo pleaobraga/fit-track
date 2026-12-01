@@ -145,6 +145,20 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.queryByRole('button', { name: 'Marcar como concluído' })).not.toBeOnTheScreen();
   });
 
+  it('opens the analysis from the top bar of an ended workout', async () => {
+    const completed = await renderDetail(completedWorkout);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver análise deste treino' }));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(`/analysis/workout/${completed.id}`);
+
+    await screen.unmount();
+    mockPush.mockReset();
+    const incomplete = await renderDetail(incompleteWorkout);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver análise deste treino' }));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(`/analysis/workout/${incomplete.id}`);
+  });
+
   it('continues an incomplete workout: the route turns into the summary', async () => {
     const { db, id } = await renderDetail((database) => {
       const workoutId = incompleteWorkout(database);

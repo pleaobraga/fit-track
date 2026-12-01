@@ -155,6 +155,20 @@ describe('workoutBreakdown', () => {
     expect(breakdown.byGroup).toEqual([]);
   });
 
+  it('does not say there are timed sets when only a warm-up is done by time', () => {
+    const breakdown = workoutBreakdown({
+      pastEntry: false,
+      exercises: [
+        exercise('Prancha', 'Abdômen', [
+          { kind: 'warmup', measure: 'time', seconds: 20, completedAt: at(18, 10) },
+          { measure: 'time', seconds: 40, completedAt: null },
+        ]),
+        exercise('Remada', 'Costas', [repsSet(50, 10, at(18, 20))]),
+      ],
+    });
+    expect(breakdown.hasTimedSets).toBe(false);
+  });
+
   it('counts the reps sets of an exercise that also has timed sets', () => {
     const breakdown = workoutBreakdown({
       pastEntry: false,

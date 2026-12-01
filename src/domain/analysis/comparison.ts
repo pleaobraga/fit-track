@@ -81,7 +81,8 @@ function workDiff(deltaWork: number): Diff {
   return makeDiff(deltaWork, text, text);
 }
 
-function spokenSeconds(seconds: number): string {
+/** "1 minuto e 10 segundos": a time of a set the way a screen reader should say it. */
+export function spokenSeconds(seconds: number): string {
   const unit = (count: number, singular: string, plural: string) =>
     `${count} ${count === 1 ? singular : plural}`;
   const minutes = Math.floor(seconds / 60);

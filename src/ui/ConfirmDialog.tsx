@@ -8,7 +8,8 @@ import { Button } from './Button';
 type Props = {
   visible: boolean;
   title: string;
-  message: string;
+  /** Left out, the dialog is just the title and the two buttons. */
+  message?: string;
   confirmLabel: string;
   cancelLabel: string;
   danger?: boolean;
@@ -45,9 +46,11 @@ export function ConfirmDialog({
           <AppText variant="title" style={styles.title}>
             {title}
           </AppText>
-          <AppText variant="body" color={colors.textSecondary} style={styles.message}>
-            {message}
-          </AppText>
+          {message === undefined ? null : (
+            <AppText variant="body" color={colors.textSecondary} style={styles.message}>
+              {message}
+            </AppText>
+          )}
           <View style={styles.actions}>
             <Button
               label={confirmLabel}

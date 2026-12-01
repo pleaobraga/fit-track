@@ -10,19 +10,19 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
-import { isDone } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
+import { OptionSheet, type Option } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
 import { TopBar } from '@/ui/TopBar';
 
-import { OutlinedAction } from '../routines/OutlinedAction';
 import { ExerciseNav } from './ExerciseNav';
 import { positionAfterSkip } from './exerciseOrder';
 import { NumberPad } from './NumberPad';
@@ -33,9 +33,17 @@ import { SetCountText } from './SetCountText';
 import { useLogSet, type PadOverride } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
-import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
+import { PausedDim, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Registrar série';
+
+/** What the pencil's sheet offers for the exercise. */
+type EditAction = 'swap' | 'skip';
+
+const EDIT_OPTIONS: Option<EditAction>[] = [
+  { value: 'swap', label: 'Trocar exercício', icon: 'swap' },
+  { value: 'skip', label: 'Pular exercício', icon: 'skip' },
+];
 
 /** The number pad open for one field: what is typed, and whether the next key starts it over. */
 type Pad = { field: PadMode; text: string; fresh: boolean };
@@ -63,6 +71,9 @@ export default function LogSetScreen() {
   const { exercise, workout } = logSet;
   const stepGrams = useMemo(() => getSettings(db).loadStepGrams, [db]);
   const [pad, setPad] = useState<Pad | null>(null);
+  // The pencil's sheet, and the question that "Pular exercício" asks before skipping.
+  const [editOpen, setEditOpen] = useState(false);
+  const [skipAsked, setSkipAsked] = useState(false);
 
   const attempt = useAttempt(SCREEN);
 
@@ -180,7 +191,22 @@ export default function LogSetScreen() {
     if (target === null) router.back();
     else goTo(target);
   };
-  const swapAllowed = !exercise.sets.some(isDone);
+  const chooseEdit = (action: EditAction) => {
+    setEditOpen(false);
+    if (action === 'skip') {
+      setSkipAsked(true);
+      return;
+    }
+    // A set already done makes the repository refuse the swap, which shows as the blue warning.
+    swapPicker.open({
+      mode: 'single',
+      exclude: workout.exercises.map((item) => item.exerciseId),
+    });
+  };
+  const confirmSkip = () => {
+    setSkipAsked(false);
+    skip();
+  };
 
   return (
     <Screen>
@@ -199,6 +225,13 @@ export default function LogSetScreen() {
               <Icon name="back" size={17} />
               <AppText variant="label">Resumo do treino</AppText>
             </Pressable>
+          }
+          actions={
+            <TopBarIconButton
+              icon="edit"
+              label="Editar exercício"
+              onPress={() => setEditOpen(true)}
+            />
           }
         />
       )}
@@ -268,12 +301,6 @@ export default function LogSetScreen() {
               onPressValue={openPad}
             />
           </View>
-
-          {pad ? null : (
-            <View style={styles.nav}>
-              <ExerciseNav exercises={workout.exercises} position={position} onGo={goTo} />
-            </View>
-          )}
         </ScrollView>
 
         {pad ? (
@@ -285,24 +312,32 @@ export default function LogSetScreen() {
               onConfirm={confirmPad}
             />
           </View>
-        ) : ended ? null : (
-          <View style={styles.actions}>
-            <OutlinedAction
-              label="Trocar exercício"
-              icon="swap"
-              fill
-              disabled={!swapAllowed}
-              onPress={() =>
-                swapPicker.open({
-                  mode: 'single',
-                  exclude: workout.exercises.map((item) => item.exerciseId),
-                })
-              }
-            />
-            <OutlinedAction label="Pular" icon="skip" fill onPress={skip} />
+        ) : (
+          <View testID="exercise-nav" style={styles.nav}>
+            <ExerciseNav exercises={workout.exercises} position={position} onGo={goTo} />
           </View>
         )}
       </PausedDim>
+
+      {ended ? null : (
+        <>
+          <OptionSheet
+            visible={editOpen}
+            title={exercise.exerciseName}
+            options={EDIT_OPTIONS}
+            onSelect={chooseEdit}
+            onClose={() => setEditOpen(false)}
+          />
+          <ConfirmDialog
+            visible={skipAsked}
+            title={`Pular ${exercise.exerciseName}?`}
+            confirmLabel="Pular"
+            cancelLabel="Cancelar"
+            onConfirm={confirmSkip}
+            onCancel={() => setSkipAsked(false)}
+          />
+        </>
+      )}
     </Screen>
   );
 }
@@ -339,9 +374,8 @@ const styles = StyleSheet.create({
   toggleOn: { borderColor: colors.accent },
   bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
   card: { marginTop: spacing.md },
-  // "Anterior" and "Próximo" follow the card; only the two actions stay pinned at the bottom.
-  nav: { marginTop: spacing.md },
-  actions: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.md },
+  // "Anterior" and "Próximo" stay pinned at the bottom; the content above scrolls under them.
+  nav: { paddingTop: spacing.md },
   // The pad runs to the edges of the screen, outside the padding of the screen itself.
   pad: { marginHorizontal: -spacing.xl, marginBottom: -spacing.xl },
 });

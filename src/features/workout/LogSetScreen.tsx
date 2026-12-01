@@ -117,7 +117,12 @@ export default function LogSetScreen() {
     return <Screen>{null}</Screen>;
   }
 
+  const writeField = (field: PadMode, value: number) =>
+    field === 'load' ? logSet.setLoad(value) : logSet.setReps(value);
   const openPad = (field: PadMode) => {
+    // Moving to the other number takes what was typed on the open one, as OK would; text that is
+    // not a number leaves that field as it was. Nothing typed is thrown away silently.
+    if (pad && pad.field !== field && padValue !== null) writeField(pad.field, padValue);
     const value = field === 'load' ? logSet.loadGrams : logSet.reps;
     setPad({ field, text: value === null ? '' : padText(field, value), fresh: true });
   };
@@ -130,8 +135,7 @@ export default function LogSetScreen() {
   const padValue = pad ? parsePadValue(pad.text, pad.field) : null;
   const confirmPad = () => {
     if (!pad || padValue === null) return;
-    if (pad.field === 'load') logSet.setLoad(padValue);
-    else logSet.setReps(padValue);
+    writeField(pad.field, padValue);
     setPad(null);
   };
   // "Concluir série" with the pad still open: what is typed is what the user sees, so it is what

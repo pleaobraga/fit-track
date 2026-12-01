@@ -1,11 +1,12 @@
-import { seededDb, exerciseId, saveTestRoutine } from '@/testing/routineFixtures';
+import { finishTestWorkout } from '@/testing/analysisFixtures';
+import { exerciseDraft, seededDb, exerciseId, saveTestRoutine } from '@/testing/routineFixtures';
 import {
   launchTestPastWorkout,
   startTestWorkout,
   withSecondWorkoutOn,
 } from '@/testing/workoutFixtures';
 
-import { archiveExercise } from './exercises';
+import { archiveExercise, saveExercise } from './exercises';
 import { archiveRoutine } from './routines';
 import { updateSettings } from './settings';
 import {
@@ -13,6 +14,7 @@ import {
   listFinishedWorkoutsOn,
   listIncompleteWorkouts,
   listStartOptions,
+  listWorkoutHistory,
 } from './workoutQueries';
 import { finishWorkout } from './workoutLifecycle';
 import { completeSet, getWorkout } from './workouts';
@@ -447,5 +449,166 @@ describe('getLastTimes', () => {
       'Costas',
       'Bíceps',
     ]);
+  });
+});
+
+describe('listWorkoutHistory', () => {
+  const legPress = 'Leg press 45°';
+  const rosca = 'Rosca direta com barra';
+
+  it('lists ended workouts newest first with their work, and leaves the one in progress out', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const older = finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 20, 18),
+      done: [{ exercise: legPress, sets: [{ kind: 'work', loadGrams: 100_000, reps: 10 }] }],
+    });
+    const newer = finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 24, 18),
+      done: [
+        {
+          exercise: rosca,
+          sets: [
+            { kind: 'warmup', loadGrams: 20_000, reps: 12 },
+            { kind: 'work', loadGrams: 20_000, reps: 10 },
+            { kind: 'work', loadGrams: 20_000, reps: 10 },
+          ],
+        },
+      ],
+    });
+    startTestWorkout(db, { routineId, now: new Date(2026, 10, 26, 18).getTime() });
+
+    const history = listWorkoutHistory(db, 'all');
+
+    expect(history.map((item) => item.id)).toEqual([newer, older]);
+    expect(history.map((item) => item.work)).toEqual([400_000, 1_000_000]);
+    expect(history[0]).toMatchObject({
+      title: 'Ficha A, variação A1',
+      status: 'incomplete',
+      date: '2026-11-24',
+      timesKnown: true,
+      groups: ['Quadríceps', 'Costas', 'Bíceps'],
+    });
+  });
+
+  it('filters completed and incomplete workouts', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const incomplete = finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 20, 18),
+      done: [{ exercise: legPress, sets: [{ kind: 'work', loadGrams: 100_000, reps: 10 }] }],
+    });
+    const completed = finishTestWorkout(db, {
+      routineId,
+      variationIndex: 1,
+      start: new Date(2026, 10, 24, 18),
+      done: [
+        {
+          exercise: 'Agachamento livre',
+          sets: [
+            { kind: 'warmup', loadGrams: 20_000, reps: 12 },
+            { kind: 'work', loadGrams: 80_000, reps: 10 },
+            { kind: 'work', loadGrams: 80_000, reps: 10 },
+          ],
+        },
+      ],
+    });
+    startTestWorkout(db, { routineId, now: new Date(2026, 10, 26, 18).getTime() });
+
+    expect(getWorkout(db, completed)?.status).toBe('completed');
+    expect(listWorkoutHistory(db, 'completed').map((item) => item.id)).toEqual([completed]);
+    expect(listWorkoutHistory(db, 'incomplete').map((item) => item.id)).toEqual([incomplete]);
+    expect(listWorkoutHistory(db, 'all').map((item) => item.id)).toEqual([completed, incomplete]);
+  });
+
+  it('orders a workout launched for a past day by its date, with timesKnown false', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const done = [
+      { exercise: legPress, sets: [{ kind: 'work' as const, loadGrams: 50_000, reps: 10 }] },
+    ];
+    const older = finishTestWorkout(db, { routineId, start: new Date(2026, 10, 20, 18), done });
+    const newer = finishTestWorkout(db, { routineId, start: new Date(2026, 10, 28, 18), done });
+    // Launched on 2026-12-01 for 2026-11-24: created last, but dated between the two.
+    const spy = jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 11, 1, 12).getTime());
+    let launched: string;
+    try {
+      launched = launchTestPastWorkout(db, { routineId, date: '2026-11-24', today: '2026-12-01' });
+    } finally {
+      spy.mockRestore();
+    }
+
+    const history = listWorkoutHistory(db, 'all');
+
+    expect(history.map((item) => item.id)).toEqual([newer, launched, older]);
+    expect(history.map((item) => item.timesKnown)).toEqual([true, false, true]);
+    expect(history[1]?.work).toBe(0);
+  });
+
+  it('gives zero work to a workout with only timed or bodyweight sets', () => {
+    const db = seededDb();
+    const prancha = saveExercise(db, {
+      name: 'Prancha',
+      group: { newName: 'Abdômen' },
+      measure: 'time',
+    }).id;
+    const routineId = saveTestRoutine(db, {
+      variations: [
+        {
+          exercises: [
+            {
+              exerciseId: prancha,
+              exerciseName: 'Prancha',
+              groupName: 'Abdômen',
+              measure: 'time',
+              sets: [{ kind: 'work', loadGrams: 0, reps: null, seconds: 45 }],
+            },
+            exerciseDraft(db, rosca, [{ kind: 'work', loadGrams: 0, reps: 12 }]),
+          ],
+        },
+      ],
+    });
+    const id = finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 24, 18),
+      done: [
+        {
+          exercise: 'Prancha',
+          sets: [{ kind: 'work', measure: 'time', loadGrams: 0, seconds: 45 }],
+        },
+        { exercise: rosca, sets: [{ kind: 'work', loadGrams: 0, reps: 12 }] },
+      ],
+    });
+
+    const item = listWorkoutHistory(db, 'all').find((entry) => entry.id === id);
+
+    expect(item?.status).toBe('completed');
+    expect(item?.work).toBe(0);
+  });
+
+  it('reads the sets of all listed workouts in one query, however many there are', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const done = [
+      { exercise: legPress, sets: [{ kind: 'work' as const, loadGrams: 50_000, reps: 10 }] },
+    ];
+    const client = (db as unknown as { $client: { prepare: (sql: string) => unknown } }).$client;
+    const statements = () => {
+      const prepare = jest.spyOn(client, 'prepare');
+      listWorkoutHistory(db, 'all');
+      const used = prepare.mock.calls.length;
+      prepare.mockRestore();
+      return used;
+    };
+
+    finishTestWorkout(db, { routineId, start: new Date(2026, 10, 20, 18), done });
+    const withOne = statements();
+    finishTestWorkout(db, { routineId, start: new Date(2026, 10, 21, 18), done });
+    finishTestWorkout(db, { routineId, start: new Date(2026, 10, 22, 18), done });
+
+    expect(statements()).toBe(withOne);
   });
 });

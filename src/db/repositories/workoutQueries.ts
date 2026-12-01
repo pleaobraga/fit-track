@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, lt, ne, or } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
+import { setsWork, type WorkCandidate } from '@/domain/analysis/work';
 import { variationLabel } from '@/domain/routines/recurrence';
 import { estimateSeconds } from '@/domain/workouts/estimate';
 import type { LastTime, PastSet } from '@/domain/workouts/prefill';
@@ -160,6 +161,67 @@ export function listFinishedWorkoutsOn(db: Db, isoDate: string): WorkoutListItem
  */
 export type WorkoutPlace = { date: string; startedAt: number };
 
+/** Workouts that sit before `place` in time, for `where`. */
+export function placedBefore(place: WorkoutPlace): SQL | undefined {
+  return or(
+    lt(workouts.date, place.date),
+    and(eq(workouts.date, place.date), lt(workouts.startedAt, place.startedAt)),
+  );
+}
+
+/**
+ * The work of each workout, by `setsWork` over the sets of all of them read in one query. A
+ * workout without sets is not in the map.
+ */
+export function workOfWorkouts(db: Db, workoutIds: string[]): Map<string, number> {
+  if (workoutIds.length === 0) return new Map();
+  const rows = db
+    .select({
+      workoutId: workoutExercises.workoutId,
+      kind: workoutSets.kind,
+      measure: workoutSets.measure,
+      loadGrams: workoutSets.loadGrams,
+      reps: workoutSets.reps,
+      completedAt: workoutSets.completedAt,
+    })
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .where(inArray(workoutExercises.workoutId, workoutIds))
+    .all();
+  const setsByWorkout = new Map<string, WorkCandidate[]>();
+  for (const { workoutId, ...set } of rows) {
+    const sets = setsByWorkout.get(workoutId) ?? [];
+    sets.push(set);
+    setsByWorkout.set(workoutId, sets);
+  }
+  return new Map([...setsByWorkout].map(([workoutId, sets]) => [workoutId, setsWork(sets)]));
+}
+
+export type HistoryFilter = 'all' | 'completed' | 'incomplete';
+export type HistoryItem = WorkoutListItem & { work: number };
+
+/** Ended workouts, newest first (by date, then start). The one in progress never appears. */
+export function listWorkoutHistory(db: Db, filter: HistoryFilter): HistoryItem[] {
+  const items = toListItems(
+    db,
+    db
+      .select()
+      .from(workouts)
+      .where(
+        filter === 'all'
+          ? inArray(workouts.status, ['completed', 'incomplete'])
+          : eq(workouts.status, filter),
+      )
+      .orderBy(desc(workouts.date), desc(workouts.startedAt))
+      .all(),
+  );
+  const work = workOfWorkouts(
+    db,
+    items.map((item) => item.id),
+  );
+  return items.map((item) => ({ ...item, work: work.get(item.id) ?? 0 }));
+}
+
 /** The exercise in the most recent ended workout that matches `filter` and has a done set of it. */
 function findLastTime(
   db: Db,
@@ -178,11 +240,7 @@ function findLastTime(
         ne(workouts.id, excludeWorkoutId),
         inArray(workouts.status, ['completed', 'incomplete']),
         filter,
-        before &&
-          or(
-            lt(workouts.date, before.date),
-            and(eq(workouts.date, before.date), lt(workouts.startedAt, before.startedAt)),
-          ),
+        before && placedBefore(before),
         inArray(
           workoutExercises.id,
           db

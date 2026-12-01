@@ -11,12 +11,14 @@ import type { ReviewExercise } from './useReviewDraft';
 
 type Props = {
   exercise: ReviewExercise;
+  /** The workout is launched for a past day: the button does not say "de hoje". */
+  launching?: boolean;
   onSwap: () => void;
   onRemove: () => void;
 };
 
 /** One exercise of the workout being reviewed: its sets, and the buttons to swap or drop it. */
-export function ReviewExerciseRow({ exercise, onSwap, onRemove }: Props) {
+export function ReviewExerciseRow({ exercise, launching = false, onSwap, onRemove }: Props) {
   return (
     <View testID={`review-row-${exercise.exerciseName}`} style={styles.row}>
       <View style={styles.text}>
@@ -43,7 +45,7 @@ export function ReviewExerciseRow({ exercise, onSwap, onRemove }: Props) {
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Tirar ${exercise.exerciseName} do treino de hoje`}
+        accessibilityLabel={`Tirar ${exercise.exerciseName} ${launching ? 'deste treino' : 'do treino de hoje'}`}
         onPress={onRemove}
         style={({ pressed }) => [styles.action, pressed && styles.pressed]}
       >

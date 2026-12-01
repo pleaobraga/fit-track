@@ -223,6 +223,7 @@ export default function ReviewWorkoutScreen() {
             <ReviewExerciseRow
               key={item.key}
               exercise={item}
+              launching={launching}
               onSwap={() => {
                 swapping.current = item.key;
                 swapPicker.open({ mode: 'single', exclude: listedIds });

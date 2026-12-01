@@ -1,5 +1,5 @@
 import { seededDb, exerciseId, saveTestRoutine } from '@/testing/routineFixtures';
-import { startTestWorkout } from '@/testing/workoutFixtures';
+import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
 
 import { archiveExercise } from './exercises';
 import { archiveRoutine } from './routines';
@@ -138,6 +138,7 @@ describe('workout lists', () => {
       durationMs: minute,
       estimatedSeconds: 12 * 60 + 11 * 60,
       groups: ['Quadríceps', 'Costas', 'Bíceps'],
+      timesKnown: true,
     });
 
     const onDay = listFinishedWorkoutsOn(db, '2026-11-26');
@@ -145,6 +146,26 @@ describe('workout lists', () => {
     expect(onDay[0]).toMatchObject({ status: 'completed', groups: ['Quadríceps'] });
     expect(listFinishedWorkoutsOn(db, '2026-11-24').map((item) => item.id)).toEqual([completed]);
     expect(listFinishedWorkoutsOn(db, '2026-11-29')).toEqual([]);
+  });
+});
+
+describe('workout list items and the times', () => {
+  it('say whether the times are known: false for a launched workout, true for a live one', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const live = finishedWorkout(db, { routineId, at: day(24), count: 1 });
+    const launched = launchTestPastWorkout(db, {
+      routineId,
+      date: '2026-11-25',
+      today: '2026-11-30',
+    });
+
+    const items = listIncompleteWorkouts(db);
+    expect(items.find((item) => item.id === live)?.timesKnown).toBe(true);
+    expect(items.find((item) => item.id === launched)?.timesKnown).toBe(false);
+    expect(listFinishedWorkoutsOn(db, '2026-11-25').map((item) => item.timesKnown)).toEqual([
+      false,
+    ]);
   });
 });
 

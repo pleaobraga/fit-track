@@ -19,6 +19,7 @@ function item(id: string, startedAt: Date): WorkoutListItem {
     endedAt: startedAt.getTime() + 36 * 60_000,
     durationMs: 36 * 60_000,
     estimatedSeconds: 2280,
+    timesKnown: true,
     groups: ['Peito'],
   };
 }

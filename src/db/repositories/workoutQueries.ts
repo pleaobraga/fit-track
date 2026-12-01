@@ -35,6 +35,8 @@ export type WorkoutListItem = {
   endedAt: number | null;
   durationMs: number;
   estimatedSeconds: number;
+  /** False for a workout launched afterwards for a past day, whose start and end are placeholders. */
+  timesKnown: boolean;
   groups: string[];
 };
 
@@ -108,6 +110,7 @@ function toListItems(db: Db, rows: WorkoutRow[]): WorkoutListItem[] {
     endedAt: row.endedAt,
     durationMs: row.elapsedMs,
     estimatedSeconds: row.estimatedSeconds,
+    timesKnown: row.timesKnown,
     groups: unique(
       groupRows.filter((item) => item.workoutId === row.id).map((item) => item.groupName),
     ),

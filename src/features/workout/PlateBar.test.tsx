@@ -1,0 +1,195 @@
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+
+import { colors } from '@/theme/tokens';
+
+import { PlateBar, type PlateBarItem } from './PlateBar';
+
+const warmupDone: PlateBarItem = {
+  key: 'w1',
+  kind: 'warmup',
+  state: 'done',
+  current: false,
+  label: 'aquec. 1',
+  today: { loadGrams: 30000, reps: 10 },
+  last: { loadGrams: 30000, reps: 10 },
+};
+const workDone: PlateBarItem = {
+  key: 'k1',
+  kind: 'work',
+  state: 'done',
+  current: false,
+  label: 'trab. 1',
+  today: { loadGrams: 62500, reps: 9 },
+  last: { loadGrams: 60000, reps: 8 },
+};
+const workNow: PlateBarItem = {
+  key: 'k2',
+  kind: 'work',
+  state: 'pending',
+  current: true,
+  label: 'trab. 2',
+  today: 'now',
+  last: { loadGrams: 65000, reps: 7 },
+};
+const workPending: PlateBarItem = {
+  key: 'k3',
+  kind: 'work',
+  state: 'pending',
+  current: false,
+  label: 'trab. 3',
+  today: null,
+  last: 'none',
+};
+const addPlate: PlateBarItem = {
+  key: 'add',
+  kind: 'work',
+  state: 'add',
+  current: false,
+  label: 'série',
+};
+const items: PlateBarItem[] = [warmupDone, workDone, workNow, workPending, addPlate];
+
+const column = (key: string) => within(screen.getByTestId(`plate-bar-item-${key}`));
+
+describe('with a lastLabel', () => {
+  it('writes the label of each plate and today’s load and reps in the "hoje" column', async () => {
+    await render(<PlateBar items={items} size="large" lastLabel="26/11" />);
+    for (const label of ['aquec. 1', 'trab. 1', 'trab. 2', 'trab. 3', 'série']) {
+      expect(screen.getByText(label)).toBeOnTheScreen();
+    }
+    expect(column('k1').getByText('hoje')).toBeOnTheScreen();
+    expect(column('k1').getByText('62,5')).toBeOnTheScreen();
+    expect(column('k1').getByText('9')).toBeOnTheScreen();
+    expect(column('k1').getByText('62,5')).toHaveStyle({ color: colors.text });
+    expect(column('k1').getByText('9')).toHaveStyle({ color: colors.reps });
+  });
+
+  it('marks the current set and shows dashes in its "hoje" column', async () => {
+    await render(<PlateBar items={items} size="large" lastLabel="26/11" />);
+    const current = screen.getByTestId('plate-bar-item-k2');
+    expect(current).toBeSelected();
+    expect(screen.getByTestId('plate-bar-item-k1')).not.toBeSelected();
+    expect(column('k2').getByText('hoje')).toHaveStyle({ color: colors.accent });
+    expect(column('k1').getByText('hoje')).not.toHaveStyle({ color: colors.accent });
+    // Two dashes in "hoje"; last time's 65 and 7 are still there.
+    expect(column('k2').getAllByText('–')).toHaveLength(2);
+    expect(column('k2').getByText('65')).toBeOnTheScreen();
+    expect(column('k2').getByText('7')).toBeOnTheScreen();
+  });
+
+  it('writes the "hoje" header of a current warm-up in the warm-up colour', async () => {
+    const warmupNow: PlateBarItem = {
+      ...warmupDone,
+      current: true,
+      state: 'pending',
+      today: 'now',
+    };
+    await render(<PlateBar items={[warmupNow]} size="large" lastLabel="26/11" />);
+    expect(column('w1').getByText('hoje')).toHaveStyle({ color: colors.warmup });
+  });
+
+  it('writes last time’s load and reps under the date header, and dashes where there was no equivalent set', async () => {
+    await render(<PlateBar items={items} size="large" lastLabel="26/11" />);
+    expect(column('k1').getByText('26/11')).toBeOnTheScreen();
+    expect(column('k1').getByText('60')).toBeOnTheScreen();
+    expect(column('k1').getByText('8')).toBeOnTheScreen();
+    expect(column('k1').getByText('60')).toHaveStyle({ color: colors.textMuted });
+    // No equivalent set: two dashes for last time and two for today (still to do).
+    expect(column('k3').getByText('26/11')).toBeOnTheScreen();
+    expect(column('k3').getAllByText('–')).toHaveLength(4);
+  });
+
+  it('labels the two rows "carga" and "reps" once, at the left, when there is a lastLabel', async () => {
+    await render(<PlateBar items={items} size="large" lastLabel="26/11" />);
+    expect(screen.getAllByText('carga')).toHaveLength(1);
+    expect(screen.getAllByText('reps')).toHaveLength(1);
+    const labels = within(screen.getByTestId('plate-bar-row-labels'));
+    expect(labels.getByText('carga')).toBeOnTheScreen();
+    expect(labels.getByText('reps')).toBeOnTheScreen();
+  });
+});
+
+describe('without a lastLabel', () => {
+  it('writes "carga" and "reps" as each set’s header, today’s values in one row below, and no row labels at the left', async () => {
+    await render(<PlateBar items={items} size="large" />);
+    expect(screen.queryByTestId('plate-bar-row-labels')).toBeNull();
+    expect(screen.queryByText('26/11')).toBeNull();
+    expect(screen.queryByText('hoje')).toBeNull();
+    // One header per set that has a table: four sets, not the dashed plate.
+    expect(screen.getAllByText('carga')).toHaveLength(4);
+    expect(screen.getAllByText('reps')).toHaveLength(4);
+    expect(column('k1').getByText('62,5')).toBeOnTheScreen();
+    expect(column('k1').getByText('9')).toBeOnTheScreen();
+    // Last time is not shown at all.
+    expect(screen.queryByText('60')).toBeNull();
+    expect(column('k2').getByText('carga')).toHaveStyle({ color: colors.accent });
+    expect(column('k2').getAllByText('–')).toHaveLength(2);
+    expect(column('k1').getByText('carga')).not.toHaveStyle({ color: colors.accent });
+  });
+
+  it('leaves the cells of a pending set empty at the small size and dashed at the large size', async () => {
+    const { rerender } = await render(<PlateBar items={items} size="small" />);
+    expect(column('k3').queryByText('–')).toBeNull();
+    expect(column('k2').getAllByText('–')).toHaveLength(2);
+    await rerender(<PlateBar items={items} size="large" />);
+    expect(column('k3').getAllByText('–')).toHaveLength(2);
+  });
+
+  it('writes a dash for a field that has no value', async () => {
+    const half: PlateBarItem = { ...workDone, today: { loadGrams: null, reps: 9 } };
+    await render(<PlateBar items={[half]} size="large" />);
+    expect(column('k1').getAllByText('–')).toHaveLength(1);
+    expect(column('k1').getByText('9')).toBeOnTheScreen();
+  });
+});
+
+describe('the bar', () => {
+  it('scrolls the current set to the middle once the bar is measured', async () => {
+    await render(<PlateBar items={items} size="large" />);
+    const scroll = screen.getByTestId('plate-bar-scroll');
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 100 } },
+    });
+    // Set 3 of 5 (index 2) is centred: 2 * 78 + 39 - 100 = 95 points in; so two sets are cut off on
+    // each side.
+    expect(screen.getByText('‹ 2')).toBeOnTheScreen();
+    expect(screen.getByText('2 ›')).toBeOnTheScreen();
+  });
+
+  it('tells which plate was pressed', async () => {
+    const onPressItem = jest.fn();
+    await render(<PlateBar items={items} size="large" onPressItem={onPressItem} />);
+    await fireEvent.press(screen.getByTestId('plate-bar-item-k1'));
+    expect(onPressItem).toHaveBeenLastCalledWith('k1');
+    await fireEvent.press(screen.getByTestId('plate-bar-item-add'));
+    expect(onPressItem).toHaveBeenLastCalledWith('add');
+  });
+
+  it('gives the dashed plate no table', async () => {
+    await render(<PlateBar items={[addPlate]} size="large" lastLabel="26/11" />);
+    expect(screen.getByText('série')).toBeOnTheScreen();
+    expect(screen.queryByText('hoje')).toBeNull();
+    expect(screen.queryByText('26/11')).toBeNull();
+  });
+
+  it('says how many sets are hidden at each edge, and nothing for a side that hides none', async () => {
+    const noneCurrent = items.map((item) => ({ ...item, current: false }));
+    await render(<PlateBar items={noneCurrent} size="large" />);
+    // Before the bar is measured nothing is claimed.
+    expect(screen.queryByText(/›/)).toBeNull();
+    expect(screen.queryByText(/‹/)).toBeNull();
+
+    const scroll = screen.getByTestId('plate-bar-scroll');
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 100 } },
+    });
+    // 78 wide each: two whole sets are visible, the other three are cut off or out of sight.
+    expect(screen.getByText('3 ›')).toBeOnTheScreen();
+    expect(screen.queryByText(/‹/)).toBeNull();
+
+    // Scrolled to the end: three sets are cut off on the left and none on the right.
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 190, y: 0 } } });
+    expect(screen.getByText('‹ 3')).toBeOnTheScreen();
+    expect(screen.queryByText(/›/)).toBeNull();
+  });
+});

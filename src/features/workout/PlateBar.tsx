@@ -1,0 +1,380 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewInstance,
+} from 'react-native';
+
+import { formatLoad } from '@/domain/load';
+import type { SetKind } from '@/domain/workouts/types';
+import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+
+import { Plate } from './Plate';
+import { hiddenCounts, offsetToCenter } from './plateBarLayout';
+
+export type PlateValues = { loadGrams: number | null; reps: number | null };
+
+export type PlateBarItem = {
+  key: string;
+  kind: SetKind;
+  state: 'done' | 'pending' | 'add'; // 'add' is the dashed plate that offers one more set
+  current: boolean;
+  label?: string; // "aquec. 4"; "série" under the dashed plate
+  today?: PlateValues | 'now' | null; // 'now' marks the current set: "hoje" header in the kind's colour
+  last?: PlateValues | 'none'; // 'none': no equivalent set last time, dashes in that column
+};
+
+type Size = 'large' | 'small';
+type Hidden = { left: number; right: number };
+const NOTHING_HIDDEN: Hidden = { left: 0, right: 0 };
+
+type Props = {
+  items: PlateBarItem[];
+  size: Size;
+  /** "26/11": the comparison table (last time | hoje). Without it, the plain table (carga | reps). */
+  lastLabel?: string;
+  onPressItem?: (key: string) => void;
+  testID?: string;
+};
+
+const DASH = '–';
+const LABEL_HEIGHT = 16;
+const TABLE_GAP = 4;
+// The widths of one set's column; the same in both table formats.
+const COLUMN_WIDTH: Record<Size, number> = { large: 78, small: 64 };
+const SLOT_HEIGHT: Record<Size, number> = { large: 46, small: 32 };
+const HEADER_HEIGHT: Record<Size, number> = { large: 17, small: 15 };
+const ROW_HEIGHT: Record<Size, number> = { large: 19, small: 18 };
+const ROW_LABELS_WIDTH = 36;
+const MARK_HEIGHT = 24;
+
+function kindColor(kind: SetKind): string {
+  return kind === 'warmup' ? colors.warmup : colors.accent;
+}
+
+type Cell = { text: string; color: string; strong: boolean };
+
+function valueCell(text: string | null, color: string, strong: boolean): Cell {
+  return text === null
+    ? { text: DASH, color: colors.textFaint, strong: false }
+    : { text, color, strong };
+}
+
+const loadText = (values: PlateValues) =>
+  values.loadGrams === null ? null : formatLoad(values.loadGrams);
+const repsText = (values: PlateValues) => (values.reps === null ? null : String(values.reps));
+
+/** Today's two cells. A set still to do is empty in the plain small table and dashed elsewhere. */
+function todayCells(item: PlateBarItem, size: Size, plain: boolean): [Cell, Cell] {
+  const { today } = item;
+  if (today !== null && today !== undefined && today !== 'now') {
+    return [
+      valueCell(loadText(today), colors.text, true),
+      valueCell(repsText(today), colors.reps, true),
+    ];
+  }
+  const blank = today !== 'now' && plain && size === 'small';
+  const cell: Cell = { text: blank ? '' : DASH, color: colors.textFaint, strong: false };
+  return [cell, cell];
+}
+
+function lastCells(item: PlateBarItem): [Cell, Cell] {
+  const { last } = item;
+  if (last === undefined || last === 'none') {
+    const dash = valueCell(null, colors.textFaint, false);
+    return [dash, dash];
+  }
+  return [
+    valueCell(loadText(last), colors.textMuted, false),
+    valueCell(repsText(last), colors.textMuted, false),
+  ];
+}
+
+type CellViewProps = { cell: Cell; size: Size };
+
+function CellView({ cell, size }: CellViewProps) {
+  return (
+    <View style={[styles.cell, { height: ROW_HEIGHT[size] }]}>
+      <AppText
+        variant="caption"
+        color={cell.color}
+        style={[styles.value, cell.strong && styles.strong]}
+      >
+        {cell.text}
+      </AppText>
+    </View>
+  );
+}
+
+type HeaderCellProps = { text: string; color: string; strong: boolean; size: Size };
+
+function HeaderCell({ text, color, strong, size }: HeaderCellProps) {
+  return (
+    <View style={[styles.cell, styles.headerCell, { height: HEADER_HEIGHT[size] }]}>
+      <AppText variant="caption" color={color} style={[styles.header, strong && styles.strong]}>
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
+type TableProps = {
+  item: PlateBarItem;
+  size: Size;
+  lastLabel?: string;
+  closesRow: boolean;
+};
+
+function Table({ item, size, lastLabel, closesRow }: TableProps) {
+  const now = item.today === 'now';
+  const headerColor = now ? kindColor(item.kind) : colors.textSecondary;
+  const comparison = lastLabel !== undefined;
+  const today = todayCells(item, size, !comparison);
+  const last = lastCells(item);
+  return (
+    <View style={[styles.table, closesRow && styles.tableEnd, item.current && styles.tableCurrent]}>
+      <View style={styles.tableRow}>
+        {comparison ? (
+          <>
+            <HeaderCell text={lastLabel} color={colors.textFaint} strong={false} size={size} />
+            <HeaderCell text="hoje" color={headerColor} strong={now} size={size} />
+          </>
+        ) : (
+          <>
+            <HeaderCell text="carga" color={headerColor} strong={now} size={size} />
+            <HeaderCell text="reps" color={headerColor} strong={now} size={size} />
+          </>
+        )}
+      </View>
+      {comparison ? (
+        <>
+          <View style={styles.tableRow}>
+            <CellView cell={last[0]} size={size} />
+            <CellView cell={today[0]} size={size} />
+          </View>
+          <View style={styles.tableRow}>
+            <CellView cell={last[1]} size={size} />
+            <CellView cell={today[1]} size={size} />
+          </View>
+        </>
+      ) : (
+        <View style={styles.tableRow}>
+          <CellView cell={today[0]} size={size} />
+          <CellView cell={today[1]} size={size} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function accessibilityLabelOf(item: PlateBarItem): string {
+  if (item.state === 'add') return 'Acrescentar série';
+  const status = item.state === 'done' ? 'feita' : item.current ? 'da vez' : 'a fazer';
+  return item.label ? `${item.label}, ${status}` : status;
+}
+
+type ColumnProps = {
+  item: PlateBarItem;
+  size: Size;
+  lastLabel?: string;
+  closesRow: boolean;
+  onPress?: () => void;
+  testID: string;
+};
+
+function Column({ item, size, lastLabel, closesRow, onPress, testID }: ColumnProps) {
+  const color = kindColor(item.kind);
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={accessibilityLabelOf(item)}
+      accessibilityState={{ selected: item.current }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={[styles.column, { width: COLUMN_WIDTH[size], minHeight: SLOT_HEIGHT[size] }]}
+    >
+      <View style={[styles.slot, { height: SLOT_HEIGHT[size] }]}>
+        <Plate kind={item.kind} state={item.state} current={item.current} size={size} />
+      </View>
+      <View style={styles.labelRow}>
+        {item.label ? (
+          <AppText
+            variant="caption"
+            color={item.state === 'add' ? colors.textFaint : color}
+            style={[styles.label, item.current && styles.strong]}
+            numberOfLines={1}
+          >
+            {item.label}
+          </AppText>
+        ) : null}
+      </View>
+      {item.state === 'add' ? null : (
+        <Table item={item} size={size} lastLabel={lastLabel} closesRow={closesRow} />
+      )}
+    </Pressable>
+  );
+}
+
+/** The labels of the two rows, fixed at the left of the comparison table. */
+function RowLabels({ size, testID }: { size: Size; testID: string }) {
+  const top = SLOT_HEIGHT[size] + LABEL_HEIGHT + TABLE_GAP;
+  return (
+    <View testID={testID} style={[styles.rowLabels, { paddingTop: top }]}>
+      <View style={{ height: HEADER_HEIGHT[size] }} />
+      {['carga', 'reps'].map((text) => (
+        <View key={text} style={[styles.rowLabel, { height: ROW_HEIGHT[size] }]}>
+          <AppText variant="caption" color={colors.textFaint} style={styles.rowLabelText}>
+            {text}
+          </AppText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+type EdgeMarkProps = { text: string; side: 'left' | 'right'; top: number };
+
+function EdgeMark({ text, side, top }: EdgeMarkProps) {
+  return (
+    <View pointerEvents="none" style={[styles.mark, { top, [side]: 4 }]}>
+      <AppText variant="caption" color={colors.textSecondary} style={styles.markText}>
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
+/**
+ * The sets of an exercise as a row of dumbbells with a small table under each. It scrolls sideways,
+ * keeps the current set in the middle, and says how many sets are hidden at each edge.
+ */
+export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-bar' }: Props) {
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const offsetRef = useRef(0);
+  const placedOnce = useRef(false);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  // What the last scroll left hidden; until the user scrolls, the bar is where it put itself.
+  const [scrolled, setScrolled] = useState<Hidden | null>(null);
+  const itemWidth = COLUMN_WIDTH[size];
+  const count = items.length;
+  const currentIndex = items.findIndex((item) => item.current);
+  const comparison = lastLabel !== undefined;
+
+  const centeredOffset =
+    viewportWidth > 0 && currentIndex >= 0
+      ? offsetToCenter({ index: currentIndex, viewportWidth, itemWidth, count })
+      : 0;
+  const hidden =
+    viewportWidth <= 0
+      ? NOTHING_HIDDEN
+      : (scrolled ?? hiddenCounts({ offsetX: centeredOffset, viewportWidth, itemWidth, count }));
+
+  const hiddenAt = (offsetX: number, width: number): Hidden => {
+    const next = hiddenCounts({ offsetX, viewportWidth: width, itemWidth, count });
+    return scrolled !== null && scrolled.left === next.left && scrolled.right === next.right
+      ? scrolled
+      : next;
+  };
+
+  const onLayout = (event: LayoutChangeEvent) => {
+    const { width } = event.nativeEvent.layout;
+    setViewportWidth(width);
+    if (scrolled !== null) setScrolled(hiddenAt(offsetRef.current, width));
+  };
+
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    offsetRef.current = event.nativeEvent.contentOffset.x;
+    setScrolled(hiddenAt(offsetRef.current, viewportWidth));
+  };
+
+  // Put the current set in the middle: at once the first time, with a slide after that.
+  useEffect(() => {
+    if (viewportWidth <= 0 || currentIndex < 0) return;
+    const x = offsetToCenter({ index: currentIndex, viewportWidth, itemWidth, count });
+    scrollRef.current?.scrollTo({ x, animated: placedOnce.current });
+    placedOnce.current = true;
+    offsetRef.current = x;
+  }, [currentIndex, viewportWidth, itemWidth, count]);
+
+  const lastTableIndex = items.reduce(
+    (last, item, index) => (item.state === 'add' ? last : index),
+    -1,
+  );
+  const markTop = (SLOT_HEIGHT[size] - MARK_HEIGHT) / 2;
+
+  return (
+    <View testID={testID} style={styles.bar}>
+      {comparison ? <RowLabels size={size} testID={`${testID}-row-labels`} /> : null}
+      <View style={styles.viewport}>
+        <ScrollView
+          ref={scrollRef}
+          testID={`${testID}-scroll`}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onLayout={onLayout}
+          onScroll={onScroll}
+        >
+          {items.map((item, index) => (
+            <Column
+              key={item.key}
+              testID={`${testID}-item-${item.key}`}
+              item={item}
+              size={size}
+              lastLabel={lastLabel}
+              closesRow={index === lastTableIndex}
+              onPress={onPressItem ? () => onPressItem(item.key) : undefined}
+            />
+          ))}
+        </ScrollView>
+        {hidden.left > 0 ? <EdgeMark text={`‹ ${hidden.left}`} side="left" top={markTop} /> : null}
+        {hidden.right > 0 ? (
+          <EdgeMark text={`${hidden.right} ›`} side="right" top={markTop} />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row' },
+  viewport: { flex: 1 },
+  column: { alignItems: 'stretch' },
+  slot: { alignItems: 'center', justifyContent: 'center' },
+  labelRow: { height: LABEL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 10.5, lineHeight: LABEL_HEIGHT, textAlign: 'center' },
+  strong: { fontFamily: fontFamilies.semiBold },
+  table: {
+    marginTop: TABLE_GAP,
+    borderLeftWidth: 1,
+    borderLeftColor: colors.line1,
+  },
+  tableEnd: { borderRightWidth: 1, borderRightColor: colors.line1 },
+  tableCurrent: { backgroundColor: colors.surface0 },
+  tableRow: { flexDirection: 'row' },
+  cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  headerCell: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
+  header: { fontSize: 10, lineHeight: 14 },
+  value: { fontSize: 11.5, lineHeight: 18 },
+  rowLabels: { width: ROW_LABELS_WIDTH },
+  rowLabel: { justifyContent: 'center' },
+  rowLabelText: { fontSize: 10.5, lineHeight: 16 },
+  mark: {
+    position: 'absolute',
+    height: MARK_HEIGHT,
+    minWidth: MARK_HEIGHT,
+    paddingHorizontal: 7,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markText: { fontSize: 11, lineHeight: 15 },
+});

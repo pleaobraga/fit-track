@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { colors } from '@/theme/tokens';
 
-import { ValueStepper } from './ValueStepper';
+import { UNIT_WIDTH, ValueStepper } from './ValueStepper';
 
 const noop = () => undefined;
 
@@ -195,4 +195,112 @@ it('shows the text being typed instead of the value', async () => {
   expect(screen.getByText('67,')).toBeOnTheScreen();
   expect(screen.queryByText('65')).toBeNull();
   expect(screen.getByText('kg')).toBeOnTheScreen();
+});
+
+it('keeps the stepper labels on the buttons and on the number', async () => {
+  const { rerender } = await render(
+    <ValueStepper
+      mode="load"
+      value={62500}
+      stepGrams={2500}
+      editingText={null}
+      onChange={noop}
+      onPressValue={noop}
+    />,
+  );
+  expect(screen.getByLabelText('Diminuir carga')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Aumentar carga')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Carga, 62,5 kg, toque para digitar')).toBeOnTheScreen();
+
+  await rerender(
+    <ValueStepper
+      mode="reps"
+      value={10}
+      stepGrams={2500}
+      editingText={null}
+      onChange={noop}
+      onPressValue={noop}
+    />,
+  );
+  expect(screen.getByLabelText('Diminuir repetições')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Aumentar repetições')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Repetições, 10, toque para digitar')).toBeOnTheScreen();
+});
+
+it('draws the step buttons 56 by 56 at the edges of the row', async () => {
+  await render(
+    <ValueStepper
+      mode="load"
+      value={62500}
+      stepGrams={2500}
+      editingText={null}
+      onChange={noop}
+      onPressValue={noop}
+    />,
+  );
+  for (const label of ['Diminuir carga', 'Aumentar carga']) {
+    expect(screen.getByLabelText(label)).toHaveStyle({ width: 56, height: 56 });
+  }
+});
+
+it('draws the unit in its own fixed-width column right after the number', async () => {
+  await render(
+    <>
+      <ValueStepper
+        mode="load"
+        value={137500}
+        stepGrams={2500}
+        editingText={null}
+        onChange={noop}
+        onPressValue={noop}
+      />
+      <ValueStepper
+        mode="reps"
+        value={999}
+        stepGrams={2500}
+        editingText={null}
+        onChange={noop}
+        onPressValue={noop}
+      />
+    </>,
+  );
+  // Same column width in both rows, so "kg" and "reps" start at the same x.
+  expect(screen.getByTestId('load-unit')).toHaveStyle({ width: UNIT_WIDTH });
+  expect(screen.getByTestId('reps-unit')).toHaveStyle({ width: UNIT_WIDTH });
+  expect(screen.getByTestId('load-unit')).toHaveTextContent('kg');
+  expect(screen.getByTestId('reps-unit')).toHaveTextContent('reps');
+  // The number sits in the column before it, flush to the right, so its digits end at the axis.
+  expect(screen.getByTestId('load-number')).toHaveStyle({ alignItems: 'flex-end' });
+  expect(screen.getByTestId('reps-number')).toHaveStyle({ alignItems: 'flex-end' });
+});
+
+it('keeps a 3-digit load and 999 reps on one line', async () => {
+  const { rerender } = await render(
+    <ValueStepper
+      mode="load"
+      value={137500}
+      stepGrams={2500}
+      editingText={null}
+      onChange={noop}
+      onPressValue={noop}
+    />,
+  );
+  const load = screen.getByText('137,5');
+  expect(load).toHaveProp('numberOfLines', 1);
+  expect(load).toHaveProp('adjustsFontSizeToFit', true);
+  expect(load).toHaveProp('minimumFontScale', 0.8);
+
+  await rerender(
+    <ValueStepper
+      mode="reps"
+      value={999}
+      stepGrams={2500}
+      editingText={null}
+      onChange={noop}
+      onPressValue={noop}
+    />,
+  );
+  const reps = screen.getByText('999');
+  expect(reps).toHaveProp('numberOfLines', 1);
+  expect(reps).toHaveProp('adjustsFontSizeToFit', true);
 });

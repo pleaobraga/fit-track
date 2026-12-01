@@ -123,8 +123,9 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.md,
+    gap: spacing.lg,
     padding: spacing.lg,
+    paddingBottom: spacing.xl,
     borderRadius: radius.xl,
     backgroundColor: colors.surface1,
   },
@@ -132,9 +133,10 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamilies.semiBold },
   kind: { flex: 1 },
   note: { textAlign: 'center' },
-  fields: { gap: spacing.sm },
+  fields: { gap: spacing.xl },
   confirm: {
-    minHeight: 50,
+    minHeight: 54,
+    marginTop: spacing.sm,
     borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',

@@ -6,14 +6,28 @@ const MAX_LOOKBACK_DAYS = 56;
 
 /**
  * What the simulation knows about a routine: its latest workout, real or assumed, and, for a
- * routine on fixed weekdays, the effective dates of its pending occurrences (marked day plus
- * the weekly delay), one per marked day not yet trained.
+ * routine on fixed weekdays, its pending occurrences, one per marked day not yet trained.
  */
 type RoutineState = {
   lastDoneDate: string | null;
   lastVariation: number | null;
-  pending: string[];
+  pending: Occurrence[];
 };
+
+/**
+ * A pending occurrence: `due` is the effective date (marked day plus the weekly delay), and
+ * `origin` is when it first fell due, which only breaks ties between occurrences due the same
+ * day (a leftover brought forward to Monday keeps its place in line).
+ */
+type Occurrence = { due: string; origin: string };
+
+/** When a routine falls due, and since when (the same, unless it is a leftover brought forward). */
+type Due = Occurrence;
+
+function isOlder(a: Due, b: Due | null): boolean {
+  if (b === null) return true;
+  return a.due !== b.due ? a.due < b.due : a.origin < b.origin;
+}
 
 /**
  * What the simulation carries from one day to the next beyond each routine's own state.
@@ -35,34 +49,40 @@ function markedWeekdays(routine: PlanRoutine): number[] | null {
   return routine.recurrence.type === 'weekdays' ? routine.recurrence.weekdays : null;
 }
 
-/** The oldest of the pending dates, or null when there is none. */
-function oldest(dates: string[]): string | null {
-  return dates.reduce<string | null>(
-    (best, date) => (best === null || date < best ? date : best),
+/** The oldest of the pending occurrences, or null when there is none. */
+function oldest(pending: Occurrence[]): Occurrence | null {
+  return pending.reduce<Occurrence | null>(
+    (best, item) => (isOlder(item, best) ? item : best),
     null,
   );
 }
 
 /**
- * The day a routine falls due, or null when it does not right now: a routine resting a number of
+ * When a routine falls due, or null when it does not right now: a routine resting a number of
  * days falls due after its last workout, one on fixed weekdays when its oldest occurrence does.
  */
-function dueDate(routine: PlanRoutine, state: RoutineState): string | null {
+function dueDate(routine: PlanRoutine, state: RoutineState): Due | null {
   if (routine.recurrence.type === 'weekdays') return oldest(state.pending);
-  if (state.lastDoneDate === null) return routine.startDate;
-  return addDays(state.lastDoneDate, routine.recurrence.restDays + 1);
+  const due =
+    state.lastDoneDate === null
+      ? routine.startDate
+      : addDays(state.lastDoneDate, routine.recurrence.restDays + 1);
+  return { due, origin: due };
 }
 
 /**
- * Start of a week (Monday). What the week before left pending is carried over, at most one
- * occurrence per routine (the oldest), and the weekly delay is the number carried. A week
- * without any workout carries nothing: the new week starts on the marked days.
+ * Start of `monday`. What the week before left pending is carried over, at most one occurrence
+ * per routine (the oldest), and the weekly delay is the number carried. Every leftover is due
+ * by Monday at the latest, so the leftovers take the first days of the week, in the order they
+ * fell due; the week's own occurrences follow. A week without any workout carries nothing: the
+ * new week starts on the marked days.
  */
-function startWeek(sim: Simulation): void {
+function startWeek(sim: Simulation, monday: string): void {
   let carried = 0;
   for (const state of sim.states.values()) {
     const keep = sim.weekHadWorkout ? oldest(state.pending) : null;
-    state.pending = keep === null ? [] : [keep];
+    state.pending =
+      keep === null ? [] : [{ due: keep.due < monday ? keep.due : monday, origin: keep.origin }];
     if (keep !== null) carried += 1;
   }
   sim.delay = carried;
@@ -79,7 +99,8 @@ function bornOn(sim: Simulation, day: string): void {
     const state = sim.states.get(routine.id);
     if (!state || !markedWeekdays(routine)?.includes(weekday)) continue;
     if (routine.startDate > day || sim.usedUp.has(`${routine.id} ${day}`)) continue;
-    state.pending.push(addDays(day, sim.delay));
+    const due = addDays(day, sim.delay);
+    state.pending.push({ due, origin: due });
   }
 }
 
@@ -87,7 +108,10 @@ function bornOn(sim: Simulation, day: string): void {
 function delayWeek(sim: Simulation): void {
   sim.delay += 1;
   for (const state of sim.states.values()) {
-    state.pending = state.pending.map((date) => addDays(date, 1));
+    state.pending = state.pending.map((item) => ({
+      due: addDays(item.due, 1),
+      origin: addDays(item.origin, 1),
+    }));
   }
 }
 
@@ -102,7 +126,7 @@ function takeOccurrence(
   day: string,
 ): void {
   const first = oldest(state.pending);
-  if (first !== null) {
+  if (first) {
     state.pending.splice(state.pending.indexOf(first), 1);
     return;
   }
@@ -123,13 +147,13 @@ function pickCandidate(
   day: string,
 ): PlanRoutine | null {
   let best: PlanRoutine | null = null;
-  let bestDue = '';
+  let bestDue: Due | null = null;
   for (const routine of routines) {
     if (routine.startDate > day) continue;
     const state = states.get(routine.id);
     const due = state ? dueDate(routine, state) : null;
-    if (due === null || due > day) continue;
-    if (best === null || due < bestDue) {
+    if (due === null || due.due > day) continue;
+    if (isOlder(due, bestDue)) {
       best = routine;
       bestDue = due;
     }
@@ -204,7 +228,7 @@ export function buildPlan(input: PlanInput): PlanResult {
   const dismissedDates = new Set(input.dismissed);
 
   for (let day = startDay; day <= lastDay; day = addDays(day, 1)) {
-    if (isoWeekday(day) === 1) startWeek(sim);
+    if (isoWeekday(day) === 1) startWeek(sim, day);
     bornOn(sim, day);
 
     const doneToday = doneByDate.get(day) ?? [];

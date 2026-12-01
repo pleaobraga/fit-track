@@ -11,6 +11,7 @@ const WED = 3;
 const THU = 4;
 const FRI = 5;
 const SAT = 6;
+const SUN = 7;
 
 function fixed(id: string, weekdays: number[], startDate: string, variationCount = 1): PlanRoutine {
   return { id, recurrence: { type: 'weekdays', weekdays }, startDate, variationCount };
@@ -274,6 +275,90 @@ describe('buildPlan with routines on fixed weekdays', () => {
       '2026-12-14 A',
       '2026-12-15 A',
     ]);
+  });
+
+  describe('leftovers come first in the next week', () => {
+    it('puts a Sunday occurrence carried with a big delay on Monday, before the week itself', () => {
+      // A on Sunday, B on Monday. B was missed Monday to Friday (delay 5) and done on
+      // Saturday, so A, born on Sunday, falls due on Friday of the next week: a leftover.
+      // The new week has delay 1: the leftover takes Monday, B (due Tuesday) follows.
+      const result = plan({
+        routines: [fixed('A', [SUN], '2026-11-30'), fixed('B', [MON], '2026-11-30')],
+        absences: ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map(
+          (date) => absence(date, 'B'),
+        ),
+        done: [done('2026-12-05', 'B')],
+        autoSince: '2026-11-30',
+        today: '2026-12-07',
+        until: '2026-12-09',
+      });
+
+      expect(summary(result)).toEqual(['2026-12-07 A', '2026-12-08 B']);
+    });
+
+    it('puts a Sunday occurrence of another routine on Monday, and A two days later', () => {
+      // A on Tuesday, B on Sunday. A was missed Tuesday to Friday (delay 4) and done on
+      // Saturday; B, born on Sunday, falls due on Thursday of the next week: a leftover.
+      // Delay 1 next week: B on Monday, then A (born Tuesday, due Wednesday).
+      const result = plan({
+        routines: [fixed('A', [TUE], '2026-11-30'), fixed('B', [SUN], '2026-11-30')],
+        absences: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map((date) =>
+          absence(date, 'A'),
+        ),
+        done: [done('2026-12-05', 'A')],
+        autoSince: '2026-11-30',
+        today: '2026-12-07',
+        until: '2026-12-09',
+      });
+
+      expect(summary(result)).toEqual(['2026-12-07 B', '2026-12-09 A']);
+    });
+
+    it('serves several leftovers in the order they fell due, not in the order of the list', () => {
+      // P on Friday, Q on Thursday, S on Wednesday (done). Thursday to Sunday went by with
+      // nothing done and the missed days dismissed, so Q (due Thu) and P (due Fri) are both
+      // left over, and both are due before Monday: they take Monday and Tuesday in the order
+      // they fell due, Q then P, although P comes first in the list. The delay is 2, so the
+      // week's own S (Wednesday) is due on Friday.
+      const result = plan({
+        routines: [
+          fixed('P', [FRI], '2026-11-30'),
+          fixed('Q', [THU], '2026-11-30'),
+          fixed('S', [WED], '2026-11-30'),
+        ],
+        done: [done('2026-12-02', 'S')],
+        dismissed: ['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'],
+        autoSince: '2026-11-30',
+        today: '2026-12-07',
+        until: '2026-12-11',
+      });
+
+      expect(summary(result)).toEqual(['2026-12-07 Q', '2026-12-08 P', '2026-12-11 S']);
+    });
+  });
+
+  describe('leftovers that fall due after Monday', () => {
+    it('keep the order in which they fell due, not the order of the list', () => {
+      // P on Sunday, Q on Saturday, R on Monday. R was missed on Monday and Tuesday (delay 2)
+      // and done on Wednesday. Q (born Saturday) falls due on Monday 12-07 and P (born Sunday)
+      // on Tuesday 12-08: both are left over, and both are brought forward to Monday. They take
+      // Monday and Tuesday as Q then P (the order they fell due), although P is first in the list.
+      // The delay is 2, so R's own Monday occurrence is due on Wednesday.
+      const result = plan({
+        routines: [
+          fixed('P', [SUN], '2026-11-30'),
+          fixed('Q', [SAT], '2026-11-30'),
+          fixed('R', [MON], '2026-11-30'),
+        ],
+        absences: [absence('2026-11-30', 'R'), absence('2026-12-01', 'R')],
+        done: [done('2026-12-02', 'R')],
+        autoSince: '2026-11-30',
+        today: '2026-12-07',
+        until: '2026-12-09',
+      });
+
+      expect(summary(result)).toEqual(['2026-12-07 Q', '2026-12-08 P', '2026-12-09 R']);
+    });
   });
 
   it('keeps every marked day of a routine, shifted together by the delay', () => {

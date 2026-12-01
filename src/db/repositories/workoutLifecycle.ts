@@ -1,0 +1,139 @@
+import { eq, inArray } from 'drizzle-orm';
+
+import { todayIsoDate } from '@/domain/dates';
+import { hasAnyDoneSet, isWorkoutComplete } from '@/domain/workouts/progress';
+import {
+  finishTiming,
+  lastActivityAt,
+  pauseTiming,
+  reopenTiming,
+  resumeTiming,
+} from '@/domain/workouts/timing';
+
+import { workoutExercises, workouts, workoutSets } from '../schema';
+import { ValidationError, type Db } from '../types';
+import { getActiveWorkout, getWorkout } from './workouts';
+
+export type FinishOutcome = 'completed' | 'incomplete' | 'discarded';
+
+type WorkoutRow = typeof workouts.$inferSelect;
+
+function getWorkoutRow(tx: Db, id: string): WorkoutRow {
+  const row = tx.select().from(workouts).where(eq(workouts.id, id)).get();
+  if (!row) throw new Error(`Workout not found: ${id}`);
+  return row;
+}
+
+/** Sets, exercises and the workout itself, in that order. */
+function deleteWorkoutRows(tx: Db, id: string): void {
+  const exerciseIds = tx
+    .select({ id: workoutExercises.id })
+    .from(workoutExercises)
+    .where(eq(workoutExercises.workoutId, id))
+    .all()
+    .map((row) => row.id);
+  if (exerciseIds.length > 0) {
+    tx.delete(workoutSets).where(inArray(workoutSets.workoutExerciseId, exerciseIds)).run();
+  }
+  tx.delete(workoutExercises).where(eq(workoutExercises.workoutId, id)).run();
+  tx.delete(workouts).where(eq(workouts.id, id)).run();
+}
+
+/** Stops the clock of a running workout. Pausing a paused (or ended) workout does nothing. */
+export function pauseWorkout(db: Db, id: string, now: number = Date.now()): void {
+  db.transaction((tx) => {
+    const row = getWorkoutRow(tx, id);
+    if (row.status !== 'in_progress' || row.pausedAt !== null) return;
+    tx.update(workouts)
+      .set({ ...pauseTiming(row, now), updatedAt: now })
+      .where(eq(workouts.id, id))
+      .run();
+  });
+}
+
+/** Restarts the clock of a paused workout. Resuming a running (or ended) workout does nothing. */
+export function resumeWorkout(db: Db, id: string, now: number = Date.now()): void {
+  db.transaction((tx) => {
+    const row = getWorkoutRow(tx, id);
+    if (row.status !== 'in_progress' || row.pausedAt === null) return;
+    tx.update(workouts)
+      .set({ ...resumeTiming(row, now), updatedAt: now })
+      .where(eq(workouts.id, id))
+      .run();
+  });
+}
+
+/**
+ * Ends the workout in progress at its last set. Without any done set it is deleted instead;
+ * otherwise it is `completed` when `isWorkoutComplete` and `incomplete` when not, or always
+ * `incomplete` with `alwaysIncomplete`.
+ */
+function finishRow(tx: Db, id: string, alwaysIncomplete: boolean): FinishOutcome {
+  const row = getWorkoutRow(tx, id);
+  if (row.status !== 'in_progress') throw new Error(`Workout is not in progress: ${id}`);
+  const exercises = getWorkout(tx, id)?.exercises ?? [];
+  if (!hasAnyDoneSet(exercises)) {
+    deleteWorkoutRows(tx, id);
+    return 'discarded';
+  }
+  const status = !alwaysIncomplete && isWorkoutComplete(exercises) ? 'completed' : 'incomplete';
+  tx.update(workouts)
+    .set({ ...finishTiming(row), pausedAt: null, status, updatedAt: Date.now() })
+    .where(eq(workouts.id, id))
+    .run();
+  return status;
+}
+
+/** Ends the workout in progress; see `finishRow`. Throws for a workout that is not in progress. */
+export function finishWorkout(db: Db, id: string): FinishOutcome {
+  return db.transaction((tx) => finishRow(tx, id, false));
+}
+
+/**
+ * Takes an incomplete workout back to in progress, keeping the time already counted. Refused
+ * while another workout is in progress. Throws for a workout that is not incomplete.
+ */
+export function reopenWorkout(db: Db, id: string, now: number = Date.now()): void {
+  db.transaction((tx) => {
+    const row = getWorkoutRow(tx, id);
+    if (row.status !== 'incomplete') throw new Error(`Workout is not incomplete: ${id}`);
+    if (getActiveWorkout(tx)) {
+      throw new ValidationError('workout', 'Já existe um treino em andamento.');
+    }
+    tx.update(workouts)
+      .set({ ...reopenTiming(row, now), status: 'in_progress', updatedAt: now })
+      .where(eq(workouts.id, id))
+      .run();
+  });
+}
+
+/** An incomplete workout becomes completed; sets and times stay. Any other status is left alone. */
+export function markWorkoutCompleted(db: Db, id: string): void {
+  db.transaction((tx) => {
+    const row = getWorkoutRow(tx, id);
+    if (row.status !== 'incomplete') return;
+    tx.update(workouts)
+      .set({ status: 'completed', updatedAt: Date.now() })
+      .where(eq(workouts.id, id))
+      .run();
+  });
+}
+
+/** Deletes the workout with its sets and exercises. */
+export function deleteWorkout(db: Db, id: string): void {
+  db.transaction((tx) => deleteWorkoutRows(tx, id));
+}
+
+/**
+ * Closes a workout left in progress since an earlier local day: like `finishWorkout`, but
+ * never `completed`, since the user did not say so. 'none' when there was nothing to close.
+ */
+export function closeStaleWorkout(db: Db, now: number = Date.now()): FinishOutcome | 'none' {
+  return db.transaction((tx) => {
+    const active = getActiveWorkout(tx);
+    if (!active) return 'none';
+    const lastDay = todayIsoDate(new Date(lastActivityAt(active)));
+    if (lastDay >= todayIsoDate(new Date(now))) return 'none';
+    return finishRow(tx, active.id, true);
+  });
+}

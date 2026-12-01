@@ -1,0 +1,309 @@
+import { seededDb, exerciseId, saveTestRoutine } from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
+
+import { archiveExercise } from './exercises';
+import { archiveRoutine } from './routines';
+import { updateSettings } from './settings';
+import {
+  getLastTimes,
+  listFinishedWorkoutsOn,
+  listIncompleteWorkouts,
+  listStartOptions,
+} from './workoutQueries';
+import { finishWorkout } from './workoutLifecycle';
+import { completeSet, getWorkout } from './workouts';
+import type { Db } from '../types';
+
+const minute = 60_000;
+const day = (d: number, h = 18) => new Date(2026, 10, d, h, 0).getTime();
+
+/**
+ * Starts a workout of a variation, completes `count` of its sets (all by default) with the
+ * given load and reps, and ends it. Returns the workout id.
+ */
+function finishedWorkout(
+  db: Db,
+  opts: {
+    routineId: string;
+    variationIndex?: number;
+    at: number;
+    count?: number;
+    loadGrams?: number;
+    reps?: number;
+  },
+): string {
+  const id = startTestWorkout(db, {
+    routineId: opts.routineId,
+    variationIndex: opts.variationIndex,
+    now: opts.at,
+  });
+  const sets = (getWorkout(db, id)?.exercises ?? []).flatMap((exercise) => exercise.sets);
+  sets.slice(0, opts.count ?? sets.length).forEach((set, index) => {
+    completeSet(
+      db,
+      set.id,
+      { kind: set.kind, loadGrams: opts.loadGrams ?? 50_000, reps: opts.reps ?? 10 },
+      opts.at + (index + 1) * minute,
+    );
+  });
+  finishWorkout(db, id);
+  return id;
+}
+
+describe('listStartOptions', () => {
+  it('lists active routines with their next variation, groups, exercise count and estimate', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+
+    expect(listStartOptions(db)).toEqual([
+      {
+        routineId,
+        routineName: 'Ficha A',
+        variationCount: 2,
+        variationIndex: 0,
+        variationLabel: 'A1',
+        title: 'Ficha A, variação A1',
+        groups: ['Quadríceps', 'Costas', 'Bíceps'],
+        exerciseCount: 4,
+        // 12 sets at 60 s each, 11 rests of 60 s
+        estimatedSeconds: 12 * 60 + 11 * 60,
+      },
+    ]);
+
+    finishedWorkout(db, { routineId, at: day(30), count: 1 });
+    updateSettings(db, { secondsPerSet: 30 });
+
+    expect(listStartOptions(db)).toMatchObject([
+      {
+        variationIndex: 1,
+        variationLabel: 'A2',
+        title: 'Ficha A, variação A2',
+        groups: ['Quadríceps'],
+        exerciseCount: 1,
+        estimatedSeconds: 3 * 30 + 2 * 60,
+      },
+    ]);
+  });
+
+  it('uses the default rest time from the settings when the routine has none', () => {
+    const db = seededDb();
+    saveTestRoutine(db, { restSeconds: null });
+    updateSettings(db, { defaultRestSeconds: 90 });
+
+    expect(listStartOptions(db)[0]?.estimatedSeconds).toBe(12 * 60 + 11 * 90);
+  });
+
+  it('keeps the order of the routine list', () => {
+    const db = seededDb();
+    saveTestRoutine(db, { name: 'Ficha B' });
+    saveTestRoutine(db, { name: 'Ficha C' });
+
+    expect(listStartOptions(db).map((option) => option.routineName)).toEqual([
+      'Ficha B',
+      'Ficha C',
+    ]);
+  });
+
+  it('leaves archived routines out of the start options', () => {
+    const db = seededDb();
+    const kept = saveTestRoutine(db, { name: 'Ficha B' });
+    const archived = saveTestRoutine(db, { name: 'Ficha C' });
+    archiveRoutine(db, archived);
+
+    expect(listStartOptions(db).map((option) => option.routineId)).toEqual([kept]);
+  });
+});
+
+describe('workout lists', () => {
+  it('lists incomplete workouts newest first, and the workouts finished on a day', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const older = finishedWorkout(db, { routineId, at: day(20), count: 2 });
+    const completed = finishedWorkout(db, { routineId, at: day(24) });
+    const sameDayLate = finishedWorkout(db, { routineId, at: day(26, 19), count: 1 });
+    const sameDayEarly = finishedWorkout(db, { routineId, at: day(26, 8), variationIndex: 1 });
+    const newer = finishedWorkout(db, { routineId, at: day(28), count: 1 });
+    startTestWorkout(db, { routineId, now: day(29) });
+
+    const incomplete = listIncompleteWorkouts(db);
+    expect(incomplete.map((item) => item.id)).toEqual([newer, sameDayLate, older]);
+    expect(incomplete[0]).toEqual({
+      id: newer,
+      title: 'Ficha A, variação A1',
+      shortTitle: 'Ficha A1',
+      status: 'incomplete',
+      date: '2026-11-28',
+      startedAt: day(28),
+      endedAt: day(28) + minute,
+      durationMs: minute,
+      estimatedSeconds: 12 * 60 + 11 * 60,
+      groups: ['Quadríceps', 'Costas', 'Bíceps'],
+    });
+
+    const onDay = listFinishedWorkoutsOn(db, '2026-11-26');
+    expect(onDay.map((item) => item.id)).toEqual([sameDayEarly, sameDayLate]);
+    expect(onDay[0]).toMatchObject({ status: 'completed', groups: ['Quadríceps'] });
+    expect(listFinishedWorkoutsOn(db, '2026-11-24').map((item) => item.id)).toEqual([completed]);
+    expect(listFinishedWorkoutsOn(db, '2026-11-29')).toEqual([]);
+  });
+});
+
+describe('getLastTimes', () => {
+  const legPress = (db: Db) => exerciseId(db, 'Leg press 45°');
+
+  it('finds the last time in the same variation and the last time anywhere', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const otherRoutineId = saveTestRoutine(db, { name: 'Ficha B' });
+    finishedWorkout(db, { routineId, at: day(20), loadGrams: 40_000, reps: 8 });
+    const sameVariation = finishedWorkout(db, {
+      routineId,
+      at: day(22),
+      loadGrams: 60_000,
+      reps: 9,
+    });
+    finishedWorkout(db, { routineId, at: day(23), variationIndex: 1, loadGrams: 70_000, reps: 7 });
+    const anywhere = finishedWorkout(db, {
+      routineId: otherRoutineId,
+      at: day(25),
+      loadGrams: 80_000,
+      reps: 6,
+    });
+    const current = startTestWorkout(db, { routineId, now: day(30) });
+
+    const last = getLastTimes(db, {
+      exerciseId: legPress(db),
+      routineId,
+      variationIndex: 0,
+      excludeWorkoutId: current,
+    });
+
+    expect(last.sameVariation?.startedAt).toBe(day(22));
+    expect(last.sameVariation?.sets).toEqual([
+      {
+        kind: 'warmup',
+        done: true,
+        loadGrams: 60_000,
+        reps: 9,
+        plannedLoadGrams: 20_000,
+        plannedReps: 12,
+      },
+      {
+        kind: 'work',
+        done: true,
+        loadGrams: 60_000,
+        reps: 9,
+        plannedLoadGrams: 80_000,
+        plannedReps: 10,
+      },
+      {
+        kind: 'work',
+        done: true,
+        loadGrams: 60_000,
+        reps: 9,
+        plannedLoadGrams: 80_000,
+        plannedReps: 10,
+      },
+    ]);
+    expect(last.anywhere?.startedAt).toBe(day(25));
+    expect(last.anywhere?.sets.map((set) => set.loadGrams)).toEqual([80_000, 80_000, 80_000]);
+    expect(sameVariation).not.toBe(anywhere);
+  });
+
+  it('fills the sets that were not done with their plan and no values', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    finishedWorkout(db, { routineId, at: day(20), count: 2 });
+    const current = startTestWorkout(db, { routineId, now: day(30) });
+
+    const last = getLastTimes(db, {
+      exerciseId: legPress(db),
+      routineId,
+      variationIndex: 0,
+      excludeWorkoutId: current,
+    });
+
+    expect(last.sameVariation?.sets).toEqual([
+      {
+        kind: 'warmup',
+        done: true,
+        loadGrams: 50_000,
+        reps: 10,
+        plannedLoadGrams: 20_000,
+        plannedReps: 12,
+      },
+      {
+        kind: 'work',
+        done: true,
+        loadGrams: 50_000,
+        reps: 10,
+        plannedLoadGrams: 80_000,
+        plannedReps: 10,
+      },
+      {
+        kind: 'work',
+        done: false,
+        loadGrams: null,
+        reps: null,
+        plannedLoadGrams: 80_000,
+        plannedReps: 10,
+      },
+    ]);
+  });
+
+  it('ignores the current workout, workouts in progress and workouts where the exercise had no done set', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const query = (excludeWorkoutId: string) => ({
+      exerciseId: legPress(db),
+      routineId,
+      variationIndex: 0,
+      excludeWorkoutId,
+    });
+
+    // no done set of the leg press: only the second exercise has one
+    const noSetOfIt = startTestWorkout(db, { routineId, now: day(20) });
+    const rowing = getWorkout(db, noSetOfIt)?.exercises[1]?.sets[0];
+    completeSet(db, rowing!.id, { kind: 'warmup', loadGrams: 10_000, reps: 10 }, day(20) + minute);
+    finishWorkout(db, noSetOfIt);
+    expect(getLastTimes(db, query('none'))).toEqual({ sameVariation: null, anywhere: null });
+
+    // a finished workout that is excluded, and one in progress with a done set
+    const excluded = finishedWorkout(db, { routineId, at: day(22), count: 1 });
+    expect(getLastTimes(db, query(excluded))).toEqual({ sameVariation: null, anywhere: null });
+
+    const running = startTestWorkout(db, { routineId, now: day(25) });
+    const firstSet = getWorkout(db, running)?.exercises[0]?.sets[0];
+    completeSet(
+      db,
+      firstSet!.id,
+      { kind: 'warmup', loadGrams: 10_000, reps: 10 },
+      day(25) + minute,
+    );
+    expect(getLastTimes(db, query('none')).sameVariation?.startedAt).toBe(day(22));
+    expect(getLastTimes(db, query(running)).anywhere?.startedAt).toBe(day(22));
+  });
+
+  it('keeps showing an archived exercise in a past workout', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    finishedWorkout(db, { routineId, at: day(20) });
+    const archivedId = legPress(db);
+    archiveExercise(db, archivedId);
+    const current = startTestWorkout(db, { routineId, now: day(30) });
+
+    const last = getLastTimes(db, {
+      exerciseId: archivedId,
+      routineId,
+      variationIndex: 0,
+      excludeWorkoutId: current,
+    });
+
+    expect(last.sameVariation?.sets).toHaveLength(3);
+    expect(listFinishedWorkoutsOn(db, '2026-11-20')[0]?.groups).toEqual([
+      'Quadríceps',
+      'Costas',
+      'Bíceps',
+    ]);
+  });
+});

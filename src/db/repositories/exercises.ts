@@ -1,9 +1,10 @@
-import { and, asc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, asc, countDistinct, eq, isNotNull, isNull, max, ne } from 'drizzle-orm';
 
+import { todayIsoDate } from '@/domain/dates';
 import { cleanName, normalizeText } from '@/domain/text';
 
 import { newId } from '../ids';
-import { exercises, muscleGroups } from '../schema';
+import { exercises, muscleGroups, workoutExercises, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
 import { removeUnusedUserGroups, type MuscleGroup } from './muscleGroups';
 import { listRoutinesUsingExercise } from './routines';
@@ -17,6 +18,8 @@ export type ExerciseListItem = {
 };
 
 export type ExerciseDetail = ExerciseListItem & {
+  /** Workouts with at least one done set of the exercise. */
+  workoutCount: number;
   usedIn: { routineName: string; variationLabels: string[] }[];
 };
 
@@ -44,12 +47,28 @@ type ExerciseRow = {
   groupIsBuiltin: boolean;
 };
 
-function toListItem(row: ExerciseRow): ExerciseListItem {
+/** When each exercise's most recent done set was done, by exercise id. */
+function lastDoneAtByExercise(db: Db): Map<string, number> {
+  const rows = db
+    .select({ exerciseId: workoutExercises.exerciseId, lastDoneAt: max(workoutSets.completedAt) })
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .where(isNotNull(workoutSets.completedAt))
+    .groupBy(workoutExercises.exerciseId)
+    .all();
+  const result = new Map<string, number>();
+  for (const row of rows) {
+    if (row.lastDoneAt !== null) result.set(row.exerciseId, row.lastDoneAt);
+  }
+  return result;
+}
+
+function toListItem(row: ExerciseRow, lastDoneAt: number | undefined): ExerciseListItem {
   return {
     id: row.id,
     name: row.name,
     group: { id: row.groupId, name: row.groupName, isBuiltin: row.groupIsBuiltin },
-    lastDoneOn: null,
+    lastDoneOn: lastDoneAt === undefined ? null : todayIsoDate(new Date(lastDoneAt)),
     archivedAt: row.archivedAt,
   };
 }
@@ -59,6 +78,7 @@ export function listExercises(db: Db, opts?: { archived?: boolean }): ExerciseLi
   const archivedFilter = opts?.archived
     ? isNotNull(exercises.archivedAt)
     : isNull(exercises.archivedAt);
+  const lastDoneAt = lastDoneAtByExercise(db);
   return db
     .select(exerciseColumns)
     .from(exercises)
@@ -66,7 +86,7 @@ export function listExercises(db: Db, opts?: { archived?: boolean }): ExerciseLi
     .where(archivedFilter)
     .orderBy(asc(exercises.nameNormalized))
     .all()
-    .map(toListItem);
+    .map((row) => toListItem(row, lastDoneAt.get(row.id)));
 }
 
 export function getExercise(db: Db, id: string): ExerciseDetail | null {
@@ -76,7 +96,21 @@ export function getExercise(db: Db, id: string): ExerciseDetail | null {
     .innerJoin(muscleGroups, eq(exercises.muscleGroupId, muscleGroups.id))
     .where(eq(exercises.id, id))
     .get();
-  return row ? { ...toListItem(row), usedIn: listRoutinesUsingExercise(db, id) } : null;
+  if (!row) return null;
+  const done = db
+    .select({
+      lastDoneAt: max(workoutSets.completedAt),
+      workoutCount: countDistinct(workoutExercises.workoutId),
+    })
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .where(and(eq(workoutExercises.exerciseId, id), isNotNull(workoutSets.completedAt)))
+    .get();
+  return {
+    ...toListItem(row, done?.lastDoneAt ?? undefined),
+    workoutCount: done?.workoutCount ?? 0,
+    usedIn: listRoutinesUsingExercise(db, id),
+  };
 }
 
 /** Resolves the chosen group to an id, creating a user group when the name is new. */

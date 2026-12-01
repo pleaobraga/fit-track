@@ -1,0 +1,84 @@
+import type { SetKind, WorkoutExercise, WorkoutSet } from './types';
+import { describeSetCount, hasAnyDoneSet, isDone, isWorkoutComplete, setOrdinal } from './progress';
+
+function kinds(...codes: string[]): { kind: SetKind }[] {
+  return codes.map((code) => ({ kind: code === 'W' ? 'warmup' : 'work' }));
+}
+
+/** 'w' = pending work set, 'w+' = done work set; upper case = warm-up. */
+function exercise(skipped: boolean, ...codes: string[]): WorkoutExercise {
+  const sets: WorkoutSet[] = codes.map((code, index) => ({
+    id: `set-${index}`,
+    kind: code.startsWith('W') ? 'warmup' : 'work',
+    planned: true,
+    plannedLoadGrams: null,
+    plannedReps: null,
+    loadGrams: null,
+    reps: null,
+    completedAt: code.endsWith('+') ? 1000 + index : null,
+  }));
+  return {
+    id: 'exercise',
+    exerciseId: 'exercise-id',
+    exerciseName: 'Exercício',
+    groupName: 'Grupo',
+    originalExerciseName: null,
+    skipped,
+    sets,
+  };
+}
+
+describe('isDone and hasAnyDoneSet', () => {
+  it('treats a set with a completion time as done', () => {
+    expect(isDone({ completedAt: 1 })).toBe(true);
+    expect(isDone({ completedAt: null })).toBe(false);
+  });
+
+  it('finds a done set in any exercise', () => {
+    expect(hasAnyDoneSet([exercise(false, 'w', 'w'), exercise(false, 'w', 'w+')])).toBe(true);
+    expect(hasAnyDoneSet([exercise(false, 'w', 'w')])).toBe(false);
+    expect(hasAnyDoneSet([])).toBe(false);
+  });
+});
+
+describe('isWorkoutComplete', () => {
+  it('is complete when every set of every exercise that was not skipped is done', () => {
+    expect(isWorkoutComplete([exercise(false, 'W+', 'w+'), exercise(false, 'w+')])).toBe(true);
+  });
+
+  it('is not complete with a pending set', () => {
+    expect(isWorkoutComplete([exercise(false, 'W+', 'w+'), exercise(false, 'w+', 'w')])).toBe(
+      false,
+    );
+  });
+
+  it('ignores the pending sets of a skipped exercise', () => {
+    expect(isWorkoutComplete([exercise(false, 'w+'), exercise(true, 'w', 'w')])).toBe(true);
+  });
+
+  it('is not complete when nothing was done', () => {
+    expect(isWorkoutComplete([exercise(true, 'w'), exercise(true, 'w')])).toBe(false);
+    expect(isWorkoutComplete([])).toBe(false);
+  });
+});
+
+describe('setOrdinal', () => {
+  it('counts within the kind of the set, 1-based', () => {
+    const sets = kinds('W', 'W', 'w', 'W', 'w');
+    expect([0, 1, 2, 3, 4].map((index) => setOrdinal(sets, index))).toEqual([1, 2, 1, 3, 2]);
+  });
+});
+
+describe('describeSetCount', () => {
+  it('gives the total and the split', () => {
+    expect(describeSetCount(kinds('W', 'W', 'W', 'W', 'w', 'w', 'w', 'w', 'w'))).toBe(
+      '9 séries: 4 aquec. + 5 trab.',
+    );
+    expect(describeSetCount(kinds('w', 'w', 'w'))).toBe('3 séries: 3 trab.');
+  });
+
+  it('uses the singular for a single set', () => {
+    expect(describeSetCount(kinds('w'))).toBe('1 série: 1 trab.');
+    expect(describeSetCount(kinds('W'))).toBe('1 série: 1 aquec.');
+  });
+});

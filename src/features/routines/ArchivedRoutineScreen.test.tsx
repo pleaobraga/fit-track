@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 
 import { archiveRoutine, listRoutines } from '@/db/repositories/routines';
 import type { Db } from '@/db/types';
@@ -113,6 +113,22 @@ describe('ArchivedRoutineScreen', () => {
     expect(listRoutines(db, { archived: true })).toHaveLength(0);
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Ficha A reativada')).toBeOnTheScreen();
+  });
+
+  it('reactivates once when "Reativar" is pressed twice', async () => {
+    const { db } = archivedRoutine();
+    await renderWithProviders(<ArchivedRoutineScreen />, { db });
+    const update = jest.spyOn(db, 'update');
+    const button = screen.getByRole('button', { name: 'Reativar' });
+
+    await act(async () => {
+      await fireEvent.press(button);
+      await fireEvent.press(button);
+    });
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText('Ficha A reativada')).toHaveLength(1);
   });
 
   it('reports the error and stays when reactivating fails', async () => {

@@ -272,7 +272,6 @@ function finishedWorkoutCount(db: Db, routineId: string): number {
 
 function toListItem(db: Db, row: RoutineRow): RoutineListItem {
   const draft = readDraft(db, row);
-  const total = draft.variations.length;
   return {
     id: row.id,
     name: row.name,

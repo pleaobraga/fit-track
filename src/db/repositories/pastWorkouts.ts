@@ -63,7 +63,8 @@ export function createPastWorkout(
 
 /**
  * Sets when an ended workout started and ended, and marks its times as known: its duration
- * becomes the interval between them. The time of each set is not touched. Throws
+ * becomes the interval between them, and the last set counts as done at the end. The time of
+ * each set is not touched. Throws
  * `ValidationError` for a workout in progress, an end that is not after the start, a start
  * outside the workout's day and an interval longer than 24 hours.
  */
@@ -96,6 +97,8 @@ export function setWorkoutTimes(
         timesKnown: true,
         elapsedMs: duration,
         elapsedAtLastSetMs: duration,
+        // The end a reopened workout would fall back to: never before the start set here.
+        lastSetAt: endedAt,
         updatedAt: Date.now(),
       })
       .where(eq(workouts.id, id))

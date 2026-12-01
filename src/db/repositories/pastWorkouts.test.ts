@@ -263,6 +263,23 @@ describe('setWorkoutTimes', () => {
     expect(getWorkout(db, workoutId)?.elapsedMs).toBe(90 * 60_000);
   });
 
+  it('moves the last set time to the new end, so a reopened workout cannot end before it starts', () => {
+    const { db, routineId } = setup();
+    const workoutId = startTestWorkout(db, { routineId, now: at(PAST, 18) });
+    const [first] = allSets(db, workoutId);
+    if (!first) throw new Error('No set');
+    completeSet(db, first.id, { kind: 'warmup', loadGrams: 30_000, reps: 12 }, at(PAST, 18, 10));
+    finishWorkout(db, workoutId);
+
+    setWorkoutTimes(db, workoutId, { startedAt: at(PAST, 20), endedAt: at(PAST, 21) });
+    expect(getWorkout(db, workoutId)).toMatchObject({ lastSetAt: at(PAST, 21) });
+
+    reopenWorkout(db, workoutId, at(TODAY, 8));
+    finishWorkout(db, workoutId);
+    const ended = getWorkout(db, workoutId);
+    expect(ended?.endedAt).toBeGreaterThanOrEqual(ended?.startedAt ?? 0);
+  });
+
   it('refuses an end before the start, a start on another day, and a workout in progress', () => {
     const { db, routineId } = setup();
     const { id } = createPastWorkout(db, pastInput(db, routineId), TODAY);

@@ -5,6 +5,7 @@ import { todayIsoDate } from '@/domain/dates';
 import { variationLabel } from '@/domain/routines/recurrence';
 import type { SetDraft } from '@/domain/routines/types';
 import { estimateSeconds } from '@/domain/workouts/estimate';
+import { isPastEntry } from '@/domain/workouts/pastEntry';
 import { markSetDone, startTiming } from '@/domain/workouts/timing';
 import type {
   SetKind,
@@ -237,6 +238,7 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
     date: row.date,
     currentPosition: row.currentPosition,
     timesKnown: row.timesKnown,
+    pastEntry: isPastEntry(row),
     startedAt: row.startedAt,
     endedAt: row.endedAt,
     pausedAt: row.pausedAt,

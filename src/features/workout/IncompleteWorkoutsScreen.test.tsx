@@ -12,17 +12,35 @@ import { notifyWorkoutsChanged } from './useWorkout';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+// Whether the screen is the one in front, and who is told when that changes.
+let mockFocused = true;
+const mockFocusListeners = new Set<(focused: boolean) => void>();
+function setScreenFocus(focused: boolean) {
+  mockFocused = focused;
+  mockFocusListeners.forEach((listener) => listener(focused));
+}
 jest.mock('expo-router', () => {
-  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  const { useEffect, useState } = jest.requireActual<typeof import('react')>('react');
   return {
     useRouter: () => ({ push: mockPush, back: mockBack }),
-    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+    // Runs the effect while the screen is focused and cleans it up when it loses focus.
+    useFocusEffect: (effect: () => void | (() => void)) => {
+      const [focused, setFocused] = useState(mockFocused);
+      useEffect(() => {
+        mockFocusListeners.add(setFocused);
+        return () => {
+          mockFocusListeners.delete(setFocused);
+        };
+      }, []);
+      useEffect(() => (focused ? effect() : undefined), [effect, focused]);
+    },
   };
 });
 
 beforeEach(() => {
   mockPush.mockReset();
   mockBack.mockReset();
+  mockFocused = true;
 });
 
 const minute = 60_000;
@@ -81,6 +99,33 @@ describe('IncompleteWorkoutsScreen', () => {
 
     deleteWorkout(db, id);
     await act(async () => notifyWorkoutsChanged());
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not go back by itself while another screen is in front of it', async () => {
+    const db = seededDb();
+    const id = incompleteWorkout(db, saveTestRoutine(db), 0, new Date(2026, 10, 27, 18, 5));
+    await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
+
+    // The last row was opened and its workout continued: the exercise screen is now on top.
+    await act(async () => setScreenFocus(false));
+    deleteWorkout(db, id);
+    await act(async () => notifyWorkoutsChanged());
+
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('goes back when it is in front again and the list is empty', async () => {
+    const db = seededDb();
+    const id = incompleteWorkout(db, saveTestRoutine(db), 0, new Date(2026, 10, 27, 18, 5));
+    await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
+    await act(async () => setScreenFocus(false));
+    deleteWorkout(db, id);
+    await act(async () => notifyWorkoutsChanged());
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await act(async () => setScreenFocus(true));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });

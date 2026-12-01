@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
+import { NUMBER_HEADERS, type NumberRow } from '@/domain/analysis/comparison';
 import { PERIOD_OPTIONS } from '@/domain/analysis/period';
 import type { Measure } from '@/domain/measure';
 import { spacing } from '@/theme/tokens';
@@ -14,6 +15,8 @@ import { TopBar } from '@/ui/TopBar';
 import { TopBarIconButton } from '../workout/WorkoutTopBar';
 import { ChartsView, RowGap, WorkoutRow, workoutRows, type WorkoutRowData } from './ChartsView';
 import { EmptyState } from './EmptyState';
+import { NumberBlock } from './NumberBlock';
+import { NumbersHeader, useNumberRows } from './NumbersView';
 import { useEvolution } from './useEvolution';
 import { ViewSwitch } from './ViewSwitch';
 
@@ -52,8 +55,10 @@ export default function ExerciseEvolutionScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missing]);
 
-  // The list under the charts; the numbers view brings its own.
+  // What goes in the list under the header: the workouts under the charts, or the blocks of the
+  // numbers view; only the one of the view chosen is built.
   const rows = useMemo(() => (view === 'charts' ? workoutRows(points) : []), [view, points]);
+  const numberBlocks = useNumberRows(evolution, view === 'numbers');
 
   // A failed read leaves the way back and nothing else; the error was reported.
   if (failed) {
@@ -86,8 +91,7 @@ export default function ExerciseEvolutionScreen() {
   } else if (view === 'charts') {
     body = <ChartsView evolution={evolution} />;
   } else {
-    // The numbers view (task 16) is mounted here: <NumbersView evolution={evolution} />.
-    body = null;
+    body = <NumbersHeader evolution={evolution} />;
   }
 
   const header = (
@@ -115,6 +119,16 @@ export default function ExerciseEvolutionScreen() {
     </View>
   );
 
+  // The two lists are the same list: the same props, the same gap, the same window.
+  const listProps = {
+    testID: 'evolution-list',
+    style: styles.list,
+    contentContainerStyle: styles.listContent,
+    ItemSeparatorComponent: RowGap,
+    initialNumToRender: INITIAL_ROWS,
+    showsVerticalScrollIndicator: false,
+  };
+
   return (
     <Screen>
       <TopBar
@@ -133,24 +147,32 @@ export default function ExerciseEvolutionScreen() {
           </>
         }
       />
-      <FlatList<WorkoutRowData>
-        testID="evolution-list"
-        style={styles.list}
-        contentContainerStyle={styles.listContent}
-        data={rows}
-        keyExtractor={(row) => row.point.workoutId}
-        renderItem={({ item }) => (
-          <WorkoutRow
-            row={item}
-            measure={measure}
-            onPress={() => router.push(`/analysis/workout/${item.point.workoutId}`)}
-          />
-        )}
-        ItemSeparatorComponent={RowGap}
-        ListHeaderComponent={header}
-        initialNumToRender={INITIAL_ROWS}
-        showsVerticalScrollIndicator={false}
-      />
+      {view === 'numbers' ? (
+        <FlatList<NumberRow>
+          // A key per view: the list starts at the top when the view changes.
+          key="numbers"
+          {...listProps}
+          data={numberBlocks}
+          keyExtractor={(row) => row.workoutId}
+          renderItem={({ item }) => <NumberBlock row={item} headers={NUMBER_HEADERS[measure]} />}
+          ListHeaderComponent={header}
+        />
+      ) : (
+        <FlatList<WorkoutRowData>
+          key="charts"
+          {...listProps}
+          data={rows}
+          keyExtractor={(row) => row.point.workoutId}
+          renderItem={({ item }) => (
+            <WorkoutRow
+              row={item}
+              measure={measure}
+              onPress={() => router.push(`/analysis/workout/${item.point.workoutId}`)}
+            />
+          )}
+          ListHeaderComponent={header}
+        />
+      )}
     </Screen>
   );
 }

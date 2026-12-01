@@ -178,6 +178,19 @@ describe('summarizeChanges', () => {
     ]);
   });
 
+  it('says the prediction changed when only the planned seconds changed', () => {
+    const timed = { ...curvedRow, sets: [{ ...work, reps: null, seconds: 45 }, work, work] };
+    const longer = { ...curvedRow, sets: [{ ...work, reps: null, seconds: 60 }, work, work] };
+    expect(
+      summarizeChanges(makeDraft([[legPress], [timed]]), makeDraft([[legPress], [longer]])),
+    ).toEqual(['A2: previsão de Remada curvada com barra alterada.']);
+  });
+
+  it('does not see a change between an absent planned time and a null one', () => {
+    const explicit = { ...curvedRow, sets: [{ ...work, seconds: null }, work, work] };
+    expect(summarizeChanges(base(), makeDraft([[legPress], [explicit]]))).toEqual([]);
+  });
+
   it('reports a reordering of the sets of an exercise as a prediction change', () => {
     const reordered = { ...legPress, sets: [work, warmup, work, work] };
     expect(summarizeChanges(base(), makeDraft([[reordered], [curvedRow]]))).toEqual([

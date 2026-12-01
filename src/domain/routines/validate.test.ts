@@ -117,6 +117,43 @@ describe('validateRoutine', () => {
     ]);
   });
 
+  it('refuses a planned time out of the limits', () => {
+    for (const seconds of [0, -5, 6000]) {
+      const draft = validDraft();
+      draft.variations[0] = {
+        exercises: [exercise('Prancha', 'Abdômen', [{ ...work, reps: null, seconds }])],
+      };
+      expect(validateRoutine(draft)).toEqual([
+        {
+          field: 'variations',
+          message: 'Prancha, na variação A1, tem um tempo previsto fora do limite.',
+        },
+      ]);
+    }
+  });
+
+  it('says it once for an exercise with several timed sets out of the limits', () => {
+    const draft = validDraft();
+    const bad: SetDraft = { ...work, reps: null, seconds: 6000 };
+    draft.variations[0] = { exercises: [exercise('Prancha', 'Abdômen', [bad, bad])] };
+    expect(validateRoutine(draft)).toHaveLength(1);
+  });
+
+  it('accepts a planned time at the limits, or none', () => {
+    const draft = validDraft();
+    draft.variations[0] = {
+      exercises: [
+        exercise('Prancha', 'Abdômen', [
+          { ...work, reps: null, seconds: 1 },
+          { ...work, reps: null, seconds: 5999 },
+          { ...work, reps: null, seconds: null },
+          work,
+        ]),
+      ],
+    };
+    expect(validateRoutine(draft)).toEqual([]);
+  });
+
   it('rejects fixed weekdays without any day', () => {
     expect(
       validateRoutine({ ...validDraft(), recurrence: { type: 'weekdays', weekdays: [] } }),

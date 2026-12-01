@@ -1,8 +1,8 @@
 import type { SetKind, WorkoutSet } from './types';
-import { lastTimeValues, prefillSet } from './prefill';
+import { lastTimeValues, prefillSeconds, prefillSet } from './prefill';
 import type { LastTime, PastSet, Prefill, PrefillInput } from './prefill';
 
-const NO_PLAN = { loadGrams: null, reps: null };
+const NO_PLAN = { loadGrams: null, reps: null, seconds: null };
 
 let counter = 0;
 
@@ -12,11 +12,14 @@ function done(kind: SetKind, kg: number, reps: number): WorkoutSet {
   return {
     id: `set-${counter}`,
     kind,
+    measure: 'reps',
     planned: true,
     plannedLoadGrams: null,
     plannedReps: null,
+    plannedSeconds: null,
     loadGrams: kg * 1000,
     reps,
+    seconds: null,
     completedAt: 1000 + counter,
   };
 }
@@ -30,11 +33,14 @@ function pending(
   const set: WorkoutSet = {
     id: `set-${counter}`,
     kind,
+    measure: 'reps',
     planned: true,
     plannedLoadGrams: plannedKg === null ? null : plannedKg * 1000,
     plannedReps,
+    plannedSeconds: null,
     loadGrams: null,
     reps: null,
+    seconds: null,
     completedAt: null,
   };
   return set;
@@ -48,29 +54,52 @@ function past(
 ): PastSet {
   return {
     kind,
+    measure: 'reps',
     done: true,
     loadGrams: kg === null ? null : kg * 1000,
     reps,
+    seconds: null,
     plannedLoadGrams: null,
     plannedReps: null,
+    plannedSeconds: null,
     ...options,
   };
+}
+
+/** A set done last time by time, `kg` in kilograms. */
+function pastTimed(
+  kind: SetKind,
+  kg: number | null,
+  seconds: number | null,
+  options: Partial<PastSet> = {},
+): PastSet {
+  return past(kind, kg, null, { measure: 'time', seconds, ...options });
+}
+
+/** A set done today by time, `kg` in kilograms. */
+function doneTimed(kind: SetKind, kg: number, seconds: number): WorkoutSet {
+  return { ...done(kind, kg, 0), measure: 'time', reps: null, seconds };
 }
 
 function lastTime(...sets: PastSet[]): LastTime {
   return { startedAt: 1, sets };
 }
 
+const baseInput: PrefillInput = {
+  sets: [],
+  kind: 'work',
+  ordinal: 1,
+  planned: NO_PLAN,
+  lastSameVariation: null,
+  lastAnywhere: null,
+};
+
 function prefill(overrides: Partial<PrefillInput>): Prefill {
-  return prefillSet({
-    sets: [],
-    kind: 'work',
-    ordinal: 1,
-    planned: NO_PLAN,
-    lastSameVariation: null,
-    lastAnywhere: null,
-    ...overrides,
-  });
+  return prefillSet({ ...baseInput, ...overrides });
+}
+
+function seconds(overrides: Partial<PrefillInput>): number | null {
+  return prefillSeconds({ ...baseInput, ...overrides });
 }
 
 describe('prefillSet', () => {
@@ -184,7 +213,7 @@ describe('prefillSet', () => {
     const result = prefill({
       sets: [done('work', 62.5, 10), pending('work', 65, 10)],
       ordinal: 2,
-      planned: { loadGrams: 65_000, reps: 10 },
+      planned: { loadGrams: 65_000, reps: 10, seconds: null },
     });
     expect(result).toEqual({ loadGrams: 65_000, reps: 10 });
   });
@@ -193,7 +222,7 @@ describe('prefillSet', () => {
     const last = lastTime(past('work', 60, 10, { plannedLoadGrams: 60_000, plannedReps: 10 }));
     const result = prefill({
       ordinal: 1,
-      planned: { loadGrams: 65_000, reps: 10 },
+      planned: { loadGrams: 65_000, reps: 10, seconds: null },
       lastSameVariation: last,
     });
     expect(result).toEqual({ loadGrams: 65_000, reps: 10 });
@@ -203,7 +232,7 @@ describe('prefillSet', () => {
     const last = lastTime(past('work', 62.5, 10, { plannedLoadGrams: 60_000, plannedReps: 10 }));
     const result = prefill({
       ordinal: 1,
-      planned: { loadGrams: 60_000, reps: 8 },
+      planned: { loadGrams: 60_000, reps: 8, seconds: null },
       lastSameVariation: last,
     });
     expect(result).toEqual({ loadGrams: 62_500, reps: 8 });
@@ -213,7 +242,7 @@ describe('prefillSet', () => {
     const last = lastTime(past('work', 62.5, 10, { plannedLoadGrams: 60_000, plannedReps: 10 }));
     const result = prefill({
       ordinal: 1,
-      planned: { loadGrams: 60_000, reps: 10 },
+      planned: { loadGrams: 60_000, reps: 10, seconds: null },
       lastSameVariation: last,
     });
     expect(result).toEqual({ loadGrams: 62_500, reps: 10 });
@@ -225,7 +254,7 @@ describe('prefillSet', () => {
     );
     const result = prefill({
       ordinal: 1,
-      planned: { loadGrams: 65_000, reps: 10 },
+      planned: { loadGrams: 65_000, reps: 10, seconds: null },
       lastSameVariation: last,
     });
     expect(result.loadGrams).toBe(65_000);
@@ -235,7 +264,7 @@ describe('prefillSet', () => {
     const last = lastTime(past('work', 60, 10));
     const result = prefill({
       ordinal: 1,
-      planned: { loadGrams: 50_000, reps: 12 },
+      planned: { loadGrams: 50_000, reps: 12, seconds: null },
       lastSameVariation: null,
       lastAnywhere: last,
     });
@@ -246,7 +275,7 @@ describe('prefillSet', () => {
     const planned = prefill({
       sets: [done('work', 70, 6), pending('work', 50, 12)],
       ordinal: 2,
-      planned: { loadGrams: 50_000, reps: 12 },
+      planned: { loadGrams: 50_000, reps: 12, seconds: null },
     });
     expect(planned).toEqual({ loadGrams: 50_000, reps: 12 });
 
@@ -262,7 +291,7 @@ describe('prefillSet', () => {
     const result = prefill({
       sets: [done('work', 70, 6), pending('work', null, 12)],
       ordinal: 2,
-      planned: { loadGrams: null, reps: 12 },
+      planned: { loadGrams: null, reps: 12, seconds: null },
       lastSameVariation: last,
     });
     expect(result).toEqual({ loadGrams: 70_000, reps: 12 });
@@ -296,8 +325,78 @@ describe('prefillSet', () => {
       reps: 8,
     });
     expect(
-      prefill({ lastSameVariation: notDone, planned: { loadGrams: 50_000, reps: 12 } }),
+      prefill({
+        lastSameVariation: notDone,
+        planned: { loadGrams: 50_000, reps: 12, seconds: null },
+      }),
     ).toEqual({ loadGrams: 50_000, reps: 12 });
+  });
+});
+
+describe('prefill of a timed set', () => {
+  it('fills the load of a timed set by the usual rules', () => {
+    const last = lastTime(pastTimed('work', 10, 50));
+    expect(prefill({ lastSameVariation: last }).loadGrams).toBe(10_000);
+    expect(prefill({ lastAnywhere: last }).loadGrams).toBe(10_000);
+    expect(
+      prefill({
+        lastSameVariation: last,
+        planned: { loadGrams: 12_500, reps: null, seconds: 60 },
+      }).loadGrams,
+    ).toBe(12_500);
+  });
+
+  it('carries today’s load difference over to the next timed set', () => {
+    const last = lastTime(pastTimed('work', 10, 50), pastTimed('work', 10, 45));
+    expect(
+      prefill({
+        ordinal: 2,
+        sets: [doneTimed('work', 12.5, 50), pending('work')],
+        lastAnywhere: last,
+      }).loadGrams,
+    ).toBe(12_500);
+  });
+
+  it('gives no reps when the equivalent set was timed', () => {
+    expect(prefill({ lastSameVariation: lastTime(pastTimed('work', 10, 50)) }).reps).toBeNull();
+  });
+});
+
+describe('prefillSeconds', () => {
+  it('fills seconds from the last time the same set was timed, then anywhere, then the plan', () => {
+    const sameVariation = lastTime(pastTimed('work', 0, 50), pastTimed('work', 0, 45));
+    const anywhere = lastTime(pastTimed('work', 0, 40));
+    const planned = { loadGrams: null, reps: null, seconds: 30 };
+    expect(
+      seconds({ ordinal: 2, lastSameVariation: sameVariation, lastAnywhere: anywhere, planned }),
+    ).toBe(45);
+    expect(seconds({ lastSameVariation: null, lastAnywhere: anywhere, planned })).toBe(40);
+    expect(seconds({ planned })).toBe(30);
+    expect(seconds({})).toBeNull();
+  });
+
+  it('skips a same-variation set that was by repetitions and looks anywhere', () => {
+    const sameVariation = lastTime(past('work', 60, 10));
+    const anywhere = lastTime(pastTimed('work', 0, 40));
+    expect(seconds({ lastSameVariation: sameVariation, lastAnywhere: anywhere })).toBe(40);
+  });
+
+  it('gives no seconds when the equivalent set last time was by repetitions and nothing is planned', () => {
+    expect(seconds({ lastSameVariation: lastTime(past('work', 60, 10)) })).toBeNull();
+  });
+
+  it('matches the equivalent set by kind and ordinal', () => {
+    const last = lastTime(pastTimed('warmup', 0, 20), pastTimed('work', 0, 50));
+    expect(seconds({ kind: 'work', ordinal: 1, lastSameVariation: last })).toBe(50);
+    expect(seconds({ kind: 'warmup', ordinal: 1, lastSameVariation: last })).toBe(20);
+    expect(seconds({ kind: 'work', ordinal: 2, lastSameVariation: last })).toBeNull();
+  });
+
+  it('skips a timed set that was not done', () => {
+    const last = lastTime(pastTimed('work', 0, 50, { done: false }));
+    expect(
+      seconds({ lastSameVariation: last, planned: { loadGrams: null, reps: null, seconds: 30 } }),
+    ).toBe(30);
   });
 });
 
@@ -317,11 +416,28 @@ describe('lastTimeValues', () => {
       { kind: 'work', ordinal: 3 },
     ];
     expect(lastTimeValues(slots, last)).toEqual([
-      { loadGrams: 30_000, reps: 10 },
+      { measure: 'reps', loadGrams: 30_000, reps: 10, seconds: null },
       null,
-      { loadGrams: 60_000, reps: 10 },
-      { loadGrams: 65_000, reps: 10 },
+      { measure: 'reps', loadGrams: 60_000, reps: 10, seconds: null },
+      { measure: 'reps', loadGrams: 65_000, reps: 10, seconds: null },
       null,
+    ]);
+  });
+
+  it('marks the measure of each last-time value', () => {
+    const last = lastTime(
+      past('work', 60, 10),
+      pastTimed('work', 0, 50),
+      pastTimed('work', 10, 45),
+    );
+    const slots: { kind: SetKind; ordinal: number }[] = [1, 2, 3].map((ordinal) => ({
+      kind: 'work',
+      ordinal,
+    }));
+    expect(lastTimeValues(slots, last)).toEqual([
+      { measure: 'reps', loadGrams: 60_000, reps: 10, seconds: null },
+      { measure: 'time', loadGrams: 0, reps: null, seconds: 50 },
+      { measure: 'time', loadGrams: 10_000, reps: null, seconds: 45 },
     ]);
   });
 

@@ -15,6 +15,7 @@ function exercisesOf(letters: string): WorkoutExercise[] {
     exerciseName: letter,
     groupName: 'Costas',
     originalExerciseName: null,
+    defaultMeasure: 'reps',
     skipped: letter === letter.toUpperCase(),
     sets: [],
   }));

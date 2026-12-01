@@ -9,7 +9,7 @@ import {
 } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
-import { workoutExercises, workouts, workoutSets } from '../schema';
+import { exercises, workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
 import { registerAbsence } from './planning';
 import { archiveRoutine, getRoutineDraft, saveRoutine } from './routines';
@@ -337,6 +337,37 @@ describe('getWorkout', () => {
       groupName: 'Bíceps',
       originalExerciseName: null,
     });
+  });
+
+  it('reads the measure of each set and the current measure of its exercise', () => {
+    const db = seededDb();
+    const id = startTestWorkout(db, { now: at });
+    const first = getWorkout(db, id)?.exercises[0];
+    expect(first?.defaultMeasure).toBe('reps');
+    expect(first?.sets[0]).toMatchObject({
+      measure: 'reps',
+      plannedSeconds: null,
+      seconds: null,
+    });
+
+    db.update(exercises)
+      .set({ measure: 'time' })
+      .where(eq(exercises.id, first?.exerciseId ?? ''))
+      .run();
+    db.update(workoutSets)
+      .set({ measure: 'time', plannedSeconds: 60, seconds: 50, reps: null })
+      .where(eq(workoutSets.id, first?.sets[0]?.id ?? ''))
+      .run();
+
+    const reread = getWorkout(db, id)?.exercises[0];
+    expect(reread?.defaultMeasure).toBe('time');
+    expect(reread?.sets[0]).toMatchObject({
+      measure: 'time',
+      plannedSeconds: 60,
+      seconds: 50,
+      reps: null,
+    });
+    expect(reread?.sets[1]?.measure).toBe('reps');
   });
 
   it('returns null for an unknown workout and no active workout when none runs', () => {

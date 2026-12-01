@@ -1,22 +1,48 @@
 import { formatLoad } from '@/domain/load';
+import { formatSetTime, type Measure } from '@/domain/measure';
 
-type Values = { loadGrams: number | null; reps: number | null };
+import type { LastValues } from './prefill';
+
+type Values = {
+  measure: Measure;
+  loadGrams: number | null;
+  reps: number | null;
+  seconds: number | null;
+};
 
 export type ValueDiff = {
-  field: 'load' | 'reps';
+  field: 'load' | 'reps' | 'seconds';
   direction: 'up' | 'down';
-  text: string; // "2,5 kg", "2 reps", "1 rep"
-  spoken: string; // "2,5 kg a mais", "1 repetição a menos"
+  text: string; // "2,5 kg", "2 reps", "1 rep", "5 s"
+  spoken: string; // "2,5 kg a mais", "1 repetição a menos", "5 segundos a mais"
 };
 
 export type LastTimeLine = {
-  lastText: string; // "última vez 65 kg × 10", or "última vez --" when there is no equivalent set
-  diffs: ValueDiff[]; // load first, then reps; a value with no difference, or null on either side, is left out
+  // "última vez 65 kg × 10", "última vez 50 s", "última vez 10 kg × 50 s", or "última vez --"
+  // when there is no equivalent set
+  lastText: string;
+  diffs: ValueDiff[]; // load first, then reps or seconds; a value with no difference, or null on either side, is left out
   spoken: string;
 };
 
 const repsWord = (count: number, long: boolean): string =>
   long ? (count === 1 ? 'repetição' : 'repetições') : count === 1 ? 'rep' : 'reps';
+
+const secondsWord = (count: number): string => (count === 1 ? 'segundo' : 'segundos');
+
+function amountText(field: ValueDiff['field'], amount: number): { text: string; spoken: string } {
+  if (field === 'load') {
+    const text = `${formatLoad(amount)} kg`;
+    return { text, spoken: text };
+  }
+  if (field === 'seconds') {
+    return { text: formatSetTime(amount), spoken: `${amount} ${secondsWord(amount)}` };
+  }
+  return {
+    text: `${amount} ${repsWord(amount, false)}`,
+    spoken: `${amount} ${repsWord(amount, true)}`,
+  };
+}
 
 function diffOf(
   field: ValueDiff['field'],
@@ -25,10 +51,7 @@ function diffOf(
 ): ValueDiff | null {
   if (today === null || before === null || today === before) return null;
   const direction = today > before ? 'up' : 'down';
-  const amount = Math.abs(today - before);
-  const text =
-    field === 'load' ? `${formatLoad(amount)} kg` : `${amount} ${repsWord(amount, false)}`;
-  const spoken = field === 'load' ? text : `${amount} ${repsWord(amount, true)}`;
+  const { text, spoken } = amountText(field, Math.abs(today - before));
   return {
     field,
     direction,
@@ -37,30 +60,55 @@ function diffOf(
   };
 }
 
-/**
- * The "last time" line of the set card: what the equivalent set of the previous workout was, and
- * how the values now on the card differ from it. `last` is null when there is no such set.
- */
-export function lastTimeLine(current: Values, last: Values | null): LastTimeLine {
-  if (last === null || (last.loadGrams === null && last.reps === null)) {
-    return { lastText: 'última vez --', diffs: [], spoken: 'sem registro da última vez' };
+/** The last time written in the measure it was done in. */
+function describeLast(last: LastValues): { text: string; spoken: string } | null {
+  if (last.measure === 'time') {
+    // A timed set with no load is the bodyweight case: only the time is written.
+    const hasLoad = last.loadGrams !== null && last.loadGrams > 0;
+    if (last.seconds === null && !hasLoad) return null;
+    const time = last.seconds === null ? '--' : formatSetTime(last.seconds);
+    const spokenTime =
+      last.seconds === null
+        ? 'sem tempo registrado'
+        : `${last.seconds} ${secondsWord(last.seconds)}`;
+    if (!hasLoad) return { text: time, spoken: spokenTime };
+    const load = `${formatLoad(last.loadGrams ?? 0)} kg`;
+    return { text: `${load} × ${time}`, spoken: `${load}, ${spokenTime}` };
   }
-  const diffs = [
-    diffOf('load', current.loadGrams, last.loadGrams),
-    diffOf('reps', current.reps, last.reps),
-  ].filter((diff): diff is ValueDiff => diff !== null);
-
+  if (last.loadGrams === null && last.reps === null) return null;
   const load = last.loadGrams === null ? '--' : `${formatLoad(last.loadGrams)} kg`;
   const reps = last.reps === null ? '--' : String(last.reps);
-  const spokenLast = [
+  const spoken = [
     last.loadGrams === null ? 'sem carga registrada' : load,
     last.reps === null ? 'sem repetições registradas' : `${last.reps} ${repsWord(last.reps, true)}`,
   ].join(', ');
+  return { text: `${load} × ${reps}`, spoken };
+}
+
+/**
+ * The "last time" line of the set card: what the equivalent set of the previous workout was, and
+ * how the values now on the card differ from it. `last` is null when there is no such set. The
+ * load is always compared; reps only when both sets are by reps, seconds only when both are by time.
+ */
+export function lastTimeLine(current: Values, last: LastValues | null): LastTimeLine {
+  const described = last === null ? null : describeLast(last);
+  if (last === null || described === null) {
+    return { lastText: 'última vez --', diffs: [], spoken: 'sem registro da última vez' };
+  }
+  const sameMeasure = current.measure === last.measure;
+  const diffs = [
+    diffOf('load', current.loadGrams, last.loadGrams),
+    sameMeasure && current.measure === 'reps' ? diffOf('reps', current.reps, last.reps) : null,
+    sameMeasure && current.measure === 'time'
+      ? diffOf('seconds', current.seconds, last.seconds)
+      : null,
+  ].filter((diff): diff is ValueDiff => diff !== null);
+
   const spokenDiffs =
     diffs.length > 0 ? `; hoje ${diffs.map((diff) => diff.spoken).join(', ')}` : '';
   return {
-    lastText: `última vez ${load} × ${reps}`,
+    lastText: `última vez ${described.text}`,
     diffs,
-    spoken: `última vez ${spokenLast}${spokenDiffs}`,
+    spoken: `última vez ${described.spoken}${spokenDiffs}`,
   };
 }

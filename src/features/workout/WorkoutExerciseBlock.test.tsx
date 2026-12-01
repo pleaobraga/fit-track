@@ -9,11 +9,14 @@ function set(id: string, kind: WorkoutSet['kind'], done: [number, number] | null
   return {
     id,
     kind,
+    measure: 'reps',
     planned: true,
     plannedLoadGrams: null,
     plannedReps: null,
+    plannedSeconds: null,
     loadGrams: done ? done[0] : null,
     reps: done ? done[1] : null,
+    seconds: null,
     completedAt: done ? 1 : null,
   };
 }
@@ -24,6 +27,7 @@ const exercise: WorkoutExercise = {
   exerciseName: 'Remada curvada com barra',
   groupName: 'Costas',
   originalExerciseName: null,
+  defaultMeasure: 'reps',
   skipped: false,
   sets: [set('s1', 'warmup', [30_000, 10]), set('s2', 'work', null), set('s3', 'work', null)],
 };

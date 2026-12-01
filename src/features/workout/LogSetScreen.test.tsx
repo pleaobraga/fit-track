@@ -584,6 +584,49 @@ describe('LogSetScreen', () => {
     expect(screen.getByLabelText('OK')).toBeOnTheScreen();
   });
 
+  it('applies the number typed on one field when the other number is tapped, and opens the pad there', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+
+    await press('Carga, 20 kg, toque para digitar');
+    for (const key of ['2', '5']) await press(key);
+    await press('Repetições, 12, toque para digitar');
+
+    // The load keeps what was typed, the pad is now the one of the reps (no comma on it).
+    expect(screen.getByLabelText('Carga, 25 kg, toque para digitar')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Vírgula')).not.toBeOnTheScreen();
+    expect(within(screen.getByLabelText(/^Repetições, /)).getByText('12')).toBeOnTheScreen();
+    await press('8');
+    await press('OK');
+    await conclude();
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 25_000, reps: 8 });
+  });
+
+  it('keeps the previous number of a field when the other is tapped with nothing typed on it', async () => {
+    await renderLogSet(fixture());
+
+    await press('Carga, 20 kg, toque para digitar');
+    await press('Apagar');
+    await press('Apagar');
+    await press('Repetições, 12, toque para digitar');
+
+    expect(screen.getByLabelText('Carga, 20 kg, toque para digitar')).toBeOnTheScreen();
+    expect(within(screen.getByLabelText(/^Repetições, /)).getByText('12')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Vírgula')).not.toBeOnTheScreen();
+  });
+
+  it('never leaves a field empty when the reps are typed and the load is tapped', async () => {
+    const setup = fixture({ firstSets: [{ kind: 'work', loadGrams: null, reps: null }] });
+    await renderLogSet(setup);
+
+    await press('Repetições, sem valor, toque para digitar');
+    await press('1');
+    await press('5');
+    await press('Carga, sem valor, toque para digitar');
+
+    expect(screen.getByLabelText('Repetições, 15, toque para digitar')).toBeOnTheScreen();
+  });
+
   it('does not let a set be recorded without reps', async () => {
     const setup = fixture({ firstSets: [{ kind: 'work', loadGrams: null, reps: null }] });
     await renderLogSet(setup);

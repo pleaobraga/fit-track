@@ -3,6 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
+import {
+  getCalendarDays,
+  getNextPlannedDates,
+  getPlannedToday,
+  recordMissedDays,
+  type AbsenceEntry,
+  type PlannedEntry,
+} from '@/db/repositories/planning';
 import { closeStaleWorkout } from '@/db/repositories/workoutLifecycle';
 import {
   listFinishedWorkoutsOn,
@@ -25,9 +33,23 @@ export type TodayData = {
   incomplete: WorkoutListItem[];
   doneToday: WorkoutListItem[];
   options: StartOption[];
+  /** What is planned for today; none on a rest day, and after a workout or an absence today. */
+  planned: PlannedEntry | null;
+  /** The absence registered for today, unless a workout of today overrides it. */
+  absenceToday: AbsenceEntry | null;
+  /** For each routine with a planned day in the next 60 days, the first one (`yyyy-mm-dd`). */
+  nextDates: Record<string, string>;
 };
 
-const EMPTY: TodayData = { active: null, incomplete: [], doneToday: [], options: [] };
+const EMPTY: TodayData = {
+  active: null,
+  incomplete: [],
+  doneToday: [],
+  options: [],
+  planned: null,
+  absenceToday: null,
+  nextDates: {},
+};
 
 // Module state, so it lasts as long as the app is open and not as long as the screen is mounted.
 let launchResumeDone = false;
@@ -54,16 +76,23 @@ export function openWorkoutExercise(
 }
 
 function readToday(db: Db): TodayData {
+  const today = todayIsoDate();
+  // The calendar day has the absence only when the day has no workout: a workout overrides it.
+  const [todayEntry] = getCalendarDays(db, today, today, today)[0]?.entries ?? [];
   return {
     active: getActiveWorkout(db),
     incomplete: listIncompleteWorkouts(db),
-    doneToday: listFinishedWorkoutsOn(db, todayIsoDate()),
+    doneToday: listFinishedWorkoutsOn(db, today),
     options: listStartOptions(db),
+    planned: getPlannedToday(db, today),
+    absenceToday: todayEntry?.kind === 'absence' ? todayEntry : null,
+    nextDates: getNextPlannedDates(db, today),
   };
 }
 
 /**
- * What the Today screen shows. Every read first closes a workout forgotten open since an earlier day.
+ * What the Today screen shows. Every read first closes a workout forgotten open since an earlier day
+ * and records the planned days that went by without a record.
  * Reads again on focus, on `notifyWorkoutsChanged` and when the app comes back to the front. The
  * first time it reads after the app opens, a workout in progress is opened straight away.
  */
@@ -89,6 +118,7 @@ export function useToday(): TodayData {
       // Open workout screens read their own copy: tell them when a workout was closed under them.
       // The read that follows finds nothing to close, so this does not loop.
       const closed = closeStaleWorkout(db) !== 'none';
+      recordMissedDays(db, todayIsoDate());
       const next = readToday(db);
       setData(next);
       if (!launchResumeDone) {

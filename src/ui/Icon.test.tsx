@@ -10,4 +10,11 @@ describe('Icon', () => {
     // lucide names the glyph it drew in the class name of its svg.
     expect(svg.props.className).toBe('lucide lucide-chevron-left');
   });
+
+  it('draws "rest" as the charging battery of the rest day', async () => {
+    const { toJSON } = await render(<Icon name="rest" />);
+    const svg = toJSON();
+    if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+    expect(svg.props.className).toBe('lucide lucide-battery-charging');
+  });
 });

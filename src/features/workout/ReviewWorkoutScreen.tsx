@@ -210,6 +210,7 @@ export default function ReviewWorkoutScreen() {
       <RoutineSwitchSheet
         visible={switching}
         options={draft.options}
+        nextDates={draft.nextDates}
         currentRoutineId={review.routineId}
         onSelect={(id) => {
           setSwitching(false);

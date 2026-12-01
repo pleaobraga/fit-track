@@ -2,6 +2,8 @@ import { useContext } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
+import { todayIsoDate } from '@/domain/dates';
+import { relativeDayLabel } from '@/domain/planning/calendar';
 import type { StartOption } from '@/db/repositories/workoutQueries';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -11,15 +13,31 @@ import { Icon } from '@/ui/Icon';
 type Props = {
   visible: boolean;
   options: StartOption[];
+  /** For each routine, the next day it is planned (`yyyy-mm-dd`); a routine without one is left out. */
+  nextDates: Record<string, string>;
   currentRoutineId: string;
   onSelect: (routineId: string) => void;
   onClose: () => void;
 };
 
+/**
+ * What the row says under the routine name: "programada para terça, variação B1", without the
+ * variation for a routine that has only one and without the day when none is known.
+ */
+function optionDetail(option: StartOption, nextDate: string | undefined): string | null {
+  const parts: string[] = [];
+  if (nextDate !== undefined) {
+    parts.push(`programada para ${relativeDayLabel(nextDate, todayIsoDate())}`);
+  }
+  if (option.variationCount > 1) parts.push(`variação ${option.variationLabel}`);
+  return parts.length > 0 ? parts.join(', ') : null;
+}
+
 /** "Qual ficha você vai fazer?": one row per routine that can be started, the current one marked. */
 export function RoutineSwitchSheet({
   visible,
   options,
+  nextDates,
   currentRoutineId,
   onSelect,
   onClose,
@@ -47,6 +65,7 @@ export function RoutineSwitchSheet({
         <View accessibilityRole="radiogroup">
           {options.map((option) => {
             const selected = option.routineId === currentRoutineId;
+            const detail = optionDetail(option, nextDates[option.routineId]);
             return (
               <Pressable
                 key={option.routineId}
@@ -62,9 +81,9 @@ export function RoutineSwitchSheet({
                   <AppText variant="heading" numberOfLines={1}>
                     {option.routineName}
                   </AppText>
-                  {option.variationCount > 1 ? (
+                  {detail ? (
                     <AppText variant="caption" color={colors.textMuted}>
-                      {`variação ${option.variationLabel}`}
+                      {detail}
                     </AppText>
                   ) : null}
                 </View>

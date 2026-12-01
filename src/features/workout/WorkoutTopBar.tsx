@@ -28,24 +28,27 @@ type Props = {
 
 /**
  * A square button of the top bar. Active, the outline and the icon take the accent colour and the
- * button says it is selected.
+ * button says it is selected. Disabled, it takes no touch and its icon is faint.
  */
 export function TopBarIconButton({
   icon,
   label,
   active = false,
+  disabled,
   onPress,
 }: {
   icon: IconName;
   label: string;
   active?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: active }}
+      accessibilityState={{ selected: active, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.iconButton,
@@ -53,7 +56,11 @@ export function TopBarIconButton({
         pressed && styles.pressed,
       ]}
     >
-      <Icon name={icon} size={18} color={active ? colors.accent : undefined} />
+      <Icon
+        name={icon}
+        size={18}
+        color={disabled ? colors.textFaint : active ? colors.accent : undefined}
+      />
     </Pressable>
   );
 }

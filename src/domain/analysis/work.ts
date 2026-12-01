@@ -3,6 +3,9 @@ import { SHORT_LABEL_PATTERN } from '@/domain/routines/recurrence';
 import { hasCustomVariationName, type TitleSource } from '@/domain/workouts/titles';
 import type { SetKind } from '@/domain/workouts/types';
 
+/** The sentence every screen uses to say timed sets are not part of the work. */
+export const TIMED_SETS_NOTE = 'Séries por tempo não entram no trabalho (carga × repetições).';
+
 /** Work is kept in gram-reps (load in grams × reps) and only rounded when shown. */
 export type WorkCandidate = {
   kind: SetKind;

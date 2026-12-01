@@ -232,5 +232,18 @@ describe('WorkoutTopBar', () => {
       expect(strokes()).toEqual([`"stroke":"${colors.accent}"`]);
       expect(button).toHaveStyle({ width: 44, height: 44 });
     });
+
+    it('does not press and has a faint icon when disabled', async () => {
+      await renderWithProviders(
+        <TopBarIconButton icon="edit" label="Editar" disabled onPress={onPress} />,
+      );
+
+      const button = screen.getByRole('button', { name: 'Editar' });
+      expect(button).toBeDisabled();
+      expect(button).toHaveProp('accessibilityState', { selected: false, disabled: true });
+      expect(strokes()).toEqual([`"stroke":"${colors.textFaint}"`]);
+      await fireEvent.press(button);
+      expect(onPress).not.toHaveBeenCalled();
+    });
   });
 });

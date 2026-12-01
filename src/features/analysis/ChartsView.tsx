@@ -1,0 +1,302 @@
+import { useMemo, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+
+import {
+  loadTicks,
+  monthLabels,
+  secondsTicks,
+  totalSecondsTicks,
+  workTicks,
+} from '@/domain/analysis/chartScale';
+import {
+  CHART_TITLES,
+  chartMarks,
+  describeChange,
+  formatMax,
+  formatTotal,
+  positionChanges,
+  setsLine,
+  type EvolutionPoint,
+} from '@/domain/analysis/evolution';
+import { outsideLegend, positionChangeText } from '@/domain/analysis/position';
+import { formatWorkNumber, TIMED_SETS_NOTE } from '@/domain/analysis/work';
+import { formatIsoDayMonth } from '@/domain/dates';
+import { formatLoad } from '@/domain/load';
+import { formatTableTime, type Measure } from '@/domain/measure';
+import { colors, fontFamilies, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+
+import { BarChart } from './charts/BarChart';
+import { LineChart } from './charts/LineChart';
+import { PositionChip } from './PositionChip';
+import type { Evolution } from './useEvolution';
+
+const GRAMS_PER_KILO = 1000;
+/** From this work (in kg) the scale of the bars is written in thousands, so it fits the axis column. */
+const COMPACT_WORK_KILOS = 10_000;
+
+/** A load on the axis of the line chart: "72,5", without the unit. */
+const formatLoadTick = (grams: number) => formatLoad(grams);
+
+/**
+ * How the scale of the work is written, without the unit: every digit with the thousands dot
+ * ("1.400") while the axis column holds it, in thousands ("12k") from ten thousand kg.
+ */
+function workTickFormatter(ticks: readonly number[]): (work: number) => string {
+  const compact = Math.max(0, ...ticks) >= COMPACT_WORK_KILOS * GRAMS_PER_KILO;
+  if (!compact) return formatWorkNumber;
+  // formatLoad reads grams: the work in kg × 1.000 is the work in thousands of kg in grams.
+  return (work) => (work === 0 ? '0' : `${formatLoad(work / GRAMS_PER_KILO)}k`);
+}
+
+type Scale = { ticks: number[]; formatTick: (value: number) => string };
+
+function maxScale(points: readonly EvolutionPoint[], measure: Measure): Scale {
+  const values = points.map((point) => point.maxValue);
+  return measure === 'reps'
+    ? { ticks: loadTicks(values), formatTick: formatLoadTick }
+    : { ticks: secondsTicks(values), formatTick: formatTableTime };
+}
+
+function totalScale(points: readonly EvolutionPoint[], measure: Measure): Scale {
+  const values = points.map((point) => point.total);
+  if (measure === 'time') return { ticks: totalSecondsTicks(values), formatTick: formatTableTime };
+  const ticks = workTicks(values);
+  return { ticks, formatTick: workTickFormatter(ticks) };
+}
+
+/** The legend under a chart: the mark of a workout outside the usual position, and what it means. */
+function Legend({ usual, shape }: { usual: number; shape: 'dot' | 'bar' }) {
+  return (
+    <View style={styles.legend}>
+      {shape === 'dot' ? (
+        <Svg width={22} height={10}>
+          <Circle
+            cx={11}
+            cy={5}
+            r={4}
+            fill={colors.background}
+            stroke={colors.text}
+            strokeWidth={2}
+          />
+        </Svg>
+      ) : (
+        <View style={styles.legendBar} />
+      )}
+      <AppText variant="caption" color={colors.textSecondary} style={styles.legendText}>
+        {outsideLegend(usual)}
+      </AppText>
+    </View>
+  );
+}
+
+type BlockProps = {
+  title: string;
+  value: string;
+  /** The line under the value, right-aligned: how the load changed. */
+  delta?: string;
+  children: ReactNode;
+};
+
+/** A chart with its title and the value of the latest workout above it (mockup 32, ".chart"). */
+function ChartBlock({ title, value, delta, children }: BlockProps) {
+  return (
+    <View style={styles.chart}>
+      <View style={styles.heading}>
+        <View accessible accessibilityRole="header" style={styles.title}>
+          <AppText variant="label" color={colors.textMuted}>
+            {title}
+          </AppText>
+        </View>
+        <AppText variant="number">{value}</AppText>
+      </View>
+      {delta !== undefined ? (
+        <AppText variant="caption" color={colors.textMuted} style={styles.delta}>
+          {delta}
+        </AppText>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+/**
+ * The charts of an exercise (mockup 32, third row; 29, "Opção A completa"): the heaviest load of
+ * each workout as a line and the work as bars, with the latest value above each, the workouts
+ * done outside the usual position hollow, and the legend that says so. The list of workouts that
+ * goes under them is `WorkoutRow`, which the screen puts in a virtualized list.
+ */
+export function ChartsView({ evolution }: { evolution: Evolution }) {
+  const { points, measure, period, usual, selectedId, select } = evolution;
+  const titles = CHART_TITLES[measure];
+
+  const drawing = useMemo(() => {
+    // Every mark says which chart it is on, so a screen reader that lands on it knows.
+    const marksOf = (chart: 'max' | 'total') =>
+      chartMarks(points, measure, chart, usual).map((mark) => ({
+        ...mark,
+        spoken: `${titles[chart]}, ${mark.spoken}`,
+      }));
+    const line = marksOf('max');
+    const bars = marksOf('total');
+    return {
+      months: monthLabels(points.map((point) => point.date)),
+      line,
+      bars,
+      lineScale: maxScale(points, measure),
+      barScale: totalScale(points, measure),
+    };
+  }, [points, measure, usual, titles]);
+
+  const latest = points[points.length - 1];
+  if (latest === undefined) return null;
+
+  const index = points.findIndex((point) => point.workoutId === selectedId);
+  const selected = index < 0 ? null : index;
+  const onSelect = (next: number | null) =>
+    select(next === null ? null : (points[next]?.workoutId ?? null));
+  const showLegend = usual !== null;
+
+  return (
+    <View>
+      <ChartBlock
+        title={titles.max}
+        value={formatMax(latest.maxValue, measure)}
+        delta={describeChange(points, period, measure)}
+      >
+        <LineChart
+          marks={drawing.line}
+          ticks={drawing.lineScale.ticks}
+          formatTick={drawing.lineScale.formatTick}
+          months={drawing.months}
+          selected={selected}
+          onSelect={onSelect}
+        />
+        {showLegend && drawing.line.some((mark) => mark.hollow) ? (
+          <Legend usual={usual} shape="dot" />
+        ) : null}
+      </ChartBlock>
+      <ChartBlock title={titles.total} value={formatTotal(latest.total, measure)}>
+        <BarChart
+          marks={drawing.bars}
+          ticks={drawing.barScale.ticks}
+          formatTick={drawing.barScale.formatTick}
+          months={drawing.months}
+          selected={selected}
+          onSelect={onSelect}
+        />
+        {showLegend && drawing.bars.some((mark) => mark.hollow) ? (
+          <Legend usual={usual} shape="bar" />
+        ) : null}
+      </ChartBlock>
+      {measure === 'time' ? (
+        <AppText variant="caption" color={colors.textMuted} style={styles.note}>
+          {TIMED_SETS_NOTE}
+        </AppText>
+      ) : null}
+      <AppText variant="label" color={colors.textMuted} style={styles.section}>
+        Treinos com este exercício
+      </AppText>
+    </View>
+  );
+}
+
+/** A workout of the list under the charts: the point, and the position it changed from (if it did). */
+export type WorkoutRowData = { point: EvolutionPoint; changedFrom: number | null };
+
+/** The workouts of the list, newest first. */
+export function workoutRows(points: readonly EvolutionPoint[]): WorkoutRowData[] {
+  const changes = positionChanges(points);
+  return points.map((point, index) => ({ point, changedFrom: changes[index] ?? null })).reverse();
+}
+
+type RowProps = { row: WorkoutRowData; measure: Measure; onPress: () => void };
+
+/**
+ * One workout of the list (mockup 29, ".v29-row"): the position at the left; the day, the title
+ * and, if the position changed, how; at the right the work sets and the work. A row whose position
+ * changed has its own tinted background, and the list leaves a gap between one block and the next.
+ */
+export function WorkoutRow({ row, measure, onPress }: RowProps) {
+  const { point, changedFrom } = row;
+  const changed = changedFrom !== null;
+  return (
+    <Pressable
+      testID={`evolution-row-${point.workoutId}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, changed && styles.rowChanged, pressed && styles.pressed]}
+    >
+      <PositionChip position={point.position} changed={changed} />
+      <View style={styles.rowText}>
+        <AppText variant="body" style={styles.rowDate}>
+          {formatIsoDayMonth(point.date)}
+        </AppText>
+        <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+          {point.title}
+        </AppText>
+        {changed ? (
+          <AppText variant="caption" color={colors.accent}>
+            {positionChangeText(changedFrom, point.position)}
+          </AppText>
+        ) : null}
+      </View>
+      <View style={styles.rowValues}>
+        <AppText variant="caption" style={styles.rowSets}>
+          {setsLine(point.workSets)}
+        </AppText>
+        <AppText variant="caption" color={colors.textMuted}>
+          {`${CHART_TITLES[measure].totalPrefix} ${formatTotal(point.total, measure)}`}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
+/** The space between two blocks of the list: the tinted ones must not run into each other. */
+export function RowGap() {
+  return <View testID="evolution-gap" style={styles.gap} />;
+}
+
+const styles = StyleSheet.create({
+  chart: { marginTop: 14 },
+  heading: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 4,
+  },
+  title: { flexShrink: 1, paddingRight: spacing.sm },
+  delta: { textAlign: 'right', marginBottom: 6 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  legendText: { fontSize: 11.5, lineHeight: 16 },
+  // ".sq" of the drawing: 14 × 10, the outline of a bar without its base.
+  legendBar: {
+    width: 14,
+    height: 10,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
+    borderWidth: 1.8,
+    borderBottomWidth: 0,
+    borderColor: colors.accent,
+  },
+  note: { marginTop: spacing.md },
+  section: { marginTop: spacing.md, marginBottom: spacing.xs },
+  row: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+  },
+  gap: { height: 10 },
+  rowChanged: { backgroundColor: colors.accentSurface },
+  pressed: { opacity: 0.6 },
+  rowText: { flex: 1 },
+  rowDate: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
+  rowValues: { maxWidth: '50%', alignItems: 'flex-end' },
+  rowSets: { fontSize: 13, lineHeight: 18, textAlign: 'right' },
+});

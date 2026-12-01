@@ -1,0 +1,501 @@
+import { fireEvent, screen, within } from '@testing-library/react-native';
+
+import * as analysisQueries from '@/db/repositories/analysisQueries';
+import type { Db } from '@/db/types';
+import { listErrors } from '@/errors/errorLog';
+import {
+  benchWorkouts,
+  doExercise,
+  evolutionDb,
+  repSets,
+  timeSets,
+} from '@/testing/evolutionFixtures';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+import { exerciseId, seededDb } from '@/testing/routineFixtures';
+import { colors } from '@/theme/tokens';
+
+import { paint, propOf, svgText } from './charts/chartTestHelpers';
+import ExerciseEvolutionScreen from './ExerciseEvolutionScreen';
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+let mockParams: { id?: string } = {};
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useRouter: () => ({ push: mockPush, back: mockBack }),
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+
+beforeEach(() => {
+  mockPush.mockReset();
+  mockBack.mockReset();
+  mockParams = {};
+  // Tuesday, 01/12/2026: three months back is 01/09 and a month back is 01/11.
+  jest.useFakeTimers({
+    now: new Date(2026, 11, 1, 12, 0).getTime(),
+    doNotFake: [
+      'nextTick',
+      'setImmediate',
+      'clearImmediate',
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'cancelIdleCallback',
+      'requestIdleCallback',
+      'performance',
+    ],
+  });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+const TIMED_LINE = 'Séries por tempo não entram no trabalho (carga × repetições).';
+const LEGEND = 'fora do 1º, a posição de sempre';
+
+async function renderEvolution(db: Db, id: string) {
+  mockParams = { id };
+  return renderWithProviders(<ExerciseEvolutionScreen />, { db });
+}
+
+/** The workout ids of the rows of the list, in the order drawn. */
+function rowIds(): string[] {
+  return screen
+    .getAllByTestId(/^evolution-row-/)
+    .map((row) => String(row.props.testID).replace('evolution-row-', ''));
+}
+
+describe('ExerciseEvolutionScreen', () => {
+  it('shows the name, the group tag, the view switch and the export button, and no pencil', async () => {
+    const { db, exerciseId } = benchWorkouts();
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('Evolução')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen();
+    expect(screen.getByText('Supino reto')).toBeOnTheScreen();
+    expect(screen.getByText('Peito')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Gráficos' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Números' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Exportar dados' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Editar/ })).not.toBeOnTheScreen();
+    // The period opens on three months, and the choice of measure is not offered.
+    expect(screen.getByRole('radio', { name: '3 meses' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '1 mês' })).not.toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'Repetições' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps a long name to two lines', async () => {
+    const db = seededDb();
+    // The longest name of the exercises the app starts with.
+    await renderEvolution(db, exerciseId(db, 'Elevação lateral na máquina articulada'));
+
+    const name = screen.getByText('Elevação lateral na máquina articulada');
+    expect(name).toHaveProp('numberOfLines', 2);
+    expect(screen.getByText('Ombros')).toBeOnTheScreen();
+  });
+
+  it('shows the heaviest load and the work of the latest workout, and how the load changed', async () => {
+    const { db, exerciseId } = benchWorkouts();
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('Maior carga por treino')).toBeOnTheScreen();
+    expect(screen.getByText('75 kg')).toBeOnTheScreen();
+    expect(screen.getByText('5 kg a mais em 3 meses')).toBeOnTheScreen();
+    expect(screen.getByText('Trabalho por treino')).toBeOnTheScreen();
+    expect(screen.getByText('1.300 kg')).toBeOnTheScreen();
+    expect(screen.queryByText(TIMED_LINE)).not.toBeOnTheScreen();
+    // One mark per workout in each chart.
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(3);
+    expect(screen.getAllByTestId(/^bar-mark-/)).toHaveLength(3);
+  });
+
+  it('draws a hollow mark and the legend for a workout outside the usual position', async () => {
+    const { db, exerciseId } = benchWorkouts();
+
+    await renderEvolution(db, exerciseId);
+
+    // The 18/11 was the 3º; the 1º is the usual one.
+    expect(propOf('line-point-0', 'fill')).toEqual(paint(colors.text));
+    expect(propOf('line-point-1', 'fill')).toEqual(paint(colors.background));
+    expect(propOf('line-point-2', 'fill')).toEqual(paint(colors.text));
+    expect(propOf('bar-shape-0', 'fill')).toEqual(paint(colors.accent));
+    expect(propOf('bar-shape-1', 'stroke')).toEqual(paint(colors.accent));
+    expect(propOf('bar-shape-1', 'fill')).not.toEqual(paint(colors.accent));
+    // The legend sits under each chart.
+    expect(screen.getAllByText(LEGEND)).toHaveLength(2);
+    expect(
+      screen.getByRole('button', {
+        name: 'Maior carga por treino, 18/11: 70 kg, feito em 3º, fora da posição de sempre',
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('has no legend when every workout was in the same position', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    doExercise(db, routineId, name, new Date(2026, 10, 11, 18), repSets([70, 10]));
+    doExercise(db, routineId, name, new Date(2026, 10, 26, 18), repSets([75, 8]));
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.queryByText(LEGEND)).not.toBeOnTheScreen();
+    expect(propOf('line-point-0', 'fill')).toEqual(paint(colors.text));
+    expect(propOf('bar-shape-0', 'fill')).toEqual(paint(colors.accent));
+  });
+
+  it('selects the same workout in both charts', async () => {
+    const { db, exerciseId } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+    // The latest workout is selected at first.
+    expect(screen.getByTestId('line-mark-2')).toBeSelected();
+    expect(screen.getByTestId('bar-mark-2')).toBeSelected();
+    expect(svgText('line-label')).toBe('26/11: 75 kg');
+    expect(svgText('bar-label')).toBe('26/11: 1.300 kg');
+
+    await fireEvent.press(screen.getByTestId('line-mark-0'));
+
+    expect(screen.getByTestId('line-mark-0')).toBeSelected();
+    expect(screen.getByTestId('bar-mark-0')).toBeSelected();
+    expect(screen.getByTestId('line-mark-2')).not.toBeSelected();
+    expect(screen.getByTestId('bar-mark-2')).not.toBeSelected();
+    expect(svgText('bar-label')).toBe('11/11: 1.190 kg');
+
+    // The second press on it clears the selection in both.
+    await fireEvent.press(screen.getByTestId('bar-mark-0'));
+    expect(screen.queryByTestId('line-label')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('bar-label')).not.toBeOnTheScreen();
+  });
+
+  it('gives each chart a spoken title for the screen reader', async () => {
+    const { db, exerciseId } = benchWorkouts();
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByRole('header', { name: 'Maior carga por treino' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Trabalho por treino' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Maior carga por treino, 26/11: 75 kg' })).toBe(
+      screen.getByTestId('line-mark-2'),
+    );
+    expect(screen.getByRole('button', { name: 'Trabalho por treino, 26/11: 1.300 kg' })).toBe(
+      screen.getByTestId('bar-mark-2'),
+    );
+  });
+
+  it('writes the scales without the unit, short enough for the axis column', async () => {
+    const { db, exerciseId } = benchWorkouts();
+
+    await renderEvolution(db, exerciseId);
+
+    const ticks = (prefix: string) => [0, 1, 2].map((index) => svgText(`${prefix}-tick-${index}`));
+    expect(ticks('line')).toEqual(['60', '70', '80']);
+    expect(ticks('bar')).toEqual(['0', '700', '1.400']);
+    // The column is 28 points wide: five characters of 10 pt text are the most it holds.
+    for (const tick of [...ticks('line'), ...ticks('bar')]) {
+      expect(tick?.length).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('shortens the scale of a work of ten thousand kilograms or more to fit the axis', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    // 250 kg × 12 × 4 sets: 12.000 kg.
+    doExercise(
+      db,
+      routineId,
+      name,
+      new Date(2026, 10, 26, 18),
+      repSets([250, 12], [250, 12], [250, 12], [250, 12]),
+    );
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('12.000 kg')).toBeOnTheScreen();
+    expect([0, 1, 2].map((index) => svgText(`bar-tick-${index}`))).toEqual(['0', '6k', '12k']);
+    // The number of the workout keeps every digit.
+    expect(screen.getByRole('button', { name: 'Trabalho por treino, 26/11: 12.000 kg' })).toBe(
+      screen.getByTestId('bar-mark-0'),
+    );
+  });
+
+  it('lists the workouts newest first with position chip, sets and work, and says when the position changed', async () => {
+    const { db, exerciseId, nov11, nov18, nov26 } = benchWorkouts();
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('Treinos com este exercício')).toBeOnTheScreen();
+    expect(rowIds()).toEqual([nov26, nov18, nov11]);
+
+    const latest = within(screen.getByTestId(`evolution-row-${nov26}`));
+    expect(latest.getByText('1º')).toBeOnTheScreen();
+    expect(latest.getByText('26/11')).toBeOnTheScreen();
+    expect(latest.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(latest.getByText('mudou de 3º para 1º')).toBeOnTheScreen();
+    // The warm-up is not a work set.
+    expect(latest.getByText('70 × 10, 75 × 8')).toBeOnTheScreen();
+    expect(latest.getByText('trabalho 1.300 kg')).toBeOnTheScreen();
+    expect(latest.getByText('mudou de 3º para 1º')).toHaveStyle({ color: colors.accent });
+
+    const middle = within(screen.getByTestId(`evolution-row-${nov18}`));
+    expect(middle.getByText('3º')).toBeOnTheScreen();
+    expect(middle.getByText('mudou de 1º para 3º')).toBeOnTheScreen();
+    expect(middle.getByText('65 × 10, 70 × 6')).toBeOnTheScreen();
+    expect(middle.getByText('trabalho 1.070 kg')).toBeOnTheScreen();
+
+    // The first one has nothing to change from.
+    const first = within(screen.getByTestId(`evolution-row-${nov11}`));
+    expect(first.getByText('1º')).toBeOnTheScreen();
+    expect(first.queryByText(/mudou/)).not.toBeOnTheScreen();
+  });
+
+  it('highlights the rows whose position changed, each in a block of its own with a gap after it', async () => {
+    const { db, exerciseId, nov11, nov18, nov26 } = benchWorkouts();
+
+    await renderEvolution(db, exerciseId);
+
+    const row = (id: string) => screen.getByTestId(`evolution-row-${id}`);
+    expect(row(nov26)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 10 });
+    expect(row(nov18)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 10 });
+    expect(row(nov11)).not.toHaveStyle({ backgroundColor: colors.accentSurface });
+    // The chip of a changed row is darker.
+    expect(within(row(nov26)).getByTestId('position-chip')).toHaveStyle({
+      backgroundColor: colors.surface3,
+    });
+    expect(within(row(nov11)).getByTestId('position-chip')).toHaveStyle({
+      backgroundColor: colors.surface2,
+    });
+    // Ten points between one block and the next.
+    expect(screen.getAllByTestId('evolution-gap')).toHaveLength(2);
+    expect(screen.getAllByTestId('evolution-gap')[0]).toHaveStyle({ height: 10 });
+  });
+
+  it('opens the analysis of a workout from the list', async () => {
+    const { db, exerciseId, nov18 } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+
+    await fireEvent.press(screen.getByTestId(`evolution-row-${nov18}`));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(`/analysis/workout/${nov18}`);
+  });
+
+  it('renders only the first rows of a long list', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    for (let day = 0; day < 40; day += 1) {
+      doExercise(db, routineId, name, new Date(2026, 9, 1 + day, 18), repSets([70, 10]));
+    }
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(40);
+    const rows = screen.getAllByTestId(/^evolution-row-/);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThan(40);
+  });
+
+  it('changes the period of both charts and of the delta', async () => {
+    const { db, routineId, exerciseId, name } = benchWorkouts();
+    // Before the three months: only "Tudo" reaches it.
+    doExercise(db, routineId, name, new Date(2026, 7, 15, 18), repSets([80, 10]));
+    await renderEvolution(db, exerciseId);
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(3);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
+
+    expect(screen.getByRole('radio', { name: 'Tudo' })).toBeChecked();
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(4);
+    expect(screen.getAllByTestId(/^bar-mark-/)).toHaveLength(4);
+    expect(screen.getAllByTestId(/^evolution-row-/)).toHaveLength(4);
+    expect(screen.getByText('5 kg a menos desde o início')).toBeOnTheScreen();
+    // Back on the latest workout.
+    expect(screen.getByTestId('line-mark-3')).toBeSelected();
+  });
+
+  it('shows the time charts and the line about timed sets for a plank', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb('time');
+    doExercise(db, routineId, name, new Date(2026, 10, 11, 18), timeSets(45));
+    doExercise(db, routineId, name, new Date(2026, 10, 18, 18), timeSets(40, 40));
+    const last = doExercise(db, routineId, name, new Date(2026, 10, 26, 18), timeSets(60, 50));
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('Prancha')).toBeOnTheScreen();
+    expect(screen.getByText('Maior tempo por treino')).toBeOnTheScreen();
+    expect(screen.getByText('1 min')).toBeOnTheScreen();
+    expect(screen.getByText('15 s a mais em 3 meses')).toBeOnTheScreen();
+    expect(screen.getByText('Tempo total por treino')).toBeOnTheScreen();
+    expect(screen.getByText('1 min 50 s')).toBeOnTheScreen();
+    expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
+    // The scales are clocks, without the unit.
+    expect([0, 1, 2].map((index) => svgText(`line-tick-${index}`))).toEqual([
+      '0:30',
+      '1:00',
+      '1:30',
+    ]);
+    expect([0, 1, 2].map((index) => svgText(`bar-tick-${index}`))).toEqual([
+      '0:00',
+      '1:00',
+      '2:00',
+    ]);
+    const row = within(screen.getByTestId(`evolution-row-${last}`));
+    expect(row.getByText('1 min, 50 s')).toBeOnTheScreen();
+    expect(row.getByText('total 1 min 50 s')).toBeOnTheScreen();
+  });
+
+  it('offers the measure only for an exercise with sets of both, and shows the one chosen', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    doExercise(db, routineId, name, new Date(2026, 10, 11, 18), repSets([70, 10]));
+    doExercise(db, routineId, name, new Date(2026, 10, 26, 18), timeSets(45));
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByRole('radio', { name: 'Repetições' })).toBeChecked();
+    expect(screen.getByText('Maior carga por treino')).toBeOnTheScreen();
+    expect(screen.getByText('70 kg')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
+
+    expect(screen.getByRole('radio', { name: 'Tempo' })).toBeChecked();
+    expect(screen.getByText('Maior tempo por treino')).toBeOnTheScreen();
+    // The latest value of each chart, and the set in the list.
+    expect(screen.getAllByText('45 s')).toHaveLength(3);
+    expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(1);
+  });
+
+  it('shows one point and "primeiro registro" for an exercise done once', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    const only = doExercise(db, routineId, name, new Date(2026, 10, 26, 18), repSets([70, 10]));
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('primeiro registro')).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(1);
+    expect(screen.getAllByTestId(/^bar-mark-/)).toHaveLength(1);
+    expect(propOf('line-point-0', 'fill')).toEqual(paint(colors.text));
+    expect(screen.getByTestId('bar-shape-0')).toBeOnTheScreen();
+    expect(screen.queryByText(LEGEND)).not.toBeOnTheScreen();
+    expect(rowIds()).toEqual([only]);
+    expect(screen.getByTestId('line-mark-0')).toBeSelected();
+  });
+
+  it('says there is no workout in the period when there are older ones', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    doExercise(db, routineId, name, new Date(2026, 7, 15, 18), repSets([70, 10]));
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('Nenhum treino neste período')).toBeOnTheScreen();
+    expect(screen.queryByText('Maior carga por treino')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Treinos com este exercício')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Este exercício ainda não foi feito')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Exportar dados' })).toBeEnabled();
+
+    // The period still works, and a wider one has the workout.
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
+    expect(screen.queryByText('Nenhum treino neste período')).not.toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(1);
+  });
+
+  it('shows the empty state and a disabled export for an exercise never done', async () => {
+    const { db, exerciseId } = evolutionDb();
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('Este exercício ainda não foi feito')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Os gráficos aparecem depois do primeiro treino com ele.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Maior carga por treino')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Treinos com este exercício')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Exportar dados' })).toBeDisabled();
+    // The period is dimmed and takes no touch.
+    const period = (name: string) => screen.getByRole('radio', { name, hidden: true });
+    expect(period('3 meses')).toBeChecked();
+    expect(screen.queryByRole('radio', { name: '3 meses' })).not.toBeOnTheScreen();
+    await fireEvent.press(period('1 mês'));
+    expect(period('3 meses')).toBeChecked();
+    expect(period('1 mês')).not.toBeChecked();
+  });
+
+  it('shows "0 kg" and empty bars for a bodyweight exercise', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    doExercise(db, routineId, name, new Date(2026, 10, 11, 18), repSets([0, 10], [0, 8]));
+    const last = doExercise(db, routineId, name, new Date(2026, 10, 26, 18), repSets([0, 12]));
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getAllByText('0 kg')).toHaveLength(2);
+    expect(screen.getAllByTestId(/^bar-mark-/)).toHaveLength(2);
+    expect(screen.queryByTestId('bar-shape-0')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('bar-shape-1')).not.toBeOnTheScreen();
+    expect(screen.getByText('mesma carga em 3 meses')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId(`evolution-row-${last}`)).getByText('trabalho 0 kg'),
+    ).toBeOnTheScreen();
+  });
+
+  it('draws nothing under the period in the numbers view, and the charts come back', async () => {
+    const { db, exerciseId } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+    expect(screen.getByRole('radio', { name: 'Números' })).toBeChecked();
+    expect(screen.getByText('Supino reto')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: '3 meses' })).toBeOnTheScreen();
+    expect(screen.queryByText('Maior carga por treino')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Treinos com este exercício')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId(/^evolution-row-/)).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Gráficos' }));
+    expect(screen.getByText('Maior carga por treino')).toBeOnTheScreen();
+  });
+
+  it('goes back, once, when the exercise does not exist, and draws nothing', async () => {
+    await renderEvolution(seededDb(), 'nobody');
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Evolução')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('radio')).not.toBeOnTheScreen();
+  });
+
+  it('goes back with the back button', async () => {
+    const { db, exerciseId } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a failed read once and keeps the top bar with the back button', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(analysisQueries, 'listExerciseSessions').mockImplementation(() => {
+      throw new Error('disk full');
+    });
+    const { db, exerciseId } = benchWorkouts();
+
+    await renderEvolution(db, exerciseId);
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(listErrors(db)).toHaveLength(1);
+    expect(listErrors(db)[0]).toMatchObject({
+      message: 'disk full',
+      screen: 'Evolução',
+      action: 'carregar evolução',
+    });
+    expect(screen.getByText('Evolução')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Supino reto')).not.toBeOnTheScreen();
+  });
+});

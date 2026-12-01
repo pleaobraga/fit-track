@@ -69,6 +69,35 @@ function routineDraft(name: string, variations: string[][], db: Db): RoutineDraf
 }
 
 describe('ExerciseFormScreen: new exercise', () => {
+  it('creates an exercise measured by time', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Prancha');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Abdômen' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(find(db, 'Prancha').measure).toBe('time');
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Exercício salvo')).toBeOnTheScreen();
+  });
+
+  it('creates an exercise measured by repetitions unless "Tempo" is chosen', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    expect(screen.getByText('Como se mede')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Repetições' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Tempo' })).not.toBeChecked();
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Rosca teste');
+    await fireEvent.press(screen.getByRole('button', { name: 'Bíceps' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(find(db, 'Rosca teste').measure).toBe('reps');
+  });
+
   it('requires a name', async () => {
     const db = seededDb();
     const before = listExercises(db).length;
@@ -219,6 +248,57 @@ describe('ExerciseFormScreen: existing exercise', () => {
     expect(screen.getByLabelText('Nome').props.value).toBe('Voador');
     expect(screen.getByRole('button', { name: 'Peito' })).toBeSelected();
     expect(screen.getByRole('button', { name: 'Costas' })).not.toBeSelected();
+  });
+
+  it('starts a new exercise on "Repetições" and an edit on the stored measure', async () => {
+    const db = seededDb();
+    const plank = saveExercise(db, {
+      name: 'Prancha',
+      group: { id: find(db, 'Voador').group.id },
+      measure: 'time',
+    });
+
+    await renderEditing(db, 'Voador');
+    expect(screen.getByRole('radio', { name: 'Repetições' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Tempo' })).not.toBeChecked();
+
+    await screen.unmount();
+    mockParams = { id: plank.id };
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+    expect(screen.getByRole('radio', { name: 'Tempo' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Repetições' })).not.toBeChecked();
+  });
+
+  it('saves the changed measure of an existing exercise', async () => {
+    const db = seededDb();
+    const exercise = await renderEditing(db);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(getExercise(db, exercise.id)?.measure).toBe('time');
+    expect(screen.getByText('Exercício salvo')).toBeOnTheScreen();
+  });
+
+  it('asks before leaving after only the measure changed', async () => {
+    await renderEditing(seededDb());
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.getByText('Sair sem salvar?')).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('does not ask when the measure goes back to the stored one', async () => {
+    await renderEditing(seededDb());
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Repetições' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it('saves the changes and goes back with a toast', async () => {

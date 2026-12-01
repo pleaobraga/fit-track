@@ -59,7 +59,7 @@ describe('WorkoutExerciseBlock', () => {
       within(screen.getByTestId(`plate-bar-we2-item-${setId}`));
     expect(plankColumn('p1').getByText('carga')).toBeOnTheScreen();
     expect(plankColumn('p1').getByText('tempo')).toBeOnTheScreen();
-    expect(plankColumn('p1').getByText('50 s')).toBeOnTheScreen();
+    expect(plankColumn('p1').getByText('0:50')).toBeOnTheScreen();
     expect(plankColumn('p2').getByText('1:10')).toBeOnTheScreen();
     expect(plankColumn('p3').getByText('tempo')).toBeOnTheScreen();
     expect(screen.queryByText('reps')).toBeNull();
@@ -73,7 +73,7 @@ describe('WorkoutExerciseBlock', () => {
     await render(<WorkoutExerciseBlock exercise={mixed} highlighted={false} onPress={jest.fn()} />);
     expect(column('s1').getByText('reps')).toBeOnTheScreen();
     expect(column('s2').getByText('tempo')).toBeOnTheScreen();
-    expect(column('s2').getByText('45 s')).toBeOnTheScreen();
+    expect(column('s2').getByText('0:45')).toBeOnTheScreen();
   });
 
   it('marks the current set and shows dashes under pending ones', async () => {

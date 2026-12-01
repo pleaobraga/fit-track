@@ -23,7 +23,7 @@ export function formatSetTime(seconds: number): string {
   return formatSeconds(seconds);
 }
 
-/** "45 s" under a minute, "1:10" from a minute on: the narrow table column. */
+/** "0:45", "1:10", "99:59": minutes and two-digit seconds, in the narrow table column. */
 export function formatTableTime(seconds: number): string {
-  return seconds < 60 ? `${seconds} s` : formatClock(seconds);
+  return formatClock(seconds);
 }

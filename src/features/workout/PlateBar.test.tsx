@@ -195,10 +195,10 @@ describe('sets measured by time', () => {
     expect(screen.getAllByText('reps')).toHaveLength(1);
   });
 
-  it('writes the seconds of a done timed set as "50 s" and "1:10"', async () => {
+  it('writes the seconds of a done timed set as "0:50" and "1:10"', async () => {
     await render(<PlateBar items={[timedDone, timedLong]} size="small" />);
-    expect(column('t1').getByText('50 s')).toBeOnTheScreen();
-    expect(column('t1').getByText('50 s')).toHaveStyle({ color: colors.reps });
+    expect(column('t1').getByText('0:50')).toBeOnTheScreen();
+    expect(column('t1').getByText('0:50')).toHaveStyle({ color: colors.reps });
     expect(column('t2').getByText('1:10')).toBeOnTheScreen();
     expect(column('t1').getByText('0')).toBeOnTheScreen();
   });
@@ -214,15 +214,15 @@ describe('sets measured by time', () => {
     await render(
       <PlateBar items={[timedDone, timedLong, repsDone]} size="large" lastLabel="26/11" />,
     );
-    // Both timed: last time's 45 s, with its unit.
-    expect(column('t1').getByText('45 s')).toBeOnTheScreen();
-    expect(column('t1').getByText('45 s')).toHaveStyle({ color: colors.textMuted });
+    // Both timed: last time's 45 s, written as a clock like today's.
+    expect(column('t1').getByText('0:45')).toBeOnTheScreen();
+    expect(column('t1').getByText('0:45')).toHaveStyle({ color: colors.textMuted });
     // Timed today, repetitions last time: a dash; the load is still compared.
     expect(column('t2').queryByText('15')).toBeNull();
     expect(column('t2').getAllByText('–')).toHaveLength(1);
     expect(column('t2').getByText('1:10')).toBeOnTheScreen();
     // Repetitions today, time last time: a dash, and no seconds.
-    expect(column('r1').queryByText('30 s')).toBeNull();
+    expect(column('r1').queryByText('0:30')).toBeNull();
     expect(column('r1').getAllByText('–')).toHaveLength(1);
     expect(column('r1').getByText('60')).toBeOnTheScreen();
   });

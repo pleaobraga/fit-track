@@ -726,9 +726,17 @@ export type WorkoutEditRow = {
  * `workoutExerciseId` are added, and the positions become 0, 1, 2... in the order of `rows`.
  * Done sets stay with their exercise; an exercise with a done set cannot be removed or swapped.
  * `currentPosition` follows the exercise in progress, or, when it was removed, the next one
- * that stays in the old order (the previous one when none is left after it). All or nothing.
+ * that stays in the old order (the previous one when none is left after it). The exercise in
+ * progress is `inProgressWorkoutExerciseId` (the one the screen shows, which is not the stored
+ * current one when that was skipped); without it, the one at index `currentPosition` of the
+ * list, as the app reads it. All or nothing.
  */
-export function applyWorkoutEdits(db: Db, workoutId: string, rows: WorkoutEditRow[]): void {
+export function applyWorkoutEdits(
+  db: Db,
+  workoutId: string,
+  rows: WorkoutEditRow[],
+  inProgressWorkoutExerciseId?: string | null,
+): void {
   db.transaction((tx) => {
     const workout = getWorkoutRow(tx, workoutId);
     if (workout.status !== 'in_progress') {
@@ -788,7 +796,16 @@ export function applyWorkoutEdits(db: Db, workoutId: string, rows: WorkoutEditRo
     });
 
     const newPosition = (id: string) => rows.findIndex((row) => row.workoutExerciseId === id);
-    const currentIndex = stored.findIndex((item) => item.position === workout.currentPosition);
+    const givenIndex =
+      inProgressWorkoutExerciseId == null
+        ? -1
+        : stored.findIndex((item) => item.id === inProgressWorkoutExerciseId);
+    const currentIndex =
+      givenIndex >= 0
+        ? givenIndex
+        : workout.currentPosition >= 0 && workout.currentPosition < stored.length
+          ? workout.currentPosition
+          : -1;
     let currentPosition = 0;
     if (currentIndex >= 0) {
       const following = stored.slice(currentIndex).find((item) => kept.has(item.id));

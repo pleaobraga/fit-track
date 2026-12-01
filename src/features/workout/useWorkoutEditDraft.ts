@@ -40,6 +40,8 @@ export type WorkoutEditDraft = {
   /** At the end, two work sets each, like `addToReview`. Throws for an unknown exercise. */
   add(exerciseIds: string[]): void;
   toEdits(): WorkoutEditRow[];
+  /** The stored id of the row marked in progress, for `applyWorkoutEdits`; null when none is. */
+  inProgressWorkoutExerciseId(): string | null;
 };
 
 function rowsOf(workout: Workout): EditRow[] {
@@ -171,6 +173,11 @@ export function useWorkoutEditDraft(workout: Workout): WorkoutEditDraft {
     [rows],
   );
 
+  const inProgressWorkoutExerciseId = useCallback(
+    (): string | null => rows.find((row) => row.inProgress)?.workoutExerciseId ?? null,
+    [rows],
+  );
+
   return {
     editing: draft !== null,
     rows,
@@ -182,5 +189,6 @@ export function useWorkoutEditDraft(workout: Workout): WorkoutEditDraft {
     remove,
     add,
     toEdits,
+    inProgressWorkoutExerciseId,
   };
 }

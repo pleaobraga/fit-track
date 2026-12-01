@@ -410,6 +410,31 @@ describe('WorkoutSummaryScreen', () => {
       expect(screen.queryByRole('button', { name: 'Salvar alterações' })).not.toBeOnTheScreen();
     });
 
+    it('keeps "Continuar" on the exercise shown as in progress when the stored current one is skipped and moved', async () => {
+      const { db, workoutId } = await renderSummary({
+        prepare: (database, id) =>
+          setExerciseSkipped(database, exerciseOf(database, id, 0).id, true),
+      });
+      // The stored current exercise is the first, skipped: the screen shows the second.
+      expect(
+        screen.getByRole('button', { name: 'Continuar: Remada curvada com barra' }),
+      ).toBeOnTheScreen();
+
+      await edit();
+      await reorder('summary-edit-list', 1, 3);
+      await save();
+
+      expect(namesInDb(db, workoutId)).toEqual([
+        NAMES[0],
+        NAMES[2],
+        NAMES[3],
+        'Remada curvada com barra',
+      ]);
+      expect(
+        screen.getByRole('button', { name: 'Continuar: Remada curvada com barra' }),
+      ).toBeOnTheScreen();
+    });
+
     it('shows short rows with handles, swap and remove, and "Salvar alterações" when it is on', async () => {
       await renderSummary({
         prepare: (database, id) => setCurrentPosition(database, id, 1),

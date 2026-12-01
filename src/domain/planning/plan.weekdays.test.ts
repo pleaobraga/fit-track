@@ -1,0 +1,473 @@
+import { eq } from 'drizzle-orm';
+
+import { nextVariationIndex } from '@/db/repositories/workouts';
+import { workouts } from '@/db/schema';
+import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
+
+import { buildPlan } from './plan';
+import type { AbsenceFact, DoneFact, PlanInput, PlanRoutine } from './types';
+
+// Weeks start on Monday. 2026-11-30 is a Monday: 11-30 Mon, 12-01 Tue, 12-02 Wed, 12-03 Thu,
+// 12-04 Fri, 12-05 Sat, 12-06 Sun, 12-07 Mon, 12-08 Tue, 12-09 Wed, 12-10 Thu, 12-11 Fri,
+// 12-12 Sat, 12-13 Sun, 12-14 Mon.
+
+const MON = 1;
+const WED = 3;
+const THU = 4;
+const FRI = 5;
+
+function fixed(id: string, weekdays: number[], startDate: string, variationCount = 1): PlanRoutine {
+  return { id, recurrence: { type: 'weekdays', weekdays }, startDate, variationCount };
+}
+
+function rest(id: string, restDays: number, startDate: string, variationCount = 1): PlanRoutine {
+  return { id, recurrence: { type: 'rest_days', restDays }, startDate, variationCount };
+}
+
+function done(date: string, routineId: string, variationIndex = 0): DoneFact {
+  return { date, routineId, variationIndex };
+}
+
+function absence(date: string, routineId: string): AbsenceFact {
+  return { date, routineId };
+}
+
+function plan(overrides: Partial<PlanInput> & Pick<PlanInput, 'today' | 'until'>) {
+  return buildPlan({
+    routines: [],
+    done: [],
+    absences: [],
+    dismissed: [],
+    autoSince: overrides.today,
+    ...overrides,
+  });
+}
+
+/** The plan as `date routine` pairs, to compare whole projections at a glance. */
+function summary(result: ReturnType<typeof buildPlan>): string[] {
+  return result.planned.map((day) => `${day.date} ${day.routineId}`);
+}
+
+describe('buildPlan with routines on fixed weekdays', () => {
+  const week = [fixed('A', [MON], '2026-11-30'), fixed('B', [WED], '2026-11-30')];
+  const abc = [
+    fixed('A', [MON], '2026-11-30'),
+    fixed('B', [WED], '2026-11-30'),
+    fixed('C', [FRI], '2026-11-30'),
+  ];
+
+  it('plans each routine on its marked days when nothing is missed', () => {
+    const result = plan({ routines: abc, today: '2026-11-30', until: '2026-12-07' });
+
+    expect(summary(result)).toEqual([
+      '2026-11-30 A',
+      '2026-12-02 B',
+      '2026-12-04 C',
+      '2026-12-07 A',
+    ]);
+    expect(result.missed).toEqual([]);
+  });
+
+  it('plans a routine with several marked days on each of them', () => {
+    const result = plan({
+      routines: [fixed('A', [MON, THU], '2026-11-30')],
+      today: '2026-11-30',
+      until: '2026-12-08',
+    });
+
+    expect(summary(result)).toEqual(['2026-11-30 A', '2026-12-03 A', '2026-12-07 A']);
+  });
+
+  it('shifts the whole week one day after an absence, keeping the gaps', () => {
+    const input = {
+      routines: abc,
+      absences: [absence('2026-11-30', 'A')],
+      until: '2026-12-07',
+    };
+    // As planned, before the absence: Mon A, Wed B, Fri C, Mon A.
+    expect(summary(plan({ ...input, absences: [], today: '2026-11-30' }))).toEqual([
+      '2026-11-30 A',
+      '2026-12-02 B',
+      '2026-12-04 C',
+      '2026-12-07 A',
+    ]);
+
+    // The absence is today, or yesterday: the projection is the same.
+    const expected = ['2026-12-01 A', '2026-12-03 B', '2026-12-05 C', '2026-12-07 A'];
+    expect(summary(plan({ ...input, today: '2026-11-30' }))).toEqual(expected);
+    expect(summary(plan({ ...input, today: '2026-12-01' }))).toEqual(expected);
+  });
+
+  it('carries what did not fit into the next week, which starts late', () => {
+    const routines = ['A', 'B', 'C', 'D', 'E', 'F'].map((id, index) =>
+      fixed(id, [index + 1], '2026-11-30'),
+    );
+    // Monday's planned workout was A; after that absence, Tuesday's was A again.
+    const absences = [absence('2026-11-30', 'A'), absence('2026-12-01', 'A')];
+    const input = { routines, absences, today: '2026-12-02', until: '2026-12-14' };
+
+    // Mon and Tue are lost; the week is A..F from Wed, F spills into Monday, and the week
+    // after starts one day late (one workout was left over), then returns to its own days.
+    expect(summary(plan(input))).toEqual([
+      '2026-12-02 A',
+      '2026-12-03 B',
+      '2026-12-04 C',
+      '2026-12-05 D',
+      '2026-12-06 E',
+      '2026-12-07 F',
+      '2026-12-08 A',
+      '2026-12-09 B',
+      '2026-12-10 C',
+      '2026-12-11 D',
+      '2026-12-12 E',
+      '2026-12-13 F',
+      '2026-12-14 A',
+    ]);
+  });
+
+  it('returns to the marked days on the first Monday with nothing left over', () => {
+    const result = plan({
+      routines: [fixed('A', [MON, WED, FRI], '2026-11-30')],
+      absences: [absence('2026-11-30', 'A')],
+      today: '2026-12-01',
+      until: '2026-12-16',
+    });
+
+    // The first week is one day late (Tue, Thu, Sat); the delay then goes back to zero.
+    expect(summary(result)).toEqual([
+      '2026-12-01 A',
+      '2026-12-03 A',
+      '2026-12-05 A',
+      '2026-12-07 A',
+      '2026-12-09 A',
+      '2026-12-11 A',
+      '2026-12-14 A',
+      '2026-12-16 A',
+    ]);
+  });
+
+  it('keeps one pending occurrence per routine after weeks without training', () => {
+    const routines = ['A', 'B', 'C', 'D', 'E', 'F'].map((id, index) =>
+      fixed(id, [index + 1], '2026-11-30'),
+    );
+    // Four weeks without any fact, and the app was only opened today (a Monday).
+    const result = plan({ routines, today: '2026-12-28', until: '2027-01-03' });
+
+    expect(summary(result)).toEqual([
+      '2026-12-28 A',
+      '2026-12-29 B',
+      '2026-12-30 C',
+      '2026-12-31 D',
+      '2027-01-01 E',
+      '2027-01-02 F',
+    ]);
+    expect(result.missed).toEqual([]);
+  });
+
+  it('keeps the backlog at one workout per routine after weeks of missed days', () => {
+    const routines = ['A', 'B', 'C', 'D', 'E', 'F'].map((id, index) =>
+      fixed(id, [index + 1], '2026-11-30'),
+    );
+    // Four weeks without training, every missed day turned into an absence.
+    const result = plan({
+      routines,
+      today: '2026-12-28',
+      until: '2027-01-17',
+      autoSince: '2026-11-30',
+    });
+
+    // Each routine has at most one pending occurrence, so the backlog stays at six workouts:
+    // the first six planned days hold six different routines, and the plan keeps going.
+    const firstSix = result.planned.slice(0, 6);
+    expect(new Set(firstSix.map((day) => day.routineId)).size).toBe(6);
+    expect(result.planned.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it('does not add delay for an absence of a rest-based routine', () => {
+    const result = plan({
+      routines: [rest('R', 3, '2026-11-30'), fixed('A', [WED], '2026-11-30')],
+      absences: [absence('2026-11-30', 'R')],
+      today: '2026-12-01',
+      until: '2026-12-05',
+    });
+
+    // R is planned again on Tuesday (the absence moves nothing but R itself), A keeps Wednesday,
+    // and R rests 3 days after Tuesday.
+    expect(summary(result)).toEqual(['2026-12-01 R', '2026-12-02 A', '2026-12-05 R']);
+  });
+
+  it('does not add delay for a missed day of a rest-based routine', () => {
+    const result = plan({
+      routines: [rest('R', 3, '2026-11-30'), fixed('A', [WED], '2026-11-30')],
+      today: '2026-12-01',
+      until: '2026-12-05',
+      autoSince: '2026-11-30',
+    });
+
+    expect(result.missed).toEqual([{ date: '2026-11-30', routineId: 'R' }]);
+    expect(summary(result)).toEqual(['2026-12-01 R', '2026-12-02 A', '2026-12-05 R']);
+  });
+
+  it('mixes fixed and rest-based routines by who is due for longer, then list order', () => {
+    // Monday: A (due Mon) and R (due Mon) tie. Whoever is first in the list takes the day,
+    // the other one takes the next.
+    const tieAFirst = plan({
+      routines: [fixed('A', [MON], '2026-11-30'), rest('R', 1, '2026-11-30')],
+      today: '2026-11-30',
+      until: '2026-12-03',
+    });
+    expect(summary(tieAFirst)).toEqual(['2026-11-30 A', '2026-12-01 R', '2026-12-03 R']);
+
+    const tieRFirst = plan({
+      routines: [rest('R', 1, '2026-11-30'), fixed('A', [MON], '2026-11-30')],
+      today: '2026-11-30',
+      until: '2026-12-03',
+    });
+    expect(summary(tieRFirst)).toEqual(['2026-11-30 R', '2026-12-01 A', '2026-12-02 R']);
+
+    // R fell due on Tue 12-01 (done Fri 11-27 + 4 days), A falls due on Wed: R is first
+    // whatever the order of the list, A is pending and goes next.
+    const earlier = {
+      done: [done('2026-11-27', 'R')],
+      today: '2026-12-02',
+      until: '2026-12-03',
+    };
+    const expectedEarlier = ['2026-12-02 R', '2026-12-03 A'];
+    expect(
+      summary(
+        plan({
+          ...earlier,
+          routines: [fixed('A', [WED], '2026-11-30'), rest('R', 3, '2026-11-30')],
+        }),
+      ),
+    ).toEqual(expectedEarlier);
+    expect(
+      summary(
+        plan({
+          ...earlier,
+          routines: [rest('R', 3, '2026-11-30'), fixed('A', [WED], '2026-11-30')],
+        }),
+      ),
+    ).toEqual(expectedEarlier);
+
+    const dueForLonger = plan({
+      routines: [rest('R', 3, '2026-11-30'), fixed('A', [WED], '2026-11-30')],
+      done: [done('2026-11-28', 'R')],
+      today: '2026-12-02',
+      until: '2026-12-03',
+    });
+    // R falls due on Wed 12-02 (done Sat 11-28 + 4 days): a tie with A, R first in the list.
+    expect(summary(dueForLonger)).toEqual(['2026-12-02 R', '2026-12-03 A']);
+  });
+
+  it('lets a fixed routine that is due for longer take the day of a rest-based one', () => {
+    const result = plan({
+      routines: [rest('R', 0, '2026-11-30'), fixed('A', [MON], '2026-11-30')],
+      done: [done('2026-11-30', 'R')],
+      today: '2026-12-02',
+      until: '2026-12-03',
+    });
+
+    // A has been pending since Monday; R only fell due on Tuesday: A goes first.
+    expect(summary(result)).toEqual(['2026-12-02 A', '2026-12-03 R']);
+  });
+
+  it('uses up the next occurrence of the week when a fixed routine is done early', () => {
+    const result = plan({
+      routines: [fixed('A', [THU], '2026-11-30')],
+      done: [done('2026-12-01', 'A')],
+      today: '2026-12-02',
+      until: '2026-12-10',
+    });
+
+    // The Thursday of this week is used up; next week's Thursday is untouched.
+    expect(summary(result)).toEqual(['2026-12-10 A']);
+  });
+
+  it('does not use up an occurrence of the next week', () => {
+    const result = plan({
+      routines: [fixed('A', [MON], '2026-11-30')],
+      done: [done('2026-12-04', 'A')],
+      today: '2026-12-05',
+      until: '2026-12-08',
+    });
+
+    // Nothing is left in the week of 11-30 to use up (the Monday is already behind).
+    expect(summary(result)).toEqual(['2026-12-07 A']);
+  });
+
+  it('takes off the pending occurrence when the routine is done late', () => {
+    const result = plan({
+      routines: [fixed('A', [MON], '2026-11-30'), fixed('B', [WED], '2026-11-30')],
+      done: [done('2026-12-01', 'A')],
+      today: '2026-12-02',
+      until: '2026-12-07',
+    });
+
+    expect(summary(result)).toEqual(['2026-12-02 B', '2026-12-07 A']);
+  });
+
+  it('plans a fixed routine left behind for the next day without delaying the others', () => {
+    const result = plan({
+      routines: [
+        fixed('A', [MON], '2026-11-30'),
+        fixed('B', [WED], '2026-11-30'),
+        rest('R', 3, '2026-11-30'),
+      ],
+      done: [done('2026-11-30', 'R')],
+      today: '2026-11-30',
+      until: '2026-12-03',
+    });
+
+    expect(summary(result)).toEqual(['2026-12-01 A', '2026-12-02 B']);
+  });
+
+  it('ignores marked days before the start date', () => {
+    const result = plan({
+      routines: [fixed('A', [MON, WED], '2026-12-02')],
+      today: '2026-11-30',
+      until: '2026-12-08',
+    });
+
+    expect(summary(result)).toEqual(['2026-12-02 A', '2026-12-07 A']);
+  });
+
+  it('handles a routine changed from rest days to fixed days', () => {
+    // Done and missed while it was rest-based; now it is on Mon and Thu from 11-30.
+    const result = plan({
+      routines: [fixed('A', [MON, THU], '2026-11-30', 2)],
+      done: [done('2026-11-12', 'A', 0), done('2026-11-26', 'A', 1)],
+      absences: [absence('2026-11-27', 'A')],
+      autoSince: '2026-11-09',
+      today: '2026-11-30',
+      until: '2026-12-07',
+    });
+
+    expect(result.planned).toEqual([
+      { date: '2026-11-30', routineId: 'A', variationIndex: 0 },
+      { date: '2026-12-03', routineId: 'A', variationIndex: 1 },
+      { date: '2026-12-07', routineId: 'A', variationIndex: 0 },
+    ]);
+    expect(result.missed).toEqual([]);
+  });
+
+  it('gives a recorded absence of a routine that was not due no delay', () => {
+    // The absence of the routine on a day with no pending occurrence moves nothing.
+    const result = plan({
+      routines: [fixed('A', [WED], '2026-11-30')],
+      absences: [absence('2026-12-01', 'A')],
+      today: '2026-12-02',
+      until: '2026-12-02',
+    });
+
+    expect(summary(result)).toEqual(['2026-12-02 A']);
+  });
+
+  it('lists missed fixed days as absences and applies their delay to the following days', () => {
+    const input = { routines: abc, autoSince: '2026-11-30', until: '2026-12-07' };
+
+    const tuesday = plan({ ...input, today: '2026-12-01' });
+    expect(tuesday.missed).toEqual([{ date: '2026-11-30', routineId: 'A' }]);
+    expect(summary(tuesday)).toEqual([
+      '2026-12-01 A',
+      '2026-12-03 B',
+      '2026-12-05 C',
+      '2026-12-07 A',
+    ]);
+
+    // Missing Tuesday as well delays the week by a second day.
+    const wednesday = plan({ ...input, today: '2026-12-02' });
+    expect(wednesday.missed).toEqual([
+      { date: '2026-11-30', routineId: 'A' },
+      { date: '2026-12-01', routineId: 'A' },
+    ]);
+    expect(summary(wednesday)).toEqual([
+      '2026-12-02 A',
+      '2026-12-04 B',
+      '2026-12-06 C',
+      '2026-12-07 A',
+    ]);
+  });
+
+  it('does not delay the week for a missed day that was dismissed', () => {
+    const result = plan({
+      routines: week,
+      autoSince: '2026-11-30',
+      dismissed: ['2026-11-30'],
+      today: '2026-12-01',
+      until: '2026-12-03',
+    });
+
+    expect(result.missed).toEqual([]);
+    expect(summary(result)).toEqual(['2026-12-01 A', '2026-12-02 B']);
+  });
+
+  it('alternates variations of a fixed routine along the projection', () => {
+    const result = plan({
+      routines: [fixed('A', [MON, THU], '2026-11-30', 2)],
+      done: [done('2026-11-26', 'A', 0)],
+      today: '2026-11-30',
+      until: '2026-12-07',
+    });
+
+    expect(result.planned.map((day) => day.variationIndex)).toEqual([1, 0, 1]);
+  });
+
+  it('ignores a fact of a fixed routine dated after today', () => {
+    const result = plan({
+      routines: [fixed('A', [MON, WED], '2026-11-30')],
+      done: [done('2026-12-02', 'A')],
+      absences: [absence('2026-12-01', 'A')],
+      today: '2026-11-30',
+      until: '2026-12-02',
+    });
+
+    expect(summary(result)).toEqual(['2026-11-30 A', '2026-12-02 A']);
+  });
+});
+
+describe('buildPlan and the variation the start screen opens', () => {
+  it('picks the same variation as nextVariationIndex for every history of workouts', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db, {
+      recurrence: { type: 'weekdays', weekdays: [MON, WED, FRI] },
+      startDate: '2026-11-02',
+    });
+    const routine: PlanRoutine = {
+      id: routineId,
+      recurrence: { type: 'weekdays', weekdays: [MON, WED, FRI] },
+      startDate: '2026-11-02',
+      variationCount: 2,
+    };
+
+    // Each workout is finished before the next starts; the second is left incomplete.
+    const dates = ['2026-11-02', '2026-11-04', '2026-11-06'];
+    dates.forEach((date, index) => {
+      const [year, month, day] = date.split('-').map(Number);
+      const started = new Date(year ?? 0, (month ?? 1) - 1, day, 18, 0).getTime();
+      const id = startTestWorkout(db, { routineId, variationIndex: index % 2, now: started });
+      db.update(workouts)
+        .set({ status: index === 1 ? 'incomplete' : 'completed', endedAt: started + 3600_000 })
+        .where(eq(workouts.id, id))
+        .run();
+
+      const facts: DoneFact[] = dates
+        .slice(0, index + 1)
+        .map((doneDate, doneIndex) => done(doneDate, routineId, doneIndex % 2));
+      const today = '2026-11-09';
+      const planned = buildPlan({
+        routines: [routine],
+        done: facts,
+        absences: [],
+        dismissed: [],
+        today,
+        until: today,
+        autoSince: today,
+      }).planned;
+
+      expect(planned).toHaveLength(1);
+      expect(planned[0]?.variationIndex).toBe(nextVariationIndex(db, routineId, 2));
+    });
+  });
+});

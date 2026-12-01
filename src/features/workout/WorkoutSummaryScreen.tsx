@@ -8,22 +8,20 @@ import {
   setCurrentPosition,
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
-import { ValidationError } from '@/db/types';
 import { formatTime } from '@/domain/dates';
 import { formatClock, formatMinutes } from '@/domain/workouts/estimate';
 import { initialSelection } from '@/domain/workouts/selection';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitle } from '@/domain/workouts/titles';
 import type { Workout, WorkoutExercise } from '@/domain/workouts/types';
-import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
-import { useToast } from '@/ui/toast/useToast';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
+import { useAttempt } from './useAttempt';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
@@ -66,23 +64,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) {
   const db = useDb();
   const router = useRouter();
-  const toast = useToast();
   const now = useNow(CLOCK_REFRESH_MS);
 
-  // Runs a write; a refused one is told to the user, any other failure is reported.
-  function attempt(action: string, work: () => void): boolean {
-    try {
-      work();
-      return true;
-    } catch (error) {
-      if (error instanceof ValidationError) {
-        toast.show({ message: error.message });
-      } else {
-        reportError(error, { screen: SCREEN, action });
-      }
-      return false;
-    }
-  }
+  const attempt = useAttempt(SCREEN);
 
   const addPicker = usePickerResult((ids) => {
     if (ids.length === 0) return;

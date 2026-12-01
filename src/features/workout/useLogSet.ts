@@ -10,7 +10,6 @@ import {
   removeSet,
   uncompleteSet,
 } from '@/db/repositories/workouts';
-import { ValidationError } from '@/db/types';
 import { formatDayMonth } from '@/domain/dates';
 import { lastTimeValues, prefillSet, type LastTime } from '@/domain/workouts/prefill';
 import { isDone } from '@/domain/workouts/progress';
@@ -25,9 +24,9 @@ import {
 } from '@/domain/workouts/selection';
 import type { SetKind, Workout, WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
-import { useToast } from '@/ui/toast/useToast';
 
 import type { PlateBarItem } from './PlateBar';
+import { useAttempt } from './useAttempt';
 import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
 
 const SCREEN = 'Registrar série';
@@ -116,7 +115,7 @@ const NO_LAST: LastRead = { sameVariation: null, anywhere: null, error: null };
 
 export function useLogSet(workoutId: string, position: number): LogSet {
   const db = useDb();
-  const toast = useToast();
+  const attempt = useAttempt(SCREEN);
   const { workout } = useWorkout(workoutId);
   const exercise =
     workout && Number.isInteger(position) ? (workout.exercises[position] ?? null) : null;
@@ -246,15 +245,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const run = (action: string, work: () => void, after: Partial<View> = {}) => {
     if (busy.current) return;
     busy.current = true;
-    try {
-      work();
-    } catch (error) {
+    if (!attempt(action, work)) {
       busy.current = false;
-      if (error instanceof ValidationError) {
-        toast.show({ message: error.message });
-      } else {
-        reportError(error, { screen: SCREEN, action });
-      }
       return;
     }
     update({ selection: null, edits: null, ...after });

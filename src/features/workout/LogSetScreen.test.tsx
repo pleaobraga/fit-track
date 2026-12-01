@@ -3,6 +3,7 @@ import { BackHandler } from 'react-native';
 
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { applyWorkoutEdits, completeSet, getWorkout } from '@/db/repositories/workouts';
+import * as workouts from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
@@ -22,6 +23,7 @@ import { notifyWorkoutsChanged } from './useWorkout';
 import { cooldownClock, resetWriteCooldownForTests, WRITE_COOLDOWN_MS } from './writeCooldown';
 
 const mockBack = jest.fn();
+const mockDismissAll = jest.fn();
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
 let mockParams: { id?: string; position?: string } = {};
@@ -32,7 +34,7 @@ jest.mock('expo-router', () => {
       back: mockBack,
       replace: mockReplace,
       push: mockPush,
-      dismissAll: jest.fn(),
+      dismissAll: mockDismissAll,
     }),
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
@@ -49,6 +51,7 @@ beforeEach(() => {
     .spyOn(cooldownClock, 'now')
     .mockImplementation(() => (tick += 2 * WRITE_COOLDOWN_MS));
   mockBack.mockReset();
+  mockDismissAll.mockReset();
   mockReplace.mockReset();
   mockPush.mockReset();
   mockParams = {};
@@ -1077,6 +1080,160 @@ describe('LogSetScreen', () => {
       ]);
       expect(mockReplace).not.toHaveBeenCalled();
       expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('ending the workout once everything is done', () => {
+    /** Every set of the workout done, but for the sets of the exercise at `leave`. */
+    function finishAll({ db, workoutId }: Fixture, leave?: number) {
+      getWorkout(db, workoutId)?.exercises.forEach((exercise, index) => {
+        if (index === leave) return;
+        for (const set of exercise.sets) {
+          completeSet(db, set.id, { kind: set.kind, loadGrams: 20_000, reps: 10 });
+        }
+      });
+    }
+    const endButton = () => screen.queryByRole('button', { name: 'Encerrar treino' });
+    const nextButton = () => screen.queryByRole('button', { name: /Próximo/ });
+    const asked = () => screen.queryByText('Encerrar o treino?');
+
+    it('swaps "Próximo ›" for "Encerrar treino" on any exercise, and leaves the set card as it is', async () => {
+      const setup = fixture();
+      finishAll(setup);
+
+      const first = await renderLogSet(setup, 0);
+      expect(endButton()).toBeOnTheScreen();
+      expect(nextButton()).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Editar exercício' })).toBeOnTheScreen();
+      await first.unmount();
+
+      await renderLogSet(setup, 1);
+      expect(endButton()).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /Anterior/ })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+    });
+
+    it('draws it in the box of the navigation buttons, outlined and written in the accent colour', async () => {
+      const setup = fixture();
+      finishAll(setup);
+      await renderLogSet(setup, 1);
+
+      const button = screen.getByRole('button', { name: 'Encerrar treino' });
+      expect(button).toHaveStyle({ minHeight: 52, borderColor: colors.accent });
+      expect(within(button).getByText('Encerrar treino')).toHaveStyle({ color: colors.accent });
+      expect(
+        within(screen.getByTestId('exercise-nav')).getByRole('button', { name: 'Encerrar treino' }),
+      ).toBe(button);
+    });
+
+    it('shows no "Encerrar treino" while a set is pending, on any exercise', async () => {
+      const setup = fixture();
+      finishAll(setup, 1);
+
+      const first = await renderLogSet(setup, 0);
+      expect(endButton()).not.toBeOnTheScreen();
+      expect(nextButton()).toBeOnTheScreen();
+      await first.unmount();
+
+      await renderLogSet(setup, 1);
+      expect(endButton()).not.toBeOnTheScreen();
+    });
+
+    it('counts a skipped exercise as done', async () => {
+      const setup = fixture();
+      finishAll(setup, 1);
+      const [voador] = getWorkout(setup.db, setup.workoutId)?.exercises.slice(1) ?? [];
+      workouts.setExerciseSkipped(setup.db, voador?.id ?? '', true);
+
+      await renderLogSet(setup, 0);
+
+      expect(endButton()).toBeOnTheScreen();
+    });
+
+    it('brings "Próximo ›" back when a set is undone, and takes "Encerrar treino" back when it is done again', async () => {
+      const setup = fixture();
+      finishAll(setup);
+      await renderLogSet(setup, 0);
+      expect(endButton()).toBeOnTheScreen();
+      const [warmup] = setsOf(setup.db, setup.workoutId);
+      await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
+
+      await press('Mais opções');
+      await fireEvent.press(screen.getByText('Desfazer série'));
+
+      expect(endButton()).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /Próximo/ })).toBeOnTheScreen();
+
+      await conclude();
+
+      expect(endButton()).toBeOnTheScreen();
+      expect(nextButton()).not.toBeOnTheScreen();
+    });
+
+    it('keeps "Encerrar treino" while one more set is written, so more sets can follow', async () => {
+      const setup = fixture();
+      finishAll(setup);
+      await renderLogSet(setup, 0);
+
+      // With everything done the card offers one more set, ready to be recorded.
+      expect(screen.getByText('4ª série')).toBeOnTheScreen();
+      expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
+      expect(endButton()).toBeOnTheScreen();
+      await conclude();
+
+      expect(setsOf(setup.db, setup.workoutId)).toHaveLength(5);
+      expect(endButton()).toBeOnTheScreen();
+    });
+
+    it('asks "Encerrar o treino?" and does nothing on "Cancelar"', async () => {
+      const setup = fixture();
+      finishAll(setup);
+      await renderLogSet(setup, 1);
+      expect(asked()).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Encerrar treino' }));
+
+      expect(asked()).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Encerrar' })).toBeOnTheScreen();
+      expect(getWorkout(setup.db, setup.workoutId)?.status).toBe('in_progress');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+      expect(asked()).not.toBeOnTheScreen();
+      expect(getWorkout(setup.db, setup.workoutId)?.status).toBe('in_progress');
+      expect(mockDismissAll).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('ends on "Encerrar" and opens the finished workout, once even with two taps', async () => {
+      const setup = fixture();
+      finishAll(setup);
+      await renderLogSet(setup, 1);
+      await fireEvent.press(screen.getByRole('button', { name: 'Encerrar treino' }));
+      const confirm = screen.getByRole('button', { name: 'Encerrar' });
+
+      await act(async () => {
+        await fireEvent.press(confirm);
+        await fireEvent.press(confirm);
+      });
+
+      expect(getWorkout(setup.db, setup.workoutId)?.status).toBe('completed');
+      expect(mockDismissAll).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockPush).toHaveBeenCalledWith(`/workout/${setup.workoutId}`);
+      expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
+    });
+
+    it('is not offered when an ended workout is opened to be corrected', async () => {
+      const setup = fixture();
+      finishAll(setup);
+      finishWorkout(setup.db, setup.workoutId);
+
+      await renderLogSet(setup, 1);
+
+      expect(endButton()).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /Anterior/ })).toBeOnTheScreen();
     });
   });
 

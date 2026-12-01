@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
@@ -12,6 +12,7 @@ import {
 } from '@/db/repositories/workouts';
 import { formatTime } from '@/domain/dates';
 import { formatClock, formatMinutes } from '@/domain/workouts/estimate';
+import { isWorkoutComplete } from '@/domain/workouts/progress';
 import { initialSelection } from '@/domain/workouts/selection';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitle } from '@/domain/workouts/titles';
@@ -22,12 +23,14 @@ import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { positionInProgress } from './exerciseOrder';
 import { ReviewExerciseRow } from './ReviewExerciseRow';
+import { useFinishWorkout } from './useFinishWorkout';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { useWorkoutEditDraft } from './useWorkoutEditDraft';
@@ -58,7 +61,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 /**
  * The workout in progress at a glance: when it started, how long it has taken against the
  * estimate, the rest between sets, and every exercise with its sets. The top and the three facts
- * stay in place while the list scrolls, and the button under it continues the exercise in progress.
+ * stay in place while the list scrolls, and the button under it continues the exercise in
+ * progress, or ends the workout once everything is done.
  *
  * The pencil in the top bar turns on the edit mode: the exercises become short rows that can be
  * dragged, swapped, removed and added, in a draft that "Salvar alterações" writes at once. Turning
@@ -73,6 +77,8 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   const attempt = useAttempt(SCREEN);
   const draft = useWorkoutEditDraft(workout);
   const { editing, discard } = draft;
+  const { finish } = useFinishWorkout(workout);
+  const [endAsked, setEndAsked] = useState(false);
 
   // The row whose exercise the picker is going to replace.
   const swapping = useRef<string | null>(null);
@@ -300,6 +306,15 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           <View style={styles.footer}>
             <Button label="Salvar alterações" icon="check" variant="primary" onPress={save} />
           </View>
+        ) : isWorkoutComplete(exercises) ? (
+          <View style={styles.footer}>
+            <Button
+              label="Encerrar treino"
+              icon="stop"
+              variant="primary"
+              onPress={() => setEndAsked(true)}
+            />
+          </View>
         ) : inProgress !== null && inProgressExercise ? (
           <View style={styles.footer}>
             <Button
@@ -311,6 +326,18 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           </View>
         ) : null}
       </PausedDim>
+
+      <ConfirmDialog
+        visible={endAsked}
+        title="Encerrar o treino?"
+        confirmLabel="Encerrar"
+        cancelLabel="Cancelar"
+        onConfirm={() => {
+          setEndAsked(false);
+          finish();
+        }}
+        onCancel={() => setEndAsked(false)}
+      />
     </Screen>
   );
 }

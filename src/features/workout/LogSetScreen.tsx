@@ -10,7 +10,9 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
+import { isWorkoutComplete } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
+import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
@@ -30,6 +32,7 @@ import { parsePadValue, pressKey, type PadKey, type PadMode } from './numberPadI
 import { PlateBar } from './PlateBar';
 import { SetCard, type Editing } from './SetCard';
 import { SetCountText } from './SetCountText';
+import { useFinishWorkout } from './useFinishWorkout';
 import { useLogSet, type PadOverride } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
@@ -53,6 +56,35 @@ function padText(field: PadMode, value: number): string {
   return field === 'load' ? formatLoad(value) : String(value);
 }
 
+/**
+ * "Encerrar o treino?", asked before the workout ends from the navigation row. Apart from the
+ * screen because ending needs the workout, which the screen only has once it is loaded.
+ */
+function EndWorkoutDialog({
+  workout,
+  visible,
+  onClose,
+}: {
+  workout: Workout;
+  visible: boolean;
+  onClose: () => void;
+}) {
+  const { finish } = useFinishWorkout(workout);
+  return (
+    <ConfirmDialog
+      visible={visible}
+      title="Encerrar o treino?"
+      confirmLabel="Encerrar"
+      cancelLabel="Cancelar"
+      onConfirm={() => {
+        onClose();
+        finish();
+      }}
+      onCancel={onClose}
+    />
+  );
+}
+
 function firstParam(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? '';
 }
@@ -74,6 +106,7 @@ export default function LogSetScreen() {
   // The pencil's sheet, and the question that "Pular exercício" asks before skipping.
   const [editOpen, setEditOpen] = useState(false);
   const [skipAsked, setSkipAsked] = useState(false);
+  const [endAsked, setEndAsked] = useState(false);
 
   const attempt = useAttempt(SCREEN);
 
@@ -178,6 +211,9 @@ export default function LogSetScreen() {
         onConfirm: confirmWithPad,
       }
     : null;
+  // Everything done: "Próximo" gives way to "Encerrar treino". The rest of the screen stays, so
+  // more sets can still be added. An ended workout opened to be corrected has nothing to end.
+  const finishable = !ended && isWorkoutComplete(workout.exercises);
   const kindWord = logSet.kind === 'warmup' ? 'aquecimento' : 'trabalho';
 
   // Another exercise takes the place of this screen, so the way back stays the summary.
@@ -315,7 +351,12 @@ export default function LogSetScreen() {
           </View>
         ) : (
           <View testID="exercise-nav" style={styles.nav}>
-            <ExerciseNav exercises={workout.exercises} position={position} onGo={goTo} />
+            <ExerciseNav
+              exercises={workout.exercises}
+              position={position}
+              onGo={goTo}
+              onFinish={finishable ? () => setEndAsked(true) : undefined}
+            />
           </View>
         )}
       </PausedDim>
@@ -336,6 +377,11 @@ export default function LogSetScreen() {
             cancelLabel="Cancelar"
             onConfirm={confirmSkip}
             onCancel={() => setSkipAsked(false)}
+          />
+          <EndWorkoutDialog
+            workout={workout}
+            visible={endAsked}
+            onClose={() => setEndAsked(false)}
           />
         </>
       )}

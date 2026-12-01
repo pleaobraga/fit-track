@@ -17,6 +17,7 @@ import { todayIsoDate } from '@/domain/dates';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 
+import { positionInProgress } from '../workout/exerciseOrder';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from '../workout/useWorkout';
 
 export type TodayData = {
@@ -38,13 +39,18 @@ export function resetLaunchResumeForTests(): void {
 
 type Pusher = { push: (href: string) => void };
 
-/** Opens the exercise the workout is on, passing through its summary so back leads there. */
+/**
+ * Opens the exercise the workout is on, passing through its summary so back leads there. When the
+ * one it stopped on was skipped, it opens the first one not skipped; with all of them skipped, only
+ * the summary opens.
+ */
 export function openWorkoutExercise(
   router: Pusher,
-  workout: Pick<Workout, 'id' | 'currentPosition'>,
+  workout: Pick<Workout, 'id' | 'currentPosition' | 'exercises'>,
 ): void {
   router.push(`/workout/${workout.id}`);
-  router.push(`/workout/${workout.id}/exercise/${workout.currentPosition}`);
+  const position = positionInProgress(workout.exercises, workout.currentPosition);
+  if (position !== null) router.push(`/workout/${workout.id}/exercise/${position}`);
 }
 
 function readToday(db: Db): TodayData {

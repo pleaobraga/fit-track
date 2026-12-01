@@ -4,7 +4,12 @@ import { AppState, Text, type AppStateStatus } from 'react-native';
 import { listErrors } from '@/errors/errorLog';
 import { listStartOptions } from '@/db/repositories/workoutQueries';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
-import { completeSet, getWorkout, setCurrentPosition } from '@/db/repositories/workouts';
+import {
+  completeSet,
+  getWorkout,
+  setCurrentPosition,
+  setExerciseSkipped,
+} from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
@@ -187,6 +192,22 @@ describe('TodayScreen', () => {
     await first.unmount();
     await renderWithProviders(<TodayScreen />, { db });
     expect(mockPush).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the first exercise not skipped when the one it stopped on was skipped', async () => {
+    const db = seededDb();
+    const id = startTestWorkout(db, { now: startedAt });
+    setCurrentPosition(db, id, 1);
+    const [first, second] = getWorkout(db, id)?.exercises ?? [];
+    setExerciseSkipped(db, second?.id ?? '', true);
+    expect(first?.skipped).toBe(false);
+
+    await renderWithProviders(<TodayScreen />, { db });
+    expect(mockPush.mock.calls).toEqual([[`/workout/${id}`], [`/workout/${id}/exercise/0`]]);
+
+    mockPush.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar treino' }));
+    expect(mockPush.mock.calls).toEqual([[`/workout/${id}`], [`/workout/${id}/exercise/0`]]);
   });
 
   it('does not go anywhere on launch when no workout is in progress, even if one starts later', async () => {

@@ -28,7 +28,7 @@ export function VariationTabs({
   const [removing, setRemoving] = useState<number | null>(null);
   // A routine without a name yet has no label to build from.
   const label = (index: number) =>
-    variationLabel(routineName, index, count).trim() || `Variação ${index + 1}`;
+    variationLabel(routineName, index, count, null).trim() || `Variação ${index + 1}`;
 
   return (
     <View style={styles.row}>

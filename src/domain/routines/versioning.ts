@@ -1,5 +1,5 @@
 import { formatSeconds } from '@/domain/duration';
-import { describeRecurrence, variationLabel } from '@/domain/routines/recurrence';
+import { describeRecurrence, draftVariationLabels } from '@/domain/routines/recurrence';
 import type {
   RoutineDraft,
   RoutineExerciseDraft,
@@ -49,19 +49,23 @@ function summarizeRecurrence(previous: RoutineDraft, next: RoutineDraft): string
 
 function summarizeVariations(previous: RoutineDraft, next: RoutineDraft): string[] {
   const lines: string[] = [];
+  const labelsBefore = draftVariationLabels(previous);
+  const labelsAfter = draftVariationLabels(next);
   const total = Math.max(previous.variations.length, next.variations.length);
   for (let index = 0; index < total; index += 1) {
     const before = previous.variations[index];
     const after = next.variations[index];
+    const labelBefore = labelsBefore[index] ?? '';
+    const labelAfter = labelsAfter[index] ?? '';
     if (before === undefined && after !== undefined) {
-      lines.push(`Variação ${variationLabel(next.name, index, next.variations.length)} criada.`);
+      lines.push(`Variação ${labelAfter} criada.`);
     } else if (before !== undefined && after === undefined) {
-      lines.push(
-        `Variação ${variationLabel(previous.name, index, previous.variations.length)} removida.`,
-      );
+      lines.push(`Variação ${labelBefore} removida.`);
     } else if (before !== undefined && after !== undefined) {
-      const label = variationLabel(next.name, index, next.variations.length);
-      lines.push(...summarizeVariation(label, before, after));
+      if ((before.name ?? null) !== (after.name ?? null)) {
+        lines.push(`Variação ${labelBefore} passou a se chamar ${labelAfter}.`);
+      }
+      lines.push(...summarizeVariation(labelAfter, before, after));
     }
   }
   return lines;

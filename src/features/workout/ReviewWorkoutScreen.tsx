@@ -175,7 +175,7 @@ export default function ReviewWorkoutScreen() {
                   : index === upcomingIndex
                     ? 'próxima'
                     : null;
-              const label = variationLabel(review.routineName, index, review.variationCount);
+              const label = variationLabel(review.routineName, index, review.variationCount, null);
               return (
                 <Pressable
                   key={index}

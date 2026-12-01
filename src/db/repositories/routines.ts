@@ -1,6 +1,10 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, max, ne } from 'drizzle-orm';
 
-import { describeRecurrence, variationLabel } from '@/domain/routines/recurrence';
+import {
+  describeRecurrence,
+  draftVariationLabels,
+  variationLabel,
+} from '@/domain/routines/recurrence';
 import type {
   Recurrence,
   RoutineDraft,
@@ -272,7 +276,7 @@ function toListItem(db: Db, row: RoutineRow): RoutineListItem {
   return {
     id: row.id,
     name: row.name,
-    variationLabels: draft.variations.map((_, index) => variationLabel(row.name, index, total)),
+    variationLabels: draftVariationLabels(draft),
     groups: routineGroups(draft),
     recurrenceText: describeRecurrence(draft.recurrence),
     recurrenceType: row.recurrenceType,
@@ -530,6 +534,7 @@ export function listRoutinesUsingExercise(
       row.routineName,
       row.variationPosition,
       totals.get(row.routineId) ?? 1,
+      null,
     );
     // The same exercise may appear twice in one variation; list the variation once.
     if (!entry.variationLabels.includes(label)) entry.variationLabels.push(label);

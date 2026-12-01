@@ -167,7 +167,7 @@ export function insertWorkoutCopy(
       routineName: routine.name,
       routineVersion: routine.currentVersion,
       variationIndex: input.variationIndex,
-      variationLabel: variationLabel(routine.name, input.variationIndex, variationCount),
+      variationLabel: variationLabel(routine.name, input.variationIndex, variationCount, null),
       variationCount,
       restSeconds,
       estimatedSeconds: estimateSeconds(setCount, settings.secondsPerSet, restSeconds),

@@ -628,7 +628,7 @@ Regras:
 - `addCompletedSet`: cria a série na posição `index` do exercício, empurrando as seguintes, com `planned = false`, já concluída, com as mesmas regras de relógio.
 - `correctSet`: muda tipo, carga e repetições de uma série feita, sem tocar em `completedAt` nem no relógio. Recusa série não feita.
 - `uncompleteSet`: a série volta a não feita (`loadGrams`, `reps` e `completedAt` nulos); o relógio do treino não muda.
-- `removeSet`: apaga uma série não feita e fecha o buraco nas posições. Recusa série feita (`'Desmarque a série antes de remover.'`) e a única série do exercício (`'O exercício precisa de pelo menos uma série.'`).
+- `removeSet`: apaga uma série não feita e fecha o buraco nas posições. Recusa série feita (`'Desfaça a série antes de remover.'`) e a única série do exercício (`'O exercício precisa de pelo menos uma série.'`).
 - `replaceWorkoutExercise`: recusa se o exercício já tem série feita (`'Este exercício já tem séries feitas e não pode ser trocado.'`); senão troca `exerciseId`, guarda o original em `originalExerciseId` só na primeira troca, e zera os valores previstos das séries, mantendo os tipos.
 - `addWorkoutExercises`: acrescenta ao fim, na ordem dada, cada um com 2 séries de trabalho não feitas, `planned = false`, sem previsão.
 
@@ -1160,7 +1160,7 @@ Regras:
 - A linha da última vez usa `sameVariation ?? anywhere`: `lastLabel` é `formatDayMonth(startedAt)`, e cada anilha recebe `last` de `lastTimeValues` (`'none'` onde não houve). Sem última vez, a segunda linha não aparece. Série feita mostra o gravado em `today`; a da vez mostra `'now'`.
 - Depois da última anilha vem a tracejada, rotulada "série". Tocá-la seleciona `selectNewAtEnd` com o tipo ligado. Ela não aparece quando a própria série da vez já é uma tentativa no fim.
 - Tocar numa anilha seleciona aquela série. O seletor "Aquecimento / Trabalho": com série pendente ou tentativa, aplica `selectKind`; com série feita (correção), só muda o tipo que será gravado em "Salvar correção".
-- Cabeçalho do cartão: `"2ª série"` na cor do tipo, o seletor, e o menu de três pontos, que só existe para série já gravada: `"Desmarcar série"` na feita; `"Remover série"`, em cor de perigo, na pendente.
+- Cabeçalho do cartão: `"2ª série"` na cor do tipo, o seletor, e o menu de três pontos, que só existe para série já gravada: `"Desfazer série"` na feita; `"Remover série"`, em cor de perigo, na pendente.
 - A nota de origem (`note`) aparece acima dos números só no modo de registro.
 - Botão principal, na cor do tipo: "Concluir série" no registro; "Salvar correção" na correção, desligado enquanto nada mudou. `canConfirm` exige carga preenchida (0 vale) e repetições de pelo menos 1.
 - `confirm`: tentativa → `addCompletedSet` no índice dela; pendente → `completeSet`; feita → `correctSet`. Em seguida `notifyWorkoutsChanged` e a seleção vai para `initialSelection(sets, tipo usado)`. Um segundo toque enquanto o primeiro está em curso não faz nada. O app não muda de exercício sozinho.
@@ -1397,7 +1397,7 @@ Regras:
 - "Continuar treino" chama `reopenWorkout` e `notifyWorkoutsChanged`; a mesma rota passa a mostrar o resumo, e a tela abre o exercício de `currentPosition`. O botão não aparece enquanto houver outro treino em andamento.
 - "Marcar como concluído": `markWorkoutCompleted`, toast `"Treino marcado como concluído"`, volta.
 - "Excluir treino" pede confirmação: título `"Excluir treino?"`, texto `"O treino será apagado como se não tivesse acontecido. Isso não tem volta."`, botões "Excluir" e "Cancelar". Confirmado: `deleteWorkout`, toast `"Treino excluído"`, volta.
-- `LogSetScreen` num treino encerrado (modo de correção do treino): o topo é a barra comum com voltar e o título curto, sem pausa; não há "Trocar exercício", "Pular" nem nota de origem; "Anterior / Próximo" continuam. Uma série pendente pode ser concluída (o repositório carimba a hora do fim do treino) e uma feita pode ser corrigida ou desmarcada. Os horários do treino não mudam.
+- `LogSetScreen` num treino encerrado (modo de correção do treino): o topo é a barra comum com voltar e o título curto, sem pausa; não há "Trocar exercício", "Pular" nem nota de origem; "Anterior / Próximo" continuam. Uma série pendente pode ser concluída (o repositório carimba a hora do fim do treino) e uma feita pode ser corrigida ou desfeita. Os horários do treino não mudam.
 
 - [ ] **Step 1: Escrever os testes que falham**
 

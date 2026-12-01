@@ -263,7 +263,7 @@ depois      Seg ✗   Ter ✗   Qua A   Qui B   Sex C   Sáb D   Dom E   | Seg F
 - Num treino continuado depois, a duração soma apenas os períodos em que ele esteve em andamento. (proposta)
 - Treinos já finalizados podem ser corrigidos depois. (proposta)
 
-O desenho dessas telas está em `telas/01-comecar-treino`, `telas/02-registrar-serie-e-pausar`, `telas/03-nao-concluido-e-toasts` e `telas/10-treino-estilo-final`.
+O desenho dessas telas está em `telas/01-comecar-treino`, `telas/02-registrar-serie-e-pausar`, `telas/03-nao-concluido-e-toasts`, `telas/10-treino-estilo-final` e `telas/13-treino-estados-complementares`.
 
 ### 5.6 Cálculos
 

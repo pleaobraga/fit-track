@@ -25,7 +25,7 @@ Atualizado em 30/11/2026.
 
 | [11-icone](11-icone.html) | Ícone do app: barra com anilhas dentro de um anel de progresso | Aprovado |
 | [12-adicionar-exercicio](12-adicionar-exercicio.html) | Tela de adicionar exercício, com busca, filtros e criação quando não encontra | Aprovada |
-| [13-treino-estados-complementares](13-treino-estados-complementares.html) | Seis estados do treino que as telas anteriores não mostravam: Hoje antes do calendário, treino em andamento, corrigir série feita, lista de não concluídos, treino concluído e ficha arquivada para consulta | Proposta, aguardando aprovação |
+| [13-treino-estados-complementares](13-treino-estados-complementares.html) | Seis estados do treino que as telas anteriores não mostravam: Hoje antes do calendário, treino em andamento, corrigir série feita, lista de não concluídos, treino concluído e ficha arquivada para consulta | Aprovada |
 
 Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
 

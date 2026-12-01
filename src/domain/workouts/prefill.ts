@@ -1,5 +1,3 @@
-import { formatLoad } from '@/domain/load';
-
 import { isDone, setOrdinal } from './progress';
 import type { Slot } from './selection';
 import type { SetKind, WorkoutSet } from './types';
@@ -25,7 +23,7 @@ export type PrefillInput = {
   lastAnywhere: LastTime | null;
 };
 
-export type Prefill = { loadGrams: number | null; reps: number | null; note: string | null };
+export type Prefill = { loadGrams: number | null; reps: number | null };
 
 type Field = 'load' | 'reps';
 
@@ -102,8 +100,8 @@ function applyTodaysDifference(
   source: Source,
   input: PrefillInput,
   previousToday: WorkoutSet | null,
-): { loadGrams: number; note: string | null } {
-  const unchanged = { loadGrams: source.value, note: null };
+): number {
+  const unchanged = source.value;
   if (source.from !== 'last' || !source.last || !previousToday) return unchanged;
   if (previousToday.loadGrams === null) return unchanged;
 
@@ -114,11 +112,7 @@ function applyTodaysDifference(
 
   const difference = previousToday.loadGrams - lastLoad;
   if (difference === 0) return unchanged;
-  const direction = difference > 0 ? 'mais' : 'menos';
-  return {
-    loadGrams: Math.max(0, source.value + difference),
-    note: `última vez ${formatLoad(source.value)} kg, ${direction} ${formatLoad(Math.abs(difference))} de hoje`,
-  };
+  return Math.max(0, source.value + difference);
 }
 
 /** Load and reps a set comes pre-filled with, each from the first source that has a value. */
@@ -126,11 +120,9 @@ export function prefillSet(input: PrefillInput): Prefill {
   const previousToday = previousDoneToday(input.sets, input.kind, input.ordinal);
   const load = resolve('load', input, previousToday);
   const reps = resolve('reps', input, previousToday);
-  const adjusted = load ? applyTodaysDifference(load, input, previousToday) : null;
   return {
-    loadGrams: adjusted ? adjusted.loadGrams : null,
+    loadGrams: load ? applyTodaysDifference(load, input, previousToday) : null,
     reps: reps ? reps.value : null,
-    note: adjusted ? adjusted.note : null,
   };
 }
 

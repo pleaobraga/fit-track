@@ -165,13 +165,12 @@ describe('useLogSet', () => {
     expect(db.select().from(settings).all()).toEqual([]);
   });
 
-  it('fills the numbers from the last time and says where a different load came from', async () => {
+  it('fills the numbers from the last time and applies today’s load difference, with no note', async () => {
     const db = seededDb();
     const workoutId = startWorkout(db, { afterEarlier: true });
     const { result } = await renderLogSet(db, workoutId);
     expect(result.current.loadGrams).toBe(25_000);
     expect(result.current.reps).toBe(10);
-    expect(result.current.note).toBeNull();
 
     await act(async () => result.current.confirm());
     expect(result.current.kind).toBe('work');
@@ -180,7 +179,92 @@ describe('useLogSet', () => {
 
     expect(result.current.ordinal).toBe(2);
     expect(result.current.loadGrams).toBe(75_000);
-    expect(result.current.note).toBe('última vez 72,5 kg, mais 2,5 de hoje');
+    expect(result.current).not.toHaveProperty('note');
+  });
+
+  it('compares the card with the equivalent set of the last time, and follows + and −', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startWorkout(db, { afterEarlier: true }));
+
+    expect(result.current.lastTime).toEqual({
+      lastText: 'última vez 25 kg × 10',
+      diffs: [],
+      spoken: 'última vez 25 kg, 10 repetições',
+    });
+    await act(async () => result.current.setLoad(27_500));
+    await act(async () => result.current.setReps(9));
+    expect(result.current.lastTime.diffs).toEqual([
+      { field: 'load', direction: 'up', text: '2,5 kg', spoken: '2,5 kg a mais' },
+      { field: 'reps', direction: 'down', text: '1 rep', spoken: '1 repetição a menos' },
+    ]);
+    await act(async () => result.current.setLoad(25_000));
+    expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual(['reps']);
+
+    // The next set is compared with its own equivalent: the first work set was 70 × 8.
+    await act(async () => result.current.confirm());
+    expect(result.current.lastTime.lastText).toBe('última vez 70 kg × 8');
+  });
+
+  it('compares with "--" when the exercise has no last time', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startWorkout(db));
+
+    expect(result.current.lastTime).toEqual({
+      lastText: 'última vez --',
+      diffs: [],
+      spoken: 'sem registro da última vez',
+    });
+    await act(async () => result.current.setLoad(30_000));
+    expect(result.current.lastTime.diffs).toEqual([]);
+  });
+
+  it('compares an extra set with no equivalent last time with "--"', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startWorkout(db, { afterEarlier: true }));
+
+    await act(async () => result.current.pressItem('add'));
+    expect(result.current.kind).toBe('warmup');
+    expect(result.current.lastTime.lastText).toBe('última vez --');
+  });
+
+  it('compares an extra set and the correction of a done set with their equivalent sets', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db, { afterEarlier: true });
+    const { result } = await renderLogSet(db, workoutId);
+    const [warmup, , , work3] = setsOf(db, workoutId);
+
+    // Without the third work set, the extra work set takes its place: 75 × 6 last time.
+    removeSet(db, work3?.id ?? '');
+    await act(async () => notifyWorkoutsChanged());
+    for (let done = 0; done < 3; done += 1) await act(async () => result.current.confirm());
+    await act(async () => result.current.pressItem('add'));
+    expect(result.current.kind).toBe('work');
+    expect(result.current.ordinal).toBe(3);
+    expect(result.current.lastTime.lastText).toBe('última vez 75 kg × 6');
+
+    // A set that is done is corrected against the same equivalent set.
+    await act(async () => result.current.pressItem(warmup?.id ?? ''));
+    expect(result.current.mode).toBe('correct');
+    expect(result.current.lastTime.lastText).toBe('última vez 25 kg × 10');
+    expect(result.current.lastTime.diffs).toEqual([]);
+    await act(async () => result.current.setLoad(30_000));
+    expect(result.current.lastTime.diffs).toEqual([
+      { field: 'load', direction: 'up', text: '5 kg', spoken: '5 kg a mais' },
+    ]);
+  });
+
+  it('follows the number being typed on the pad', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startWorkout(db, { afterEarlier: true }));
+
+    expect(result.current.lastTimeWith({ loadGrams: 30_000 }).diffs).toEqual([
+      { field: 'load', direction: 'up', text: '5 kg', spoken: '5 kg a mais' },
+    ]);
+    expect(result.current.lastTimeWith({ reps: 12 }).diffs).toEqual([
+      { field: 'reps', direction: 'up', text: '2 reps', spoken: '2 repetições a mais' },
+    ]);
+    expect(result.current.lastTimeWith({}).diffs).toEqual([]);
+    expect(result.current.lastTime.diffs).toEqual([]);
   });
 
   it('falls back to the first pending set when the selected set is gone', async () => {

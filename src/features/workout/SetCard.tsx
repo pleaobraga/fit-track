@@ -1,11 +1,13 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import type { LastTimeLine } from '@/domain/workouts/lastTimeLine';
 import type { SetKind } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Menu } from '@/ui/Menu';
 import { Segmented } from '@/ui/Segmented';
 
+import { LastTimeRow } from './LastTimeRow';
 import type { PadMode } from './numberPadInput';
 import type { LogSet } from './useLogSet';
 import { ValueStepper } from './ValueStepper';
@@ -25,6 +27,8 @@ export type Editing = {
   text: string;
   /** The number the stepper buttons start from: the typed number, else the field's own. */
   value: number | null;
+  /** The last time line with the typed number in place of the field's own. */
+  lastTime: LastTimeLine;
   onChange: (value: number) => void;
   /** Whether the card's button can save with the typed number in place. */
   canConfirm: boolean;
@@ -76,11 +80,7 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue }: Props) {
         {menuItems.length > 0 ? <Menu items={menuItems} /> : null}
       </View>
 
-      {mode === 'record' && logSet.note !== null ? (
-        <AppText variant="caption" color={colors.textSecondary} style={styles.note}>
-          {logSet.note}
-        </AppText>
-      ) : null}
+      <LastTimeRow line={editing ? editing.lastTime : logSet.lastTime} />
 
       <View style={styles.fields}>
         <ValueStepper
@@ -132,7 +132,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   title: { fontFamily: fontFamilies.semiBold },
   kind: { flex: 1 },
-  note: { textAlign: 'center' },
   fields: { gap: spacing.xl },
   confirm: {
     minHeight: 54,

@@ -172,6 +172,7 @@ export default function LogSetScreen() {
         field: pad.field,
         text: pad.text,
         value: padValue ?? (pad.field === 'load' ? logSet.loadGrams : logSet.reps),
+        lastTime: padOverride ? logSet.lastTimeWith(padOverride) : logSet.lastTime,
         onChange: stepPad,
         canConfirm: padOverride !== null && logSet.canConfirmWith(padOverride),
         onConfirm: confirmWithPad,

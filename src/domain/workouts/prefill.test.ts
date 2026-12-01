@@ -79,12 +79,10 @@ describe('prefillSet', () => {
     expect(prefill({ ordinal: 1, lastSameVariation: last })).toEqual({
       loadGrams: 60_000,
       reps: 10,
-      note: null,
     });
     expect(prefill({ ordinal: 2, lastSameVariation: last })).toEqual({
       loadGrams: 65_000,
       reps: 10,
-      note: null,
     });
   });
 
@@ -93,30 +91,25 @@ describe('prefillSet', () => {
     expect(prefill({ kind: 'work', ordinal: 1, lastSameVariation: last })).toEqual({
       loadGrams: 60_000,
       reps: 10,
-      note: null,
     });
     expect(prefill({ kind: 'warmup', ordinal: 1, lastSameVariation: last })).toEqual({
       loadGrams: 30_000,
       reps: 15,
-      note: null,
     });
   });
 
-  it('applies today’s load difference to the following sets of the same kind', () => {
+  it('keeps the pre-filled load with today’s difference, without a note', () => {
     const last = lastTime(past('work', 60, 10), past('work', 65, 10));
     const result = prefill({
       sets: [done('work', 62.5, 10), pending('work')],
       ordinal: 2,
       lastSameVariation: last,
     });
-    expect(result).toEqual({
-      loadGrams: 67_500,
-      reps: 10,
-      note: 'última vez 65 kg, mais 2,5 de hoje',
-    });
+    expect(result).toEqual({ loadGrams: 67_500, reps: 10 });
+    expect(result).not.toHaveProperty('note');
   });
 
-  it('writes a negative difference as "menos"', () => {
+  it('applies a negative difference as well', () => {
     const last = lastTime(past('work', 60, 10), past('work', 65, 10));
     const result = prefill({
       sets: [done('work', 57.5, 10), pending('work')],
@@ -126,7 +119,6 @@ describe('prefillSet', () => {
     expect(result).toEqual({
       loadGrams: 62_500,
       reps: 10,
-      note: 'última vez 65 kg, menos 2,5 de hoje',
     });
   });
 
@@ -138,7 +130,6 @@ describe('prefillSet', () => {
       lastAnywhere: last,
     });
     expect(result.loadGrams).toBe(67_500);
-    expect(result.note).toBe('última vez 65 kg, mais 2,5 de hoje');
   });
 
   it('never lets the load fall below zero', () => {
@@ -149,27 +140,26 @@ describe('prefillSet', () => {
       lastSameVariation: last,
     });
     expect(result.loadGrams).toBe(0);
-    expect(result.note).toBe('última vez 5 kg, menos 17,5 de hoje');
   });
 
-  it('has no note when today’s load equals the previous set’s last time load', () => {
+  it('keeps the last time load when today’s load equals the previous set’s last time load', () => {
     const last = lastTime(past('work', 60, 10), past('work', 65, 10));
     const result = prefill({
       sets: [done('work', 60, 8), pending('work')],
       ordinal: 2,
       lastSameVariation: last,
     });
-    expect(result).toEqual({ loadGrams: 65_000, reps: 10, note: null });
+    expect(result).toEqual({ loadGrams: 65_000, reps: 10 });
   });
 
-  it('has no note when the previous set has no done equivalent in the source', () => {
+  it('keeps the last time load when the previous set has no done equivalent in the source', () => {
     const last = lastTime(past('work', 60, 10, { done: false }), past('work', 65, 10));
     const result = prefill({
       sets: [done('work', 62.5, 10), pending('work')],
       ordinal: 2,
       lastSameVariation: last,
     });
-    expect(result).toEqual({ loadGrams: 65_000, reps: 10, note: null });
+    expect(result).toEqual({ loadGrams: 65_000, reps: 10 });
   });
 
   it('does not apply the difference to reps, nor across kinds', () => {
@@ -187,7 +177,7 @@ describe('prefillSet', () => {
       ordinal: 1,
       lastSameVariation: last,
     });
-    expect(crossKind).toEqual({ loadGrams: 60_000, reps: 10, note: null });
+    expect(crossKind).toEqual({ loadGrams: 60_000, reps: 10 });
   });
 
   it('does not apply the difference to a load that did not come from a last time', () => {
@@ -196,7 +186,7 @@ describe('prefillSet', () => {
       ordinal: 2,
       planned: { loadGrams: 65_000, reps: 10 },
     });
-    expect(result).toEqual({ loadGrams: 65_000, reps: 10, note: null });
+    expect(result).toEqual({ loadGrams: 65_000, reps: 10 });
   });
 
   it('prefers the routine’s planned load when it changed since the last workout of the variation', () => {
@@ -206,7 +196,7 @@ describe('prefillSet', () => {
       planned: { loadGrams: 65_000, reps: 10 },
       lastSameVariation: last,
     });
-    expect(result).toEqual({ loadGrams: 65_000, reps: 10, note: null });
+    expect(result).toEqual({ loadGrams: 65_000, reps: 10 });
   });
 
   it('prefers the routine’s planned reps when they changed, keeping the load from last time', () => {
@@ -216,7 +206,7 @@ describe('prefillSet', () => {
       planned: { loadGrams: 60_000, reps: 8 },
       lastSameVariation: last,
     });
-    expect(result).toEqual({ loadGrams: 62_500, reps: 8, note: null });
+    expect(result).toEqual({ loadGrams: 62_500, reps: 8 });
   });
 
   it('ignores an unchanged planned value in favour of what was done', () => {
@@ -226,7 +216,7 @@ describe('prefillSet', () => {
       planned: { loadGrams: 60_000, reps: 10 },
       lastSameVariation: last,
     });
-    expect(result).toEqual({ loadGrams: 62_500, reps: 10, note: null });
+    expect(result).toEqual({ loadGrams: 62_500, reps: 10 });
   });
 
   it('uses the changed plan even when the equivalent set was not done last time', () => {
@@ -249,7 +239,7 @@ describe('prefillSet', () => {
       lastSameVariation: null,
       lastAnywhere: last,
     });
-    expect(result).toEqual({ loadGrams: 60_000, reps: 10, note: null });
+    expect(result).toEqual({ loadGrams: 60_000, reps: 10 });
   });
 
   it('falls back to the planned value, then to the previous set of the same kind done today', () => {
@@ -258,13 +248,13 @@ describe('prefillSet', () => {
       ordinal: 2,
       planned: { loadGrams: 50_000, reps: 12 },
     });
-    expect(planned).toEqual({ loadGrams: 50_000, reps: 12, note: null });
+    expect(planned).toEqual({ loadGrams: 50_000, reps: 12 });
 
     const previous = prefill({
       sets: [done('work', 70, 6), pending('work')],
       ordinal: 2,
     });
-    expect(previous).toEqual({ loadGrams: 70_000, reps: 6, note: null });
+    expect(previous).toEqual({ loadGrams: 70_000, reps: 6 });
   });
 
   it('decides load and reps separately, each from its first source with a value', () => {
@@ -275,7 +265,7 @@ describe('prefillSet', () => {
       planned: { loadGrams: null, reps: 12 },
       lastSameVariation: last,
     });
-    expect(result).toEqual({ loadGrams: 70_000, reps: 12, note: null });
+    expect(result).toEqual({ loadGrams: 70_000, reps: 12 });
   });
 
   it('fills an extra set like the previous set of its kind done today', () => {
@@ -283,7 +273,7 @@ describe('prefillSet', () => {
       sets: [done('work', 60, 10), done('work', 62.5, 8)],
       ordinal: 3,
     });
-    expect(result).toEqual({ loadGrams: 62_500, reps: 8, note: null });
+    expect(result).toEqual({ loadGrams: 62_500, reps: 8 });
   });
 
   it('uses the previous set of the same kind with the highest lower ordinal that is done', () => {
@@ -291,11 +281,11 @@ describe('prefillSet', () => {
       sets: [done('work', 60, 10), pending('work'), pending('work')],
       ordinal: 3,
     });
-    expect(result).toEqual({ loadGrams: 60_000, reps: 10, note: null });
+    expect(result).toEqual({ loadGrams: 60_000, reps: 10 });
   });
 
   it('leaves both fields empty when nothing is known', () => {
-    expect(prefill({})).toEqual({ loadGrams: null, reps: null, note: null });
+    expect(prefill({})).toEqual({ loadGrams: null, reps: null });
   });
 
   it('skips an equivalent set that was not done last time', () => {
@@ -304,11 +294,10 @@ describe('prefillSet', () => {
     expect(prefill({ lastSameVariation: notDone, lastAnywhere: anywhere })).toEqual({
       loadGrams: 55_000,
       reps: 8,
-      note: null,
     });
     expect(
       prefill({ lastSameVariation: notDone, planned: { loadGrams: 50_000, reps: 12 } }),
-    ).toEqual({ loadGrams: 50_000, reps: 12, note: null });
+    ).toEqual({ loadGrams: 50_000, reps: 12 });
   });
 });
 

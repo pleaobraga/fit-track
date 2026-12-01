@@ -9,6 +9,7 @@ type Props = {
   children: ReactNode;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  testID?: string;
   /** Tells how the text broke into lines, for a caller that has to know if it was cut. */
   onTextLayout?: (event: TextLayoutEvent) => void;
 };
@@ -19,12 +20,14 @@ export function AppText({
   children,
   style,
   numberOfLines,
+  testID,
   onTextLayout,
 }: Props) {
   return (
     <Text
       style={[typography[variant], { color }, style]}
       numberOfLines={numberOfLines}
+      testID={testID}
       onTextLayout={onTextLayout}
     >
       {children}

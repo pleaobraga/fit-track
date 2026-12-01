@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type TextLayoutEvent,
+} from 'react-native';
+
+import type { AnalysisExerciseItem } from '@/db/repositories/analysisQueries';
+import { formatIsoDayMonth } from '@/domain/dates';
+import { colors, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Icon } from '@/ui/Icon';
+import { Tag } from '@/ui/Tag';
+
+import { HighlightedName } from '../exercises/HighlightedName';
+import { TAG_GAP, tagFitsBeside } from './tagPlacement';
+
+type Props = { item: AnalysisExerciseItem; query: string; onPress: () => void };
+
+/** "14 treinos · última vez em 28/11" ("1 treino" for one). */
+export function metaText(item: AnalysisExerciseItem): string {
+  const count = `${item.workoutCount} ${item.workoutCount === 1 ? 'treino' : 'treinos'}`;
+  return `${count} · última vez em ${formatIsoDayMonth(item.lastDate)}`;
+}
+
+/** The lines of a name, or the width of a box, as the same value until it really changes. */
+function sameWidths(a: readonly number[] | undefined, b: readonly number[]): boolean {
+  return a !== undefined && a.length === b.length && a.every((width, index) => width === b[index]);
+}
+
+/**
+ * One exercise that has workouts (screen 32): its name, up to two lines, with the group tag beside
+ * it when it fits and on the line of "N treinos · última vez em dd/mm" when it does not, and a
+ * chevron. The choice is made by measure, from three that do not depend on where the tag is: the
+ * width of the text column, the width of the tag and the lines the name takes with the whole
+ * column (a hidden copy of the name measures them). Until all three are in, the tag is beside.
+ * The row keeps the measures of one exercise only.
+ */
+export function AnalysisExerciseRow(props: Props) {
+  return <MeasuredRow key={props.item.id} {...props} />;
+}
+
+function MeasuredRow({ item, query, onPress }: Props) {
+  const [rowWidth, setRowWidth] = useState<number>();
+  const [tagWidth, setTagWidth] = useState<number>();
+  const [nameLineWidths, setNameLineWidths] = useState<readonly number[]>();
+
+  const beside =
+    rowWidth === undefined || tagWidth === undefined || nameLineWidths === undefined
+      ? true
+      : tagFitsBeside({ rowWidth, nameLineWidths, tagWidth });
+
+  const measureRow = (event: LayoutChangeEvent) => setRowWidth(event.nativeEvent.layout.width);
+  const measureTag = (event: LayoutChangeEvent) => setTagWidth(event.nativeEvent.layout.width);
+  const measureName = (event: TextLayoutEvent) => {
+    const widths = event.nativeEvent.lines.map((line) => line.width);
+    setNameLineWidths((current) => (sameWidths(current, widths) ? current : widths));
+  };
+
+  const tag = (
+    <View testID={`analysis-exercise-tag-${item.id}`} onLayout={measureTag} style={styles.tag}>
+      <Tag label={item.groupName} />
+    </View>
+  );
+
+  return (
+    <Pressable
+      testID={`analysis-exercise-row-${item.id}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View testID={`analysis-exercise-text-${item.id}`} onLayout={measureRow} style={styles.text}>
+        <View testID={`analysis-exercise-title-${item.id}`} style={styles.line}>
+          <HighlightedName name={item.name} query={query} numberOfLines={2} />
+          {beside ? tag : null}
+        </View>
+        <View testID={`analysis-exercise-meta-${item.id}`} style={[styles.line, styles.meta]}>
+          {beside ? null : tag}
+          <AppText variant="caption" color={colors.textMuted} style={styles.metaText}>
+            {metaText(item)}
+          </AppText>
+        </View>
+        <View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          style={styles.measure}
+        >
+          <HighlightedName
+            name={item.name}
+            query={query}
+            onTextLayout={measureName}
+            testID={`analysis-exercise-measure-${item.id}`}
+          />
+        </View>
+      </View>
+      <Icon name="chevron-right" size={17} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+// The row, its separator and its chevron are those of `ExerciseRow`; the line of the meta text
+// has the drawing's 5 under the name ("margin-top: 5px", screen 32, ".v32-exrow2 .meta").
+const styles = StyleSheet.create({
+  row: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line1,
+  },
+  pressed: { backgroundColor: colors.surface0 },
+  text: { flex: 1 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: TAG_GAP },
+  meta: { marginTop: 5 },
+  metaText: { flexShrink: 1 },
+  tag: { flexShrink: 0 },
+  // The name with the whole column, off the layout and out of sight, only to be measured.
+  measure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
+});

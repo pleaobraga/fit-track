@@ -1,4 +1,4 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, type TextLayoutEvent } from 'react-native';
 
 import { matchRanges } from '@/domain/text';
 import { colors } from '@/theme/tokens';
@@ -29,10 +29,22 @@ type Props = {
   query: string;
   /** For a row that cannot be chosen: the name and its matches are toned down. */
   dimmed?: boolean;
+  /** Cuts the name to this many lines, with an ellipsis; absent, it takes as many as it needs. */
+  numberOfLines?: number;
+  /** For a caller that measures the name: how it broke into lines. */
+  onTextLayout?: (event: TextLayoutEvent) => void;
+  testID?: string;
 };
 
 /** An exercise name with the parts that match the search in the accent color. */
-export function HighlightedName({ name, query, dimmed = false }: Props) {
+export function HighlightedName({
+  name,
+  query,
+  dimmed = false,
+  numberOfLines,
+  onTextLayout,
+  testID,
+}: Props) {
   const ranges = highlightRanges(name, query);
   const parts: { start: number; text: string; match: boolean }[] = [];
   let cursor = 0;
@@ -45,7 +57,14 @@ export function HighlightedName({ name, query, dimmed = false }: Props) {
   if (cursor < name.length) parts.push({ start: cursor, text: name.slice(cursor), match: false });
 
   return (
-    <AppText variant="heading" color={dimmed ? colors.textFaint : colors.text} style={styles.name}>
+    <AppText
+      variant="heading"
+      color={dimmed ? colors.textFaint : colors.text}
+      style={styles.name}
+      numberOfLines={numberOfLines}
+      onTextLayout={onTextLayout}
+      testID={testID}
+    >
       {parts.map((part) =>
         part.match ? (
           <Text key={part.start} style={dimmed ? styles.matchDimmed : styles.match}>

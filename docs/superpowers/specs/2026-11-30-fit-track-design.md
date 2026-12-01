@@ -41,6 +41,7 @@ O app tem três papéis:
 - Dieta, peso corporal, medidas. (proposta)
 - Cardio e exercícios medidos por distância. (proposta)
 - Exercícios medidos por tempo, como a prancha. O usuário precisa deles (pedido em 30/11/2026), mas decidiu deixar para depois que o app estiver pronto, para pensar com calma em como exibir e aprovar as telas antes. Ver a nota em 5.1. (decidido)
+- Estudar a possibilidade de trazer dados do Garmin para o app. O usuário pediu em 01/12/2026 para deixar anotado e ver depois; segundo ele, a Garmin lançou em outubro de 2026 uma API para isso (a conferir quando o estudo for feito). Pontos a pesar nessa hora: hoje o app é inteiramente local, sem rede e sem conta; uma integração exigiria acesso à internet, autenticação na Garmin e guardar credenciais fora do repositório, que é público. (decidido: estudar depois)
 - Rever se a frase de origem da carga no cartão da série ("última vez 65 kg, mais 2,5 de hoje") continua existindo. O usuário pediu em 01/12/2026 para deixar registrado e revisitar depois: quem quer ver a última vez pode abrir a comparação. Por ora a frase continua no app. (decidido: revisitar)
 - Nome próprio para cada variação de ficha, no lugar do rótulo automático (A1, A2). O usuário quer (pedido em 30/11/2026) e decidiu deixar para depois. Ver a nota em 5.2. (decidido)
 - Vídeos, imagens ou instruções de execução. (proposta)

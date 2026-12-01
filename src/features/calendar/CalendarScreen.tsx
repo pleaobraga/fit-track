@@ -14,6 +14,7 @@ import { Segmented } from '@/ui/Segmented';
 
 import { CalendarHeader } from './CalendarHeader';
 import { useCalendar, type CalendarView } from './useCalendar';
+import { MonthView } from './MonthView';
 import { WeekView } from './WeekView';
 
 const VIEW_OPTIONS: { value: CalendarView; label: string }[] = [
@@ -39,6 +40,7 @@ function titleOf(view: CalendarView, date: string): string {
 export default function CalendarScreen() {
   const calendar = useCalendar();
   const { view } = calendar;
+  const anchor = parseIsoDate(calendar.date);
 
   return (
     <Screen inTab scroll>
@@ -55,6 +57,15 @@ export default function CalendarScreen() {
       />
       {view === 'week' ? (
         <WeekView
+          days={calendar.days}
+          today={calendar.today}
+          onPressDay={(date) => calendar.goTo(date, 'day')}
+        />
+      ) : null}
+      {view === 'month' ? (
+        <MonthView
+          year={anchor.getFullYear()}
+          month={anchor.getMonth() + 1}
           days={calendar.days}
           today={calendar.today}
           onPressDay={(date) => calendar.goTo(date, 'day')}

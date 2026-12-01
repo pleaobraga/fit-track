@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getCalendarDays, recordMissedDays, type CalendarDay } from '@/db/repositories/planning';
@@ -77,34 +77,38 @@ export function useCalendar(): Calendar {
 
   const [view, setViewState] = useState<CalendarView>(routeView ?? 'week');
   const [date, setDate] = useState<string>(() => routeDate ?? todayIsoDate());
-  const [today, setToday] = useState<string>(() => todayIsoDate());
-  const [days, setDays] = useState<CalendarDay[]>([]);
+  // Bumped after every write, so the days are read again.
+  const [version, setVersion] = useState(0);
 
-  // A tab that is already open can be sent to another day by a screen that pushes new params:
-  // when they change, the view and day follow them (adjusting state while rendering, not in an effect).
-  const [seenRoute, setSeenRoute] = useState({ view: routeView, date: routeDate });
-  if (seenRoute.view !== routeView || seenRoute.date !== routeDate) {
-    setSeenRoute({ view: routeView, date: routeDate });
-    if (routeView) setViewState(routeView);
-    if (routeDate) setDate(routeDate);
-  }
-
-  const reload = useCallback(() => {
+  // The days are read while rendering, for the very (view, date) being rendered, so no render
+  // pairs a view or day with the days of another one. Reading writes nothing.
+  const read = useMemo(() => {
+    void version;
     const now = todayIsoDate();
     try {
-      // Planning is newer than the rest of the screen: when recording fails, the calendar still reads.
-      try {
-        recordMissedDays(db, now);
-      } catch (error) {
-        reportError(error, { screen: 'Calendário', action: 'registrar faltas' });
-      }
       const { from, to } = rangeOf(view, date);
-      setDays(getCalendarDays(db, from, to, now));
-      setToday(now);
+      return { today: now, days: getCalendarDays(db, from, to, now), error: null };
     } catch (error) {
-      reportError(error, { screen: 'Calendário', action: 'carregar calendário' });
+      return { today: now, days: [] as CalendarDay[], error };
     }
-  }, [db, view, date]);
+  }, [db, view, date, version]);
+
+  useEffect(() => {
+    if (read.error !== null) {
+      reportError(read.error, { screen: 'Calendário', action: 'carregar calendário' });
+    }
+  }, [read]);
+
+  // Runs on focus and on `notifyWorkoutsChanged` only: moving through the calendar never writes.
+  const reload = useCallback(() => {
+    try {
+      recordMissedDays(db, todayIsoDate());
+    } catch (error) {
+      // Planning is newer than the rest of the screen: when recording fails, the calendar still reads.
+      reportError(error, { screen: 'Calendário', action: 'registrar faltas' });
+    }
+    setVersion((current) => current + 1);
+  }, [db]);
 
   useFocusEffect(reload);
   useReloadOnWorkoutsChanged(reload);
@@ -128,8 +132,8 @@ export function useCalendar(): Calendar {
   return {
     view,
     date,
-    today,
-    days,
+    today: read.today,
+    days: read.days,
     setView: setViewState,
     goTo,
     previous: useCallback(() => step(-1), [step]),

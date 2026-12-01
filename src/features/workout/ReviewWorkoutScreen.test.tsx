@@ -408,6 +408,24 @@ describe('ReviewWorkoutScreen', () => {
     expect(workoutCount(db)).toBe(1);
   });
 
+  it('keeps the guard once the workout exists, even if telling the other screens fails', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    jest.spyOn(workoutHook, 'notifyWorkoutsChanged').mockImplementationOnce(() => {
+      throw new Error('listener failed');
+    });
+    await renderReview(db, routineId);
+    const start = screen.getByRole('button', { name: 'Iniciar treino' });
+
+    await expect(fireEvent.press(start)).rejects.toThrow('listener failed');
+    await fireEvent.press(start);
+
+    expect(workoutCount(db)).toBe(1);
+    expect(screen.queryByText('Já existe um treino em andamento.')).not.toBeOnTheScreen();
+    expect(listErrors(db)).toHaveLength(0);
+    jest.restoreAllMocks();
+  });
+
   it('reports an unexpected error at the start', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const db = seededDb();

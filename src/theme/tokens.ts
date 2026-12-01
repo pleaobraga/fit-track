@@ -15,7 +15,8 @@ export const colors = {
   // The search match in a row that cannot be chosen (mockup 12).
   accentDim: '#8C7A3A',
   warmup: '#5B9BF0',
-  reps: '#5FD4A8',
+  // Repetitions are written in the text colour; the name stays so the choice lives in one place.
+  reps: '#F2F0EA',
   danger: '#F08A7B',
 } as const;
 

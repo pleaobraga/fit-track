@@ -1,3 +1,4 @@
+import { APP_VERSION } from '@/appInfo';
 import { exercises } from '@/db/schema';
 import { createTestDb } from '@/db/testing/createTestDb';
 
@@ -49,7 +50,7 @@ describe('error log', () => {
       action: 'salvar',
       message: 'falhou',
       stack: error.stack ?? null,
-      appVersion: '0.1.0',
+      appVersion: APP_VERSION,
     });
     expect(listErrors(db)).toEqual([entry]);
   });

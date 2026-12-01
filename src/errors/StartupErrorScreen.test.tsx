@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 
+import { APP_VERSION } from '@/appInfo';
+
 import { StartupErrorScreen } from './StartupErrorScreen';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
@@ -35,7 +37,7 @@ describe('StartupErrorScreen', () => {
     const copied = setStringAsync.mock.calls[0]?.[0] ?? '';
     expect(copied).toContain('Tela: app');
     expect(copied).toContain('migration failed');
-    expect(copied).toContain('Versão: 0.1.0');
+    expect(copied).toContain(`Versão: ${APP_VERSION}`);
     expect(screen.getByText('Copiado')).toBeOnTheScreen();
 
     await act(async () => {

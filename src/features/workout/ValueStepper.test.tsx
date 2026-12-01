@@ -395,6 +395,27 @@ it('opens the measure from the unit when it is a selector', async () => {
   expect(onPressUnit).toHaveBeenCalledTimes(2);
 });
 
+it('gives the unit selector room to be touched beyond its small box', async () => {
+  await render(<ValueStepper mode="seconds" value={32} {...timeProps} onPressUnit={noop} />);
+  const slop = screen.getByLabelText('Medida desta série: tempo').props.hitSlop as number;
+  expect(slop).toBeGreaterThanOrEqual(8);
+  expect(slop).toBeLessThanOrEqual(10);
+});
+
+it('keeps the unit as plain text while the pad is open on the field, selector or not', async () => {
+  const { rerender } = await render(
+    <ValueStepper mode="seconds" value={32} {...timeProps} editingText="4" onPressUnit={noop} />,
+  );
+  expect(screen.queryByLabelText(/Medida desta série/)).toBeNull();
+  expect(within(screen.getByTestId('seconds-unit')).getByText('s')).toBeOnTheScreen();
+
+  await rerender(
+    <ValueStepper mode="reps" value={10} {...timeProps} editingText="1" onPressUnit={noop} />,
+  );
+  expect(screen.queryByLabelText(/Medida desta série/)).toBeNull();
+  expect(within(screen.getByTestId('reps-unit')).getByText('reps')).toBeOnTheScreen();
+});
+
 it('keeps the unit as plain text without a selector', async () => {
   await render(<ValueStepper mode="seconds" value={32} {...timeProps} />);
   expect(screen.queryByLabelText(/Medida desta série/)).toBeNull();

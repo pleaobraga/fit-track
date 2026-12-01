@@ -10,6 +10,7 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
+import type { Measure } from '@/domain/measure';
 import { isWorkoutComplete } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
@@ -46,6 +47,12 @@ type EditAction = 'swap' | 'skip';
 const EDIT_OPTIONS: Option<EditAction>[] = [
   { value: 'swap', label: 'Trocar exercício', icon: 'swap' },
   { value: 'skip', label: 'Pular exercício', icon: 'skip' },
+];
+
+/** How the sheet of "Como medir esta série" names the two measures. */
+const MEASURE_OPTIONS: Option<Measure>[] = [
+  { value: 'reps', label: 'Repetições', icon: 'repeat' },
+  { value: 'time', label: 'Tempo (segundos)', icon: 'clock' },
 ];
 
 /** The number pad open for one field: what is typed, and whether the next key starts it over. */
@@ -107,6 +114,7 @@ export default function LogSetScreen() {
   const [editOpen, setEditOpen] = useState(false);
   const [skipAsked, setSkipAsked] = useState(false);
   const [endAsked, setEndAsked] = useState(false);
+  const [measureOpen, setMeasureOpen] = useState(false);
 
   const attempt = useAttempt(SCREEN);
 
@@ -161,13 +169,20 @@ export default function LogSetScreen() {
     return <Screen>{null}</Screen>;
   }
 
-  const writeField = (field: PadMode, value: number) =>
-    field === 'load' ? logSet.setLoad(value) : logSet.setReps(value);
+  const writeField = (field: PadMode, value: number) => {
+    if (field === 'load') logSet.setLoad(value);
+    else if (field === 'reps') logSet.setReps(value);
+    else logSet.setSeconds(value);
+  };
+  // What a field holds on the card now.
+  const valueOf = (field: PadMode) =>
+    field === 'load' ? logSet.loadGrams : field === 'reps' ? logSet.reps : logSet.seconds;
   const openPad = (field: PadMode) => {
     // Moving to the other number takes what was typed on the open one, as OK would; text that is
     // not a number leaves that field as it was. Nothing typed is thrown away silently.
     if (pad && pad.field !== field && padValue !== null) writeField(pad.field, padValue);
-    const value = field === 'load' ? logSet.loadGrams : logSet.reps;
+    // A time not marked yet opens the pad on the time of the last time, else the planned one.
+    const value = field === 'seconds' ? (logSet.seconds ?? logSet.prefillSeconds) : valueOf(field);
     setPad({ field, text: value === null ? '' : padText(field, value), fresh: true });
   };
   const pressPadKey = (key: PadKey) =>
@@ -188,7 +203,9 @@ export default function LogSetScreen() {
     pad && padValue !== null
       ? pad.field === 'load'
         ? { loadGrams: padValue }
-        : { reps: padValue }
+        : pad.field === 'reps'
+          ? { reps: padValue }
+          : { seconds: padValue }
       : null;
   const confirmWithPad = () => {
     if (!padOverride) return;
@@ -204,7 +221,7 @@ export default function LogSetScreen() {
     ? {
         field: pad.field,
         text: pad.text,
-        value: padValue ?? (pad.field === 'load' ? logSet.loadGrams : logSet.reps),
+        value: padValue ?? valueOf(pad.field),
         lastTime: padOverride ? logSet.lastTimeWith(padOverride) : logSet.lastTime,
         onChange: stepPad,
         canConfirm: padOverride !== null && logSet.canConfirmWith(padOverride),
@@ -336,6 +353,7 @@ export default function LogSetScreen() {
               stepGrams={stepGrams}
               editing={editing}
               onPressValue={openPad}
+              onPressMeasure={() => setMeasureOpen(true)}
             />
           </View>
         </ScrollView>
@@ -360,6 +378,18 @@ export default function LogSetScreen() {
           </View>
         )}
       </PausedDim>
+
+      <OptionSheet
+        visible={measureOpen}
+        title="Como medir esta série"
+        options={MEASURE_OPTIONS}
+        value={logSet.measure}
+        onSelect={(measure) => {
+          setMeasureOpen(false);
+          logSet.setMeasure(measure);
+        }}
+        onClose={() => setMeasureOpen(false)}
+      />
 
       {ended ? null : (
         <>

@@ -9,6 +9,7 @@ import { Segmented } from '@/ui/Segmented';
 
 import { LastTimeRow } from './LastTimeRow';
 import type { PadMode } from './numberPadInput';
+import { StopwatchRunning, StopwatchStart } from './TimedSetSteps';
 import type { LogSet } from './useLogSet';
 import { ValueStepper } from './ValueStepper';
 
@@ -41,14 +42,33 @@ type Props = {
   stepGrams: number;
   editing: Editing | null;
   onPressValue: (field: PadMode) => void;
+  /** Opens the choice of how this set is measured: repetitions or time. */
+  onPressMeasure: () => void;
 };
 
-/** The set of the turn: its number and kind, the load and the reps, and the button that saves them. */
-export function SetCard({ logSet, stepGrams, editing, onPressValue }: Props) {
+/**
+ * The set of the turn: its number and kind, and below them the way to write the set down. A set by
+ * repetitions shows the load and the reps; a set by time goes in steps: the stopwatch (or the time
+ * typed), then the time and the load together with the button that saves them.
+ */
+export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasure }: Props) {
   const { kind, mode, menu } = logSet;
   const canConfirm = editing ? editing.canConfirm : logSet.canConfirm;
   const confirm = editing ? editing.onConfirm : () => logSet.confirm();
   const color = kindColor(kind);
+  const timed = logSet.measure === 'time';
+  // The steps of a timed set. Its time is not marked until the stopwatch stops or the typed time
+  // is confirmed; until then the card holds only the time, with no load and nothing to save. The
+  // choice of measure is not offered while the stopwatch runs or any number is being typed.
+  const step =
+    timed && logSet.seconds === null
+      ? logSet.stopwatch.running
+        ? 'running'
+        : editing?.field === 'seconds'
+          ? 'typing'
+          : 'start'
+      : 'fields';
+  const onPressUnit = editing ? undefined : onPressMeasure;
   const menuItems =
     menu === 'uncomplete'
       ? [{ label: 'Desfazer série', icon: 'undo' as const, onPress: logSet.uncomplete }]
@@ -80,43 +100,82 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue }: Props) {
         {menuItems.length > 0 ? <Menu items={menuItems} /> : null}
       </View>
 
-      <LastTimeRow line={editing ? editing.lastTime : logSet.lastTime} />
-
-      <View style={styles.fields}>
-        <ValueStepper
-          mode="load"
-          value={editing?.field === 'load' ? editing.value : logSet.loadGrams}
-          stepGrams={stepGrams}
-          editingText={editing?.field === 'load' ? editing.text : null}
-          onChange={editing?.field === 'load' ? editing.onChange : logSet.setLoad}
-          onPressValue={() => onPressValue('load')}
+      {step === 'start' ? (
+        <StopwatchStart
+          color={color}
+          onStart={logSet.startStopwatch}
+          onType={() => onPressValue('seconds')}
+          onPressUnit={onPressMeasure}
         />
-        <ValueStepper
-          mode="reps"
-          value={editing?.field === 'reps' ? editing.value : logSet.reps}
-          stepGrams={stepGrams}
-          editingText={editing?.field === 'reps' ? editing.text : null}
-          onChange={editing?.field === 'reps' ? editing.onChange : logSet.setReps}
-          onPressValue={() => onPressValue('reps')}
+      ) : step === 'running' ? (
+        <StopwatchRunning
+          color={color}
+          elapsedSeconds={logSet.stopwatch.elapsedSeconds}
+          onStop={logSet.stopStopwatch}
         />
-      </View>
+      ) : step === 'typing' ? (
+        <ValueStepper
+          mode="seconds"
+          value={editing?.value ?? null}
+          stepGrams={stepGrams}
+          editingText={editing?.text ?? ''}
+          onChange={editing?.onChange ?? logSet.setSeconds}
+          onPressValue={() => onPressValue('seconds')}
+        />
+      ) : (
+        <>
+          <LastTimeRow line={editing ? editing.lastTime : logSet.lastTime} />
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canConfirm }}
-        disabled={!canConfirm}
-        onPress={confirm}
-        style={({ pressed }) => [
-          styles.confirm,
-          { backgroundColor: color },
-          pressed && styles.pressed,
-          !canConfirm && styles.disabled,
-        ]}
-      >
-        <AppText variant="heading" color={colors.background}>
-          {mode === 'correct' ? 'Salvar correção' : 'Concluir série'}
-        </AppText>
-      </Pressable>
+          <View style={styles.fields}>
+            <ValueStepper
+              mode="load"
+              value={editing?.field === 'load' ? editing.value : logSet.loadGrams}
+              stepGrams={stepGrams}
+              editingText={editing?.field === 'load' ? editing.text : null}
+              onChange={editing?.field === 'load' ? editing.onChange : logSet.setLoad}
+              onPressValue={() => onPressValue('load')}
+            />
+            {timed ? (
+              <ValueStepper
+                mode="seconds"
+                value={editing?.field === 'seconds' ? editing.value : logSet.seconds}
+                stepGrams={stepGrams}
+                editingText={editing?.field === 'seconds' ? editing.text : null}
+                onChange={editing?.field === 'seconds' ? editing.onChange : logSet.setSeconds}
+                onPressValue={() => onPressValue('seconds')}
+                onPressUnit={onPressUnit}
+              />
+            ) : (
+              <ValueStepper
+                mode="reps"
+                value={editing?.field === 'reps' ? editing.value : logSet.reps}
+                stepGrams={stepGrams}
+                editingText={editing?.field === 'reps' ? editing.text : null}
+                onChange={editing?.field === 'reps' ? editing.onChange : logSet.setReps}
+                onPressValue={() => onPressValue('reps')}
+                onPressUnit={onPressUnit}
+              />
+            )}
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canConfirm }}
+            disabled={!canConfirm}
+            onPress={confirm}
+            style={({ pressed }) => [
+              styles.confirm,
+              { backgroundColor: color },
+              pressed && styles.pressed,
+              !canConfirm && styles.disabled,
+            ]}
+          >
+            <AppText variant="heading" color={colors.background}>
+              {mode === 'correct' ? 'Salvar correção' : 'Concluir série'}
+            </AppText>
+          </Pressable>
+        </>
+      )}
     </View>
   );
 }

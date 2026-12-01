@@ -29,6 +29,8 @@ const MAX_LOAD = 999_900;
 const MIN_REPS = 1;
 const MAX_REPS = 999;
 const MINUS = '−';
+/** The selector is 30 × 56 dp, under the touch size: this much more is touchable on every side. */
+const UNIT_HIT_SLOP = 8;
 
 /**
  * Width of the unit column ("kg", "reps ▾", "s ▾") after the number, left padding included. It
@@ -78,6 +80,7 @@ export function UnitSelector({ unit, onPress }: UnitSelectorProps) {
       accessibilityRole="button"
       accessibilityLabel={`Medida desta série: ${unit === 's' ? 'tempo' : 'repetições'}`}
       onPress={onPress}
+      hitSlop={UNIT_HIT_SLOP}
       style={({ pressed }) => [styles.selector, pressed && styles.pressed]}
     >
       <AppText variant="label" color={colors.textSecondary} style={styles.unit}>
@@ -126,8 +129,9 @@ export function ValueStepper({
   const stepText = mode === 'load' ? formatLoad(step) : String(step);
   const shown = shownOf(mode, value);
   const editing = editingText !== null;
-  // A load is always "kg": only the unit of reps and seconds can be a selector.
-  const selector = mode !== 'load' && onPressUnit !== undefined;
+  // A load is always "kg": only the unit of reps and seconds can be a selector, and not while the
+  // number pad is open on the field: the measure is not changed in the middle of typing.
+  const selector = mode !== 'load' && onPressUnit !== undefined && !editing;
 
   // From an empty field "+" lands on the step and "−" on the lowest value.
   const increase = () =>

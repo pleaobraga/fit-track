@@ -327,7 +327,7 @@ Depois do treino, a duração real aparece ao lado da estimada. Ajustar a estima
 - **Lista e cadastro de exercícios.** A lista fica em ordem alfabética, com busca e filtro por grupo muscular, e mostra em cada exercício a tag do grupo e a data da última vez. O cadastro tem nome e grupo muscular, mostra onde o exercício é usado, e segue o padrão das fichas: "Salvar" no topo e "Arquivar" no menu de três pontos. (proposta)
 - **Simulador de trabalho.** Na área de análises, o usuário monta combinações de carga e repetições e compara o trabalho de cada uma. Exemplo: 15 repetições com 59 kg (885 kg) contra 8 repetições com 70 kg (560 kg). (decidido) Cada combinação tem número de séries, repetições e carga; o app mostra o trabalho de cada uma e a diferença entre elas, e permite partir do que foi feito na última sessão de um exercício. A comparação é só pelo trabalho; o app não diz qual treino é melhor por outros critérios. (proposta)
 - **Análise de um treino.** Abre ao tocar num treino do histórico ou em "Ver análise deste treino" no calendário. Mostra a duração real contra a prevista, o trabalho total comparado com a vez anterior da mesma ficha e variação, e o trabalho dividido por exercício e por grupo muscular, em barras. (proposta)
-- **Área "Análises".** Reúne o histórico de treinos e o simulador, alternados por um seletor no topo. A evolução de cada exercício fica na área "Exercícios". (proposta)
+- **Área "Análises".** Reúne tudo o que é análise e gráfico: o histórico de treinos, a evolução de cada exercício e o simulador, alternados por um seletor no topo. (decidido em 01/12/2026: "as análises e gráficos vão ficar dentro da rota dos gráficos") Na área "Exercícios" nada disso aparece: procurar um exercício ali e tocar nele abre o cadastro, como hoje. (decidido em 01/12/2026; antes a proposta era pôr a evolução de cada exercício na área "Exercícios", com um lápis para chegar ao cadastro) Na evolução de um exercício, dentro das análises, há um botão para exportar os dados em CSV e não há lápis. (decidido em 01/12/2026, tela `telas/31-exportar-csv`)
 - **Histórico de treinos.** Lista dos treinos feitos, do mais novo para o mais antigo: data, hora de início e de fim, ficha e variação, trabalho total, duração real e estimada. Abrir um treino mostra tudo o que foi registrado, incluindo o que foi pulado ou trocado. (histórico: decidido; conteúdo: proposta)
 
 ### 5.8 Telas
@@ -341,8 +341,8 @@ Organização, com cinco áreas na barra de baixo e as configurações num ícon
 | Hoje | começar treino (ficha programada primeiro, depois as outras), "Não fui", aviso de treinos não concluídos; durante o treino, o registro série a série, o resumo do treino e a pausa |
 | Calendário | dia, semana e mês; tocar num dia abre a visão do dia |
 | Fichas | lista, edição, variações, séries previstas, regra de repetição, histórico de versões, arquivadas |
-| Exercícios | lista com busca e filtro, cadastro, e evolução de cada exercício |
-| Análises | histórico de treinos, análise de um treino e simulador de trabalho |
+| Exercícios | lista com busca e filtro, e cadastro |
+| Análises | histórico de treinos, análise de um treino, evolução de cada exercício (com exportar em CSV) e simulador de trabalho |
 | Configurações | tempo padrão por série, descanso padrão, passo da carga, versão do app, cópia do registro de erros e aviso de que os dados ficam só no aparelho |
 
 ### 5.9 Aparência, avisos e erros

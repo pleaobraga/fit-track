@@ -44,7 +44,9 @@ A carga e as repetições de um exercício dependem de quando ele entra no trein
 
 - Cada treino registra em que posição cada exercício foi feito. (decidido)
 - A posição que conta é a ordem em que os exercícios foram de fato feitos. (decidido em 01/12/2026) Ela é tirada do horário da primeira série concluída de cada exercício; num treino lançado em data passada, sem horários reais, vale a ordem da lista. (proposta)
-- Na evolução de um exercício, cada treino mostra a posição ("3º do treino") e o app destaca quando ela mudou em relação à vez anterior. Um filtro permite ver só os treinos em que o exercício estava na mesma posição. (proposta, a desenhar junto com o plano da entrega 4)
+- Na evolução de um exercício, cada treino da lista mostra a posição ("1º", "3º") e o app destaca quando ela mudou em relação à vez anterior ("mudou de 3º para 1º"); nos gráficos, os treinos feitos fora da posição de sempre aparecem vazados. (decidido em 01/12/2026: opção A da tela `telas/29-evolucao-pela-ordem`)
+- Os dois gráficos ficam como eram, sem troca de formato: linha para a maior carga por treino e barras para o trabalho por treino. (decidido em 01/12/2026: "o gráfico de barra é pra trabalho e de linha pra peso e não precisa mudar eles"; é o quadro "Opção A completa" da segunda fileira da tela 29)
+- O usuário pediu também uma tela para analisar a evolução em números, sem gráfico, com setas para cima e para baixo. O desenho está em `telas/30-evolucao-em-numeros` (comparação com a vez anterior ou com a mesma posição, e resumo por posição), aguardando ele dizer o que fica. (pedido em 01/12/2026)
 
 ## Fica de fora
 

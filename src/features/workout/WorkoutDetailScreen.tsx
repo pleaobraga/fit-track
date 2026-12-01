@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
+import { setWorkoutTimes } from '@/db/repositories/pastWorkouts';
 import {
   markWorkoutCompleted,
   reopenWorkout,
@@ -29,6 +30,7 @@ import { Fact } from './Fact';
 import { useAttempt } from './useAttempt';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
+import { WorkoutTimesSheet } from './WorkoutTimesSheet';
 
 const SCREEN = 'Treino encerrado';
 const SECOND_MS = 1000;
@@ -45,7 +47,9 @@ function readActive(db: Db): { active: boolean; error: unknown } {
 /**
  * A workout that ended, completed or not: when it happened, every exercise with its sets (each
  * one opens to correct them), and the ways out. An incomplete one can be continued or accepted
- * as completed; either can be deleted, after a confirmation.
+ * as completed, unless it was launched for a past day (it can never be continued); either can be
+ * deleted, after a confirmation. The time can be set by hand, and is "não informado" until then
+ * for a workout launched for a past day.
  */
 export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
   const db = useDb();
@@ -53,8 +57,11 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [editingTimes, setEditingTimes] = useState(false);
   // Set at the first press of a way out and kept: the screen is on its way out after it.
   const leaving = useRef(false);
+  // Set at the first press of "Salvar" in the sheet; the sheet closes and the screen reads again.
+  const savingTimes = useRef(false);
 
   const completed = workout.status === 'completed';
   const { exercises } = workout;
@@ -115,6 +122,23 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
     );
   };
 
+  const saveTimes = (times: { startedAt: number; endedAt: number }) => {
+    if (savingTimes.current) return;
+    savingTimes.current = true;
+    if (!attempt('ajustar horário', () => setWorkoutTimes(db, workout.id, times))) {
+      savingTimes.current = false;
+      return;
+    }
+    notifyWorkoutsChanged();
+    setEditingTimes(false);
+    toast.show({ message: 'Horário salvo' });
+  };
+
+  const openTimes = () => {
+    savingTimes.current = false;
+    setEditingTimes(true);
+  };
+
   const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
 
   return (
@@ -137,10 +161,12 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
           <Fact label="Dia" icon="calendar">
             {`${weekdayName(new Date(workout.startedAt))}, ${formatDayMonth(workout.startedAt)}`}
           </Fact>
-          <Fact label="Horário" icon="clock">
-            {`${formatTime(workout.startedAt)} a ${formatTime(workout.endedAt ?? workout.startedAt)}`}
+          <Fact label="Horário" icon="clock" onPress={openTimes}>
+            {workout.timesKnown
+              ? `${formatTime(workout.startedAt)} a ${formatTime(workout.endedAt ?? workout.startedAt)}`
+              : 'não informado'}
           </Fact>
-          {completed ? (
+          {completed && workout.timesKnown ? (
             <Fact label="Duração" icon="clock">
               {formatMinutes(workout.elapsedMs / SECOND_MS)}
               <AppText variant="caption" color={colors.textMuted}>
@@ -164,7 +190,7 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
         <View style={styles.ways}>
           {completed ? null : (
             <>
-              {activeRead.active ? null : (
+              {activeRead.active || workout.pastEntry ? null : (
                 <Button
                   label="Continuar treino"
                   icon="play"
@@ -192,6 +218,15 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
           </Pressable>
         </View>
       </ScrollView>
+
+      <WorkoutTimesSheet
+        visible={editingTimes}
+        date={workout.date}
+        startedAt={workout.timesKnown ? workout.startedAt : null}
+        endedAt={workout.timesKnown ? workout.endedAt : null}
+        onSave={saveTimes}
+        onClose={() => setEditingTimes(false)}
+      />
 
       <ConfirmDialog
         visible={confirmingDelete}

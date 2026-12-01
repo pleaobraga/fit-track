@@ -1,10 +1,12 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 
+import { getCalendarDays, registerAbsence } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { listStartOptions } from '@/db/repositories/workoutQueries';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getActiveWorkout, getWorkout } from '@/db/repositories/workouts';
 import { workouts } from '@/db/schema';
+import { todayIsoDate } from '@/domain/dates';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
@@ -12,12 +14,13 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
+import * as workoutHook from './useWorkout';
 import ReviewWorkoutScreen from './ReviewWorkoutScreen';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
-let mockParams: { routineId?: string } = {};
+let mockParams: { routineId?: string; date?: string } = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -36,8 +39,8 @@ const hidden = { includeHiddenElements: true };
 
 type TestDb = ReturnType<typeof seededDb>;
 
-async function renderReview(db: TestDb, routineId: string) {
-  mockParams = { routineId };
+async function renderReview(db: TestDb, routineId: string, date?: string) {
+  mockParams = date === undefined ? { routineId } : { routineId, date };
   return renderWithProviders(<ReviewWorkoutScreen />, { db });
 }
 
@@ -444,5 +447,175 @@ describe('ReviewWorkoutScreen', () => {
     expect(listErrors(db)[0]).toMatchObject({ screen: 'Conferir o treino' });
     expect(mockBack).toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+});
+
+describe('ReviewWorkoutScreen launching a workout for a past day', () => {
+  /** A Wednesday, long past: the workout is launched afterwards, whatever day the tests run. */
+  const DAY = '2026-11-25';
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('enters launch mode with a date: title, date line, no estimate, note and "Lançar treino"', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId, DAY);
+
+    // The title of the bar and the label of the button.
+    expect(screen.getAllByText('Lançar treino')).toHaveLength(2);
+    expect(screen.queryByText('Conferir o treino')).not.toBeOnTheScreen();
+    expect(screen.getByText('quarta, 25 de novembro')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
+    expect(screen.queryByText(/cerca de/)).not.toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'O treino é criado sem horário. Depois você preenche as séries e, se quiser, o início e o fim.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText('O que você mudar aqui vale só para hoje. A ficha não é alterada.'),
+    ).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Lançar treino' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Iniciar treino' })).not.toBeOnTheScreen();
+    expect(workoutCount(db)).toBe(0);
+  });
+
+  it('shows the variation tabs without "a da vez" and "próxima", on the variation of the day', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const at = new Date(2026, 10, 20, 18).getTime();
+    const done = startTestWorkout(db, { routineId, now: at });
+    const first = getWorkout(db, done)?.exercises[0]?.sets[0];
+    completeSet(db, first?.id ?? '', { kind: 'warmup', loadGrams: 50_000, reps: 10 }, at + 60_000);
+    finishWorkout(db, done);
+    await renderReview(db, routineId, DAY);
+
+    // A1 was done, so A2 is the one of the day.
+    expect(screen.getByRole('button', { name: /A2/ })).toBeSelected();
+    expect(screen.getByRole('button', { name: /A1/ })).not.toBeSelected();
+    expect(screen.queryByText('a da vez')).not.toBeOnTheScreen();
+    expect(screen.queryByText('próxima')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: /A1/ }));
+    expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
+  });
+
+  it('creates the workout on that day and opens it, once even with two presses', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const notify = jest.spyOn(workoutHook, 'notifyWorkoutsChanged');
+    await renderReview(db, routineId, DAY);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar Remada curvada com barra do treino de hoje' }),
+    );
+    const launch = screen.getByRole('button', { name: 'Lançar treino' });
+
+    await fireEvent.press(launch);
+    await fireEvent.press(launch);
+
+    expect(workoutCount(db)).toBe(1);
+    const [row] = db.select().from(workouts).all();
+    const created = getWorkout(db, row?.id ?? '');
+    expect(created).toMatchObject({
+      date: DAY,
+      status: 'incomplete',
+      timesKnown: false,
+      pastEntry: true,
+      routineName: 'Ficha A',
+    });
+    expect(created?.exercises.map((item) => item.exerciseName)).toEqual([
+      'Leg press 45°',
+      'Puxada alta pela frente',
+      'Rosca direta com barra',
+    ]);
+    expect(
+      created?.exercises.flatMap((item) => item.sets).every((set) => set.completedAt === null),
+    ).toBe(true);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith(`/workout/${created?.id}`);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(listErrors(db)).toHaveLength(0);
+  });
+
+  it('dismisses the absence of that day', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, DAY, routineId, todayIsoDate());
+    await renderReview(db, routineId, DAY);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+
+    const [day] = getCalendarDays(db, DAY, DAY, todayIsoDate());
+    expect(day?.entries.map((entry) => entry.kind)).toEqual(['workout']);
+  });
+
+  it('launches while another workout is in progress', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    startTestWorkout(db, { routineId });
+    await renderReview(db, routineId, DAY);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+
+    expect(workoutCount(db)).toBe(2);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables "Lançar treino" with no exercise left', async () => {
+    const db = seededDb();
+    const routineId = saveRoutineC(db);
+    await renderReview(db, routineId, DAY);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Tirar Voador do treino de hoje' }));
+
+    expect(screen.getByRole('button', { name: 'Lançar treino' })).toBeDisabled();
+  });
+
+  it('shows the message of a rule broken at the launch and lets the user try again', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    // Today is not a past day.
+    await renderReview(db, routineId, todayIsoDate());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+
+    expect(await screen.findByText('Escolha um dia que já passou.')).toBeOnTheScreen();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(listErrors(db)).toHaveLength(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+    expect(screen.getAllByText('Escolha um dia que já passou.').length).toBeGreaterThan(0);
+    expect(workoutCount(db)).toBe(0);
+  });
+
+  it('reports an unexpected error at the launch', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId, DAY);
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', screen: 'Conferir o treino' });
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing when the user goes back', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId, DAY);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(workoutCount(db)).toBe(0);
   });
 });

@@ -255,6 +255,7 @@ describe('useRoutineEditor', () => {
       kind: 'work',
       loadGrams: 62500,
       reps: 10,
+      seconds: null,
     });
 
     await act(async () => result.current.updateSet(1, 1, { reps: null }));
@@ -262,6 +263,7 @@ describe('useRoutineEditor', () => {
       kind: 'work',
       loadGrams: 62500,
       reps: null,
+      seconds: null,
     });
 
     await act(async () => result.current.removeSet(1, 0));

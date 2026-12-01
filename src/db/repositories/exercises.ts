@@ -1,6 +1,7 @@
 import { and, asc, countDistinct, eq, isNotNull, isNull, max, ne } from 'drizzle-orm';
 
 import { todayIsoDate } from '@/domain/dates';
+import type { Measure } from '@/domain/measure';
 import { cleanName, normalizeText } from '@/domain/text';
 
 import { newId } from '../ids';
@@ -13,6 +14,8 @@ export type ExerciseListItem = {
   id: string;
   name: string;
   group: MuscleGroup;
+  /** What a set of the exercise is measured by, as the exercise is now. */
+  measure: Measure;
   lastDoneOn: string | null;
   archivedAt: number | null;
 };
@@ -27,11 +30,14 @@ export type SaveExerciseInput = {
   id?: string;
   name: string;
   group: { id: string } | { newName: string };
+  /** Absent: repetitions for a new exercise, and the current measure when editing. */
+  measure?: Measure;
 };
 
 const exerciseColumns = {
   id: exercises.id,
   name: exercises.name,
+  measure: exercises.measure,
   archivedAt: exercises.archivedAt,
   groupId: muscleGroups.id,
   groupName: muscleGroups.name,
@@ -41,6 +47,7 @@ const exerciseColumns = {
 type ExerciseRow = {
   id: string;
   name: string;
+  measure: Measure;
   archivedAt: number | null;
   groupId: string;
   groupName: string;
@@ -68,6 +75,7 @@ function toListItem(row: ExerciseRow, lastDoneAt: number | undefined): ExerciseL
     id: row.id,
     name: row.name,
     group: { id: row.groupId, name: row.groupName, isBuiltin: row.groupIsBuiltin },
+    measure: row.measure,
     lastDoneOn: lastDoneAt === undefined ? null : todayIsoDate(new Date(lastDoneAt)),
     archivedAt: row.archivedAt,
   };
@@ -189,12 +197,26 @@ export function saveExercise(db: Db, input: SaveExerciseInput): { id: string } {
     if (editingId === undefined) {
       id = newId();
       tx.insert(exercises)
-        .values({ id, name, nameNormalized, muscleGroupId, createdAt: now, updatedAt: now })
+        .values({
+          id,
+          name,
+          nameNormalized,
+          muscleGroupId,
+          measure: input.measure ?? 'reps',
+          createdAt: now,
+          updatedAt: now,
+        })
         .run();
     } else {
       id = editingId;
       tx.update(exercises)
-        .set({ name, nameNormalized, muscleGroupId, updatedAt: now })
+        .set({
+          name,
+          nameNormalized,
+          muscleGroupId,
+          ...(input.measure === undefined ? {} : { measure: input.measure }),
+          updatedAt: now,
+        })
         .where(eq(exercises.id, id))
         .run();
     }

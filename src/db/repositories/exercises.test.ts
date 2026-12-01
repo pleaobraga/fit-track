@@ -79,9 +79,62 @@ describe('exercise repository', () => {
       id,
       name: 'Supino declinado',
       group: { id: peito, name: 'Peito', isBuiltin: true },
+      measure: 'reps',
       lastDoneOn: null,
       archivedAt: null,
     });
+  });
+
+  it('creates an exercise by repetitions unless told otherwise, and saves a timed one', () => {
+    const db = setup();
+    const core = groupId(db, 'Abdômen');
+    const byReps = saveExercise(db, { name: 'Abdominal bicicleta', group: { id: core } });
+    const timed = saveExercise(db, {
+      name: 'Prancha frontal',
+      group: { id: core },
+      measure: 'time',
+    });
+
+    expect(getExercise(db, byReps.id)?.measure).toBe('reps');
+    expect(getExercise(db, timed.id)?.measure).toBe('time');
+    expect(listExercises(db).find((e) => e.id === timed.id)?.measure).toBe('time');
+    // the exercises that came with the app are all by repetitions
+    expect(listExercises(db).filter((e) => e.measure === 'time')).toHaveLength(1);
+  });
+
+  it('keeps the measure when an edit does not say it, and changes it when it does', () => {
+    const db = setup();
+    const core = groupId(db, 'Abdômen');
+    const { id } = saveExercise(db, { name: 'Prancha', group: { id: core }, measure: 'time' });
+
+    saveExercise(db, { id, name: 'Prancha frontal', group: { id: core } });
+    expect(getExercise(db, id)).toMatchObject({ name: 'Prancha frontal', measure: 'time' });
+
+    saveExercise(db, { id, name: 'Prancha frontal', group: { id: core }, measure: 'reps' });
+    expect(getExercise(db, id)?.measure).toBe('reps');
+  });
+
+  it('changes the measure of a used exercise without touching its done sets', () => {
+    const db = seededDb();
+    const legPress = seededExerciseId(db, 'Leg press 45°');
+    const workoutId = startTestWorkout(db, { now: new Date(2026, 10, 10, 18, 0).getTime() });
+    const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
+    if (!first) throw new Error('fixture');
+    completeSet(db, first.id, { kind: first.kind, loadGrams: 50_000, reps: 10 });
+    const before = getWorkout(db, workoutId)?.exercises[0]?.sets[0];
+
+    const current = getExercise(db, legPress);
+    if (!current) throw new Error('fixture');
+    saveExercise(db, {
+      id: legPress,
+      name: current.name,
+      group: { id: current.group.id },
+      measure: 'time',
+    });
+
+    expect(getExercise(db, legPress)?.measure).toBe('time');
+    expect(getWorkout(db, workoutId)?.exercises[0]?.sets[0]).toEqual(before);
+    expect(before).toMatchObject({ reps: 10, measure: 'reps' });
   });
 
   it('rejects an empty name', () => {
@@ -338,6 +391,7 @@ describe('exercise repository', () => {
       id,
       name: 'Voador',
       group: { id: groupId(db, 'Peito'), name: 'Peito', isBuiltin: true },
+      measure: 'reps',
       lastDoneOn: null,
       archivedAt: null,
       workoutCount: 0,

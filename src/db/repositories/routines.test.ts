@@ -77,6 +77,21 @@ function fichaA(db: Db, overrides: Partial<RoutineDraft> = {}): RoutineDraft {
   };
 }
 
+/** The draft as the repository gives it back: every exercise with its measure, every set with seconds. */
+function asStored(draft: RoutineDraft): RoutineDraft {
+  return {
+    ...draft,
+    variations: draft.variations.map((variation) => ({
+      ...variation,
+      exercises: variation.exercises.map((exercise) => ({
+        ...exercise,
+        measure: 'reps',
+        sets: exercise.sets.map((set) => ({ ...set, seconds: null })),
+      })),
+    })),
+  };
+}
+
 function rowCount(
   db: Db,
   table:
@@ -112,7 +127,11 @@ describe('routine repository', () => {
       summary: ['Ficha criada com 4 exercícios.'],
       isCurrent: true,
     });
-    expect(getRoutineDraft(db, result.id)).toEqual({ draft: fichaA(db), version: 1, used: false });
+    expect(getRoutineDraft(db, result.id)).toEqual({
+      draft: asStored(fichaA(db)),
+      version: 1,
+      used: false,
+    });
   });
 
   it('rejects an invalid draft with the first validation message', () => {
@@ -160,7 +179,7 @@ describe('routine repository', () => {
     edited.variations = [edited.variations[0] ?? { exercises: [] }];
     expect(saveRoutine(db, { id, draft: edited })).toEqual({ id, version: 2, changed: true });
 
-    expect(getRoutineDraft(db, id)?.draft).toEqual(edited);
+    expect(getRoutineDraft(db, id)?.draft).toEqual(asStored(edited));
     expect(rowCount(db, routines)).toBe(1);
     expect(rowCount(db, routineVariations)).toBe(1);
     expect(rowCount(db, routineExercises)).toBe(2);
@@ -273,12 +292,197 @@ describe('routine repository', () => {
     saveRoutine(db, { id, draft: fichaA(db, { restSeconds: 90 }) });
     saveRoutine(db, { id, draft: fichaA(db, { restSeconds: 120, name: 'Ficha C' }) });
 
-    expect(getRoutineVersion(db, id, 1)).toEqual(original);
-    expect(getRoutineVersion(db, id, 2)).toEqual(fichaA(db, { restSeconds: 90 }));
+    expect(getRoutineVersion(db, id, 1)).toEqual(asStored(original));
+    expect(getRoutineVersion(db, id, 2)).toEqual(asStored(fichaA(db, { restSeconds: 90 })));
     expect(getRoutineVersion(db, id, 3)?.name).toBe('Ficha C');
     expect(getRoutineVersion(db, id, 4)).toBeNull();
     expect(getRoutineVersion(db, 'nope', 1)).toBeNull();
     expect(listRoutineVersions(db, id).map((v) => v.version)).toEqual([3, 2, 1]);
+  });
+
+  describe('measure and planned seconds', () => {
+    const plank: SetDraft = { kind: 'work', loadGrams: null, reps: null, seconds: 45 };
+
+    function plankDraft(db: Db, sets: SetDraft[] = [plank, plank]): RoutineDraft {
+      const found = listExercises(db).find((e) => e.name === 'Abdominal infra');
+      if (!found) throw new Error('fixture');
+      saveExercise(db, {
+        id: found.id,
+        name: found.name,
+        group: { id: found.group.id },
+        measure: 'time',
+      });
+      const base = fichaA(db);
+      return {
+        ...base,
+        variations: [
+          {
+            name: null,
+            exercises: [
+              exerciseDraft(db, 'Leg press 45°'),
+              {
+                exerciseId: found.id,
+                exerciseName: found.name,
+                groupName: found.group.name,
+                measure: 'time',
+                sets,
+              },
+            ],
+          },
+        ],
+      };
+    }
+
+    it('reads the measure of each routine exercise from the exercise, as it is now', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: plankDraft(db) });
+      const exercises = getRoutineDraft(db, id)?.draft.variations[0]?.exercises;
+      expect(exercises?.map((e) => e.measure)).toEqual(['reps', 'time']);
+
+      const legPress = exercises?.[0];
+      if (!legPress) throw new Error('fixture');
+      saveExercise(db, {
+        id: legPress.exerciseId,
+        name: legPress.exerciseName,
+        group: { id: listExercises(db).find((e) => e.id === legPress.exerciseId)?.group.id ?? '' },
+        measure: 'time',
+      });
+      expect(getRoutineDraft(db, id)?.draft.variations[0]?.exercises[0]?.measure).toBe('time');
+    });
+
+    it('saves and reads planned seconds, clearing the planned reps of a timed exercise', () => {
+      const db = setup();
+      const messy: SetDraft[] = [
+        { kind: 'work', loadGrams: 5000, reps: 12, seconds: 45 },
+        { kind: 'work', loadGrams: null, reps: null, seconds: 60 },
+      ];
+      const { id } = saveRoutine(db, { draft: plankDraft(db, messy) });
+
+      const read = getRoutineDraft(db, id)?.draft.variations[0]?.exercises;
+      expect(read?.[1]?.sets).toEqual([
+        { kind: 'work', loadGrams: 5000, reps: null, seconds: 45 },
+        { kind: 'work', loadGrams: null, reps: null, seconds: 60 },
+      ]);
+      // a repetitions exercise never keeps seconds
+      expect(read?.[0]?.sets.every((set) => set.seconds === null)).toBe(true);
+      expect(getRoutineVersion(db, id, 1)?.variations[0]?.exercises[1]).toMatchObject({
+        measure: 'time',
+        sets: [{ seconds: 45, reps: null }, { seconds: 60 }],
+      });
+    });
+
+    it('clears planned seconds of a repetitions exercise when saving', () => {
+      const db = setup();
+      const draft = fichaA(db);
+      const first = draft.variations[0]?.exercises[0];
+      if (!first) throw new Error('fixture');
+      first.sets = [{ kind: 'work', loadGrams: 80000, reps: 10, seconds: 30 }];
+      const { id } = saveRoutine(db, { draft });
+
+      expect(getRoutineDraft(db, id)?.draft.variations[0]?.exercises[0]?.sets).toEqual([
+        { kind: 'work', loadGrams: 80000, reps: 10, seconds: null },
+      ]);
+    });
+
+    it('creates a version when only the planned seconds change', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: plankDraft(db) });
+
+      const same = saveRoutine(db, { id, draft: plankDraft(db) });
+      expect(same).toEqual({ id, version: 1, changed: false });
+
+      const longer = saveRoutine(db, {
+        id,
+        draft: plankDraft(db, [plank, { ...plank, seconds: 60 }]),
+      });
+      expect(longer).toEqual({ id, version: 2, changed: true });
+    });
+
+    it('does not create a version when saving a routine unchanged after the fields appeared', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      // what an editor holding an old version snapshot sends: no measure, no seconds
+      const stored = getRoutineDraft(db, id)?.draft;
+      if (!stored) throw new Error('fixture');
+      const old: RoutineDraft = {
+        ...stored,
+        variations: stored.variations.map((variation) => ({
+          ...variation,
+          exercises: variation.exercises.map(({ measure: _measure, ...exercise }) => ({
+            ...exercise,
+            sets: exercise.sets.map(({ seconds: _seconds, ...set }) => set),
+          })),
+        })),
+      };
+
+      expect(saveRoutine(db, { id, draft: old })).toEqual({ id, version: 1, changed: false });
+    });
+
+    it('does not create a version when the exercise measure changes and comes back', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      const legPress = listExercises(db).find((e) => e.name === 'Leg press 45°');
+      if (!legPress) throw new Error('fixture');
+      const edit = (measure: 'reps' | 'time') =>
+        saveExercise(db, {
+          id: legPress.id,
+          name: legPress.name,
+          group: { id: legPress.group.id },
+          measure,
+        });
+
+      edit('time');
+      edit('reps');
+
+      expect(saveRoutine(db, { id, draft: fichaA(db) }).changed).toBe(false);
+      expect(getRoutineDraft(db, id)?.draft.variations[0]?.exercises[0]?.sets[1]?.reps).toBe(10);
+    });
+
+    it('keeps the planned reps stored until the routine is saved again after a measure change', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      const legPress = listExercises(db).find((e) => e.name === 'Leg press 45°');
+      if (!legPress) throw new Error('fixture');
+      saveExercise(db, {
+        id: legPress.id,
+        name: legPress.name,
+        group: { id: legPress.group.id },
+        measure: 'time',
+      });
+
+      const sets = getRoutineDraft(db, id)?.draft.variations[0]?.exercises[0]?.sets;
+      expect(sets?.map((set) => [set.reps, set.seconds])).toEqual([
+        [12, null],
+        [10, null],
+        [10, null],
+        [10, null],
+      ]);
+    });
+
+    it('opens an old version snapshot without measure or seconds as repetitions', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      const row = db.select().from(routineVersions).get();
+      if (!row) throw new Error('fixture');
+      const raw = JSON.parse(row.snapshot) as RoutineDraft;
+      for (const variation of raw.variations) {
+        for (const exercise of variation.exercises) {
+          delete exercise.measure;
+          for (const set of exercise.sets) delete set.seconds;
+        }
+      }
+      db.update(routineVersions)
+        .set({ snapshot: JSON.stringify(raw) })
+        .where(eq(routineVersions.id, row.id))
+        .run();
+
+      const old = getRoutineVersion(db, id, 1);
+      const first = old?.variations[0]?.exercises[0];
+      expect(first?.measure ?? 'reps').toBe('reps');
+      expect(first?.sets.map((set) => set.seconds ?? null)).toEqual([null, null, null, null]);
+      expect(saveRoutine(db, { id, draft: old ?? fichaA(db) }).changed).toBe(false);
+      expect(listRoutineVersions(db, id)).toHaveLength(1);
+    });
   });
 
   it('saves nothing when a new routine fails midway', () => {
@@ -306,7 +510,11 @@ describe('routine repository', () => {
     last.exerciseId = 'does-not-exist';
 
     expect(() => saveRoutine(db, { id, draft: broken })).toThrow();
-    expect(getRoutineDraft(db, id)).toEqual({ draft: fichaA(db), version: 1, used: false });
+    expect(getRoutineDraft(db, id)).toEqual({
+      draft: asStored(fichaA(db)),
+      version: 1,
+      used: false,
+    });
     expect(listRoutineVersions(db, id)).toHaveLength(1);
     expect(rowCount(db, routineVariations)).toBe(2);
     expect(rowCount(db, routineExercises)).toBe(5);
@@ -448,7 +656,7 @@ describe('routine repository', () => {
     expect(copy.id).not.toBe(id);
     const copyDraft = getRoutineDraft(db, copy.id);
     expect(copyDraft).toEqual({
-      draft: { ...original, restSeconds: 90, name: 'Ficha A (cópia)' },
+      draft: asStored({ ...original, restSeconds: 90, name: 'Ficha A (cópia)' }),
       version: 1,
       used: false,
     });

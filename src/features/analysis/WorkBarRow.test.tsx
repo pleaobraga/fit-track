@@ -42,3 +42,20 @@ it('still shows the work of an exercise that has timed sets too', async () => {
   expect(screen.getByText('560 kg')).toBeOnTheScreen();
   expect(screen.getByTestId('work-bar')).toBeOnTheScreen();
 });
+
+it('is one element that says the label and the work together', async () => {
+  await render(<WorkBarRow label="Supino reto" work={560_000} fraction={0.4} />);
+  expect(screen.getByLabelText('Supino reto, 560 kg')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Supino reto, 560 kg')).toHaveProp('accessible', true);
+});
+
+it('says "0 kg" for an exercise with nothing done', async () => {
+  await render(<WorkBarRow label="Tríceps na polia" work={0} fraction={0} />);
+  expect(screen.getByLabelText('Tríceps na polia, 0 kg')).toBeOnTheScreen();
+});
+
+it('says the time of a timed exercise in words, as the comparisons do', async () => {
+  await render(<WorkBarRow label="Prancha" work={0} fraction={0} timedSeconds={70} />);
+  expect(screen.getByLabelText('Prancha, 1 minuto e 10 segundos')).toBeOnTheScreen();
+  expect(screen.queryByLabelText(/1 min 10 s/)).toBeNull();
+});

@@ -25,6 +25,7 @@ import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { IconButton } from '@/ui/IconButton';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -88,15 +89,24 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
   const inProgress = entry.status === 'in_progress';
   return (
     <View testID={`day-workout-${entry.workoutId}`} style={styles.block}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push(`/workout/${entry.workoutId}`)}
-        style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
-      >
-        <AppText variant="title" numberOfLines={2}>
-          {entry.title}
-        </AppText>
-      </Pressable>
+      <View style={styles.titleRow}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(`/workout/${entry.workoutId}`)}
+          style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
+        >
+          <AppText variant="title" numberOfLines={2}>
+            {entry.title}
+          </AppText>
+        </Pressable>
+        {inProgress ? null : (
+          <IconButton
+            icon="chart"
+            accessibilityLabel="Ver análise deste treino"
+            onPress={() => router.push(`/analysis/workout/${entry.workoutId}`)}
+          />
+        )}
+      </View>
       {inProgress ? (
         workout ? (
           <View style={styles.action}>
@@ -355,7 +365,9 @@ export function DayView({ day, today }: Props) {
 
 const styles = StyleSheet.create({
   block: { marginTop: spacing.md },
-  titleTap: { minHeight: 44, justifyContent: 'center' },
+  // The title takes what the chart button leaves (it wraps in two lines, it is not pushed out).
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  titleTap: { flex: 1, minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   section: { marginTop: spacing.md },
   line: { marginTop: spacing.xs },

@@ -165,6 +165,42 @@ describe('DayView', () => {
     expect(mockPush.mock.calls).toEqual([[`/workout/${id}`], [`/workout/${id}/exercise/0`]]);
   });
 
+  it('opens the analysis from the chart button of an ended workout, and has none for the one in progress', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver análise deste treino' }));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenLastCalledWith(`/analysis/workout/${id}`);
+    // The button sits beside the title: the title still opens the workout, on its own touch target.
+    await fireEvent.press(screen.getByRole('button', { name: 'Ficha A, variação A1' }));
+    expect(mockPush).toHaveBeenLastCalledWith(`/workout/${id}`);
+
+    await screen.unmount();
+    startTestWorkout(db, { routineId, now: at(11, 30, 18, 0) });
+    await renderDay(db, dayOf(db, TODAY));
+
+    expect(screen.getByRole('button', { name: 'Continuar treino' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Ver análise deste treino' })).toBeNull();
+  });
+
+  it('offers the analysis of a workout that was not concluded too, and none on the other entries', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = endedWorkout(db, routineId, at(11, 26, 18, 20), 10, 1);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver análise deste treino' }));
+    expect(mockPush).toHaveBeenLastCalledWith(`/analysis/workout/${id}`);
+
+    await screen.unmount();
+    await renderDay(db, dayOf(db, '2026-12-03'));
+    expect(screen.queryByRole('button', { name: 'Ver análise deste treino' })).toBeNull();
+  });
+
   it('shows a planned future day with the estimate and the exercises, and no button', async () => {
     const db = seededDb();
     saveTestRoutine(db);

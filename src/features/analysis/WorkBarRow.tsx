@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { spokenSeconds } from '@/domain/analysis/comparison';
 import { formatWork } from '@/domain/analysis/work';
 import { formatSetTime } from '@/domain/measure';
 import { colors, fontFamilies } from '@/theme/tokens';
@@ -22,15 +23,16 @@ function clampFraction(fraction: number): number {
 /**
  * One line of a work comparison: the label, the work, and a bar as long as its share of the
  * biggest one (mockup 15, ".hb"). With no work there is no bar; an exercise done by time shows
- * its total time instead.
+ * its total time instead. The row is one element for a screen reader: "Supino reto, 560 kg".
  */
 export function WorkBarRow({ label, work, fraction, timedSeconds }: Props) {
   const hasWork = work > 0;
   const timed = !hasWork && timedSeconds !== undefined && timedSeconds !== null;
   const value = timed ? formatSetTime(timedSeconds) : formatWork(work);
+  const spokenValue = timed ? spokenSeconds(timedSeconds) : value;
   const valueColor = hasWork ? colors.text : timed ? colors.textMuted : colors.textFaint;
   return (
-    <View style={styles.row}>
+    <View accessible accessibilityLabel={`${label}, ${spokenValue}`} style={styles.row}>
       <View style={styles.line}>
         <AppText
           variant="label"

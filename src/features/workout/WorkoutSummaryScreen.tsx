@@ -118,7 +118,12 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           <Fact label="Descanso">{formatClock(workout.restSeconds)}</Fact>
         </View>
 
-        <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+        <ScrollView
+          testID="workout-summary-scroll"
+          style={styles.list}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        >
           {exercises.map((exercise, position) => {
             const highlighted = position === inProgress;
             return (

@@ -137,7 +137,12 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
         onBack={() => router.back()}
       />
 
-      <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
+      <ScrollView
+        testID="workout-detail-scroll"
+        style={styles.fill}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <AppText variant="title" numberOfLines={2} style={styles.title}>
           {workoutShortTitle(workout)}
         </AppText>
@@ -164,6 +169,7 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
             exercise={exercise}
             highlighted={false}
             undoableSkip={false}
+            showSetCount={false}
             onPress={() => router.push(`/workout/${workout.id}/exercise/${position}`)}
           />
         ))}

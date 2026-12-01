@@ -115,6 +115,15 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.queryByLabelText('Pausar treino')).not.toBeOnTheScreen();
   });
 
+  it('shows no "N séries" line under the exercises, and no scroll indicator', async () => {
+    await renderDetail(incompleteWorkout);
+
+    expect(screen.queryByText(/séries:/)).not.toBeOnTheScreen();
+    expect(screen.getByTestId('workout-detail-scroll').props.showsVerticalScrollIndicator).toBe(
+      false,
+    );
+  });
+
   it('shows a completed workout with its duration and only "Excluir treino"', async () => {
     const { db, id } = await renderDetail(completedWorkout);
     const estimate = Math.round((getWorkout(db, id)?.estimatedSeconds ?? 0) / 60);

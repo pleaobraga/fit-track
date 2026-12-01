@@ -118,6 +118,14 @@ describe('WorkoutSummaryScreen', () => {
     expect(doneColumn.getByText('12')).toBeOnTheScreen();
   });
 
+  it('shows no scroll indicator on the list of exercises', async () => {
+    await renderSummary();
+
+    expect(screen.getByTestId('workout-summary-scroll').props.showsVerticalScrollIndicator).toBe(
+      false,
+    );
+  });
+
   it('highlights the exercise in progress and continues it from the bottom button', async () => {
     const { db, workoutId } = await renderSummary({
       prepare: (database, id) => {

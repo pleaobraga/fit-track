@@ -82,6 +82,33 @@ describe('WorkoutExerciseBlock', () => {
     ).toBeOnTheScreen();
   });
 
+  it('leaves the set count out when asked, and still says where a swapped exercise came from', async () => {
+    const { rerender } = await render(
+      <WorkoutExerciseBlock
+        exercise={exercise}
+        highlighted={false}
+        showSetCount={false}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/séries/)).toBeNull();
+    // The plates and the table are still there.
+    expect(screen.getByTestId('plate-bar-we1-item-s1')).toBeOnTheScreen();
+
+    await rerender(
+      <WorkoutExerciseBlock
+        exercise={{ ...exercise, originalExerciseName: 'Leg press 45°' }}
+        highlighted={false}
+        showSetCount={false}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText('trocado, era Leg press 45°.')).toBeOnTheScreen();
+    expect(screen.queryByText(/séries/)).toBeNull();
+  });
+
   it('strikes a skipped exercise through, keeps its tag and offers to undo, with no plates', async () => {
     const onPress = jest.fn();
     await render(

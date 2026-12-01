@@ -1,10 +1,12 @@
 import {
   addDays,
+  addMonths,
   formatDayTitle,
   formatMonthTitle,
   formatWeekTitle,
   isoWeekday,
   mondayOf,
+  MONTH_ABBREVIATIONS,
   monthGrid,
   relativeDayLabel,
   routineLetter,
@@ -202,5 +204,31 @@ describe('relativeDayLabel', () => {
   it('counts calendar days across a month and a year end', () => {
     expect(relativeDayLabel('2027-01-01', '2026-12-31')).toBe('amanhã');
     expect(relativeDayLabel('2027-01-02', '2026-12-31')).toBe('sábado');
+  });
+});
+
+describe('addMonths', () => {
+  it('keeps the day of the month and moves across year ends', () => {
+    expect(addMonths('2026-11-15', 1)).toBe('2026-12-15');
+    expect(addMonths('2026-12-15', 1)).toBe('2027-01-15');
+    expect(addMonths('2026-01-15', -1)).toBe('2025-12-15');
+    expect(addMonths('2026-12-01', -6)).toBe('2026-06-01');
+    expect(addMonths('2026-11-26', 0)).toBe('2026-11-26');
+  });
+
+  it('falls on the last day of a shorter month', () => {
+    expect(addMonths('2026-03-31', -1)).toBe('2026-02-28');
+    expect(addMonths('2028-03-31', -1)).toBe('2028-02-29');
+    expect(addMonths('2026-01-31', 1)).toBe('2026-02-28');
+    expect(addMonths('2026-08-31', -3)).toBe('2026-05-31');
+    expect(addMonths('2026-12-31', -1)).toBe('2026-11-30');
+  });
+});
+
+describe('MONTH_ABBREVIATIONS', () => {
+  it('lists the twelve abbreviations, January first', () => {
+    expect(MONTH_ABBREVIATIONS).toHaveLength(12);
+    expect(MONTH_ABBREVIATIONS[0]).toBe('jan.');
+    expect(MONTH_ABBREVIATIONS[11]).toBe('dez.');
   });
 });

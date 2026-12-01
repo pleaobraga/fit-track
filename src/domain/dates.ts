@@ -64,6 +64,12 @@ export function formatDayMonth(timestamp: number): string {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
 }
 
+/** `dd/mm` from a `yyyy-mm-dd` string. */
+export function formatIsoDayMonth(iso: string): string {
+  const [, month, day] = iso.split('-');
+  return `${day}/${month}`;
+}
+
 /** `hh:mm` in the device's local time. */
 export function formatTime(timestamp: number): string {
   const date = new Date(timestamp);

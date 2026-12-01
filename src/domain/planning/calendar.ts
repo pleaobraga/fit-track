@@ -7,7 +7,7 @@ import {
   weekdayName,
 } from '../dates';
 
-const MONTH_ABBREVIATIONS = [
+export const MONTH_ABBREVIATIONS: readonly string[] = [
   'jan.',
   'fev.',
   'mar.',
@@ -28,6 +28,15 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 export function addDays(iso: string, days: number): string {
   const date = parseIsoDate(iso);
   return todayIsoDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
+}
+
+/** The same day of the month `delta` months away, or the last day of that month when it is shorter. */
+export function addMonths(iso: string, delta: number): string {
+  const date = parseIsoDate(iso);
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + delta + 1, 0).getDate();
+  return todayIsoDate(
+    new Date(date.getFullYear(), date.getMonth() + delta, Math.min(date.getDate(), lastDay)),
+  );
 }
 
 /** 1 = Monday ... 7 = Sunday. */

@@ -1,0 +1,218 @@
+import { formatIsoDayMonth } from '@/domain/dates';
+import { formatLoad } from '@/domain/load';
+import { formatSetTime, type Measure } from '@/domain/measure';
+import { formatWork, setWork } from '@/domain/analysis/work';
+import type { SetKind } from '@/domain/workouts/types';
+
+import type { Period } from './period';
+import { ordinal } from './position';
+
+export type SessionSet = {
+  kind: SetKind;
+  measure: Measure;
+  loadGrams: number;
+  reps: number | null;
+  seconds: number | null;
+  completedAt: number;
+};
+
+/** One ended workout with at least one done set of the exercise. */
+export type ExerciseSession = {
+  workoutId: string;
+  date: string; // yyyy-mm-dd
+  startedAt: number;
+  title: string; // workoutTitle: "Ficha A, Foco peito"
+  routineName: string;
+  variationLabel: string;
+  position: number; // 1-based, the order it was done in
+  sets: SessionSet[]; // its done sets, warm-up included, in list order
+};
+
+/** A session seen through one measure: reps (load and work) or time. */
+export type EvolutionPoint = {
+  workoutId: string;
+  date: string;
+  title: string;
+  position: number;
+  maxValue: number; // reps: heaviest load in grams; time: longest set in seconds
+  companion: number; // reps: reps of that heaviest set; time: load in grams of that longest set
+  total: number; // reps: work in gram-reps; time: total seconds
+  workSets: SessionSet[]; // its done work sets of that measure, in order
+};
+
+/** The heaviest load; a tie goes to the most reps, then to the first. Null for no sets. */
+export function heaviestSet<T extends { loadGrams: number; reps: number | null }>(
+  sets: readonly T[],
+): T | null {
+  let best: T | null = null;
+  for (const set of sets) {
+    if (
+      best === null ||
+      set.loadGrams > best.loadGrams ||
+      (set.loadGrams === best.loadGrams && (set.reps ?? 0) > (best.reps ?? 0))
+    ) {
+      best = set;
+    }
+  }
+  return best;
+}
+
+/** The most seconds; a tie goes to the heaviest load, then to the first. Null for no sets. */
+export function longestSet<T extends { loadGrams: number; seconds: number | null }>(
+  sets: readonly T[],
+): T | null {
+  let best: T | null = null;
+  for (const set of sets) {
+    if (
+      best === null ||
+      (set.seconds ?? 0) > (best.seconds ?? 0) ||
+      ((set.seconds ?? 0) === (best.seconds ?? 0) && set.loadGrams > best.loadGrams)
+    ) {
+      best = set;
+    }
+  }
+  return best;
+}
+
+function workSetsOf(session: ExerciseSession, measure: Measure): SessionSet[] {
+  return session.sets.filter((set) => set.kind === 'work' && set.measure === measure);
+}
+
+/** The measures that have done work sets in the sessions, "reps" before "time". */
+export function measuresIn(sessions: readonly ExerciseSession[]): Measure[] {
+  const measures: Measure[] = [];
+  for (const measure of ['reps', 'time'] as const) {
+    if (sessions.some((session) => workSetsOf(session, measure).length > 0)) {
+      measures.push(measure);
+    }
+  }
+  return measures;
+}
+
+/**
+ * One point per session that has a done work set of the measure, oldest first. A session with only
+ * warm-up sets (of that measure) gives no point. A bodyweight session is a point at 0 kg and 0 work.
+ */
+export function evolutionPoints(
+  sessions: readonly ExerciseSession[],
+  measure: Measure,
+): EvolutionPoint[] {
+  const ordered = [...sessions].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt,
+  );
+  const points: EvolutionPoint[] = [];
+  for (const session of ordered) {
+    const workSets = workSetsOf(session, measure);
+    if (workSets.length === 0) continue;
+    const common = {
+      workoutId: session.workoutId,
+      date: session.date,
+      title: session.title,
+      position: session.position,
+      workSets,
+    };
+    if (measure === 'reps') {
+      const heaviest = heaviestSet(workSets);
+      points.push({
+        ...common,
+        maxValue: heaviest?.loadGrams ?? 0,
+        companion: heaviest?.reps ?? 0,
+        total: workSets.reduce((sum, set) => sum + setWork(set.loadGrams, set.reps ?? 0), 0),
+      });
+    } else {
+      const longest = longestSet(workSets);
+      points.push({
+        ...common,
+        maxValue: longest?.seconds ?? 0,
+        companion: longest?.loadGrams ?? 0,
+        total: workSets.reduce((sum, set) => sum + (set.seconds ?? 0), 0),
+      });
+    }
+  }
+  return points;
+}
+
+/** The position of the previous point when it differs from the point's own; null for the first and for no change. */
+export function positionChanges(points: readonly EvolutionPoint[]): (number | null)[] {
+  return points.map((point, index) => {
+    const previous = points[index - 1];
+    return previous !== undefined && previous.position !== point.position
+      ? previous.position
+      : null;
+  });
+}
+
+const PERIOD_PHRASES: Record<Period, string> = {
+  '1m': 'em 1 mês',
+  '3m': 'em 3 meses',
+  '6m': 'em 6 meses',
+  all: 'desde o início',
+};
+
+/** The last point against the first: "5 kg a mais em 3 meses", "mesma carga em 6 meses", "primeiro registro". */
+export function describeChange(
+  points: readonly EvolutionPoint[],
+  period: Period,
+  measure: Measure,
+): string {
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (first === undefined || last === undefined) return '';
+  if (points.length === 1) return 'primeiro registro';
+  const phrase = PERIOD_PHRASES[period];
+  const difference = last.maxValue - first.maxValue;
+  if (difference === 0) return `${measure === 'reps' ? 'mesma carga' : 'mesmo tempo'} ${phrase}`;
+  const amount = formatMax(Math.abs(difference), measure);
+  return `${amount} a ${difference > 0 ? 'mais' : 'menos'} ${phrase}`;
+}
+
+/** "75 kg" for a load in grams, "50 s" for seconds. */
+export function formatMax(value: number, measure: Measure): string {
+  return measure === 'reps' ? `${formatLoad(value)} kg` : formatSetTime(value);
+}
+
+/** "1.300 kg" for work in gram-reps, "1 min 35 s" for seconds. */
+export function formatTotal(value: number, measure: Measure): string {
+  return measure === 'reps' ? formatWork(value) : formatSetTime(value);
+}
+
+function setLine(set: SessionSet): string {
+  if (set.measure === 'reps') return `${formatLoad(set.loadGrams)} × ${set.reps ?? 0}`;
+  const time = formatSetTime(set.seconds ?? 0);
+  return set.loadGrams > 0 ? `${formatLoad(set.loadGrams)} kg × ${time}` : time;
+}
+
+/** "70 × 10, 75 × 8" by reps (load without unit, as the screens do); "50 s, 10 kg × 45 s" by time. */
+export function setsLine(sets: readonly SessionSet[]): string {
+  return sets.map(setLine).join(', ');
+}
+
+export const CHART_TITLES: Record<Measure, { max: string; total: string; totalPrefix: string }> = {
+  reps: { max: 'Maior carga por treino', total: 'Trabalho por treino', totalPrefix: 'trabalho' },
+  time: { max: 'Maior tempo por treino', total: 'Tempo total por treino', totalPrefix: 'total' },
+};
+
+export type ChartMark = { value: number; hollow: boolean; label: string; spoken: string };
+
+/** What a chart draws for each point: its value, whether it is hollow (outside the usual position) and its labels. */
+export function chartMarks(
+  points: readonly EvolutionPoint[],
+  measure: Measure,
+  chart: 'max' | 'total',
+  usual: number | null,
+): ChartMark[] {
+  return points.map((point) => {
+    const value = chart === 'max' ? point.maxValue : point.total;
+    const text = chart === 'max' ? formatMax(value, measure) : formatTotal(value, measure);
+    const label = `${formatIsoDayMonth(point.date)}: ${text}`;
+    const hollow = usual !== null && point.position !== usual;
+    return {
+      value,
+      hollow,
+      label,
+      spoken: hollow
+        ? `${label}, feito em ${ordinal(point.position)}, fora da posição de sempre`
+        : label,
+    };
+  });
+}

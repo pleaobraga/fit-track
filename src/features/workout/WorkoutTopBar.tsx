@@ -55,8 +55,9 @@ export function WorkoutTopBar({ workout, left }: Props) {
       ending.current = false;
       return;
     }
-    notifyWorkoutsChanged();
+    // The screens close first: the one that is leaving must not be redrawn as an ended workout.
     router.dismissAll();
+    notifyWorkoutsChanged();
     toast.show({ message });
   };
 
@@ -98,10 +99,18 @@ export function WorkoutTopBar({ workout, left }: Props) {
   );
 }
 
-/** Dims its children and blocks every touch while the workout is paused. */
+/**
+ * Dims its children and blocks every touch while the workout is paused.
+ *
+ * `collapsable={false}` keeps it a real view on Android. Paused it is one anyway (it blocks
+ * touches); without that it would be flattened away the moment the pause ends, and ending the
+ * workout clears the pause. That moves the whole screen under another parent in the update that
+ * also swaps the top bar, and Fabric then fails with "The specified child already has a parent".
+ */
 export function PausedDim({ paused, children }: { paused: boolean; children: ReactNode }) {
   return (
     <View
+      collapsable={false}
       style={[styles.dim, paused && styles.dimmed]}
       pointerEvents={paused ? 'none' : 'auto'}
       // A screen reader can still act on an element that touches cannot reach.

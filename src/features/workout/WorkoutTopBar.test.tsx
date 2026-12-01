@@ -8,7 +8,7 @@ import { seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
-import { useWorkout } from './useWorkout';
+import { useReloadOnWorkoutsChanged, useWorkout } from './useWorkout';
 
 const mockDismissAll = jest.fn();
 jest.mock('expo-router', () => {
@@ -19,13 +19,25 @@ jest.mock('expo-router', () => {
   };
 });
 
-beforeEach(() => mockDismissAll.mockReset());
+// What happened, in order: the router closing the screens, and the readers being told.
+const order: string[] = [];
+
+beforeEach(() => {
+  mockDismissAll.mockReset();
+  order.length = 0;
+});
+
+function Reader() {
+  useReloadOnWorkoutsChanged(() => order.push('notify'));
+  return null;
+}
 
 function Bar({ workoutId }: { workoutId: string }) {
   const { workout } = useWorkout(workoutId);
   if (workout === null) return null;
   return (
     <>
+      <Reader />
       <WorkoutTopBar workout={workout} left={<Text>Resumo do treino</Text>} />
       <PausedDim paused={workout.pausedAt !== null}>
         <Text>Conteúdo</Text>
@@ -89,6 +101,18 @@ describe('WorkoutTopBar', () => {
     expect(screen.getByText('Conteúdo')).toBeOnTheScreen();
   });
 
+  it('keeps the dimming view in the native tree whether paused or not, so ending never reparents the screen', async () => {
+    // Ending a paused workout clears the pause. A plain wrapper would then be flattened away on
+    // Android, moving the whole screen under its parent in the same update that swaps the top
+    // bar, and Fabric crashed on that ("The specified child already has a parent").
+    await renderBar();
+    const dim = () => screen.getByText('Conteúdo', { includeHiddenElements: true }).parent;
+    expect(dim()?.props.collapsable).toBe(false);
+
+    await press('Pausar treino');
+    expect(dim()?.props.collapsable).toBe(false);
+  });
+
   it('ends the workout as incomplete when sets are left, and says "Treino encerrado"', async () => {
     const { db, workoutId } = await renderBar();
     const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
@@ -100,6 +124,19 @@ describe('WorkoutTopBar', () => {
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
     expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the screens before telling the readers, so the leaving screen is not redrawn as ended', async () => {
+    const { db, workoutId } = await renderBar();
+    const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
+    completeSet(db, first?.id ?? '', { kind: first?.kind ?? 'work', loadGrams: 20_000, reps: 10 });
+    await press('Pausar treino');
+    order.length = 0;
+    mockDismissAll.mockImplementation(() => order.push('dismiss'));
+
+    await press('Encerrar');
+
+    expect(order).toEqual(['dismiss', 'notify']);
   });
 
   it('discards a workout with no set done, and says "Treino descartado"', async () => {

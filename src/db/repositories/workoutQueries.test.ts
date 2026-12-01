@@ -312,6 +312,102 @@ describe('getLastTimes', () => {
     expect(getLastTimes(db, query(running)).anywhere?.startedAt).toBe(day(22));
   });
 
+  describe('bounded to the workouts before one', () => {
+    /** The place of a workout in time, as `getLastTimes` takes it. */
+    const placeOf = (db: Db, id: string) => {
+      const workout = getWorkout(db, id);
+      if (!workout) throw new Error('No workout');
+      return { date: workout.date, startedAt: workout.startedAt };
+    };
+    const lastBefore = (db: Db, routineId: string, id: string) =>
+      getLastTimes(db, {
+        exerciseId: legPress(db),
+        routineId,
+        variationIndex: 0,
+        excludeWorkoutId: id,
+        before: placeOf(db, id),
+      });
+
+    it('does not take a newer workout for the last time of an older one', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const first = finishedWorkout(db, { routineId, at: day(20), loadGrams: 40_000 });
+      const second = finishedWorkout(db, { routineId, at: day(22), loadGrams: 60_000 });
+      const third = finishedWorkout(db, { routineId, at: day(25), loadGrams: 80_000 });
+
+      expect(lastBefore(db, routineId, first)).toEqual({ sameVariation: null, anywhere: null });
+      expect(lastBefore(db, routineId, second).sameVariation?.startedAt).toBe(day(20));
+      expect(lastBefore(db, routineId, second).anywhere?.startedAt).toBe(day(20));
+      expect(lastBefore(db, routineId, third).sameVariation?.startedAt).toBe(day(22));
+    });
+
+    it('bounds the same variation and the other routines alike', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const otherRoutineId = saveTestRoutine(db, { name: 'Ficha B' });
+      finishedWorkout(db, { routineId, at: day(20) });
+      const other = finishedWorkout(db, { routineId: otherRoutineId, at: day(22) });
+      const current = finishedWorkout(db, { routineId, at: day(24) });
+      finishedWorkout(db, { routineId: otherRoutineId, at: day(26) });
+
+      expect(lastBefore(db, routineId, current).sameVariation?.startedAt).toBe(day(20));
+      expect(lastBefore(db, routineId, current).anywhere?.startedAt).toBe(day(22));
+      expect(lastBefore(db, otherRoutineId, other).anywhere?.startedAt).toBe(day(20));
+    });
+
+    it('puts a workout launched for a past day where its day is, not where it was created', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      finishedWorkout(db, { routineId, at: day(20), loadGrams: 40_000 });
+      const newest = finishedWorkout(db, { routineId, at: day(26), loadGrams: 80_000 });
+      // Launched now (its creation is the latest of all) for the 23rd, then a set is done.
+      const past = launchTestPastWorkout(db, {
+        routineId,
+        date: '2026-11-23',
+        today: '2026-11-30',
+      });
+      const [first] = getWorkout(db, past)?.exercises[0]?.sets ?? [];
+      completeSet(db, first!.id, { kind: 'warmup', loadGrams: 60_000, reps: 9 });
+
+      // Its last time is the 20th, not the 26th that was done before it was launched...
+      const fromPast = lastBefore(db, routineId, past);
+      expect(fromPast.sameVariation?.startedAt).toBe(day(20));
+      expect(fromPast.sameVariation?.sets[0]).toMatchObject({ loadGrams: 40_000 });
+      // ...and it is the last time of the 26th, ahead of the 20th.
+      const fromNewest = lastBefore(db, routineId, newest);
+      expect(fromNewest.sameVariation?.sets[0]).toMatchObject({ loadGrams: 60_000 });
+    });
+
+    it('orders two workouts of the same day by when they started', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const morning = finishedWorkout(db, { routineId, at: day(20, 8), loadGrams: 40_000 });
+      const evening = withSecondWorkoutOn(db, '2026-11-20', () =>
+        finishedWorkout(db, { routineId, at: day(20, 18), loadGrams: 60_000 }),
+      );
+
+      expect(lastBefore(db, routineId, morning)).toEqual({ sameVariation: null, anywhere: null });
+      expect(lastBefore(db, routineId, evening).sameVariation?.startedAt).toBe(day(20, 8));
+    });
+
+    it('goes on taking the latest ended workout when no bound is given', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      finishedWorkout(db, { routineId, at: day(20) });
+      const middle = finishedWorkout(db, { routineId, at: day(22) });
+      finishedWorkout(db, { routineId, at: day(25) });
+
+      expect(
+        getLastTimes(db, {
+          exerciseId: legPress(db),
+          routineId,
+          variationIndex: 0,
+          excludeWorkoutId: middle,
+        }).sameVariation?.startedAt,
+      ).toBe(day(25));
+    });
+  });
+
   it('keeps showing an archived exercise in a past workout', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);

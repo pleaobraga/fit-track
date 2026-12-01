@@ -267,6 +267,75 @@ describe('useLogSet', () => {
     expect(result.current.lastTime.diffs).toEqual([]);
   });
 
+  describe('in a finished workout opened for correction', () => {
+    /** Starts and ends a workout of the routine on `day` of November, every set done at `load`. */
+    function finishOn(db: Db, routineId: string, day: number, load: number): string {
+      const startedAt = new Date(2026, 10, day, 18).getTime();
+      const id = startTestWorkout(db, { routineId, now: startedAt });
+      setsOf(db, id).forEach((set, index) => {
+        completeSet(
+          db,
+          set.id,
+          { kind: set.kind, loadGrams: load, reps: 10 },
+          startedAt + (index + 1) * 60_000,
+        );
+      });
+      finishWorkout(db, id);
+      return id;
+    }
+    const routineOf = (db: Db) =>
+      saveTestRoutine(db, {
+        variations: [
+          { exercises: [exerciseDraft(db, 'Remada curvada com barra', [warmupSet, workSet])] },
+        ],
+      });
+
+    it('compares with the workout before it, never with a newer one', async () => {
+      const db = seededDb();
+      const routineId = routineOf(db);
+      finishOn(db, routineId, 10, 40_000);
+      const opened = finishOn(db, routineId, 20, 60_000);
+      finishOn(db, routineId, 26, 80_000);
+      const { result } = await renderLogSet(db, opened);
+      await act(async () => result.current.pressItem(setsOf(db, opened)[0]?.id ?? ''));
+
+      expect(result.current.mode).toBe('correct');
+      expect(result.current.lastTime.lastText).toBe('última vez 40 kg × 10');
+      expect(result.current.lastTime.diffs).toEqual([
+        { field: 'load', direction: 'up', text: '20 kg', spoken: '20 kg a mais' },
+      ]);
+      // The table under the dumbbells reads the same workout.
+      await act(async () => result.current.toggleLast());
+      expect(result.current.lastLabel).toBe('10/11');
+    });
+
+    it('says "última vez --" when no workout comes before it', async () => {
+      const db = seededDb();
+      const routineId = routineOf(db);
+      const opened = finishOn(db, routineId, 20, 60_000);
+      finishOn(db, routineId, 26, 80_000);
+      const { result } = await renderLogSet(db, opened);
+
+      expect(result.current.lastTime.lastText).toBe('última vez --');
+      expect(result.current.canToggleLast).toBe(false);
+    });
+
+    it('leaves a workout in progress comparing with the latest finished one', async () => {
+      const db = seededDb();
+      const routineId = routineOf(db);
+      finishOn(db, routineId, 10, 40_000);
+      finishOn(db, routineId, 20, 60_000);
+      const running = startTestWorkout(db, {
+        routineId,
+        now: new Date(2026, 10, 27, 18).getTime(),
+      });
+      const { result } = await renderLogSet(db, running);
+
+      expect(result.current.lastTime.lastText).toBe('última vez 60 kg × 10');
+      expect(result.current.loadGrams).toBe(60_000);
+    });
+  });
+
   it('falls back to the first pending set when the selected set is gone', async () => {
     const db = seededDb();
     const workoutId = startWorkout(db);

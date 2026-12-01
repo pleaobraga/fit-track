@@ -48,9 +48,9 @@ export function LastTimeRow({ line }: { line: LastTimeLine }) {
 }
 
 const styles = StyleSheet.create({
-  // A fixed height: the line is always there, so the card never changes height.
+  // The line is always there, so the card keeps its height; a larger system font may grow it.
   row: {
-    height: 20,
+    minHeight: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

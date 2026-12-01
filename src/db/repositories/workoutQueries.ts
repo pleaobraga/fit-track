@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, lt, ne, or } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
 import { variationLabel } from '@/domain/routines/recurrence';
@@ -153,11 +153,19 @@ export function listFinishedWorkoutsOn(db: Db, isoDate: string): WorkoutListItem
   );
 }
 
+/**
+ * Where a workout sits in time: its local day first, then when it started. The day comes first
+ * because a workout launched afterwards for a past day is created later but dated (and started,
+ * at midday) on that day; `startedAt` only orders two workouts of the same day.
+ */
+export type WorkoutPlace = { date: string; startedAt: number };
+
 /** The exercise in the most recent ended workout that matches `filter` and has a done set of it. */
 function findLastTime(
   db: Db,
   exerciseId: string,
   excludeWorkoutId: string,
+  before: WorkoutPlace | undefined,
   filter: SQL | undefined,
 ): LastTime | null {
   const found = db
@@ -170,6 +178,11 @@ function findLastTime(
         ne(workouts.id, excludeWorkoutId),
         inArray(workouts.status, ['completed', 'incomplete']),
         filter,
+        before &&
+          or(
+            lt(workouts.date, before.date),
+            and(eq(workouts.date, before.date), lt(workouts.startedAt, before.startedAt)),
+          ),
         inArray(
           workoutExercises.id,
           db
@@ -179,7 +192,7 @@ function findLastTime(
         ),
       ),
     )
-    .orderBy(desc(workouts.startedAt))
+    .orderBy(desc(workouts.date), desc(workouts.startedAt))
     .limit(1)
     .get();
   if (!found) return null;
@@ -204,6 +217,9 @@ function findLastTime(
 /**
  * The exercise in the latest earlier workout of the same routine and variation, and in the
  * latest earlier workout of any routine. Only ended workouts where it had a done set count.
+ * With `before`, only workouts that come before that place in time count: a finished workout
+ * opened to be corrected does not take a newer one for its last time. Without it, every other
+ * ended workout counts (the one in progress is the latest).
  */
 export function getLastTimes(
   db: Db,
@@ -212,16 +228,18 @@ export function getLastTimes(
     routineId: string;
     variationIndex: number;
     excludeWorkoutId: string;
+    before?: WorkoutPlace;
   },
 ): { sameVariation: LastTime | null; anywhere: LastTime | null } {
-  const { exerciseId, routineId, variationIndex, excludeWorkoutId } = query;
+  const { exerciseId, routineId, variationIndex, excludeWorkoutId, before } = query;
   return {
     sameVariation: findLastTime(
       db,
       exerciseId,
       excludeWorkoutId,
+      before,
       and(eq(workouts.routineId, routineId), eq(workouts.variationIndex, variationIndex)),
     ),
-    anywhere: findLastTime(db, exerciseId, excludeWorkoutId, undefined),
+    anywhere: findLastTime(db, exerciseId, excludeWorkoutId, before, undefined),
   };
 }

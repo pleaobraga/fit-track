@@ -64,5 +64,14 @@ describe('lastTimeLine', () => {
       { field: 'reps', direction: 'up', text: '2 reps', spoken: '2 repetições a mais' },
     ]);
     expect(line.lastText).toBe('última vez -- × 8');
+    expect(line.spoken).toBe(
+      'última vez sem carga registrada, 8 repetições; hoje 2 repetições a mais',
+    );
+  });
+
+  it('says out loud which value was not recorded last time', () => {
+    expect(
+      lastTimeLine({ loadGrams: 60_000, reps: 10 }, { loadGrams: 60_000, reps: null }).spoken,
+    ).toBe('última vez 60 kg, sem repetições registradas');
   });
 });

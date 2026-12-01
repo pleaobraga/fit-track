@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getLastTimes } from '@/db/repositories/workoutQueries';
@@ -127,11 +128,23 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // bring back what it had on.
   if (stored.scope !== scope) setStored(freshView(scope));
   const view = stored.scope === scope ? stored : freshView(scope);
+  // Choosing another set drops what was adjusted on the previous one: it comes back as the prefill.
   const update = (patch: Partial<View>) =>
     setStored((previous) => ({
       ...(previous.scope === scope ? previous : freshView(scope)),
+      ...('selection' in patch ? { edits: null } : null),
       ...patch,
     }));
+
+  // The comparison is hidden on every exercise, however the screen is reached again: opening
+  // another exercise on top of this one and coming back does not bring it back on.
+  useFocusEffect(
+    useCallback(() => {
+      setStored((previous) =>
+        previous.scope === scope && previous.showLast ? { ...previous, showLast: false } : previous,
+      );
+    }, [scope]),
+  );
 
   // The last time only changes with the exercise: workouts that are over do not change.
   const exerciseId = exercise?.exerciseId;

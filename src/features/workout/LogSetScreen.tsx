@@ -15,11 +15,16 @@ import { Tag } from '@/ui/Tag';
 import { NumberPad } from './NumberPad';
 import { parsePadValue, pressKey, type PadKey, type PadMode } from './numberPadInput';
 import { PlateBar } from './PlateBar';
-import { SetCard } from './SetCard';
+import { SetCard, type Editing } from './SetCard';
 import { useLogSet } from './useLogSet';
 
 /** The number pad open for one field: what is typed, and whether the next key starts it over. */
 type Pad = { field: PadMode; text: string; fresh: boolean };
+
+/** A number as the pad shows it: "62,5" for a load, whole digits for repetitions. */
+function padText(field: PadMode, value: number): string {
+  return field === 'load' ? formatLoad(value) : String(value);
+}
 
 function firstParam(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? '';
@@ -88,8 +93,7 @@ export default function LogSetScreen() {
 
   const openPad = (field: PadMode) => {
     const value = field === 'load' ? logSet.loadGrams : logSet.reps;
-    const text = value === null ? '' : field === 'load' ? formatLoad(value) : String(value);
-    setPad({ field, text, fresh: true });
+    setPad({ field, text: value === null ? '' : padText(field, value), fresh: true });
   };
   const pressPadKey = (key: PadKey) =>
     setPad((open) =>
@@ -105,8 +109,19 @@ export default function LogSetScreen() {
     setPad(null);
   };
 
+  // While the pad is open, the stepper buttons of its field act on the number being typed, and
+  // the next digit then starts over; nothing is written to the field until OK.
+  const stepPad = (value: number) =>
+    setPad((open) => (open ? { ...open, text: padText(open.field, value), fresh: true } : open));
+  const editing: Editing | null = pad
+    ? {
+        field: pad.field,
+        text: pad.text,
+        value: padValue ?? (pad.field === 'load' ? logSet.loadGrams : logSet.reps),
+        onChange: stepPad,
+      }
+    : null;
   const kindWord = logSet.kind === 'warmup' ? 'aquecimento' : 'trabalho';
-  const editing = pad ? { field: pad.field, text: pad.text } : null;
 
   return (
     <Screen>

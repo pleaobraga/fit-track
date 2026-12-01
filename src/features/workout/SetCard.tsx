@@ -19,11 +19,19 @@ function kindColor(kind: SetKind): string {
   return kind === 'warmup' ? colors.warmup : colors.accent;
 }
 
+/** The number pad open for one field: what is typed, and what its stepper buttons act on. */
+export type Editing = {
+  field: PadMode;
+  text: string;
+  /** The number the stepper buttons start from: the typed number, else the field's own. */
+  value: number | null;
+  onChange: (value: number) => void;
+};
+
 type Props = {
   logSet: LogSet;
   stepGrams: number;
-  /** The field the number pad is open for, with what has been typed so far. */
-  editing: { field: PadMode; text: string } | null;
+  editing: Editing | null;
   onPressValue: (field: PadMode) => void;
 };
 
@@ -71,18 +79,18 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue }: Props) {
       <View style={styles.fields}>
         <ValueStepper
           mode="load"
-          value={logSet.loadGrams}
+          value={editing?.field === 'load' ? editing.value : logSet.loadGrams}
           stepGrams={stepGrams}
           editingText={editing?.field === 'load' ? editing.text : null}
-          onChange={logSet.setLoad}
+          onChange={editing?.field === 'load' ? editing.onChange : logSet.setLoad}
           onPressValue={() => onPressValue('load')}
         />
         <ValueStepper
           mode="reps"
-          value={logSet.reps}
+          value={editing?.field === 'reps' ? editing.value : logSet.reps}
           stepGrams={stepGrams}
           editingText={editing?.field === 'reps' ? editing.text : null}
-          onChange={logSet.setReps}
+          onChange={editing?.field === 'reps' ? editing.onChange : logSet.setReps}
           onPressValue={() => onPressValue('reps')}
         />
       </View>

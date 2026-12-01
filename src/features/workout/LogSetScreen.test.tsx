@@ -1005,12 +1005,11 @@ describe('LogSetScreen', () => {
       await press('Aumentar repetições');
       await conclude();
 
-      // With a set done the option is still there; the refusal comes as the blue warning.
+      // With a set done the option is still there; the blue warning comes at once, with no picker.
       mockPush.mockClear();
       await openEditSheet();
       await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
-      expect(mockPush).toHaveBeenCalledTimes(1);
-      await act(async () => deliverPickedIds([exerciseId(setup.db, 'Supino reto com halteres')]));
+      expect(mockPush).not.toHaveBeenCalled();
 
       expect(
         screen.getByText('Este exercício já tem séries feitas e não pode ser trocado.'),

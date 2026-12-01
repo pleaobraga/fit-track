@@ -18,6 +18,7 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import LogSetScreen from './LogSetScreen';
 import { notifyWorkoutsChanged } from './useWorkout';
+import { cooldownClock, resetWriteCooldownForTests, WRITE_COOLDOWN_MS } from './writeCooldown';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -37,12 +38,22 @@ jest.mock('expo-router', () => {
   };
 });
 
+// By default every write finds the cooldown over, so tests may record sets one right after the
+// other; the tests of the cooldown itself take the clock in their own hands.
+let clock: jest.SpyInstance<number, []>;
 beforeEach(() => {
+  resetWriteCooldownForTests();
+  let tick = 0;
+  clock = jest
+    .spyOn(cooldownClock, 'now')
+    .mockImplementation(() => (tick += 2 * WRITE_COOLDOWN_MS));
   mockBack.mockReset();
   mockReplace.mockReset();
   mockPush.mockReset();
   mockParams = {};
 });
+
+afterEach(() => clock.mockRestore());
 
 // The set drawing is hidden from screen readers, so some queries must look at hidden elements too.
 const hidden = { includeHiddenElements: true };
@@ -225,6 +236,58 @@ describe('LogSetScreen', () => {
     expect(done).toHaveLength(1);
   });
 
+  describe('with a double tap', () => {
+    it('ignores a second "Concluir série" that arrives after the redraw, inside the cooldown', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+      clock.mockReturnValue(10_000);
+
+      await conclude();
+      // The card now shows the next set, already filled: the second tap of the same double tap.
+      expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+      clock.mockReturnValue(10_000 + WRITE_COOLDOWN_MS - 1);
+      await conclude();
+
+      const done = setsOf(setup.db, setup.workoutId).filter((set) => set.completedAt !== null);
+      expect(done).toHaveLength(1);
+
+      clock.mockReturnValue(10_000 + WRITE_COOLDOWN_MS);
+      await conclude();
+      expect(
+        setsOf(setup.db, setup.workoutId).filter((set) => set.completedAt !== null),
+      ).toHaveLength(2);
+    });
+
+    it('ignores a second "Pular" inside the cooldown, and skips again after it', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+      clock.mockReturnValue(10_000);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+      clock.mockReturnValue(10_000 + WRITE_COOLDOWN_MS - 1);
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
+
+      clock.mockReturnValue(10_000 + WRITE_COOLDOWN_MS);
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+      expect(mockReplace).toHaveBeenCalledTimes(2);
+    });
+
+    it('ignores a "Pular" right after a set was recorded', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+      clock.mockReturnValue(10_000);
+
+      await conclude();
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+
+      expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+  });
+
   it('keeps everything after the screen is mounted again', async () => {
     const setup = fixture();
     const first = await renderLogSet(setup);
@@ -352,6 +415,72 @@ describe('LogSetScreen', () => {
 
     await conclude();
     expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 30_500, reps: 12 });
+  });
+
+  it('records the number typed on the pad when "Concluir série" is pressed without OK', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+
+    await press('Carga, 20 kg, toque para digitar');
+    for (const key of ['6', '7', 'Vírgula', '5']) await press(key);
+    await conclude();
+
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 67_500, reps: 12 });
+    expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('plate-bar')).toBeOnTheScreen();
+    // The next set, not the one just recorded, is the one on the card.
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+  });
+
+  it('records the reps typed on the pad together with the load already on the card', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+
+    await press('Aumentar carga');
+    await press('Repetições, 12, toque para digitar');
+    await press('8');
+    await conclude();
+
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 22_500, reps: 8 });
+    expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
+  });
+
+  it('disables "Concluir série" while the pad text is empty', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    const button = () => screen.getByRole('button', { name: 'Concluir série' });
+
+    await press('Carga, 20 kg, toque para digitar');
+    expect(button()).toBeEnabled();
+    await press('Apagar');
+    await press('Apagar');
+    expect(button()).toBeDisabled();
+    await fireEvent.press(button());
+
+    expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+    expect(screen.getByLabelText('OK')).toBeOnTheScreen();
+  });
+
+  it('saves the number typed on the pad when "Salvar correção" is pressed without OK', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await conclude();
+    const [warmup] = setsOf(setup.db, setup.workoutId);
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
+    const save = () => screen.getByRole('button', { name: 'Salvar correção' });
+    expect(save()).toBeDisabled();
+
+    // Typing the number the set already has is no correction.
+    await press('Carga, 20 kg, toque para digitar');
+    for (const key of ['2', '0']) await press(key);
+    expect(save()).toBeDisabled();
+    await press('Apagar');
+    await press('Apagar');
+    for (const key of ['2', '5']) await press(key);
+    await fireEvent.press(save());
+
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 25_000, reps: 12 });
+    expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
   });
 
   it('starts a new number over on the first key, and a backspace first takes one character off the old one', async () => {

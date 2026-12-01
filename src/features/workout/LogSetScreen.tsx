@@ -30,8 +30,9 @@ import { PlateBar } from './PlateBar';
 import { SetCard, type Editing } from './SetCard';
 import { SetCountText } from './SetCountText';
 import { useAttempt } from './useAttempt';
-import { useLogSet } from './useLogSet';
+import { useLogSet, type PadOverride } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
+import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
 import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Registrar série';
@@ -133,6 +134,19 @@ export default function LogSetScreen() {
     else logSet.setReps(padValue);
     setPad(null);
   };
+  // "Concluir série" with the pad still open: what is typed is what the user sees, so it is what
+  // gets saved. It goes on the field first, so a write that fails leaves it there too.
+  const padOverride: PadOverride | null =
+    pad && padValue !== null
+      ? pad.field === 'load'
+        ? { loadGrams: padValue }
+        : { reps: padValue }
+      : null;
+  const confirmWithPad = () => {
+    if (!padOverride) return;
+    confirmPad();
+    logSet.confirm(padOverride);
+  };
 
   // While the pad is open, the stepper buttons of its field act on the number being typed, and
   // the next digit then starts over; nothing is written to the field until OK.
@@ -144,6 +158,8 @@ export default function LogSetScreen() {
         text: pad.text,
         value: padValue ?? (pad.field === 'load' ? logSet.loadGrams : logSet.reps),
         onChange: stepPad,
+        canConfirm: padOverride !== null && logSet.canConfirmWith(padOverride),
+        onConfirm: confirmWithPad,
       }
     : null;
   const kindWord = logSet.kind === 'warmup' ? 'aquecimento' : 'trabalho';
@@ -151,7 +167,10 @@ export default function LogSetScreen() {
   // Another exercise takes the place of this screen, so the way back stays the summary.
   const goTo = (target: number) => router.replace(`/workout/${workoutId}/exercise/${target}`);
   const skip = () => {
+    // A double tap: the second one would skip the next exercise, which opens right under it.
+    if (writeCooldownActive()) return;
     if (!attempt('pular exercício', () => setExerciseSkipped(db, exercise.id, true))) return;
+    startWriteCooldown();
     notifyWorkoutsChanged();
     const target = positionAfterSkip(workout.exercises, position);
     if (target === null) router.back();

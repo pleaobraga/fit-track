@@ -72,10 +72,11 @@ export default function SettingsScreen() {
 
   const choose = (definition: ChoiceDefinition, value: number) => {
     setEditing(null);
-    attempt('salvar ajuste', () => {
+    const saved = attempt('salvar ajuste', () => {
       updateSettings(db, { [definition.key]: value });
       setSettings((current) => ({ ...current, [definition.key]: value }));
     });
+    if (saved) toast.show({ message: 'Configuração salva' });
   };
 
   const copyErrorLog = async () => {

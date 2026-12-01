@@ -734,6 +734,23 @@ describe('RoutineEditorScreen: menu', () => {
     expect(listRoutines(db, { archived: true })).toHaveLength(0);
   });
 
+  it('says "Ficha A reativada" after undoing the archive of a routine', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha A');
+    await renderEditor(db, id);
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Arquivar ficha' }));
+    expect(screen.getByText('Ficha A arquivada')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Desfazer' }));
+
+    expect(screen.queryByText('Ficha A arquivada')).not.toBeOnTheScreen();
+    expect(screen.getByText('Ficha A reativada')).toBeOnTheScreen();
+    expect(screen.getByTestId('toast-icon', { includeHiddenElements: true }).props.className).toBe(
+      'lucide lucide-check',
+    );
+  });
+
   it('reports a failed archive and stays', async () => {
     const db = seededDb();
     jest.spyOn(console, 'error').mockImplementation(() => {});

@@ -16,6 +16,7 @@ import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
+import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
@@ -52,6 +53,7 @@ export default function ReviewWorkoutScreen() {
   const date = (Array.isArray(params.date) ? params.date[0] : params.date) || null;
   const launching = date !== null;
   const attempt = useAttempt(SCREEN);
+  const toast = useToast();
   const draft = useReviewDraft(routineId, date);
   const { review } = draft;
 
@@ -118,6 +120,7 @@ export default function ReviewWorkoutScreen() {
     }
     notifyWorkoutsChanged();
     router.replace(`/workout/${id}`);
+    toast.show({ message: 'Treino lançado' });
   };
 
   const start = () => {

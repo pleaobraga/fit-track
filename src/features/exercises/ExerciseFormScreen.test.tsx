@@ -322,6 +322,22 @@ describe('ExerciseFormScreen: existing exercise', () => {
     expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
   });
 
+  it('says "Exercício reativado" after undoing the archive of an exercise', async () => {
+    const db = seededDb();
+    await renderEditing(db);
+    await fireEvent.press(screen.getByLabelText('Mais opções'));
+    await fireEvent.press(screen.getByText('Arquivar'));
+    expect(screen.getByText('Exercício arquivado')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Desfazer'));
+
+    expect(screen.queryByText('Exercício arquivado')).not.toBeOnTheScreen();
+    expect(screen.getByText('Exercício reativado')).toBeOnTheScreen();
+    expect(screen.getByTestId('toast-icon', { includeHiddenElements: true }).props.className).toBe(
+      'lucide lucide-check',
+    );
+  });
+
   it('reports a failed archive and a failed undo through the shared hook', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const db = seededDb();

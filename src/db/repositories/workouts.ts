@@ -12,6 +12,7 @@ import type {
   Workout,
   WorkoutExercise,
   WorkoutSet,
+  WorkoutStatus,
 } from '@/domain/workouts/types';
 
 import { newId } from '../ids';
@@ -74,72 +75,104 @@ export function startWorkout(
     if (getActiveWorkout(tx)) {
       throw new ValidationError('workout', 'Já existe um treino em andamento.');
     }
-    const routine = tx.select().from(routines).where(eq(routines.id, input.routineId)).get();
-    if (!routine || routine.archivedAt !== null) {
-      throw new ValidationError('routine', 'Esta ficha não está disponível.');
-    }
-    const variationCount =
-      tx
-        .select({ total: count() })
-        .from(routineVariations)
-        .where(eq(routineVariations.routineId, routine.id))
-        .get()?.total ?? 0;
-    const settings = getSettings(tx);
+    const id = insertWorkoutCopy(tx, input, {
+      now,
+      date: todayIsoDate(new Date(now)),
+      status: 'in_progress',
+      timesKnown: true,
+      timing: startTiming(now),
+    });
+    return { id };
+  });
+}
 
-    const restSeconds = routine.restSeconds ?? settings.defaultRestSeconds;
-    const setCount = input.exercises.reduce((total, item) => total + item.sets.length, 0);
-    const id = newId();
-    tx.insert(workouts)
+/** How `insertWorkoutCopy` writes the workout row; `now` stamps every created row. */
+export type WorkoutCopyOptions = {
+  now: number;
+  date: string;
+  status: WorkoutStatus;
+  timesKnown: boolean;
+  timing: Timing;
+};
+
+/**
+ * Writes a workout, its exercises and its sets, copying the routine data so later edits to the
+ * routine do not change it. Every set starts pending. Meant to run inside a transaction, after
+ * the caller's own checks; throws `ValidationError` for a missing or archived routine. Gives
+ * the new workout's id.
+ */
+export function insertWorkoutCopy(
+  tx: Db,
+  input: StartWorkoutInput,
+  options: WorkoutCopyOptions,
+): string {
+  const { now, date, status, timesKnown, timing } = options;
+  const routine = tx.select().from(routines).where(eq(routines.id, input.routineId)).get();
+  if (!routine || routine.archivedAt !== null) {
+    throw new ValidationError('routine', 'Esta ficha não está disponível.');
+  }
+  const variationCount =
+    tx
+      .select({ total: count() })
+      .from(routineVariations)
+      .where(eq(routineVariations.routineId, routine.id))
+      .get()?.total ?? 0;
+  const settings = getSettings(tx);
+
+  const restSeconds = routine.restSeconds ?? settings.defaultRestSeconds;
+  const setCount = input.exercises.reduce((total, item) => total + item.sets.length, 0);
+  const id = newId();
+  tx.insert(workouts)
+    .values({
+      id,
+      createdAt: now,
+      updatedAt: now,
+      routineId: routine.id,
+      routineName: routine.name,
+      routineVersion: routine.currentVersion,
+      variationIndex: input.variationIndex,
+      variationLabel: variationLabel(routine.name, input.variationIndex, variationCount),
+      variationCount,
+      restSeconds,
+      estimatedSeconds: estimateSeconds(setCount, settings.secondsPerSet, restSeconds),
+      status,
+      date,
+      currentPosition: 0,
+      timesKnown,
+      ...timing,
+    })
+    .run();
+
+  input.exercises.forEach((item, position) => {
+    const workoutExerciseId = newId();
+    tx.insert(workoutExercises)
       .values({
-        id,
+        id: workoutExerciseId,
+        workoutId: id,
+        exerciseId: item.exerciseId,
+        originalExerciseId: item.originalExerciseId,
+        position,
         createdAt: now,
         updatedAt: now,
-        routineId: routine.id,
-        routineName: routine.name,
-        routineVersion: routine.currentVersion,
-        variationIndex: input.variationIndex,
-        variationLabel: variationLabel(routine.name, input.variationIndex, variationCount),
-        variationCount,
-        restSeconds,
-        estimatedSeconds: estimateSeconds(setCount, settings.secondsPerSet, restSeconds),
-        status: 'in_progress',
-        date: todayIsoDate(new Date(now)),
-        currentPosition: 0,
-        ...startTiming(now),
       })
       .run();
-
-    input.exercises.forEach((item, position) => {
-      const workoutExerciseId = newId();
-      tx.insert(workoutExercises)
+    item.sets.forEach((set, setPosition) => {
+      tx.insert(workoutSets)
         .values({
-          id: workoutExerciseId,
-          workoutId: id,
-          exerciseId: item.exerciseId,
-          originalExerciseId: item.originalExerciseId,
-          position,
+          id: newId(),
+          workoutExerciseId,
+          kind: set.kind,
+          position: setPosition,
+          planned: true,
+          plannedLoadGrams: set.loadGrams,
+          plannedReps: set.reps,
           createdAt: now,
           updatedAt: now,
         })
         .run();
-      item.sets.forEach((set, setPosition) => {
-        tx.insert(workoutSets)
-          .values({
-            id: newId(),
-            workoutExerciseId,
-            kind: set.kind,
-            position: setPosition,
-            planned: true,
-            plannedLoadGrams: set.loadGrams,
-            plannedReps: set.reps,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .run();
-      });
     });
-    return { id };
   });
+  return id;
 }
 
 /** The whole workout, exercises and sets in order, with the exercises' current names. */
@@ -203,6 +236,7 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
     status: row.status,
     date: row.date,
     currentPosition: row.currentPosition,
+    timesKnown: row.timesKnown,
     startedAt: row.startedAt,
     endedAt: row.endedAt,
     pausedAt: row.pausedAt,

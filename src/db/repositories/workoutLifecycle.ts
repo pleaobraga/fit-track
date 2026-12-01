@@ -91,12 +91,19 @@ export function finishWorkout(db: Db, id: string): FinishOutcome {
 
 /**
  * Takes an incomplete workout back to in progress, keeping the time already counted. Refused
- * while another workout is in progress. Throws for a workout that is not incomplete.
+ * while another workout is in progress, and for a workout logged on a past day without its times
+ * (it would be in progress on the wrong day). Throws for a workout that is not incomplete.
  */
 export function reopenWorkout(db: Db, id: string, now: number = Date.now()): void {
   db.transaction((tx) => {
     const row = getWorkoutRow(tx, id);
     if (row.status !== 'incomplete') throw new Error(`Workout is not incomplete: ${id}`);
+    if (!row.timesKnown) {
+      throw new ValidationError(
+        'workout',
+        'Este treino foi lançado em outra data. Preencha as séries e marque como concluído.',
+      );
+    }
     if (getActiveWorkout(tx)) {
       throw new ValidationError('workout', 'Já existe um treino em andamento.');
     }

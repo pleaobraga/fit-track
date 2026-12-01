@@ -46,5 +46,7 @@ export type Workout = Timing & {
   status: WorkoutStatus;
   date: string;
   currentPosition: number;
+  /** False only for a workout logged afterwards, on a past day, without its times. */
+  timesKnown: boolean;
   exercises: WorkoutExercise[];
 };

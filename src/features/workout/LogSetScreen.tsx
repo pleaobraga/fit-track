@@ -7,11 +7,12 @@ import { getSettings } from '@/db/repositories/settings';
 import {
   replaceWorkoutExercise,
   setCurrentPosition,
+  SWAP_REFUSED_MESSAGE,
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
 import type { Measure } from '@/domain/measure';
-import { isWorkoutComplete } from '@/domain/workouts/progress';
+import { isDone, isWorkoutComplete } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
@@ -24,6 +25,7 @@ import { Icon } from '@/ui/Icon';
 import { OptionSheet, type Option } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
+import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
 import { ExerciseNav } from './ExerciseNav';
@@ -117,6 +119,7 @@ export default function LogSetScreen() {
   const [measureOpen, setMeasureOpen] = useState(false);
 
   const attempt = useAttempt(SCREEN);
+  const toast = useToast();
 
   // An ended workout opened to correct its sets: no clock to pause, and no exercise to move.
   const ended = workout !== null && workout.status !== 'in_progress';
@@ -251,7 +254,12 @@ export default function LogSetScreen() {
       setSkipAsked(true);
       return;
     }
-    // A set already done makes the repository refuse the swap, which shows as the blue warning.
+    // An exercise with a set done cannot be swapped: say so at once, with no picker to choose from
+    // for nothing. (The repository refuses it too, for a set done while the picker was open.)
+    if (exercise.sets.some(isDone)) {
+      toast.warn({ message: SWAP_REFUSED_MESSAGE });
+      return;
+    }
     swapPicker.open({
       mode: 'single',
       exclude: workout.exercises.map((item) => item.exerciseId),

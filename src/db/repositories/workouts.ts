@@ -623,14 +623,14 @@ function hasDoneSet(tx: Db, workoutExerciseId: string): boolean {
   return done > 0;
 }
 
+/** What the user is told when an exercise with a done set is swapped. */
+export const SWAP_REFUSED_MESSAGE = 'Este exercício já tem séries feitas e não pode ser trocado.';
+
 /** The body of `replaceWorkoutExercise`, to run inside a transaction. */
 function swapExercise(tx: Db, workoutExerciseId: string, exerciseId: string): void {
   const current = getExerciseRow(tx, workoutExerciseId);
   if (hasDoneSet(tx, workoutExerciseId)) {
-    throw new ValidationError(
-      'exercise',
-      'Este exercício já tem séries feitas e não pode ser trocado.',
-    );
+    throw new ValidationError('exercise', SWAP_REFUSED_MESSAGE);
   }
   const now = Date.now();
   tx.update(workoutExercises)

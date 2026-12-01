@@ -3,6 +3,7 @@ import {
   draftVariationLabels,
   VARIATION_NAME_MAX_LENGTH,
 } from '@/domain/routines/recurrence';
+import { MAX_SET_SECONDS, MIN_SET_SECONDS } from '@/domain/measure';
 import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
 import { normalizeText } from '@/domain/text';
 
@@ -10,6 +11,11 @@ export type ValidationError = { field: string; message: string };
 
 const MAX_REST_DAYS = 30;
 const VARIATION_NAME_PREFIX = 'variationName:';
+
+function plannedTimeOutOfLimits(seconds: number | null | undefined): boolean {
+  if (seconds === null || seconds === undefined) return false;
+  return !Number.isInteger(seconds) || seconds < MIN_SET_SECONDS || seconds > MAX_SET_SECONDS;
+}
 
 /** The form field of the name of the variation at `index`. */
 export function variationNameField(index: number): string {
@@ -98,6 +104,12 @@ export function validateRoutine(draft: RoutineDraft): ValidationError[] {
         errors.push({
           field: 'variations',
           message: `${exercise.exerciseName}, na variação ${label}, está sem séries.`,
+        });
+      }
+      if (exercise.sets.some((set) => plannedTimeOutOfLimits(set.seconds))) {
+        errors.push({
+          field: 'variations',
+          message: `${exercise.exerciseName}, na variação ${label}, tem um tempo previsto fora do limite.`,
         });
       }
     }

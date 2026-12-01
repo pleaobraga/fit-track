@@ -254,6 +254,7 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
       exerciseName: exercises.name,
       groupName: muscleGroups.name,
       originalExerciseName: original.name,
+      defaultMeasure: exercises.measure,
       skipped: workoutExercises.skipped,
     })
     .from(workoutExercises)
@@ -303,17 +304,21 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
       exerciseName: item.exerciseName,
       groupName: item.groupName,
       originalExerciseName: item.originalExerciseName,
+      defaultMeasure: item.defaultMeasure,
       skipped: item.skipped,
       sets: setRows
         .filter((set) => set.workoutExerciseId === item.id)
         .map((set): WorkoutSet => ({
           id: set.id,
           kind: set.kind,
+          measure: set.measure,
           planned: set.planned,
           plannedLoadGrams: set.plannedLoadGrams,
           plannedReps: set.plannedReps,
+          plannedSeconds: set.plannedSeconds,
           loadGrams: set.loadGrams,
           reps: set.reps,
+          seconds: set.seconds,
           completedAt: set.completedAt,
         })),
     })),

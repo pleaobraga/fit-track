@@ -205,11 +205,14 @@ function findLastTime(
     .all()
     .map((set): PastSet => ({
       kind: set.kind,
+      measure: set.measure,
       done: set.completedAt !== null,
       loadGrams: set.loadGrams,
       reps: set.reps,
+      seconds: set.seconds,
       plannedLoadGrams: set.plannedLoadGrams,
       plannedReps: set.plannedReps,
+      plannedSeconds: set.plannedSeconds,
     }));
   return { startedAt: found.startedAt, sets };
 }

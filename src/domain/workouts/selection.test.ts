@@ -6,11 +6,14 @@ function sets(...codes: string[]): WorkoutSet[] {
   return codes.map((code, index) => ({
     id: `set-${index}`,
     kind: code.startsWith('W') ? 'warmup' : 'work',
+    measure: 'reps',
     planned: true,
     plannedLoadGrams: null,
     plannedReps: null,
+    plannedSeconds: null,
     loadGrams: null,
     reps: null,
+    seconds: null,
     completedAt: code.endsWith('+') ? 1000 + index : null,
   }));
 }

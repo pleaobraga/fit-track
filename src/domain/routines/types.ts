@@ -1,3 +1,5 @@
+import type { Measure } from '@/domain/measure';
+
 /** Weekdays are numbered 1 = Monday ... 7 = Sunday. */
 export type Recurrence =
   { type: 'rest_days'; restDays: number } | { type: 'weekdays'; weekdays: number[] };
@@ -6,12 +8,16 @@ export type SetDraft = {
   kind: 'warmup' | 'work';
   loadGrams: number | null;
   reps: number | null;
+  /** Planned time of a set of a timed exercise; undefined in drafts made before the measure. */
+  seconds?: number | null;
 };
 
 export type RoutineExerciseDraft = {
   exerciseId: string;
   exerciseName: string;
   groupName: string;
+  /** The exercise's measure; undefined in drafts made before it means 'reps'. */
+  measure?: Measure;
   sets: SetDraft[];
 };
 

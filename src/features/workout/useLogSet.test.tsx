@@ -154,7 +154,12 @@ describe('useLogSet', () => {
     await act(async () => result.current.toggleLast());
     expect(result.current.showLast).toBe(true);
     expect(result.current.lastLabel).toBe('26/11');
-    expect(result.current.items[0]?.last).toEqual({ loadGrams: 25_000, reps: 10 });
+    expect(result.current.items[0]?.last).toEqual({
+      measure: 'reps',
+      loadGrams: 25_000,
+      reps: 10,
+      seconds: null,
+    });
 
     await rerender({ at: 1 });
     expect(result.current.canToggleLast).toBe(false);

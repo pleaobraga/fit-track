@@ -223,6 +223,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
           planned: {
             loadGrams: selectedSet?.plannedLoadGrams ?? null,
             reps: selectedSet?.plannedReps ?? null,
+            seconds: selectedSet?.plannedSeconds ?? null,
           },
           lastSameVariation: lastRead.sameVariation,
           lastAnywhere: lastRead.anywhere,
@@ -245,7 +246,10 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // The set of the turn against the same set of the last time, whatever the card shows now.
   const currentLast = current ? (lastValues[slots.indexOf(current)] ?? null) : null;
   const lastTimeFor = (load: number | null, repetitions: number | null) =>
-    lastTimeLine({ loadGrams: load, reps: repetitions }, currentLast);
+    lastTimeLine(
+      { measure: 'reps', loadGrams: load, reps: repetitions, seconds: null },
+      currentLast,
+    );
   const items: PlateBarItem[] = slots.map((slot, index) => {
     const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
     const doneSet = set !== null && isDone(set) ? set : null;

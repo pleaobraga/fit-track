@@ -1,14 +1,19 @@
+import type { Measure } from '@/domain/measure';
+
 import { isDone, setOrdinal } from './progress';
 import type { Slot } from './selection';
 import type { SetKind, WorkoutSet } from './types';
 
 export type PastSet = {
   kind: SetKind;
+  measure: Measure;
   done: boolean;
   loadGrams: number | null;
   reps: number | null;
+  seconds: number | null;
   plannedLoadGrams: number | null;
   plannedReps: number | null;
+  plannedSeconds: number | null;
 };
 
 /** The exercise as it was in one earlier workout, sets in order. */
@@ -18,7 +23,7 @@ export type PrefillInput = {
   sets: WorkoutSet[]; // today's sets of the exercise, in order
   kind: SetKind; // of the set to fill
   ordinal: number; // 1-based position within its kind (Slot.ordinal)
-  planned: { loadGrams: number | null; reps: number | null }; // nulls for a tentative set
+  planned: { loadGrams: number | null; reps: number | null; seconds: number | null }; // nulls for a tentative set
   lastSameVariation: LastTime | null;
   lastAnywhere: LastTime | null;
 };
@@ -126,14 +131,41 @@ export function prefillSet(input: PrefillInput): Prefill {
   };
 }
 
+/**
+ * The seconds the keypad of "digitar o tempo" opens with: those of the equivalent set when it was
+ * done by time, first in the same variation, then in any routine; else the planned time; else null.
+ * The card itself never comes with a time filled in.
+ */
+export function prefillSeconds(input: PrefillInput): number | null {
+  const { kind, ordinal, lastSameVariation, lastAnywhere, planned } = input;
+  const timedSeconds = (last: LastTime | null): number | null => {
+    const set = equivalentSet(last, kind, ordinal);
+    return set && set.done && set.measure === 'time' ? set.seconds : null;
+  };
+  return timedSeconds(lastSameVariation) ?? timedSeconds(lastAnywhere) ?? planned.seconds;
+}
+
+/** What a set was last time, in the measure it was done by. */
+export type LastValues = {
+  measure: Measure;
+  loadGrams: number | null;
+  reps: number | null;
+  seconds: number | null;
+};
+
 /** What to write under each plate in the "last time" row: "65 × 10" parts, or null for "não fez". */
 export function lastTimeValues(
   slots: Pick<Slot, 'kind' | 'ordinal'>[],
   last: LastTime | null,
-): ({ loadGrams: number | null; reps: number | null } | null)[] {
+): (LastValues | null)[] {
   return slots.map((slot) => {
     const equivalent = equivalentSet(last, slot.kind, slot.ordinal);
     if (!equivalent || !equivalent.done) return null;
-    return { loadGrams: equivalent.loadGrams, reps: equivalent.reps };
+    return {
+      measure: equivalent.measure,
+      loadGrams: equivalent.loadGrams,
+      reps: equivalent.reps,
+      seconds: equivalent.seconds,
+    };
   });
 }

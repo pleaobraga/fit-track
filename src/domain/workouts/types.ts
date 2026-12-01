@@ -1,14 +1,19 @@
+import type { Measure } from '@/domain/measure';
+
 export type SetKind = 'warmup' | 'work';
 export type WorkoutStatus = 'in_progress' | 'completed' | 'incomplete';
 
 export type WorkoutSet = {
   id: string;
   kind: SetKind;
+  measure: Measure;
   planned: boolean;
   plannedLoadGrams: number | null;
   plannedReps: number | null;
+  plannedSeconds: number | null;
   loadGrams: number | null;
   reps: number | null;
+  seconds: number | null;
   completedAt: number | null;
 };
 
@@ -18,6 +23,8 @@ export type WorkoutExercise = {
   exerciseName: string;
   groupName: string;
   originalExerciseName: string | null;
+  /** The exercise's measure now: what its new sets come with. Each set keeps its own. */
+  defaultMeasure: Measure;
   skipped: boolean;
   sets: WorkoutSet[];
 };

@@ -142,8 +142,14 @@ function setCountLine(
   ];
 }
 
+function plannedValuesDiffer(a: SetDraft, b: SetDraft): boolean {
+  return (
+    a.loadGrams !== b.loadGrams || a.reps !== b.reps || (a.seconds ?? null) !== (b.seconds ?? null)
+  );
+}
+
 /**
- * Compares planned load and reps of the sets both versions have, kind by kind. When both
+ * Compares planned load, reps and seconds of the sets both versions have, kind by kind. When both
  * have the same number of sets of each kind, a different order of the sets also counts.
  */
 function predictionChanged(before: SetDraft[], after: SetDraft[]): boolean {
@@ -152,10 +158,7 @@ function predictionChanged(before: SetDraft[], after: SetDraft[]): boolean {
     const current = after.filter((set) => set.kind === kind);
     return old.some((set, i) => {
       const counterpart = current[i];
-      return (
-        counterpart !== undefined &&
-        (set.loadGrams !== counterpart.loadGrams || set.reps !== counterpart.reps)
-      );
+      return counterpart !== undefined && plannedValuesDiffer(set, counterpart);
     });
   });
   if (perKindChanged) return true;
@@ -166,9 +169,7 @@ function predictionChanged(before: SetDraft[], after: SetDraft[]): boolean {
     const counterpart = after[i];
     return (
       counterpart !== undefined &&
-      (set.kind !== counterpart.kind ||
-        set.loadGrams !== counterpart.loadGrams ||
-        set.reps !== counterpart.reps)
+      (set.kind !== counterpart.kind || plannedValuesDiffer(set, counterpart))
     );
   });
 }

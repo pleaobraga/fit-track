@@ -210,27 +210,36 @@ describe('getLastTimes', () => {
     expect(last.sameVariation?.sets).toEqual([
       {
         kind: 'warmup',
+        measure: 'reps',
         done: true,
         loadGrams: 60_000,
         reps: 9,
+        seconds: null,
         plannedLoadGrams: 20_000,
         plannedReps: 12,
+        plannedSeconds: null,
       },
       {
         kind: 'work',
+        measure: 'reps',
         done: true,
         loadGrams: 60_000,
         reps: 9,
+        seconds: null,
         plannedLoadGrams: 80_000,
         plannedReps: 10,
+        plannedSeconds: null,
       },
       {
         kind: 'work',
+        measure: 'reps',
         done: true,
         loadGrams: 60_000,
         reps: 9,
+        seconds: null,
         plannedLoadGrams: 80_000,
         plannedReps: 10,
+        plannedSeconds: null,
       },
     ]);
     expect(last.anywhere?.startedAt).toBe(day(25));
@@ -254,27 +263,36 @@ describe('getLastTimes', () => {
     expect(last.sameVariation?.sets).toEqual([
       {
         kind: 'warmup',
+        measure: 'reps',
         done: true,
         loadGrams: 50_000,
         reps: 10,
+        seconds: null,
         plannedLoadGrams: 20_000,
         plannedReps: 12,
+        plannedSeconds: null,
       },
       {
         kind: 'work',
+        measure: 'reps',
         done: true,
         loadGrams: 50_000,
         reps: 10,
+        seconds: null,
         plannedLoadGrams: 80_000,
         plannedReps: 10,
+        plannedSeconds: null,
       },
       {
         kind: 'work',
+        measure: 'reps',
         done: false,
         loadGrams: null,
         reps: null,
+        seconds: null,
         plannedLoadGrams: 80_000,
         plannedReps: 10,
+        plannedSeconds: null,
       },
     ]);
   });

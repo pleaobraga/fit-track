@@ -870,7 +870,7 @@ describe('routine repository', () => {
 
     expect(getExercise(db, remada.id)?.usedIn).toEqual([
       { routineName: 'Ficha A', variationCount: 2, variationLabels: ['A1', 'A2'] },
-      { routineName: 'Treino de costas', variationCount: 1, variationLabels: ['Treino de costas'] },
+      { routineName: 'Treino de costas', variationCount: 1, variationLabels: ['1'] },
     ]);
     expect(getExercise(db, rosca.id)?.usedIn).toEqual([
       { routineName: 'Ficha A', variationCount: 2, variationLabels: ['A2'] },

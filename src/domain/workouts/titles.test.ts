@@ -86,7 +86,7 @@ describe('hasCustomVariationName', () => {
     expect(hasCustomVariationName(automatic)).toBe(false);
   });
 
-  it('is false for other routine names with the automatic label', () => {
+  it('is false for other routine names with the old automatic label, stored before it was shortened', () => {
     expect(
       hasCustomVariationName({
         routineName: 'Peito e costas',
@@ -95,6 +95,62 @@ describe('hasCustomVariationName', () => {
         variationCount: 2,
       }),
     ).toBe(false);
+  });
+
+  it('is false for other routine names with the automatic label of today, the number alone', () => {
+    expect(
+      hasCustomVariationName({
+        routineName: 'Peito e costas',
+        variationIndex: 1,
+        variationLabel: '2',
+        variationCount: 2,
+      }),
+    ).toBe(false);
+  });
+
+  it('is true for a real custom name of such a routine', () => {
+    expect(
+      hasCustomVariationName({
+        routineName: 'Peito e costas',
+        variationIndex: 1,
+        variationLabel: 'Foco costas',
+        variationCount: 2,
+      }),
+    ).toBe(true);
+  });
+
+  it('knows the automatic label of a single variation in both forms', () => {
+    const single = { routineName: 'Peito e costas', variationIndex: 0, variationCount: 1 };
+    expect(hasCustomVariationName({ ...single, variationLabel: 'Peito e costas' })).toBe(false);
+    expect(hasCustomVariationName({ ...single, variationLabel: '1' })).toBe(false);
+    expect(hasCustomVariationName({ ...single, variationLabel: 'Pernas' })).toBe(true);
+  });
+});
+
+describe('titles of a routine that is not "Ficha X"', () => {
+  const base = { routineName: 'Peito e costas', variationIndex: 0, variationCount: 2 };
+  const stored = { ...base, variationLabel: 'Peito e costas 1' };
+  const fresh = { ...base, variationLabel: '1' };
+
+  it('keeps the title of a workout stored with the old label', () => {
+    expect(workoutTitle(stored)).toBe('Peito e costas, variação Peito e costas 1');
+    expect(variationMention(stored)).toBe('variação Peito e costas 1');
+    expect(workoutShortTitle(stored)).toBe('Peito e costas 1');
+  });
+
+  it('reads "variação 1" for a workout stored with the number alone', () => {
+    expect(workoutTitle(fresh)).toBe('Peito e costas, variação 1');
+    expect(variationMention(fresh)).toBe('variação 1');
+    // The short title still names the routine: "1" alone would say nothing.
+    expect(workoutShortTitle(fresh)).toBe('Peito e costas 1');
+  });
+
+  it('keeps just the routine name for a single variation, in both forms, and adds only a given name', () => {
+    const single = { routineName: 'Peito e costas', variationIndex: 0, variationCount: 1 };
+    expect(workoutTitle({ ...single, variationLabel: 'Peito e costas' })).toBe('Peito e costas');
+    expect(workoutTitle({ ...single, variationLabel: '1' })).toBe('Peito e costas');
+    expect(workoutShortTitle({ ...single, variationLabel: '1' })).toBe('Peito e costas');
+    expect(workoutTitle({ ...single, variationLabel: 'Pernas' })).toBe('Peito e costas, Pernas');
   });
 });
 

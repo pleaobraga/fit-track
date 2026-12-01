@@ -199,7 +199,7 @@ describe('validateRoutine', () => {
     draft.name = 'Peito e ombro';
     draft.variations[1] = { exercises: [] };
     expect(validateRoutine(draft)).toEqual([
-      { field: 'variations', message: 'A variação Peito e ombro 2 está sem exercícios.' },
+      { field: 'variations', message: 'A variação 2 está sem exercícios.' },
     ]);
   });
 });

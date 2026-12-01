@@ -1,4 +1,8 @@
-import { automaticVariationLabel, SHORT_LABEL_PATTERN } from '@/domain/routines/recurrence';
+import {
+  automaticVariationLabel,
+  legacyAutomaticVariationLabel,
+  SHORT_LABEL_PATTERN,
+} from '@/domain/routines/recurrence';
 
 export type TitleSource = {
   routineName: string;
@@ -7,10 +11,17 @@ export type TitleSource = {
   variationCount: number;
 };
 
-/** True when the variation had a custom name that day: its label is not the automatic one. */
+/**
+ * True when the variation had a custom name that day: its label is not the automatic one. A
+ * workout stored before the automatic label of other names was shortened has the old form
+ * ("Peito e costas 1"), which is automatic too.
+ */
 export function hasCustomVariationName(w: TitleSource): boolean {
   return (
-    w.variationLabel !== automaticVariationLabel(w.routineName, w.variationIndex, w.variationCount)
+    w.variationLabel !==
+      automaticVariationLabel(w.routineName, w.variationIndex, w.variationCount) &&
+    w.variationLabel !==
+      legacyAutomaticVariationLabel(w.routineName, w.variationIndex, w.variationCount)
   );
 }
 
@@ -29,13 +40,13 @@ export function workoutTitle(w: TitleSource): string {
 }
 
 /**
- * "Ficha A1" for "Ficha X" routines with several variations, the label for other names;
+ * "Ficha A1" for "Ficha X" routines with several variations, "Peito e costas 1" for other names;
  * a custom name reads like the full title.
  */
 export function workoutShortTitle(w: TitleSource): string {
   if (hasCustomVariationName(w)) return workoutTitle(w);
   if (w.variationCount <= 1) return w.routineName;
-  return SHORT_LABEL_PATTERN.test(w.routineName.trim())
-    ? `Ficha ${w.variationLabel}`
-    : w.variationLabel;
+  if (SHORT_LABEL_PATTERN.test(w.routineName.trim())) return `Ficha ${w.variationLabel}`;
+  // The number alone says nothing in a top bar: the old form, the routine name and the number.
+  return legacyAutomaticVariationLabel(w.routineName, w.variationIndex, w.variationCount);
 }

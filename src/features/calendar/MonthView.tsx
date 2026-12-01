@@ -120,7 +120,7 @@ export function MonthView({ year, month, days, today, onPressDay }: Props) {
                     <AppText variant="label" color={isToday ? colors.accent : colors.textSecondary}>
                       {dayNumber(date)}
                     </AppText>
-                    <View style={styles.marks}>
+                    <View testID="month-day-marks" style={styles.marks}>
                       {entries.map((entry, entryIndex) => (
                         <DayMark
                           key={

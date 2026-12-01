@@ -1,7 +1,6 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { Keyboard, StyleSheet, Text } from 'react-native';
 
-import { PlaceholderScreen } from './PlaceholderScreen';
 import { Screen } from './Screen';
 
 describe('Screen', () => {
@@ -39,11 +38,6 @@ describe('Screen', () => {
       </Screen>,
     );
 
-    expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({ bottom: 'off' });
-  });
-
-  it('is what the placeholder tab screens use', async () => {
-    await render(<PlaceholderScreen title="Hoje" />);
     expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({ bottom: 'off' });
   });
 

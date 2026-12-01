@@ -6,7 +6,7 @@ import { useDb } from '@/db/DbProvider';
 import { getRoutineDraft, unarchiveRoutine } from '@/db/repositories/routines';
 import type { Db } from '@/db/types';
 import { formatSeconds } from '@/domain/duration';
-import { describeRecurrence, variationLabel } from '@/domain/routines/recurrence';
+import { describeRecurrence, draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
 import { reportError } from '@/errors/reportError';
@@ -136,9 +136,8 @@ export default function ArchivedRoutineScreen() {
         />
         {total > 1 ? (
           <View style={styles.tabs}>
-            {draft.variations.map((variation, index) => {
+            {draftVariationLabels(draft).map((label, index) => {
               const on = index === selected;
-              const label = variationLabel(draft.name, index, total, variation.name ?? null);
               return (
                 <Pressable
                   key={index}

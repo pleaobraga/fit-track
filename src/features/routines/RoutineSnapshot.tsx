@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { formatSeconds } from '@/domain/duration';
-import { describeRecurrence, variationLabel } from '@/domain/routines/recurrence';
+import { describeRecurrence, draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
@@ -23,7 +23,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 /** A saved version of a routine as plain text: nothing here can be edited. */
 export function RoutineSnapshot({ routine }: Props) {
-  const total = routine.variations.length;
+  const labels = draftVariationLabels(routine);
   return (
     <View style={styles.box}>
       <Fact label="Nome" value={routine.name} />
@@ -34,9 +34,7 @@ export function RoutineSnapshot({ routine }: Props) {
       <Fact label="Quando ela se repete" value={describeRecurrence(routine.recurrence)} />
       {routine.variations.map((variation, variationIndex) => (
         <View key={variationIndex} style={styles.variation}>
-          <AppText variant="heading">
-            {variationLabel(routine.name, variationIndex, total, variation.name ?? null)}
-          </AppText>
+          <AppText variant="heading">{labels[variationIndex]}</AppText>
           {variation.exercises.map((exercise, exerciseIndex) => {
             const sets = describeSets(exercise.sets);
             return (

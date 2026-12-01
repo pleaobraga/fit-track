@@ -7,7 +7,6 @@ import { createPastWorkout } from '@/db/repositories/pastWorkouts';
 import { startWorkout } from '@/db/repositories/workouts';
 import { todayIsoDate } from '@/domain/dates';
 import { formatDayTitle } from '@/domain/planning/calendar';
-import { variationLabel } from '@/domain/routines/recurrence';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -165,8 +164,14 @@ export default function ReviewWorkoutScreen() {
         </View>
 
         {review.variationCount > 1 ? (
-          <View style={styles.tabs}>
-            {Array.from({ length: review.variationCount }, (_, index) => {
+          <ScrollView
+            testID="review-tabs"
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.tabsScroll}
+            contentContainerStyle={styles.tabs}
+          >
+            {review.variationLabels.map((label, index) => {
               const on = index === review.variationIndex;
               const hint = launching
                 ? null
@@ -175,7 +180,6 @@ export default function ReviewWorkoutScreen() {
                   : index === upcomingIndex
                     ? 'próxima'
                     : null;
-              const label = variationLabel(review.routineName, index, review.variationCount, null);
               return (
                 <Pressable
                   key={index}
@@ -184,7 +188,11 @@ export default function ReviewWorkoutScreen() {
                   onPress={() => draft.selectVariation(index)}
                   style={[styles.tab, on && styles.tabOn]}
                 >
-                  <AppText variant="heading" color={on ? colors.background : colors.textSecondary}>
+                  <AppText
+                    variant="heading"
+                    numberOfLines={1}
+                    color={on ? colors.background : colors.textSecondary}
+                  >
                     {label}
                   </AppText>
                   {hint ? (
@@ -195,7 +203,7 @@ export default function ReviewWorkoutScreen() {
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
         ) : null}
 
         <View style={styles.facts}>
@@ -281,9 +289,13 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
   },
   name: { flex: 1 },
-  tabs: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+  tabsScroll: { flexGrow: 0, marginTop: spacing.lg },
+  // Short names share the width; long ones push the row past it, and it scrolls.
+  tabs: { flexGrow: 1, gap: spacing.sm },
   tab: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 140,
+    paddingHorizontal: spacing.md,
     minHeight: 52,
     borderRadius: radius.lg,
     backgroundColor: colors.surface1,

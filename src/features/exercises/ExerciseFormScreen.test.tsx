@@ -440,6 +440,25 @@ describe('ExerciseFormScreen: existing exercise', () => {
     expect(screen.getByText('Usado em Ficha A (variações A1 e A2)')).toBeOnTheScreen();
   });
 
+  it('shows the names of the variations where the exercise is used', async () => {
+    const db = seededDb();
+    const draft = routineDraft('Ficha A', [['Voador', 'Barra fixa'], ['Voador']], db);
+    saveRoutine(db, {
+      draft: {
+        ...draft,
+        variations: draft.variations.map((variation, index) => ({
+          ...variation,
+          name: index === 0 ? 'Foco peito' : 'Foco costas',
+        })),
+      },
+    });
+    await renderEditing(db);
+
+    expect(
+      screen.getByText('Usado em Ficha A (variações Foco peito e Foco costas)'),
+    ).toBeOnTheScreen();
+  });
+
   it('says in how many workouts the exercise was done, in singular and plural', async () => {
     const db = seededDb();
     const routineId = saveRoutine(db, { draft: routineDraft('Ficha A', [['Voador']], db) }).id;

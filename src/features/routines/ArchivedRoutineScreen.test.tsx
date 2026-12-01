@@ -4,7 +4,13 @@ import { archiveRoutine, listRoutines } from '@/db/repositories/routines';
 import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import {
+  exerciseDraft,
+  exerciseId,
+  routineDraft,
+  saveTestRoutine,
+  seededDb,
+} from '@/testing/routineFixtures';
 
 import ArchivedRoutineScreen from './ArchivedRoutineScreen';
 import * as routinesHook from './useRoutines';
@@ -65,6 +71,28 @@ describe('ArchivedRoutineScreen', () => {
     expect(screen.getAllByTestId(/^exercise-row-/)).toHaveLength(1);
     expect(rowOf(db, 'Agachamento livre').getByText('Quadríceps')).toBeOnTheScreen();
     expect(screen.queryByText('Leg press 45°')).not.toBeOnTheScreen();
+  });
+
+  it('shows the names on the tabs of an archived routine', async () => {
+    const db = seededDb();
+    const base = routineDraft(db);
+    const [a1, a2] = base.variations;
+    if (!a1 || !a2) throw new Error('fixture without variations');
+    const id = saveTestRoutine(db, {
+      variations: [
+        { ...a1, name: 'Foco peito' },
+        { ...a2, name: 'Foco costas' },
+      ],
+    });
+    archiveRoutine(db, id);
+    mockParams = { id };
+    await renderWithProviders(<ArchivedRoutineScreen />, { db });
+
+    expect(screen.getByRole('button', { name: 'Foco peito' })).toBeSelected();
+    expect(screen.queryByRole('button', { name: 'A1' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Foco costas' }));
+    expect(screen.getAllByTestId(/^exercise-row-/)).toHaveLength(1);
+    expect(rowOf(db, 'Agachamento livre').getByText('Quadríceps')).toBeOnTheScreen();
   });
 
   it('says the rest is not defined, shows weekdays with their own icon and no tabs for one variation', async () => {

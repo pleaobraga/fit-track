@@ -9,6 +9,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import {
   exerciseDraft,
   exerciseId,
+  routineDraft,
   saveTestRoutine,
   seededDb,
   warmupSet,
@@ -279,6 +280,53 @@ describe('PlannedSetsScreen', () => {
         'Carga e repetições previstas são opcionais: servem de ponto de partida no primeiro treino.',
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('titles the planned sets with the name: "Ficha A, Foco peito"', async () => {
+    const db = seededDb();
+    const base = routineDraft(db);
+    const [a1, a2] = base.variations;
+    if (!a1 || !a2) throw new Error('fixture without variations');
+    const id = saveTestRoutine(db, { variations: [{ ...a1, name: 'Foco peito' }, a2] });
+    await renderPlannedSets(db, '0', { routineId: id });
+
+    expect(screen.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
+  });
+
+  it('keeps "variação" for an unnamed variation of a routine that has named ones', async () => {
+    const db = seededDb();
+    const base = routineDraft(db);
+    const [a1, a2] = base.variations;
+    if (!a1 || !a2) throw new Error('fixture without variations');
+    const id = saveTestRoutine(db, { variations: [{ ...a1, name: 'Foco peito' }, a2] });
+    await renderPlannedSets(db, '0', { routineId: id });
+
+    await act(async () => editor.selectVariation(1));
+
+    expect(screen.getByText('Ficha A, variação A2')).toBeOnTheScreen();
+  });
+
+  it('follows the name typed in the editor', async () => {
+    const db = seededDb();
+    await renderPlannedSets(db, '0');
+    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+
+    await act(async () => editor.setVariationName(0, 'Foco peito'));
+
+    expect(screen.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+  });
+
+  it('titles the planned sets with the routine name alone when it has one variation', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ name: 'Tudo', exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderPlannedSets(db, '0', { routineId: id });
+
+    expect(screen.getByText('Ficha C')).toBeOnTheScreen();
+    expect(screen.queryByText(/Tudo/)).not.toBeOnTheScreen();
   });
 
   it('keeps "Tirar da ficha" away from "Pronto"', async () => {

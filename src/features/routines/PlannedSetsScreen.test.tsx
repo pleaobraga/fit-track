@@ -338,7 +338,7 @@ describe('PlannedSetsScreen', () => {
     expect(screen.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
   });
 
-  it('titles the planned sets with the routine name alone when it has one variation', async () => {
+  it('titles the planned sets with the routine name and the name given to its only variation', async () => {
     const db = seededDb();
     const id = saveTestRoutine(db, {
       name: 'Ficha C',
@@ -346,8 +346,19 @@ describe('PlannedSetsScreen', () => {
     });
     await renderPlannedSets(db, '0', { routineId: id });
 
+    expect(screen.getByText('Ficha C, Tudo')).toBeOnTheScreen();
+  });
+
+  it('titles the planned sets with the routine name alone when its only variation has no name', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderPlannedSets(db, '0', { routineId: id });
+
     expect(screen.getByText('Ficha C')).toBeOnTheScreen();
-    expect(screen.queryByText(/Tudo/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
   });
 
   it('keeps "Tirar da ficha" away from "Pronto"', async () => {

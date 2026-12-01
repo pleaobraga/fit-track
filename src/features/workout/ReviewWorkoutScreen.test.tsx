@@ -367,11 +367,25 @@ describe('ReviewWorkoutScreen', () => {
           { exercises: [exerciseDraft(db, 'Supino reto com halteres')] },
         ],
       });
+      // One variation only: its name shows when the user gave it one, and not otherwise.
+      saveTestRoutine(db, {
+        name: 'Ficha E',
+        recurrence: { type: 'weekdays', weekdays: [2] },
+        variations: [{ name: 'Costas', exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      saveTestRoutine(db, {
+        name: 'Ficha F',
+        recurrence: { type: 'weekdays', weekdays: [2] },
+        variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+      });
       await renderReview(db, routineId);
 
       await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
 
       const sheet = (name: RegExp) => screen.getByRole('radio', { name });
+      // The day is the planner's (one workout a day); what matters here is the name after it.
+      expect(within(sheet(/Ficha E/)).getByText(/^programada para .+, Costas$/)).toBeOnTheScreen();
+      expect(within(sheet(/Ficha F/)).getByText(/^programada para [^,]+$/)).toBeOnTheScreen();
       expect(
         within(sheet(/Ficha A/)).getByText('programada para hoje, Foco peito'),
       ).toBeOnTheScreen();

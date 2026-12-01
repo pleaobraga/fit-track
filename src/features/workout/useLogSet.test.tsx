@@ -818,6 +818,44 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
       expect(doneCount(db, workoutId)).toBe(0);
     });
 
+    it('when the workout is ended from somewhere else', async () => {
+      const db = seededDb();
+      const workoutId = startTimedWorkout(db);
+      const { result } = await renderLogSet(db, workoutId);
+      const [first] = setsOf(db, workoutId);
+      completeSet(db, first?.id ?? '', {
+        kind: 'work',
+        measure: 'time',
+        loadGrams: 0,
+        seconds: 30,
+      });
+      await act(async () => notifyWorkoutsChanged());
+
+      await act(async () => result.current.startStopwatch());
+      expect(result.current.stopwatch.running).toBe(true);
+      finishWorkout(db, workoutId);
+      await act(async () => notifyWorkoutsChanged());
+
+      expect(result.current.workout?.status).not.toBe('in_progress');
+      expect(result.current.stopwatch).toEqual({ running: false, elapsedSeconds: 0 });
+      expect(doneCount(db, workoutId)).toBe(1);
+    });
+
+    it('keeps a stopwatch started while correcting a workout that was already ended', async () => {
+      const db = seededDb();
+      const workoutId = startRepsWorkout(db);
+      const [first] = setsOf(db, workoutId);
+      completeSet(db, first?.id ?? '', { kind: 'warmup', loadGrams: 20_000, reps: 12 });
+      finishWorkout(db, workoutId);
+      const { result } = await renderLogSet(db, workoutId);
+      await act(async () => result.current.pressItem(first?.id ?? ''));
+
+      await act(async () => result.current.setMeasure('time'));
+      await act(async () => result.current.startStopwatch());
+
+      expect(result.current.stopwatch.running).toBe(true);
+    });
+
     it('keeps the time already marked when the screen loses focus: only the count is cancelled', async () => {
       const db = seededDb();
       const { result } = await renderLogSet(db, startTimedWorkout(db));

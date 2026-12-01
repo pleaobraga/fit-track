@@ -1562,6 +1562,33 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
   });
 
+  it('ignores the steppers and the tap on the time for 500 ms after "Parar", then steps it', async () => {
+    let now = 10_000;
+    clock.mockImplementation(() => now);
+    await renderLogSet(timedFixture());
+    await startStopwatch();
+    await elapse(30_000);
+
+    await press('Parar');
+    // The second tap of a double tap lands where "Parar" was: the card is on the time now.
+    await press('Aumentar tempo');
+    expect(screen.getByLabelText('Tempo, 30 s, toque para digitar')).toBeOnTheScreen();
+    await press('Diminuir tempo');
+    expect(screen.getByLabelText('Tempo, 30 s, toque para digitar')).toBeOnTheScreen();
+    await press('Tempo, 30 s, toque para digitar');
+    expect(screen.queryByRole('button', { name: 'OK' })).not.toBeOnTheScreen();
+
+    now += 499;
+    await press('Aumentar tempo');
+    expect(screen.getByLabelText('Tempo, 30 s, toque para digitar')).toBeOnTheScreen();
+
+    now += 1;
+    await press('Aumentar tempo');
+    expect(screen.getByLabelText('Tempo, 35 s, toque para digitar')).toBeOnTheScreen();
+    await press('Tempo, 35 s, toque para digitar');
+    expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
+  });
+
   it('keeps counting by the clock when the screen draws late', async () => {
     await renderLogSet(timedFixture());
     await startStopwatch();

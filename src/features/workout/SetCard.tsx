@@ -141,8 +141,16 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
                 value={editing?.field === 'seconds' ? editing.value : logSet.seconds}
                 stepGrams={stepGrams}
                 editingText={editing?.field === 'seconds' ? editing.text : null}
-                onChange={editing?.field === 'seconds' ? editing.onChange : logSet.setSeconds}
-                onPressValue={() => onPressValue('seconds')}
+                onChange={
+                  editing?.field === 'seconds'
+                    ? editing.onChange
+                    : (value) => {
+                        if (!logSet.timeJustMarked()) logSet.setSeconds(value);
+                      }
+                }
+                onPressValue={() => {
+                  if (!logSet.timeJustMarked()) onPressValue('seconds');
+                }}
                 onPressUnit={onPressUnit}
               />
             ) : (

@@ -22,7 +22,22 @@ export function startWriteCooldown(): void {
   lastWriteAt = cooldownClock.now();
 }
 
-/** For tests only: forgets the last write. */
+// When the stopwatch last stopped. The card then changes to the time and the load, and the second
+// tap of a double tap on "Parar" lands on the time's steppers; it is ignored for a moment.
+let lastStopAt = Number.NEGATIVE_INFINITY;
+
+/** Whether the stopwatch just stopped, so a tap on the time is most likely the same tap again. */
+export function stopwatchStopGuardActive(): boolean {
+  return cooldownClock.now() - lastStopAt < WRITE_COOLDOWN_MS;
+}
+
+/** Starts the guard on the time; call it when the stopwatch stops. */
+export function startStopwatchStopGuard(): void {
+  lastStopAt = cooldownClock.now();
+}
+
+/** For tests only: forgets the last write and the last stop. */
 export function resetWriteCooldownForTests(): void {
   lastWriteAt = Number.NEGATIVE_INFINITY;
+  lastStopAt = Number.NEGATIVE_INFINITY;
 }

@@ -21,3 +21,15 @@ it('marks the current option as selected', async () => {
   expect(screen.getByRole('radio', { name: 'Descanso em dias' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'Dias da semana' })).not.toBeChecked();
 });
+
+it('fills the selected option with the colour it is given', async () => {
+  await render(
+    <Segmented options={options} value="interval" onChange={() => {}} selectedColor="#5B9BF0" />,
+  );
+  expect(screen.getByRole('radio', { name: 'Descanso em dias' })).toHaveStyle({
+    backgroundColor: '#5B9BF0',
+  });
+  expect(screen.getByRole('radio', { name: 'Dias da semana' })).not.toHaveStyle({
+    backgroundColor: '#5B9BF0',
+  });
+});

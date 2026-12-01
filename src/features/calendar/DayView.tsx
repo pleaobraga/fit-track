@@ -45,8 +45,8 @@ type DayData = {
   workouts: Map<string, Workout>;
   /** The exercises of the planned workout of a future day. */
   plannedExercises: RoutineExerciseDraft[];
-  /** The first active routine, for a past day with nothing to launch a workout of; `null` without one. */
-  firstRoutineId: string | null;
+  /** The active routines in list order, for a past day to launch a workout on; empty for a day with a workout. */
+  activeRoutineIds: string[];
   error: unknown;
 };
 
@@ -54,13 +54,12 @@ function readDayData(db: Db, day: CalendarDay, today: string): DayData {
   const data: DayData = {
     workouts: new Map(),
     plannedExercises: [],
-    firstRoutineId: null,
+    activeRoutineIds: [],
     error: null,
   };
   try {
-    if (day.date < today && day.entries.length === 0) {
-      data.firstRoutineId = listStartOptions(db)[0]?.routineId ?? null;
-    }
+    const launchable = day.date < today && !day.entries.some((entry) => entry.kind === 'workout');
+    if (launchable) data.activeRoutineIds = listStartOptions(db).map((option) => option.routineId);
     for (const entry of day.entries) {
       if (entry.kind === 'workout') {
         const workout = getWorkout(db, entry.workoutId);
@@ -120,7 +119,7 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push(`/workout/${entry.workoutId}`)}
-        style={({ pressed }) => pressed && styles.pressed}
+        style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
       >
         <AppText variant="title" numberOfLines={2}>
           {entry.title}
@@ -224,7 +223,16 @@ function LaunchButton({ date, routineId }: { date: string; routineId: string }) 
   );
 }
 
-function AbsenceBlock({ entry, date, past }: { entry: AbsenceEntry; date: string; past: boolean }) {
+function AbsenceBlock({
+  entry,
+  date,
+  launchRoutineId,
+}: {
+  entry: AbsenceEntry;
+  date: string;
+  /** The routine to launch a workout of on this day; `null` hides the button (today, or none active). */
+  launchRoutineId: string | null;
+}) {
   const db = useDb();
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
@@ -257,9 +265,9 @@ function AbsenceBlock({ entry, date, past }: { entry: AbsenceEntry; date: string
       <View style={styles.action}>
         <Button label="Desfazer falta" icon="undo" variant="outline" onPress={undo} />
       </View>
-      {past ? (
+      {launchRoutineId !== null ? (
         <View style={styles.launch}>
-          <LaunchButton date={date} routineId={entry.routineId} />
+          <LaunchButton date={date} routineId={launchRoutineId} />
         </View>
       ) : null}
     </View>
@@ -316,7 +324,9 @@ export function DayView({ day, today }: Props) {
   }, [data]);
 
   if (day.entries.length === 0) {
-    return <Rest date={day.date} past={day.date < today} routineId={data.firstRoutineId} />;
+    return (
+      <Rest date={day.date} past={day.date < today} routineId={data.activeRoutineIds[0] ?? null} />
+    );
   }
 
   return (
@@ -332,12 +342,16 @@ export function DayView({ day, today }: Props) {
           );
         }
         if (entry.kind === 'absence') {
+          // The routine that was missed, or the first active one when it was archived since.
+          const launchRoutineId = data.activeRoutineIds.includes(entry.routineId)
+            ? entry.routineId
+            : (data.activeRoutineIds[0] ?? null);
           return (
             <AbsenceBlock
               key={`absence-${index}`}
               entry={entry}
               date={day.date}
-              past={day.date < today}
+              launchRoutineId={launchRoutineId}
             />
           );
         }
@@ -369,6 +383,7 @@ export function DayView({ day, today }: Props) {
 
 const styles = StyleSheet.create({
   block: { marginTop: spacing.md },
+  titleTap: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   section: { marginTop: spacing.md },
   line: { marginTop: spacing.xs },

@@ -32,7 +32,7 @@ export function Fact({ label, icon, onPress, children }: Props) {
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.fact, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.fact, styles.touch, pressed && styles.pressed]}
     >
       {content}
     </Pressable>
@@ -41,6 +41,7 @@ export function Fact({ label, icon, onPress, children }: Props) {
 
 const styles = StyleSheet.create({
   fact: { gap: 2 },
+  touch: { minHeight: 44, justifyContent: 'center' },
   label: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   pressed: { opacity: 0.6 },
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { colors } from '@/theme/tokens';
 
@@ -303,4 +303,113 @@ it('keeps a 3-digit load and 999 reps on one line', async () => {
   const reps = screen.getByText('999');
   expect(reps).toHaveProp('numberOfLines', 1);
   expect(reps).toHaveProp('adjustsFontSizeToFit', true);
+});
+
+const timeProps = { stepGrams: 2500, editingText: null, onChange: noop, onPressValue: noop };
+
+it('steps the time by 5 seconds within 1 and 5999', async () => {
+  const onChange = jest.fn();
+  const { rerender } = await render(
+    <ValueStepper mode="seconds" value={32} {...timeProps} onChange={onChange} />,
+  );
+  expect(screen.getByText('+5')).toBeOnTheScreen();
+  expect(screen.getByText('−5')).toBeOnTheScreen();
+  expect(screen.getByText('32')).toHaveStyle({ color: colors.text });
+  expect(screen.getByText('s')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText('Aumentar tempo'));
+  expect(onChange).toHaveBeenLastCalledWith(37);
+  await fireEvent.press(screen.getByLabelText('Diminuir tempo'));
+  expect(onChange).toHaveBeenLastCalledWith(27);
+
+  await rerender(<ValueStepper mode="seconds" value={3} {...timeProps} onChange={onChange} />);
+  await fireEvent.press(screen.getByLabelText('Diminuir tempo'));
+  expect(onChange).toHaveBeenLastCalledWith(1);
+
+  onChange.mockClear();
+  await rerender(<ValueStepper mode="seconds" value={1} {...timeProps} onChange={onChange} />);
+  await fireEvent.press(screen.getByLabelText('Diminuir tempo'));
+  expect(onChange).not.toHaveBeenCalled();
+
+  await rerender(<ValueStepper mode="seconds" value={5997} {...timeProps} onChange={onChange} />);
+  await fireEvent.press(screen.getByLabelText('Aumentar tempo'));
+  expect(onChange).toHaveBeenLastCalledWith(5999);
+
+  onChange.mockClear();
+  await rerender(<ValueStepper mode="seconds" value={5999} {...timeProps} onChange={onChange} />);
+  await fireEvent.press(screen.getByLabelText('Aumentar tempo'));
+  expect(onChange).not.toHaveBeenCalled();
+
+  await rerender(<ValueStepper mode="seconds" value={null} {...timeProps} onChange={onChange} />);
+  await fireEvent.press(screen.getByLabelText('Aumentar tempo'));
+  expect(onChange).toHaveBeenLastCalledWith(5);
+  await fireEvent.press(screen.getByLabelText('Diminuir tempo'));
+  expect(onChange).toHaveBeenLastCalledWith(1);
+});
+
+it('tells the time to screen readers and opens the number pad when it is pressed', async () => {
+  const onPressValue = jest.fn();
+  const { rerender } = await render(
+    <ValueStepper mode="seconds" value={70} {...timeProps} onPressValue={onPressValue} />,
+  );
+  await fireEvent.press(screen.getByLabelText('Tempo, 1 min 10 s, toque para digitar'));
+  expect(onPressValue).toHaveBeenCalledTimes(1);
+
+  await rerender(<ValueStepper mode="seconds" value={null} {...timeProps} />);
+  expect(screen.getByLabelText('Tempo, sem valor, toque para digitar')).toBeOnTheScreen();
+  expect(screen.getByText('–')).toBeOnTheScreen();
+});
+
+it('shows the seconds being typed instead of the value', async () => {
+  await render(<ValueStepper mode="seconds" value={32} {...timeProps} editingText="4" />);
+  expect(screen.getByText('4')).toBeOnTheScreen();
+  expect(screen.queryByText('32')).toBeNull();
+});
+
+it('opens the measure from the unit when it is a selector', async () => {
+  const onPressUnit = jest.fn();
+  const onPressValue = jest.fn();
+  const { rerender } = await render(
+    <ValueStepper
+      mode="reps"
+      value={10}
+      {...timeProps}
+      onPressValue={onPressValue}
+      onPressUnit={onPressUnit}
+    />,
+  );
+  const unit = screen.getByLabelText('Medida desta série: repetições');
+  expect(within(unit).getByText('reps')).toBeOnTheScreen();
+  await fireEvent.press(unit);
+  expect(onPressUnit).toHaveBeenCalledTimes(1);
+  expect(onPressValue).not.toHaveBeenCalled();
+  // The number still opens the pad.
+  await fireEvent.press(screen.getByLabelText('Repetições, 10, toque para digitar'));
+  expect(onPressValue).toHaveBeenCalledTimes(1);
+
+  await rerender(
+    <ValueStepper mode="seconds" value={32} {...timeProps} onPressUnit={onPressUnit} />,
+  );
+  const timeUnit = screen.getByLabelText('Medida desta série: tempo');
+  expect(within(timeUnit).getByText('s')).toBeOnTheScreen();
+  await fireEvent.press(timeUnit);
+  expect(onPressUnit).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the unit as plain text without a selector', async () => {
+  await render(<ValueStepper mode="seconds" value={32} {...timeProps} />);
+  expect(screen.queryByLabelText(/Medida desta série/)).toBeNull();
+});
+
+it('keeps the digits of every row on one axis, with or without the selector', async () => {
+  await render(
+    <>
+      <ValueStepper mode="load" value={137500} {...timeProps} />
+      <ValueStepper mode="reps" value={15} {...timeProps} onPressUnit={noop} />
+      <ValueStepper mode="seconds" value={32} {...timeProps} onPressUnit={noop} />
+    </>,
+  );
+  for (const id of ['load', 'reps', 'seconds']) {
+    expect(screen.getByTestId(`${id}-unit`)).toHaveStyle({ width: UNIT_WIDTH });
+    expect(screen.getByTestId(`${id}-number`)).toHaveStyle({ alignItems: 'flex-end' });
+  }
 });

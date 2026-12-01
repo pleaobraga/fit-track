@@ -1,18 +1,27 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
+import {
+  formatSetTime,
+  MAX_SET_SECONDS,
+  MIN_SET_SECONDS,
+  TIME_STEP_SECONDS,
+} from '@/domain/measure';
 import { colors, fontFamilies, radius, typography } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { Icon } from '@/ui/Icon';
 
 import type { PadMode } from './numberPadInput';
 
 type Props = {
   mode: PadMode;
-  value: number | null; // grams or reps
-  stepGrams: number; // used in 'load' mode; reps step is always 1
+  value: number | null; // grams, reps or seconds
+  stepGrams: number; // used in 'load' mode; the reps step is 1 and the seconds step is 5
   editingText: string | null; // not null while the number pad is open for this field
   onChange: (value: number) => void;
   onPressValue: () => void;
+  /** Makes the unit of 'reps' and 'seconds' a selector that opens the choice of measure. */
+  onPressUnit?: () => void;
 };
 
 const MIN_LOAD = 0;
@@ -22,17 +31,61 @@ const MAX_REPS = 999;
 const MINUS = '−';
 
 /**
- * Width of the unit column ("kg", "reps") after the number, left padding included. It is the same
- * in every row, so the digits of all rows end at the same x and the units start at the same x.
+ * Width of the unit column ("kg", "reps ▾", "s ▾") after the number, left padding included. It
+ * fits the widest unit, the "reps" selector, and is the same in every row, with a selector or
+ * not, so the digits of all rows end at the same x and the units start at the same x.
  */
-export const UNIT_WIDTH = 42;
+export const UNIT_WIDTH = 64;
 
 type Limits = { min: number; max: number; step: number };
 
 function limitsOf(mode: PadMode, stepGrams: number): Limits {
-  return mode === 'load'
-    ? { min: MIN_LOAD, max: MAX_LOAD, step: stepGrams }
-    : { min: MIN_REPS, max: MAX_REPS, step: 1 };
+  switch (mode) {
+    case 'load':
+      return { min: MIN_LOAD, max: MAX_LOAD, step: stepGrams };
+    case 'reps':
+      return { min: MIN_REPS, max: MAX_REPS, step: 1 };
+    case 'seconds':
+      return { min: MIN_SET_SECONDS, max: MAX_SET_SECONDS, step: TIME_STEP_SECONDS };
+  }
+}
+
+type Words = { noun: string; title: string; unit: string; color: string };
+
+const WORDS: Record<PadMode, Words> = {
+  load: { noun: 'carga', title: 'Carga', unit: 'kg', color: colors.text },
+  reps: { noun: 'repetições', title: 'Repetições', unit: 'reps', color: colors.reps },
+  seconds: { noun: 'tempo', title: 'Tempo', unit: 's', color: colors.text },
+};
+
+function shownOf(mode: PadMode, value: number | null): string {
+  if (value === null) return '–';
+  return mode === 'load' ? formatLoad(value) : String(value);
+}
+
+function spokenOf(mode: PadMode, value: number | null): string {
+  if (value === null) return 'sem valor';
+  if (mode === 'load') return `${formatLoad(value)} kg`;
+  return mode === 'seconds' ? formatSetTime(value) : String(value);
+}
+
+type UnitSelectorProps = { unit: 'reps' | 's'; onPress: () => void };
+
+/** The unit beside a number as a button with a chevron: it opens the choice of measure. */
+export function UnitSelector({ unit, onPress }: UnitSelectorProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Medida desta série: ${unit === 's' ? 'tempo' : 'repetições'}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.selector, pressed && styles.pressed]}
+    >
+      <AppText variant="label" color={colors.textSecondary} style={styles.unit}>
+        {unit}
+      </AppText>
+      <Icon name="chevron-down" size={14} color={colors.textSecondary} />
+    </Pressable>
+  );
 }
 
 type StepButtonProps = { text: string; label: string; disabled: boolean; onPress: () => void };
@@ -66,21 +119,47 @@ export function ValueStepper({
   editingText,
   onChange,
   onPressValue,
+  onPressUnit,
 }: Props) {
   const { min, max, step } = limitsOf(mode, stepGrams);
-  const isLoad = mode === 'load';
-  const noun = isLoad ? 'carga' : 'repetições';
-  const stepText = isLoad ? formatLoad(step) : String(step);
-  const unit = isLoad ? 'kg' : 'reps';
-  const color = isLoad ? colors.text : colors.reps;
-  const shown = value === null ? '–' : isLoad ? formatLoad(value) : String(value);
-  const spoken = value === null ? 'sem valor' : isLoad ? `${shown} kg` : shown;
+  const { noun, title, unit, color } = WORDS[mode];
+  const stepText = mode === 'load' ? formatLoad(step) : String(step);
+  const shown = shownOf(mode, value);
   const editing = editingText !== null;
+  // A load is always "kg": only the unit of reps and seconds can be a selector.
+  const selector = mode !== 'load' && onPressUnit !== undefined;
 
   // From an empty field "+" lands on the step and "−" on the lowest value.
   const increase = () =>
     onChange(value === null ? Math.max(min, step) : Math.min(max, value + step));
   const decrease = () => onChange(value === null ? min : Math.max(min, value - step));
+
+  const numberColumn = (
+    <View testID={`${mode}-number`} style={styles.numberColumn}>
+      <View style={[styles.number, !editing && styles.underline]}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          style={[styles.numberText, { color }]}
+        >
+          {editing ? editingText : shown}
+        </Text>
+        {editing ? <View style={styles.caret} /> : null}
+      </View>
+    </View>
+  );
+  const unitColumn = (
+    <View testID={`${mode}-unit`} style={styles.unitColumn}>
+      {selector ? (
+        <UnitSelector unit={mode === 'seconds' ? 's' : 'reps'} onPress={onPressUnit} />
+      ) : (
+        <AppText variant="label" color={colors.textMuted} style={styles.unit}>
+          {unit}
+        </AppText>
+      )}
+    </View>
+  );
 
   return (
     <View style={styles.row}>
@@ -90,31 +169,30 @@ export function ValueStepper({
         disabled={value !== null && value <= min}
         onPress={decrease}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${isLoad ? 'Carga' : 'Repetições'}, ${spoken}, toque para digitar`}
-        onPress={onPressValue}
-        style={[styles.value, editing && styles.editing]}
-      >
-        <View testID={`${mode}-number`} style={styles.numberColumn}>
-          <View style={[styles.number, !editing && styles.underline]}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-              style={[styles.numberText, { color }]}
-            >
-              {editing ? editingText : shown}
-            </Text>
-            {editing ? <View style={styles.caret} /> : null}
-          </View>
+      {selector ? (
+        // The selector is a button of its own, so it cannot sit inside the button of the number.
+        <View style={[styles.value, editing && styles.editing]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${title}, ${spokenOf(mode, value)}, toque para digitar`}
+            onPress={onPressValue}
+            style={styles.numberPress}
+          >
+            {numberColumn}
+          </Pressable>
+          {unitColumn}
         </View>
-        <View testID={`${mode}-unit`} style={styles.unitColumn}>
-          <AppText variant="label" color={colors.textMuted} style={styles.unit}>
-            {unit}
-          </AppText>
-        </View>
-      </Pressable>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${title}, ${spokenOf(mode, value)}, toque para digitar`}
+          onPress={onPressValue}
+          style={[styles.value, editing && styles.editing]}
+        >
+          {numberColumn}
+          {unitColumn}
+        </Pressable>
+      )}
       <StepButton
         text={`+${stepText}`}
         label={`Aumentar ${noun}`}
@@ -149,6 +227,7 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'center',
   },
+  numberPress: { flex: 1, flexDirection: 'row', alignItems: 'baseline' },
   editing: { backgroundColor: colors.background, borderColor: colors.accent },
   // The number runs to the right edge of its column: that edge is the axis the rows share.
   numberColumn: { flex: 1, alignItems: 'flex-end' },
@@ -162,4 +241,16 @@ const styles = StyleSheet.create({
   caret: { width: 2, height: 34, marginLeft: 3, backgroundColor: colors.accent },
   unitColumn: { width: UNIT_WIDTH, paddingLeft: 5 },
   unit: { fontSize: 16, lineHeight: 22 },
+  selector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 1,
+    paddingVertical: 3,
+    paddingLeft: 6,
+    paddingRight: 2,
+    borderWidth: 1,
+    borderColor: colors.line3,
+    borderRadius: radius.sm,
+  },
 });

@@ -5,6 +5,7 @@ import {
   Calendar,
   Check,
   ChartColumn,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -54,6 +55,8 @@ const icons = {
   copy: Copy,
   history: History,
   'chevron-right': ChevronRight,
+  // The arrow of a selector: the unit beside the number of a set.
+  'chevron-down': ChevronDown,
   edit: Pencil,
   alert: TriangleAlert,
   // The aviso toast.

@@ -26,3 +26,10 @@ it('sends each key, hides the comma for reps, and disables OK when it cannot con
   expect(onConfirm).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText('OK')).toBeDisabled();
 });
+
+it('shows no comma key for seconds', async () => {
+  await render(<NumberPad mode="seconds" canConfirm onKey={jest.fn()} onConfirm={jest.fn()} />);
+  expect(screen.queryByLabelText('Vírgula')).toBeNull();
+  expect(screen.getByLabelText('9')).toBeOnTheScreen();
+  expect(screen.getByLabelText('OK')).toBeOnTheScreen();
+});

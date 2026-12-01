@@ -64,3 +64,26 @@ describe('parsePadValue', () => {
     expect(parsePadValue('1,5', 'reps')).toBeNull();
   });
 });
+
+describe('seconds mode', () => {
+  it('takes up to four digits and no comma', () => {
+    expect(pressKey('599', '9', 'seconds', false)).toBe('5999');
+    expect(pressKey('5999', '1', 'seconds', false)).toBe('5999');
+    expect(pressKey('45', ',', 'seconds', false)).toBe('45');
+    expect(pressKey('', ',', 'seconds', false)).toBe('');
+    expect(pressKey('0', '7', 'seconds', false)).toBe('7');
+    expect(pressKey('45', '3', 'seconds', true)).toBe('3');
+    expect(pressKey('45', ',', 'seconds', true)).toBe('45');
+  });
+
+  it('reads whole seconds from 1 to 5999', () => {
+    expect(parsePadValue('45', 'seconds')).toBe(45);
+    expect(parsePadValue('1', 'seconds')).toBe(1);
+    expect(parsePadValue('5999', 'seconds')).toBe(5999);
+    expect(parsePadValue('6000', 'seconds')).toBeNull();
+    expect(parsePadValue('9999', 'seconds')).toBeNull();
+    expect(parsePadValue('0', 'seconds')).toBeNull();
+    expect(parsePadValue('', 'seconds')).toBeNull();
+    expect(parsePadValue('4,5', 'seconds')).toBeNull();
+  });
+});

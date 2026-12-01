@@ -154,6 +154,19 @@ describe('validateRoutine', () => {
     expect(validateRoutine(draft)).toEqual([]);
   });
 
+  it('accepts a timed exercise whose sets plan no time', () => {
+    const draft = validDraft();
+    const plank: RoutineExerciseDraft = {
+      ...exercise('Prancha', 'Abdômen', [
+        { kind: 'work', loadGrams: null, reps: null, seconds: null },
+        { kind: 'work', loadGrams: 0, reps: null },
+      ]),
+      measure: 'time',
+    };
+    draft.variations[0] = { exercises: [plank] };
+    expect(validateRoutine(draft)).toEqual([]);
+  });
+
   it('rejects fixed weekdays without any day', () => {
     expect(
       validateRoutine({ ...validDraft(), recurrence: { type: 'weekdays', weekdays: [] } }),

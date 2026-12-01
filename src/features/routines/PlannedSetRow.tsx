@@ -2,30 +2,36 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatLoad, parseLoad } from '@/domain/load';
+import type { Measure } from '@/domain/measure';
 import type { SetDraft } from '@/domain/routines/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
+import type { SetPatch } from './routineDraftOps';
 import { SetNumberField } from './SetNumberField';
 
 type Props = {
   set: SetDraft;
   /** "Aquecimento 1", "Trabalho 2", ... */
   label: string;
-  onChange: (patch: { loadGrams?: number | null; reps?: number | null }) => void;
+  /** What the exercise is measured by: the second field plans repetitions or seconds. */
+  measure: Measure;
+  onChange: (patch: SetPatch) => void;
   onRemove: () => void;
 };
 
 const MAX_LOAD_LENGTH = 5;
 const MAX_REPS_LENGTH = 3;
+const MAX_SECONDS_LENGTH = 4;
 
 /**
- * One planned set: the blue or yellow marker, the load, the repetitions and the X that removes
- * it. The load keeps the text as typed ("62,5"), and the draft gets the grams whenever the text
+ * One planned set: the blue or yellow marker, the load, the repetitions (or the seconds, for an
+ * exercise measured by time) and the X that removes it. Only the value of the exercise's own
+ * measure is shown; the other one may be left over in the draft and stays untouched. The load keeps the text as typed ("62,5"), and the draft gets the grams whenever the text
  * is a valid load; while it is not, the draft stays as it was and the field shows the error.
  */
-export function PlannedSetRow({ set, label, onChange, onRemove }: Props) {
+export function PlannedSetRow({ set, label, measure, onChange, onRemove }: Props) {
   // The text the user typed in the load field, kept only for this row's own set: the screen gives
   // the row a new key whenever the exercise or the number of sets changes, which drops the text.
   const [typed, setTyped] = useState<string | null>(null);
@@ -43,10 +49,13 @@ export function PlannedSetRow({ set, label, onChange, onRemove }: Props) {
     if (grams !== null) onChange({ loadGrams: grams });
   };
 
-  const changeReps = (text: string) => {
+  const changeCount = (text: string) => {
     const digits = text.replace(/\D/g, '');
-    onChange({ reps: digits === '' ? null : Number(digits) });
+    const value = digits === '' ? null : Number(digits);
+    onChange(measure === 'time' ? { seconds: value } : { reps: value });
   };
+
+  const count = measure === 'time' ? (set.seconds ?? null) : set.reps;
 
   const markerColor = set.kind === 'warmup' ? colors.warmup : colors.accent;
   return (
@@ -67,12 +76,13 @@ export function PlannedSetRow({ set, label, onChange, onRemove }: Props) {
         invalid={loadInvalid}
       />
       <SetNumberField
-        label={`Repetições do ${label}`}
-        value={set.reps === null ? '' : String(set.reps)}
-        onChangeText={changeReps}
+        label={`${measure === 'time' ? 'Tempo' : 'Repetições'} do ${label}`}
+        value={count === null ? '' : String(count)}
+        onChangeText={changeCount}
         keyboardType="number-pad"
-        maxLength={MAX_REPS_LENGTH}
+        maxLength={measure === 'time' ? MAX_SECONDS_LENGTH : MAX_REPS_LENGTH}
         color={colors.reps}
+        suffix={measure === 'time' ? 's' : undefined}
       />
       <Pressable
         accessibilityRole="button"
@@ -87,7 +97,7 @@ export function PlannedSetRow({ set, label, onChange, onRemove }: Props) {
 }
 
 /** The column titles above the rows, lined up with the marker, the two fields and the X. */
-export function PlannedSetsColumns() {
+export function PlannedSetsColumns({ measure }: { measure: Measure }) {
   return (
     <View style={styles.columns}>
       <View style={styles.markerColumn}>
@@ -102,7 +112,7 @@ export function PlannedSetsColumns() {
       </View>
       <View style={styles.fieldColumn}>
         <AppText variant="caption" color={colors.textMuted}>
-          Repetições
+          {measure === 'time' ? 'Tempo' : 'Repetições'}
         </AppText>
       </View>
       <View style={styles.removeColumn} />

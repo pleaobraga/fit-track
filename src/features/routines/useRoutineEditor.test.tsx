@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { DbProvider } from '@/db/DbProvider';
+import { listExercises, saveExercise } from '@/db/repositories/exercises';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { ValidationError, type Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
@@ -25,6 +26,14 @@ function dbWrapper(db: Db) {
 
 async function renderEditor(db: Db, id?: string) {
   return renderHook(() => useRoutineEditor(id), { wrapper: dbWrapper(db) });
+}
+
+/** Sets the seeded exercise to be measured by time and gives its id. */
+function makeTimed(db: Db, name: string): string {
+  const found = listExercises(db).find((item) => item.name === name);
+  if (!found) throw new Error('fixture');
+  saveExercise(db, { id: found.id, name, group: { id: found.group.id }, measure: 'time' });
+  return found.id;
 }
 
 describe('useRoutineEditor', () => {
@@ -282,6 +291,7 @@ describe('useRoutineEditor', () => {
       exerciseId: ids[0],
       exerciseName: 'Voador',
       groupName: 'Peito',
+      measure: 'reps',
       sets: [
         { kind: 'work', loadGrams: null, reps: null },
         { kind: 'work', loadGrams: null, reps: null },
@@ -323,8 +333,70 @@ describe('useRoutineEditor', () => {
       exerciseId: exerciseId(db, 'Voador'),
       exerciseName: 'Voador',
       groupName: 'Peito',
+      measure: 'reps',
       sets,
     });
+  });
+
+  it('adds an exercise to the routine with the measure of its registration', async () => {
+    const db = seededDb();
+    const timed = makeTimed(db, 'Abdominal infra');
+    const { result } = await renderEditor(db);
+
+    await act(async () => result.current.addExercises([timed, exerciseId(db, 'Voador')]));
+
+    const [plank, voador] = result.current.draft.variations[0]?.exercises ?? [];
+    expect(plank).toMatchObject({ exerciseName: 'Abdominal infra', measure: 'time' });
+    expect(voador?.measure).toBe('reps');
+  });
+
+  it('takes the measure of the exercise that replaces another, keeping the planned sets', async () => {
+    const db = seededDb();
+    const timed = makeTimed(db, 'Abdominal infra');
+    const { result } = await renderEditor(db, saveTestRoutine(db));
+    const sets = result.current.draft.variations[0]?.exercises[0]?.sets;
+
+    await act(async () => result.current.replaceExercise(0, timed));
+
+    expect(result.current.draft.variations[0]?.exercises[0]).toMatchObject({
+      exerciseName: 'Abdominal infra',
+      measure: 'time',
+      sets,
+    });
+  });
+
+  it('plans seconds on a set without touching the rest of the exercise', async () => {
+    const db = seededDb();
+    const timed = makeTimed(db, 'Abdominal infra');
+    const { result } = await renderEditor(db);
+    await act(async () => result.current.addExercises([timed]));
+    const before = result.current.draft.variations[0]?.exercises[0];
+
+    await act(async () => result.current.updateSet(0, 1, { seconds: 45 }));
+
+    const after = result.current.draft.variations[0]?.exercises[0];
+    expect(after?.sets[1]).toEqual({ kind: 'work', loadGrams: null, reps: null, seconds: 45 });
+    expect(after?.sets[0]).toEqual(before?.sets[0]);
+    expect(after).toMatchObject({ exerciseName: 'Abdominal infra', measure: 'time' });
+  });
+
+  it('counts a change of the planned seconds as a change of the draft', async () => {
+    const db = seededDb();
+    const timed = makeTimed(db, 'Abdominal infra');
+    const { result } = await renderEditor(db);
+    await act(async () => result.current.setName('Ficha P'));
+    await act(async () => result.current.addExercises([timed]));
+    await act(async () => result.current.updateSet(0, 0, { seconds: 45 }));
+    await act(async () => {
+      result.current.save();
+    });
+    expect(result.current.dirty).toBe(false);
+
+    await act(async () => result.current.updateSet(0, 0, { seconds: 60 }));
+    expect(result.current.dirty).toBe(true);
+
+    await act(async () => result.current.updateSet(0, 0, { seconds: 45 }));
+    expect(result.current.dirty).toBe(false);
   });
 
   it('removes an exercise', async () => {

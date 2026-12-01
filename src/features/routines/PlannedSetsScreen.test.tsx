@@ -1,8 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useEffect } from 'react';
 
+import { listExercises, saveExercise } from '@/db/repositories/exercises';
 import { getRoutineDraft } from '@/db/repositories/routines';
-import type { RoutineExerciseDraft } from '@/domain/routines/types';
+import type { Db } from '@/db/types';
+import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { colors } from '@/theme/tokens';
 import { renderWithProviders } from '@/testing/renderWithProviders';
@@ -61,6 +63,25 @@ async function renderPlannedSets(
     { db },
   );
   return id;
+}
+
+/** "Abdominal infra" measured by time from now on, as a routine exercise with these sets. */
+function timedExerciseDraft(db: Db, sets: SetDraft[]): RoutineExerciseDraft {
+  const found = listExercises(db).find((item) => item.name === 'Abdominal infra');
+  if (!found) throw new Error('fixture');
+  saveExercise(db, {
+    id: found.id,
+    name: found.name,
+    group: { id: found.group.id },
+    measure: 'time',
+  });
+  return {
+    exerciseId: found.id,
+    exerciseName: found.name,
+    groupName: found.group.name,
+    measure: 'time',
+    sets,
+  };
 }
 
 function exercisesOfDraft(): RoutineExerciseDraft[] {
@@ -428,6 +449,138 @@ describe('PlannedSetsScreen', () => {
     expect(mockBack).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
     expect(editor.dirty).toBe(true);
+  });
+
+  describe('an exercise measured by time', () => {
+    const planked: SetDraft[] = [
+      { kind: 'warmup', loadGrams: null, reps: null, seconds: 30 },
+      { kind: 'work', loadGrams: 10000, reps: null, seconds: 45 },
+    ];
+
+    async function renderTimed(sets: SetDraft[] = planked) {
+      const db = seededDb();
+      const id = saveTestRoutine(db, {
+        variations: [{ exercises: [timedExerciseDraft(db, sets)] }],
+      });
+      await renderPlannedSets(db, '0', { routineId: id });
+      return { db, id };
+    }
+
+    it('plans seconds instead of repetitions for a timed exercise, with its own hint and column', async () => {
+      await renderTimed();
+
+      expect(
+        screen.getByText(
+          'Carga e tempo previstos são opcionais: servem de ponto de partida no primeiro treino.',
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.getByText('Tempo')).toBeOnTheScreen();
+      expect(screen.queryByText('Repetições')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('Repetições do Trabalho 1')).not.toBeOnTheScreen();
+      const field = screen.getByLabelText('Tempo do Trabalho 1');
+      expect(field).toHaveDisplayValue('45');
+      expect(field).toHaveProp('maxLength', 4);
+      expect(screen.getByLabelText('Tempo do Aquecimento 1')).toHaveDisplayValue('30');
+      expect(screen.getAllByText('s')).toHaveLength(2);
+    });
+
+    it('stores whole seconds, digits only, and null for an empty field', async () => {
+      await renderTimed();
+      const field = () => screen.getByLabelText('Tempo do Trabalho 1');
+
+      await fireEvent.changeText(field(), '9x0');
+      expect(setsOf(0)[1]?.seconds).toBe(90);
+      expect(field()).toHaveDisplayValue('90');
+
+      await fireEvent.changeText(field(), '');
+      expect(setsOf(0)[1]?.seconds).toBeNull();
+      expect(field()).toHaveDisplayValue('');
+    });
+
+    it('shows no time and keeps the old repetitions for an exercise that was measured by repetitions', async () => {
+      const db = seededDb();
+      const planned: SetDraft[] = [{ kind: 'work', loadGrams: 5000, reps: 12 }];
+      const id = saveTestRoutine(db, {
+        variations: [{ exercises: [exerciseDraft(db, 'Abdominal infra', planned)] }],
+      });
+      // The exercise is registered as timed afterwards: the routine still holds the 12 repetitions.
+      timedExerciseDraft(db, []);
+      await renderPlannedSets(db, '0', { routineId: id });
+      expect(setsOf(0)[0]).toMatchObject({ reps: 12 });
+      const field = () => screen.getByLabelText('Tempo do Trabalho 1');
+      expect(field()).toHaveDisplayValue('');
+
+      await fireEvent.changeText(field(), '50');
+
+      // Only the time is edited: the repetitions of the other measure are not wiped from the draft.
+      expect(setsOf(0)[0]).toEqual({ kind: 'work', loadGrams: 5000, reps: 12, seconds: 50 });
+    });
+
+    it('keeps the load of a timed set, zero meaning body weight', async () => {
+      await renderTimed();
+      const load = () => screen.getByLabelText('Carga do Trabalho 1');
+      expect(load()).toHaveDisplayValue('10');
+
+      await fireEvent.changeText(load(), '0');
+      expect(setsOf(0)[1]?.loadGrams).toBe(0);
+      expect(load()).toHaveDisplayValue('0');
+      expect(load()).not.toHaveStyle({ borderColor: colors.danger });
+
+      await fireEvent.changeText(load(), '12,5');
+      expect(setsOf(0)[1]?.loadGrams).toBe(12500);
+      expect(setsOf(0)[1]?.seconds).toBe(45);
+    });
+
+    it('saves the planned seconds with the routine', async () => {
+      const { db, id } = await renderTimed();
+
+      await fireEvent.changeText(screen.getByLabelText('Tempo do Trabalho 1'), '75');
+      await fireEvent.changeText(screen.getByLabelText('Tempo do Aquecimento 1'), '');
+      await act(async () => {
+        editor.save();
+      });
+
+      const saved = getRoutineDraft(db, id)?.draft.variations[0]?.exercises[0];
+      expect(saved?.measure).toBe('time');
+      expect(saved?.sets.map((set) => [set.seconds, set.reps])).toEqual([
+        [null, null],
+        [75, null],
+      ]);
+    });
+
+    it('shows repetitions for an exercise measured by repetitions, even with seconds left over', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, {
+        variations: [
+          {
+            exercises: [
+              exerciseDraft(db, 'Voador', [{ kind: 'work', loadGrams: 0, reps: 8, seconds: 45 }]),
+            ],
+          },
+        ],
+      });
+      await renderPlannedSets(db, '0', { routineId: id });
+
+      expect(screen.getByLabelText('Repetições do Trabalho 1')).toHaveDisplayValue('8');
+      expect(screen.queryByLabelText('Tempo do Trabalho 1')).not.toBeOnTheScreen();
+      expect(screen.getByText('Repetições')).toBeOnTheScreen();
+      expect(screen.queryByText('Tempo')).not.toBeOnTheScreen();
+    });
+
+    it('switches to the time fields when the exercise is replaced by a timed one', async () => {
+      const db = seededDb();
+      timedExerciseDraft(db, []);
+      await renderPlannedSets(db, '1');
+      expect(screen.getByLabelText('Repetições do Trabalho 1')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
+
+      await act(async () => deliverPickedIds([exerciseId(db, 'Abdominal infra')]));
+
+      expect(exercisesOfDraft()[1]?.measure).toBe('time');
+      expect(screen.getByLabelText('Tempo do Trabalho 1')).toHaveDisplayValue('');
+      expect(screen.queryByLabelText('Repetições do Trabalho 1')).not.toBeOnTheScreen();
+      expect(screen.getByText('Tempo')).toBeOnTheScreen();
+    });
   });
 
   it.each(['7', '-1', 'abc', '1.5'])(

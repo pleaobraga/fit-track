@@ -19,6 +19,10 @@ import { PlannedSetRow, PlannedSetsColumns } from './PlannedSetRow';
 import { useRoutineEditorContext } from './RoutineEditorContext';
 
 const PLANNED_SETS_SCREEN = 'Séries previstas';
+const PLANNED_REPS_HINT =
+  'Carga e repetições previstas são opcionais: servem de ponto de partida no primeiro treino.';
+const PLANNED_TIME_HINT =
+  'Carga e tempo previstos são opcionais: servem de ponto de partida no primeiro treino.';
 
 /** "Aquecimento 1", "Trabalho 1", "Trabalho 2": each kind is numbered on its own. */
 function setLabels(sets: SetDraft[]): string[] {
@@ -81,6 +85,7 @@ export default function PlannedSetsScreen() {
           variationCount: total,
         });
   const labels = setLabels(exercise.sets);
+  const measure = exercise.measure ?? 'reps';
 
   const takeOff = () => {
     leaving.current = true;
@@ -103,7 +108,7 @@ export default function PlannedSetsScreen() {
           <Tag label={exercise.groupName} />
         </View>
         <AppText variant="caption" color={colors.textMuted} style={styles.hint}>
-          Carga e repetições previstas são opcionais: servem de ponto de partida no primeiro treino.
+          {measure === 'time' ? PLANNED_TIME_HINT : PLANNED_REPS_HINT}
         </AppText>
         <View style={styles.actions}>
           <OutlinedAction
@@ -124,7 +129,7 @@ export default function PlannedSetsScreen() {
             onPress={takeOff}
           />
         </View>
-        <PlannedSetsColumns />
+        <PlannedSetsColumns measure={measure} />
         {exercise.sets.map((set, setIndex) => (
           <PlannedSetRow
             // The sets have no id of their own. A row holds the text typed in its load field, so
@@ -133,6 +138,7 @@ export default function PlannedSetsScreen() {
             key={`${exercise.exerciseId}-${exercise.sets.length}-${setIndex}`}
             set={set}
             label={labels[setIndex] ?? ''}
+            measure={measure}
             onChange={(patch) => editor.updateSet(index, setIndex, patch)}
             onRemove={() => editor.removeSet(index, setIndex)}
           />

@@ -318,7 +318,7 @@ Depois do treino, a duração real aparece ao lado da estimada. Ajustar a estima
 
 ### 5.7 Acompanhamento
 
-- **Evolução por exercício.** Abre ao tocar num exercício da lista. (proposta)
+- **Evolução por exercício.** Abre ao tocar num exercício na lista da aba Análises. O desenho completo, com a ordem dos exercícios, a visão em números e o exportar em CSV, está em [2026-12-01-analises-design.md](2026-12-01-analises-design.md), que vale no lugar do que segue onde os dois divergirem. (decidido em 01/12/2026)
   - Dois gráficos separados, com o mesmo eixo de datas: a maior carga em série de trabalho de cada treino, em linha, e o trabalho de cada treino, em barras. Nunca os dois num gráfico só com duas escalas.
   - Seletor de período: 1 mês, 3 meses, 6 meses, tudo.
   - Tocar num ponto ou numa barra mostra o valor daquele dia.

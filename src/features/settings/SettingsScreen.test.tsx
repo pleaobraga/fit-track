@@ -6,6 +6,7 @@ import { formatErrorLog, listErrors, recordError } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 
 import SettingsScreen from './SettingsScreen';
+import appConfig from '../../../app.json';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 
@@ -31,7 +32,8 @@ describe('SettingsScreen', () => {
     expect(screen.getByText('Passo da carga')).toBeOnTheScreen();
     expect(screen.getByText('2,5 kg')).toBeOnTheScreen();
     expect(screen.getByText('Versão do app')).toBeOnTheScreen();
-    expect(screen.getByText('0.1.0')).toBeOnTheScreen();
+    // The version on the screen is the one in app.json, whatever it is.
+    expect(screen.getByText(appConfig.expo.version)).toBeOnTheScreen();
   });
 
   it('shows the values stored in the database', async () => {

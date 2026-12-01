@@ -10,7 +10,7 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
-import { describeSetCount, isDone } from '@/domain/workouts/progress';
+import { isDone } from '@/domain/workouts/progress';
 import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
@@ -26,6 +26,7 @@ import { NumberPad } from './NumberPad';
 import { parsePadValue, pressKey, type PadKey, type PadMode } from './numberPadInput';
 import { PlateBar } from './PlateBar';
 import { SetCard, type Editing } from './SetCard';
+import { SetCountText } from './SetCountText';
 import { useAttempt } from './useAttempt';
 import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
@@ -43,27 +44,6 @@ function padText(field: PadMode, value: number): string {
 
 function firstParam(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? '';
-}
-
-/** "4 séries: 1 aquec. + 3 trab." with each count in the colour of its kind. */
-function SetCount({ sets }: { sets: { kind: 'warmup' | 'work' }[] }) {
-  const [head = '', counts = ''] = describeSetCount(sets).split(': ');
-  const parts = counts.split(' + ');
-  return (
-    <AppText variant="label" color={colors.textSecondary}>
-      {`${head}: `}
-      {parts.map((part, index) => (
-        <AppText
-          key={part}
-          variant="label"
-          color={part.endsWith('aquec.') ? colors.warmup : colors.accent}
-        >
-          {index > 0 ? ' + ' : ''}
-          {part}
-        </AppText>
-      ))}
-    </AppText>
-  );
 }
 
 /**
@@ -208,7 +188,7 @@ export default function LogSetScreen() {
               </AppText>
               <View style={styles.counts}>
                 <View style={styles.fill}>
-                  <SetCount sets={exercise.sets} />
+                  <SetCountText sets={exercise.sets} variant="label" />
                 </View>
                 {logSet.canToggleLast ? (
                   <Pressable

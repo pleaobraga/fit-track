@@ -1,12 +1,13 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { describeSetCount, isDone } from '@/domain/workouts/progress';
+import { isDone } from '@/domain/workouts/progress';
 import type { WorkoutExercise } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Tag';
 
 import { PlateBar, type PlateBarItem } from './PlateBar';
+import { SetCountText } from './SetCountText';
 
 type Props = {
   exercise: WorkoutExercise;
@@ -16,29 +17,6 @@ type Props = {
   currentSetId?: string | null;
   onPress: () => void;
 };
-
-/** "trocado, era Leg press. " (when swapped) and "4 séries: 1 aquec. + 3 trab." in the kinds' colours. */
-function SetLine({ exercise }: { exercise: WorkoutExercise }) {
-  const [head = '', counts = ''] = describeSetCount(exercise.sets).split(': ');
-  return (
-    <AppText variant="caption" color={colors.textSecondary} style={styles.line}>
-      {exercise.originalExerciseName === null
-        ? ''
-        : `trocado, era ${exercise.originalExerciseName}. `}
-      {`${head}: `}
-      {counts.split(' + ').map((part, index) => (
-        <AppText
-          key={part}
-          variant="caption"
-          color={part.endsWith('aquec.') ? colors.warmup : colors.accent}
-        >
-          {index > 0 ? ' + ' : ''}
-          {part}
-        </AppText>
-      ))}
-    </AppText>
-  );
-}
 
 function plateItems(exercise: WorkoutExercise, currentSetId: string | null): PlateBarItem[] {
   return exercise.sets.map((set) => {
@@ -98,7 +76,16 @@ export function WorkoutExerciseBlock({
         </View>
       ) : (
         <>
-          <SetLine exercise={exercise} />
+          <SetCountText
+            sets={exercise.sets}
+            variant="caption"
+            prefix={
+              exercise.originalExerciseName === null
+                ? undefined
+                : `trocado, era ${exercise.originalExerciseName}. `
+            }
+            style={styles.line}
+          />
           <View style={styles.bar}>
             <PlateBar
               testID={`plate-bar-${exercise.id}`}

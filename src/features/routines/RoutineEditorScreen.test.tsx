@@ -943,3 +943,146 @@ describe('RoutineEditorScreen: menu', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('RoutineEditorScreen: variation names', () => {
+  const NAME_FIELD = 'Nome desta variação';
+
+  it('shows the automatic label in the name field and keeps it untouched when nothing is typed', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+
+    expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('A1');
+    expect(screen.getByLabelText(NAME_FIELD).props.maxLength).toBe(20);
+    expect(screen.queryByText(/automático/)).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expectWarning('Nada mudou');
+    expect(getRoutineDraft(db, id)?.draft.variations.map((v) => v.name)).toEqual([null, null]);
+  });
+
+  it('shows the name field for a routine with a single variation too', async () => {
+    const db = seededDb();
+    await renderEditor(db, ficha(db, 'Ficha C'));
+
+    expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('C');
+  });
+
+  it('renames the selected variation and shows the new name on its tab', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Foco peito');
+
+    expect(screen.getByRole('button', { name: 'Foco peito' })).toBeSelected();
+    expect(screen.queryByRole('button', { name: 'A1' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'A2' })).toBeOnTheScreen();
+
+    // One field per variation: switching tabs shows the name of the chosen one.
+    await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
+    expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('A2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Foco peito' }));
+    expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('Foco peito');
+  });
+
+  it('lays the tabs in a single row that scrolls sideways', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    const tabs = screen.getByTestId('variation-tabs');
+    expect(tabs.props.horizontal).toBe(true);
+    expect(within(tabs).getByLabelText('Duplicar variação')).toBeOnTheScreen();
+  });
+
+  it('does not count typing the automatic label back as a change', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Foco peito');
+    await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'A1');
+    await fireEvent.press(screen.getByLabelText('Voltar'));
+
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a duplicated variation without a name', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+    await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Foco peito');
+
+    await fireEvent.press(screen.getByLabelText('Duplicar variação'));
+
+    expect(screen.getByRole('button', { name: 'A2' })).toBeSelected();
+    expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('A2');
+    expect(screen.getByRole('button', { name: 'Foco peito' })).toBeOnTheScreen();
+  });
+
+  it('uses the same label in the dialog that removes a variation', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+    await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
+    await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Pernas');
+
+    await fireEvent(screen.getByRole('button', { name: 'Pernas' }), 'longPress');
+
+    expect(screen.getByText('Remover a variação Pernas?')).toBeOnTheScreen();
+  });
+
+  it('shows "Dê um nome a esta variação." under the field when it was emptied, on that variation', async () => {
+    const db = seededDb();
+    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
+    await renderEditor(db, saveTestRoutine(db));
+    await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
+    await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), '');
+    // An emptied name still has a tab.
+    expect(screen.getByRole('button', { name: 'Variação 2' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'A1' }));
+    expect(screen.queryByText('Dê um nome a esta variação.')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByRole('button', { name: 'Variação 2' })).toBeSelected();
+    expect(screen.getByText('Dê um nome a esta variação.')).toBeOnTheScreen();
+    expect(scroll).toHaveBeenCalledWith({ offset: 0, animated: true });
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Pernas');
+    expect(screen.queryByText('Dê um nome a esta variação.')).not.toBeOnTheScreen();
+  });
+
+  it('shows the duplicate-name error under the field', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+    await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
+    await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'A1');
+    // Both tabs read "A1" now: the first one is the original variation.
+    await fireEvent.press(screen.getAllByRole('button', { name: 'A1' })[0]!);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Já existe uma variação com este nome nesta ficha.')).toBeOnTheScreen();
+    // The variation that was renamed (the second tab) is selected again.
+    const [original, renamed] = screen.getAllByRole('button', { name: 'A1' });
+    expect(original).not.toBeSelected();
+    expect(renamed).toBeSelected();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('saves a new name and leaves with "Ficha salva"', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+    await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Foco peito');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Ficha salva')).toBeOnTheScreen();
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(getRoutineDraft(db, id)?.draft.variations.map((v) => v.name)).toEqual([
+      'Foco peito',
+      null,
+    ]);
+  });
+});

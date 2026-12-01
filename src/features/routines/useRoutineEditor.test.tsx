@@ -82,7 +82,7 @@ describe('useRoutineEditor', () => {
     const { variations } = result.current.draft;
     expect(variations).toHaveLength(2);
     expect(variations[0]?.exercises).toHaveLength(4);
-    expect(variations[1]?.exercises).toEqual(variations[0]?.exercises);
+    expect(variations[1]).toEqual(variations[0]);
     expect(result.current.selectedVariation).toBe(1);
     expect(result.current.dirty).toBe(true);
   });
@@ -97,7 +97,7 @@ describe('useRoutineEditor', () => {
 
     const { variations } = result.current.draft;
     expect(variations).toHaveLength(3);
-    expect(variations[1]?.exercises).toEqual(variations[0]?.exercises);
+    expect(variations[1]).toEqual(variations[0]);
     expect(variations[2]).toEqual(second);
     expect(result.current.selectedVariation).toBe(1);
   });
@@ -112,6 +112,64 @@ describe('useRoutineEditor', () => {
     const [original, copy] = result.current.draft.variations;
     expect(original?.exercises[0]?.sets).toHaveLength(3);
     expect(copy?.exercises[0]?.sets).toHaveLength(4);
+  });
+
+  it('starts a duplicated variation without a name', async () => {
+    const db = seededDb();
+    const { result } = await renderEditor(db, saveTestRoutine(db));
+    await act(async () => result.current.setVariationName(0, 'Foco peito'));
+
+    await act(async () => result.current.duplicateVariation());
+
+    const { variations } = result.current.draft;
+    expect(variations[0]?.name).toBe('Foco peito');
+    expect(variations[1]?.name ?? null).toBeNull();
+    expect(variations[1]?.exercises).toEqual(variations[0]?.exercises);
+  });
+
+  it('renames only the selected variation and leaves the others alone', async () => {
+    const db = seededDb();
+    const { result } = await renderEditor(db, saveTestRoutine(db));
+    await act(async () => result.current.selectVariation(1));
+
+    await act(async () => result.current.setVariationName(1, 'Pernas'));
+
+    const [first, second] = result.current.draft.variations;
+    expect(first?.name).toBeNull();
+    expect(second?.name).toBe('Pernas');
+    expect(result.current.dirty).toBe(true);
+  });
+
+  it('does not count typing the automatic label back as a change', async () => {
+    const db = seededDb();
+    const { result } = await renderEditor(db, saveTestRoutine(db));
+
+    await act(async () => result.current.setVariationName(0, 'Foco'));
+    expect(result.current.dirty).toBe(true);
+    await act(async () => result.current.setVariationName(0, 'A1'));
+
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('keeps the name of a variation while its exercises change', async () => {
+    const db = seededDb();
+    const { result } = await renderEditor(db, saveTestRoutine(db));
+    await act(async () => result.current.setVariationName(0, 'Foco peito'));
+
+    await act(async () => result.current.addExercises([exerciseId(db, 'Voador')]));
+    await act(async () => result.current.moveExercise(0, 1));
+    await act(async () => result.current.removeExercise(0));
+
+    expect(result.current.draft.variations[0]?.name).toBe('Foco peito');
+  });
+
+  it('counts emptying the name as a change', async () => {
+    const db = seededDb();
+    const { result } = await renderEditor(db, saveTestRoutine(db));
+
+    await act(async () => result.current.setVariationName(0, ''));
+
+    expect(result.current.dirty).toBe(true);
   });
 
   it('selects a variation', async () => {

@@ -13,6 +13,7 @@ type Props = {
   keyboardType?: KeyboardTypeOptions;
   error?: string;
   autoFocus?: boolean;
+  maxLength?: number;
 };
 
 export function TextField({
@@ -23,6 +24,7 @@ export function TextField({
   keyboardType,
   error,
   autoFocus,
+  maxLength,
 }: Props) {
   const [focused, setFocused] = useState(false);
   return (
@@ -38,6 +40,7 @@ export function TextField({
         placeholderTextColor={colors.textFaint}
         keyboardType={keyboardType}
         autoFocus={autoFocus}
+        maxLength={maxLength}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
         onFocus={() => setFocused(true)}

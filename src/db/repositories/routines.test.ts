@@ -384,6 +384,25 @@ describe('routine repository', () => {
       ]);
     });
 
+    it('saves when a planned time out of range was left on an exercise replaced by a repetitions one', () => {
+      const db = setup();
+      const draft = fichaA(db);
+      const first = draft.variations[0]?.exercises[0];
+      if (!first) throw new Error('fixture');
+      // A time typed on a timed exercise, then the exercise replaced: the sets keep the number.
+      first.sets = [
+        { kind: 'work', loadGrams: 80000, reps: 10, seconds: 0 },
+        { kind: 'work', loadGrams: 80000, reps: 10, seconds: 6000 },
+      ];
+
+      const { id } = saveRoutine(db, { draft });
+
+      expect(getRoutineDraft(db, id)?.draft.variations[0]?.exercises[0]?.sets).toEqual([
+        { kind: 'work', loadGrams: 80000, reps: 10, seconds: null },
+        { kind: 'work', loadGrams: 80000, reps: 10, seconds: null },
+      ]);
+    });
+
     it('creates a version when only the planned seconds change', () => {
       const db = setup();
       const { id } = saveRoutine(db, { draft: plankDraft(db) });

@@ -1826,8 +1826,11 @@ describe('LogSetScreen: sets measured by time', () => {
   it('drops the running stopwatch when leaving for the summary or another exercise', async () => {
     const setup = timedFixture();
     const screenOne = await renderLogSet(setup);
+    await elapse(1_000);
+    const timersAtRest = jest.getTimerCount();
     await startStopwatch();
     await elapse(5_000);
+    expect(jest.getTimerCount()).toBeGreaterThan(timersAtRest);
 
     await fireEvent.press(screen.getByRole('button', { name: /Próximo/ }));
     expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
@@ -1836,6 +1839,9 @@ describe('LogSetScreen: sets measured by time', () => {
 
     // Back on the exercise: the screen opens at the start, nothing was written.
     await screenOne.unmount();
+    // The redraw timer of the stopwatch is not left running behind the screen.
+    await elapse(1_000);
+    expect(jest.getTimerCount()).toBe(timersAtRest);
     await renderLogSet(setup);
     expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
     expect(screen.getByText('0:00')).toBeOnTheScreen();

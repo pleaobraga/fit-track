@@ -13,7 +13,7 @@ const show = jest.fn();
 beforeEach(() => {
   jest.mocked(reportError).mockReset();
   show.mockReset();
-  jest.mocked(useToast).mockReturnValue({ show, showError: jest.fn() });
+  jest.mocked(useToast).mockReturnValue({ show, warn: jest.fn(), showError: jest.fn() });
 });
 
 async function attemptHook() {

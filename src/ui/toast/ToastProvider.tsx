@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import type { ErrorEntry } from '@/errors/errorLog';
@@ -15,13 +15,17 @@ import { useCopyLog } from '@/errors/useCopyLog';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
-import { IconButton } from '@/ui/IconButton';
 import { TAB_BAR_HEIGHT } from '@/ui/layout';
 
-import { ToastContext, type ToastApi, type ToastInput } from './useToast';
+import { SwipeToDismiss } from './SwipeToDismiss';
+import { ToastContext, type ToastApi, type ToastInput, type WarningInput } from './useToast';
 
 /** A confirmation toast goes away by itself after this long. */
 const CONFIRMATION_MS = 4000;
+/** An aviso stays a little longer: its message tends to be longer. */
+const WARNING_MS = 6000;
+
+const DISMISS_ACTIONS = [{ name: 'dismiss', label: 'Fechar' }];
 
 const ACTION_HEIGHT = 34;
 /** Grows the 34 pt action buttons to a 44 pt touch target without making them look taller. */
@@ -29,6 +33,7 @@ const ACTION_HIT_SLOP = { top: 5, bottom: 5 };
 
 type ToastState =
   | ({ id: number; kind: 'confirmation' } & ToastInput)
+  | ({ id: number; kind: 'warning' } & WarningInput)
   | { id: number; kind: 'error'; entry: ErrorEntry };
 
 type Props = { children: ReactNode };
@@ -48,23 +53,41 @@ export function ToastProvider({ children }: Props) {
 
   useEffect(() => clearTimer, [clearTimer]);
 
-  const dismiss = useCallback(() => {
-    clearTimer();
-    setToast(null);
-  }, [clearTimer]);
+  /** Dismisses toast `id`; a toast that was replaced meanwhile (a slide-out finishing late) is left alone. */
+  const dismiss = useCallback(
+    (id: number) => {
+      if (nextId.current !== id) return;
+      clearTimer();
+      setToast(null);
+    },
+    [clearTimer],
+  );
 
-  const show = useCallback(
-    (input: ToastInput) => {
+  /** Shows a toast that goes away by itself after `ms`. */
+  const showTimed = useCallback(
+    (build: (id: number) => ToastState, ms: number) => {
       clearTimer();
       nextId.current += 1;
       const id = nextId.current;
-      setToast({ id, kind: 'confirmation', ...input });
+      setToast(build(id));
       timer.current = setTimeout(() => {
         timer.current = null;
         setToast((current) => (current?.id === id ? null : current));
-      }, CONFIRMATION_MS);
+      }, ms);
     },
     [clearTimer],
+  );
+
+  const show = useCallback(
+    (input: ToastInput) =>
+      showTimed((id) => ({ id, kind: 'confirmation', ...input }), CONFIRMATION_MS),
+    [showTimed],
+  );
+
+  const warn = useCallback(
+    (input: WarningInput) =>
+      showTimed((id) => ({ id, kind: 'warning', message: input.message }), WARNING_MS),
+    [showTimed],
   );
 
   const showError = useCallback(
@@ -76,7 +99,7 @@ export function ToastProvider({ children }: Props) {
     [clearTimer],
   );
 
-  const api = useMemo<ToastApi>(() => ({ show, showError }), [show, showError]);
+  const api = useMemo<ToastApi>(() => ({ show, warn, showError }), [show, warn, showError]);
 
   return (
     <ToastContext.Provider value={api}>
@@ -88,7 +111,13 @@ export function ToastProvider({ children }: Props) {
   );
 }
 
-function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: () => void }) {
+function ToastHost({
+  toast,
+  onDismiss,
+}: {
+  toast: ToastState | null;
+  onDismiss: (id: number) => void;
+}) {
   // The app root provides the insets; without them (tests) the toast sits at the base offset.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   if (toast === null) return null;
@@ -97,11 +126,44 @@ function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: 
       pointerEvents="box-none"
       style={[styles.host, { bottom: bottomInset + TAB_BAR_HEIGHT + spacing.sm }]}
     >
-      {toast.kind === 'error' ? (
-        <ErrorToast key={toast.id} entry={toast.entry} onDismiss={onDismiss} />
-      ) : (
-        <ConfirmationToast key={toast.id} input={toast} onDismiss={onDismiss} />
-      )}
+      <SwipeToDismiss key={toast.id} onDismiss={() => onDismiss(toast.id)}>
+        <ToastBody toast={toast} onDismiss={() => onDismiss(toast.id)} />
+      </SwipeToDismiss>
+    </View>
+  );
+}
+
+function ToastBody({ toast, onDismiss }: { toast: ToastState; onDismiss: () => void }) {
+  switch (toast.kind) {
+    case 'confirmation':
+      return <ConfirmationToast input={toast} onDismiss={onDismiss} />;
+    case 'warning':
+      return <WarningToast message={toast.message} onDismiss={onDismiss} />;
+    case 'error':
+      return <ErrorToast entry={toast.entry} onDismiss={onDismiss} />;
+  }
+}
+
+type FrameProps = {
+  style: StyleProp<ViewStyle>;
+  liveRegion: 'polite' | 'assertive';
+  onDismiss: () => void;
+  children: ReactNode;
+};
+
+/** The box every toast shares; screen readers get a "Fechar" action in place of a close button. */
+function ToastFrame({ style, liveRegion, onDismiss, children }: FrameProps) {
+  return (
+    <View
+      testID="toast"
+      accessibilityLiveRegion={liveRegion}
+      accessibilityActions={DISMISS_ACTIONS}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'dismiss') onDismiss();
+      }}
+      style={[styles.toast, style]}
+    >
+      {children}
     </View>
   );
 }
@@ -109,11 +171,7 @@ function ToastHost({ toast, onDismiss }: { toast: ToastState | null; onDismiss: 
 function ConfirmationToast({ input, onDismiss }: { input: ToastInput; onDismiss: () => void }) {
   const { action } = input;
   return (
-    <View
-      testID="toast"
-      accessibilityLiveRegion="polite"
-      style={[styles.toast, styles.confirmation]}
-    >
+    <ToastFrame style={styles.confirmation} liveRegion="polite" onDismiss={onDismiss}>
       <Icon name="check" size={17} color={colors.text} testID="toast-icon" />
       <View style={styles.message}>
         <AppText variant="body">{input.message}</AppText>
@@ -138,14 +196,25 @@ function ConfirmationToast({ input, onDismiss }: { input: ToastInput; onDismiss:
           </AppText>
         </Pressable>
       ) : null}
-    </View>
+    </ToastFrame>
+  );
+}
+
+function WarningToast({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  return (
+    <ToastFrame style={styles.warning} liveRegion="polite" onDismiss={onDismiss}>
+      <Icon name="info" size={17} color={colors.info} testID="toast-icon" />
+      <View style={styles.message}>
+        <AppText variant="body">{message}</AppText>
+      </View>
+    </ToastFrame>
   );
 }
 
 function ErrorToast({ entry, onDismiss }: { entry: ErrorEntry; onDismiss: () => void }) {
   const { copied, copy } = useCopyLog(entry);
   return (
-    <View testID="toast" accessibilityLiveRegion="assertive" style={[styles.toast, styles.error]}>
+    <ToastFrame style={styles.error} liveRegion="assertive" onDismiss={onDismiss}>
       <Icon name="alert" size={17} color={colors.danger} />
       <View style={styles.message}>
         <AppText variant="body">Aconteceu um erro</AppText>
@@ -165,8 +234,7 @@ function ErrorToast({ entry, onDismiss }: { entry: ErrorEntry; onDismiss: () => 
           {copied ? 'Copiado' : 'Copiar log'}
         </AppText>
       </Pressable>
-      <IconButton icon="close" onPress={onDismiss} accessibilityLabel="Fechar" />
-    </View>
+    </ToastFrame>
   );
 }
 
@@ -189,13 +257,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md + 2,
     backgroundColor: colors.surface2,
   },
-  error: {
-    paddingVertical: spacing.xs,
-    paddingLeft: spacing.md,
-    paddingRight: spacing.xs,
-    backgroundColor: colors.surface1,
+  warning: {
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md + 2,
+    backgroundColor: colors.infoSurface,
     borderWidth: 1,
-    borderColor: colors.danger,
+    borderColor: colors.infoLine,
+  },
+  error: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md + 2,
+    backgroundColor: colors.dangerSurface,
+    borderWidth: 1,
+    borderColor: colors.dangerLine,
   },
   message: { flex: 1 },
   actionButton: {

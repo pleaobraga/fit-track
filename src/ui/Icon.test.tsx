@@ -17,4 +17,11 @@ describe('Icon', () => {
     if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
     expect(svg.props.className).toBe('lucide lucide-battery-charging');
   });
+
+  it('has the "info" icon of the aviso toast', async () => {
+    const { toJSON } = await render(<Icon name="info" />);
+    const svg = toJSON();
+    if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+    expect(svg.props.className).toBe('lucide lucide-info');
+  });
 });

@@ -1,0 +1,317 @@
+import { fireEvent, screen, within } from '@testing-library/react-native';
+
+import { getCalendarDays, registerAbsence, type CalendarDay } from '@/db/repositories/planning';
+import { createPastWorkout } from '@/db/repositories/pastWorkouts';
+import { getRoutineDraft } from '@/db/repositories/routines';
+import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { completeSet, getWorkout } from '@/db/repositories/workouts';
+import type { Db } from '@/db/types';
+import { listErrors } from '@/errors/errorLog';
+import { formatMinutes } from '@/domain/workouts/estimate';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
+
+import * as workoutHook from '../workout/useWorkout';
+import { DayView } from './DayView';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
+
+beforeEach(() => {
+  mockPush.mockReset();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+const MINUTE = 60_000;
+const TODAY = '2026-11-30';
+const A1_EXERCISES = ['Leg press 45°', 'Remada curvada com barra', 'Puxada alta pela frente'];
+
+const at = (month: number, date: number, hour: number, minute = 0) =>
+  new Date(2026, month - 1, date, hour, minute).getTime();
+
+/**
+ * A workout of Ficha A1 started at `start`. `sets` of its 12 sets are done, evenly, with the last
+ * one `minutes` after the start; with every set done it ends completed, otherwise incomplete.
+ */
+function endedWorkout(
+  db: Db,
+  routineId: string,
+  start: number,
+  minutes: number,
+  sets = 12,
+): string {
+  const id = startTestWorkout(db, { routineId, now: start });
+  (getWorkout(db, id)?.exercises ?? [])
+    .flatMap((item) => item.sets)
+    .slice(0, sets)
+    .forEach((set, index) => {
+      completeSet(
+        db,
+        set.id,
+        { kind: set.kind, loadGrams: 50_000, reps: 10 },
+        start + Math.round(((index + 1) * minutes * MINUTE) / sets),
+      );
+    });
+  finishWorkout(db, id);
+  return id;
+}
+
+function dayOf(db: Db, date: string, today = TODAY): CalendarDay {
+  const [first] = getCalendarDays(db, date, date, today);
+  if (!first) throw new Error(`No day: ${date}`);
+  return first;
+}
+
+async function renderDay(db: Db, day: CalendarDay, today = TODAY) {
+  await renderWithProviders(<DayView day={day} today={today} />, { db });
+}
+
+describe('DayView', () => {
+  it('shows a past workout with times, duration against the estimate, status and exercises', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
+    const estimate = formatMinutes(getWorkout(db, id)?.estimatedSeconds ?? 0).replace(/ min$/, '');
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText(`18:20 a 19:02, 42 min de ${estimate} previstos`)).toBeOnTheScreen();
+    expect(screen.getByText('concluído')).toBeOnTheScreen();
+    expect(screen.queryByText('não concluído')).not.toBeOnTheScreen();
+    for (const name of A1_EXERCISES) {
+      expect(screen.getByTestId(`workout-exercise-${name}`)).toBeOnTheScreen();
+    }
+    // The sets are the plain table under the dumbbells: what was done is under each one.
+    const first = within(screen.getByTestId('workout-exercise-Leg press 45°'));
+    expect(first.getAllByText('50', { includeHiddenElements: true })).toHaveLength(3);
+    expect(screen.queryByText(/séries:/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Desfazer falta' })).not.toBeOnTheScreen();
+  });
+
+  it('shows a workout that was not concluded with the warning mark', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    endedWorkout(db, routineId, at(11, 26, 18, 20), 10, 1);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
+    expect(screen.getByText(/^18:20 a 18:30, 10 min de \d+ previstos$/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
+  });
+
+  it('says the times were not informed for a workout created on a past day', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const stored = getRoutineDraft(db, routineId);
+    const variation = stored?.draft.variations[0];
+    createPastWorkout(
+      db,
+      {
+        routineId,
+        variationIndex: 0,
+        date: '2026-11-25',
+        exercises: (variation?.exercises ?? []).map((exercise) => ({
+          exerciseId: exercise.exerciseId,
+          originalExerciseId: null,
+          sets: exercise.sets,
+        })),
+      },
+      TODAY,
+    );
+    await renderDay(db, dayOf(db, '2026-11-25'));
+
+    expect(screen.getByText('horário não informado')).toBeOnTheScreen();
+    expect(screen.queryByText(/previstos/)).not.toBeOnTheScreen();
+    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
+  });
+
+  it('opens the workout from its title and an exercise for correction', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ficha A, variação A1' }));
+    expect(mockPush).toHaveBeenLastCalledWith(`/workout/${id}`);
+
+    await fireEvent.press(screen.getByTestId('workout-exercise-Remada curvada com barra'));
+    expect(mockPush).toHaveBeenLastCalledWith(`/workout/${id}/exercise/1`);
+    expect(mockPush).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a workout in progress with its title and "Continuar treino" only', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = startTestWorkout(db, { routineId, now: at(11, 30, 18, 0) });
+    await renderDay(db, dayOf(db, TODAY));
+
+    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('workout-exercise-Leg press 45°')).not.toBeOnTheScreen();
+    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
+    expect(screen.queryByText('não concluído')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar treino' }));
+
+    // Through the summary, so back leads there, then the exercise the workout is on.
+    expect(mockPush.mock.calls).toEqual([[`/workout/${id}`], [`/workout/${id}/exercise/0`]]);
+  });
+
+  it('shows a planned future day with the estimate and the exercises, and no button', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    // The routine starts on 30/11: seen from the day before, that day is a future one.
+    const future = dayOf(db, '2026-11-30', '2026-11-29');
+    const [entry] = future.entries;
+    if (entry?.kind !== 'planned') throw new Error('Expected a planned future day');
+    await renderDay(db, future, '2026-11-29');
+
+    expect(screen.getByText(entry.title)).toBeOnTheScreen();
+    expect(screen.getByText('planejado')).toBeOnTheScreen();
+    expect(screen.getByText(`cerca de ${formatMinutes(entry.estimatedSeconds)}`)).toBeOnTheScreen();
+    // Each group once among the groups of the day, and once more as the tag of each of its exercises.
+    expect(screen.getAllByText('Quadríceps')).toHaveLength(2);
+    expect(screen.getAllByText('Costas')).toHaveLength(3);
+    expect(screen.getAllByText('Bíceps')).toHaveLength(2);
+    for (const name of ['Leg press 45°', 'Remada curvada com barra', 'Rosca direta com barra']) {
+      expect(screen.getByText(name)).toBeOnTheScreen();
+    }
+    // Four exercises of one warm-up and two work sets: a small dumbbell per set.
+    expect(screen.getAllByTestId('mini-plate', { includeHiddenElements: true })).toHaveLength(12);
+    expect(screen.getAllByText('1 aquec. + 2 trab.')).toHaveLength(4);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('shows the start card when the planned day is today', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderDay(db, dayOf(db, TODAY));
+
+    expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
+    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+    expect(screen.queryByText('planejado')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Começar treino' }));
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/workout/review', params: { routineId } });
+  });
+
+  it('shows an absence with "Desfazer falta", and undoes it', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, '2026-11-26', routineId, TODAY);
+    const notify = jest.spyOn(workoutHook, 'notifyWorkoutsChanged');
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('não fui')).toBeOnTheScreen();
+    expect(screen.getByText('A ficha passou para o dia seguinte.')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Desfazer falta' }));
+
+    expect(dayOf(db, '2026-11-26').entries).toEqual([]);
+    expect(screen.getByText('Falta desfeita')).toBeOnTheScreen();
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('undoes the absence once when the button is pressed twice', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, '2026-11-26', routineId, TODAY);
+    const notify = jest.spyOn(workoutHook, 'notifyWorkoutsChanged');
+    await renderDay(db, dayOf(db, '2026-11-26'));
+    const button = screen.getByRole('button', { name: 'Desfazer falta' });
+
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText('Falta desfeita')).toHaveLength(1);
+  });
+
+  it('reports a failure to undo the absence and tells nothing else', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, '2026-11-26', routineId, TODAY);
+    const notify = jest.spyOn(workoutHook, 'notifyWorkoutsChanged');
+    const day = dayOf(db, '2026-11-26');
+    // The write fails while the day, read before, still renders.
+    const broken = new Proxy(db, {
+      get: (target, key, receiver) =>
+        key === 'update'
+          ? () => {
+              throw new Error('boom');
+            }
+          : Reflect.get(target, key, receiver),
+    });
+    await renderDay(broken, day);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Desfazer falta' }));
+
+    expect(screen.queryByText('Falta desfeita')).not.toBeOnTheScreen();
+    expect(notify).not.toHaveBeenCalled();
+    expect(listErrors(db)[0]?.action).toBe('desfazer falta');
+  });
+
+  it('shows rest on a day with nothing, with the extra line only on a past day', async () => {
+    const db = seededDb();
+    await renderDay(db, { date: '2026-11-28', entries: [] });
+
+    expect(screen.getByText('descanso')).toBeOnTheScreen();
+    expect(screen.getByTestId('rest-icon')).toBeOnTheScreen();
+    expect(screen.getByText('Nada foi registrado neste dia.')).toBeOnTheScreen();
+    expect(screen.queryByText(/Lançar treino/)).not.toBeOnTheScreen();
+  });
+
+  it.each(['2026-11-30', '2026-12-02'])(
+    'shows only rest on %s, today or a future day',
+    async (date) => {
+      const db = seededDb();
+      await renderDay(db, { date, entries: [] });
+
+      expect(screen.getByText('descanso')).toBeOnTheScreen();
+      expect(screen.getByTestId('rest-icon')).toBeOnTheScreen();
+      expect(screen.queryByText('Nada foi registrado neste dia.')).not.toBeOnTheScreen();
+    },
+  );
+
+  it('shows both workouts of a day with two', async () => {
+    const db = seededDb();
+    const routineA = saveTestRoutine(db);
+    const routineC = saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    endedWorkout(db, routineA, at(11, 24, 8, 0), 42);
+    const second = startTestWorkout(db, { routineId: routineC, now: at(11, 24, 19, 0) });
+    const setIds = (getWorkout(db, second)?.exercises ?? []).flatMap((item) =>
+      item.sets.map((set) => set.id),
+    );
+    completeSet(
+      db,
+      setIds[0] ?? '',
+      { kind: 'warmup', loadGrams: 20_000, reps: 12 },
+      at(11, 24, 19, 5),
+    );
+    finishWorkout(db, second);
+    await renderDay(db, dayOf(db, '2026-11-24'));
+
+    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha C')).toBeOnTheScreen();
+    expect(screen.getByText('concluído')).toBeOnTheScreen();
+    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('08:00 a 08:42, 42 min de', { exact: false })).toBeOnTheScreen();
+    expect(screen.getByText('19:00 a 19:05, 5 min de', { exact: false })).toBeOnTheScreen();
+    expect(screen.getByTestId('workout-exercise-Leg press 45°')).toBeOnTheScreen();
+    expect(screen.getByTestId('workout-exercise-Voador')).toBeOnTheScreen();
+  });
+});

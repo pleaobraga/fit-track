@@ -13,6 +13,7 @@ import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
 
 import { CalendarHeader } from './CalendarHeader';
+import { DayView } from './DayView';
 import { useCalendar, type CalendarView } from './useCalendar';
 import { MonthView } from './MonthView';
 import { WeekView } from './WeekView';
@@ -41,6 +42,8 @@ export default function CalendarScreen() {
   const calendar = useCalendar();
   const { view } = calendar;
   const anchor = parseIsoDate(calendar.date);
+  // One day in the day view; none when reading the days failed (reported by the hook).
+  const [day] = calendar.days;
 
   return (
     <Screen inTab scroll>
@@ -55,6 +58,7 @@ export default function CalendarScreen() {
         onPrevious={calendar.previous}
         onNext={calendar.next}
       />
+      {view === 'day' && day ? <DayView day={day} today={calendar.today} /> : null}
       {view === 'week' ? (
         <WeekView
           days={calendar.days}

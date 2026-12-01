@@ -1,0 +1,349 @@
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { useDb } from '@/db/DbProvider';
+import {
+  undoAbsence,
+  type AbsenceEntry,
+  type CalendarDay,
+  type PlannedEntry,
+  type WorkoutEntry,
+} from '@/db/repositories/planning';
+import { getRoutineDraft } from '@/db/repositories/routines';
+import { getWorkout } from '@/db/repositories/workouts';
+import type { Db } from '@/db/types';
+import { formatTime } from '@/domain/dates';
+import type { RoutineExerciseDraft } from '@/domain/routines/types';
+import { describeSets } from '@/domain/routines/validate';
+import { formatMinutes } from '@/domain/workouts/estimate';
+import type { Workout } from '@/domain/workouts/types';
+import { reportError } from '@/errors/reportError';
+import { colors, radius, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Button } from '@/ui/Button';
+import { Icon, type IconName } from '@/ui/Icon';
+import { Tag } from '@/ui/Tag';
+import { useToast } from '@/ui/toast/useToast';
+
+import { PlannedCard } from '../today/PlannedCard';
+import { openWorkoutExercise } from '../today/useToday';
+import { RoutineGroups } from '../routines/RoutineGroups';
+import { MiniPlates } from '../workout/MiniPlates';
+import { useAttempt } from '../workout/useAttempt';
+import { notifyWorkoutsChanged } from '../workout/useWorkout';
+import { WorkoutExerciseBlock } from '../workout/WorkoutExerciseBlock';
+
+const SCREEN = 'Calendário';
+const SECOND_MS = 1000;
+
+type Props = { day: CalendarDay; today: string };
+
+/** What the entries of the day need besides themselves, read while rendering. */
+type DayData = {
+  workouts: Map<string, Workout>;
+  /** The exercises of the planned workout of a future day. */
+  plannedExercises: RoutineExerciseDraft[];
+  error: unknown;
+};
+
+function readDayData(db: Db, day: CalendarDay, today: string): DayData {
+  const data: DayData = { workouts: new Map(), plannedExercises: [], error: null };
+  try {
+    for (const entry of day.entries) {
+      if (entry.kind === 'workout') {
+        const workout = getWorkout(db, entry.workoutId);
+        if (workout) data.workouts.set(entry.workoutId, workout);
+      } else if (entry.kind === 'planned' && day.date !== today) {
+        const stored = getRoutineDraft(db, entry.routineId);
+        data.plannedExercises = stored?.draft.variations[entry.variationIndex]?.exercises ?? [];
+      }
+    }
+  } catch (error) {
+    data.error = error;
+  }
+  return data;
+}
+
+type MarkTone = 'done' | 'incomplete' | 'planned' | 'absence';
+
+const MARKS: Record<MarkTone, { color: string; icon: IconName | null }> = {
+  done: { color: colors.background, icon: 'check' },
+  incomplete: { color: colors.accent, icon: 'alert' },
+  planned: { color: colors.textSecondary, icon: null },
+  absence: { color: colors.danger, icon: null },
+};
+
+const markStyles = StyleSheet.create({
+  done: { backgroundColor: colors.accent, borderColor: colors.accent },
+  incomplete: { borderColor: colors.accent },
+  planned: { borderColor: colors.line3 },
+  absence: { borderColor: colors.danger },
+});
+
+/** The state of a day's entry as a small tag: filled yellow, or an outline of yellow, grey or red. */
+function StatusMark({ tone, label }: { tone: MarkTone; label: string }) {
+  const { color, icon } = MARKS[tone];
+  return (
+    <View style={[styles.mark, markStyles[tone]]}>
+      {icon ? <Icon name={icon} size={13} color={color} /> : null}
+      <AppText variant="caption" color={color}>
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+/** "18:20 a 19:02, 42 min de 44 previstos"; "horário não informado" when the times were never set. */
+function timesLine(entry: WorkoutEntry): string {
+  if (!entry.timesKnown) return 'horário não informado';
+  const estimate = formatMinutes(entry.estimatedSeconds).replace(/ min$/, '');
+  return `${formatTime(entry.startedAt)} a ${formatTime(entry.endedAt ?? entry.startedAt)}, ${formatMinutes(entry.durationMs / SECOND_MS)} de ${estimate} previstos`;
+}
+
+function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workout | undefined }) {
+  const router = useRouter();
+  const inProgress = entry.status === 'in_progress';
+  return (
+    <View testID={`day-workout-${entry.workoutId}`} style={styles.block}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push(`/workout/${entry.workoutId}`)}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <AppText variant="title" numberOfLines={2}>
+          {entry.title}
+        </AppText>
+      </Pressable>
+      {inProgress ? (
+        workout ? (
+          <View style={styles.action}>
+            <Button
+              label="Continuar treino"
+              icon="play"
+              variant="primary"
+              onPress={() => openWorkoutExercise(router, workout)}
+            />
+          </View>
+        ) : null
+      ) : (
+        <>
+          <AppText variant="label" color={colors.textSecondary} style={styles.line}>
+            {timesLine(entry)}
+          </AppText>
+          <View style={styles.markRow}>
+            {entry.status === 'completed' ? (
+              <StatusMark tone="done" label="concluído" />
+            ) : (
+              <StatusMark tone="incomplete" label="não concluído" />
+            )}
+          </View>
+          <View style={styles.exercises}>
+            {(workout?.exercises ?? []).map((exercise, position) => (
+              <WorkoutExerciseBlock
+                key={exercise.id}
+                exercise={exercise}
+                highlighted={false}
+                undoableSkip={false}
+                showSetCount={false}
+                onPress={() => router.push(`/workout/${entry.workoutId}/exercise/${position}`)}
+              />
+            ))}
+          </View>
+        </>
+      )}
+    </View>
+  );
+}
+
+function PlannedBlock({
+  entry,
+  exercises,
+}: {
+  entry: PlannedEntry;
+  exercises: RoutineExerciseDraft[];
+}) {
+  return (
+    <View testID="day-planned" style={styles.block}>
+      <AppText variant="title" numberOfLines={2}>
+        {entry.title}
+      </AppText>
+      <View style={styles.markRow}>
+        <StatusMark tone="planned" label="planejado" />
+      </View>
+      <View style={styles.estimate}>
+        <Icon name="clock" size={16} color={colors.textSecondary} />
+        <AppText variant="label" color={colors.textSecondary}>
+          {`cerca de ${formatMinutes(entry.estimatedSeconds)}`}
+        </AppText>
+      </View>
+      <RoutineGroups groups={entry.groups} />
+      <View style={styles.exercises}>
+        {exercises.map((exercise, index) => (
+          <View key={`${exercise.exerciseId}-${index}`} style={styles.planned}>
+            <View style={styles.head}>
+              <AppText variant="heading" numberOfLines={2} style={styles.name}>
+                {exercise.exerciseName}
+              </AppText>
+              <Tag label={exercise.groupName} />
+            </View>
+            <View style={styles.sets}>
+              <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />
+              <AppText variant="caption" color={colors.textSecondary}>
+                {describeSets(exercise.sets)}
+              </AppText>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function AbsenceBlock({ entry, date }: { entry: AbsenceEntry; date: string }) {
+  const db = useDb();
+  const toast = useToast();
+  const attempt = useAttempt(SCREEN);
+  // Set from the first press: the day is read again after the undo and this block goes away, so a
+  // double tap undoes and says it once. A failed attempt lets the next press try again.
+  const undoing = useRef(false);
+
+  const undo = () => {
+    if (undoing.current) return;
+    undoing.current = true;
+    if (!attempt('desfazer falta', () => undoAbsence(db, date))) {
+      undoing.current = false;
+      return;
+    }
+    notifyWorkoutsChanged();
+    toast.show({ message: 'Falta desfeita' });
+  };
+
+  return (
+    <View testID="day-absence" style={styles.block}>
+      <AppText variant="title" numberOfLines={2}>
+        {entry.title}
+      </AppText>
+      <View style={styles.markRow}>
+        <StatusMark tone="absence" label="não fui" />
+      </View>
+      <AppText variant="label" color={colors.textSecondary} style={styles.line}>
+        A ficha passou para o dia seguinte.
+      </AppText>
+      <View style={styles.action}>
+        <Button label="Desfazer falta" icon="undo" variant="outline" onPress={undo} />
+      </View>
+    </View>
+  );
+}
+
+function Rest({ past }: { past: boolean }) {
+  return (
+    <View style={styles.rest}>
+      <View testID="rest-icon">
+        <Icon name="rest" size={40} color={colors.textFaint} />
+      </View>
+      <AppText variant="heading" color={colors.textSecondary}>
+        descanso
+      </AppText>
+      {past ? (
+        <AppText variant="label" color={colors.textMuted}>
+          Nada foi registrado neste dia.
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * One day of the calendar: each workout of the day with its times, status and exercises; the
+ * planned workout (a card to start it today, the exercises of the variation on a future day); an
+ * absence, with the way to undo it; or rest. A past day shows only what happened.
+ */
+export function DayView({ day, today }: Props) {
+  const db = useDb();
+  const router = useRouter();
+  // The day is a new object each time the calendar reads again, so this reads again with it.
+  const data = useMemo(() => readDayData(db, day, today), [db, day, today]);
+
+  useEffect(() => {
+    if (data.error !== null) reportError(data.error, { screen: SCREEN, action: 'carregar dia' });
+  }, [data]);
+
+  if (day.entries.length === 0) return <Rest past={day.date < today} />;
+
+  return (
+    <View>
+      {day.entries.map((entry, index) => {
+        if (entry.kind === 'workout') {
+          return (
+            <WorkoutBlock
+              key={entry.workoutId}
+              entry={entry}
+              workout={data.workouts.get(entry.workoutId)}
+            />
+          );
+        }
+        if (entry.kind === 'absence') {
+          return <AbsenceBlock key={`absence-${index}`} entry={entry} date={day.date} />;
+        }
+        if (day.date === today) {
+          return (
+            <View key={`planned-${index}`}>
+              <AppText variant="label" color={colors.textMuted} style={styles.section}>
+                Programada para hoje
+              </AppText>
+              <PlannedCard
+                entry={entry}
+                onStart={() =>
+                  router.push({
+                    pathname: '/workout/review',
+                    params: { routineId: entry.routineId },
+                  })
+                }
+              />
+            </View>
+          );
+        }
+        return (
+          <PlannedBlock key={`planned-${index}`} entry={entry} exercises={data.plannedExercises} />
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  block: { marginTop: spacing.md },
+  pressed: { opacity: 0.6 },
+  section: { marginTop: spacing.md },
+  line: { marginTop: spacing.xs },
+  markRow: { flexDirection: 'row', marginTop: spacing.sm },
+  mark: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  action: { marginTop: spacing.lg },
+  exercises: { marginTop: spacing.md },
+  estimate: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
+  planned: {
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line1,
+  },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  name: { flex: 1 },
+  sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
+  rest: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xxl,
+    marginTop: spacing.xxl,
+  },
+});

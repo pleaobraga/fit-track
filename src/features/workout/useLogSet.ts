@@ -258,9 +258,11 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       kind: slot.kind,
       state: slot.state,
       current: slot.current,
+      // The measure the set was stored with; a set not yet stored comes with the exercise's own.
+      measure: set?.measure ?? exercise?.defaultMeasure ?? 'reps',
       label: slot.label,
       today: doneSet
-        ? { loadGrams: doneSet.loadGrams, reps: doneSet.reps }
+        ? { loadGrams: doneSet.loadGrams, reps: doneSet.reps, seconds: doneSet.seconds }
         : slot.current
           ? 'now'
           : null,
@@ -270,7 +272,14 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // The dashed plate follows the last one, unless the set of the turn already is that extra set.
   const tentativeAtEnd = selection.type === 'tentative' && selection.index >= sets.length;
   if (!tentativeAtEnd) {
-    items.push({ key: ADD_KEY, kind, state: 'add', current: false, label: 'série' });
+    items.push({
+      key: ADD_KEY,
+      kind,
+      state: 'add',
+      current: false,
+      measure: exercise?.defaultMeasure ?? 'reps',
+      label: 'série',
+    });
   }
 
   // Set while an action is in progress, cleared after the screen draws again: a second tap that

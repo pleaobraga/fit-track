@@ -34,7 +34,48 @@ const exercise: WorkoutExercise = {
 
 const column = (setId: string) => within(screen.getByTestId(`plate-bar-we1-item-${setId}`));
 
+function timedSet(id: string, seconds: number | null): WorkoutSet {
+  return {
+    ...set(id, 'work', null),
+    measure: 'time',
+    loadGrams: seconds === null ? null : 0,
+    seconds,
+    completedAt: seconds === null ? null : 1,
+  };
+}
+
 describe('WorkoutExerciseBlock', () => {
+  it('shows the timed exercise in the summary block with "carga tempo"', async () => {
+    const plank: WorkoutExercise = {
+      ...exercise,
+      id: 'we2',
+      exerciseName: 'Prancha',
+      defaultMeasure: 'time',
+      sets: [timedSet('p1', 50), timedSet('p2', 70), timedSet('p3', null)],
+    };
+    await render(<WorkoutExerciseBlock exercise={plank} highlighted={false} onPress={jest.fn()} />);
+
+    const plankColumn = (setId: string) =>
+      within(screen.getByTestId(`plate-bar-we2-item-${setId}`));
+    expect(plankColumn('p1').getByText('carga')).toBeOnTheScreen();
+    expect(plankColumn('p1').getByText('tempo')).toBeOnTheScreen();
+    expect(plankColumn('p1').getByText('50 s')).toBeOnTheScreen();
+    expect(plankColumn('p2').getByText('1:10')).toBeOnTheScreen();
+    expect(plankColumn('p3').getByText('tempo')).toBeOnTheScreen();
+    expect(screen.queryByText('reps')).toBeNull();
+  });
+
+  it('keeps sets of both measures in one exercise, each with its own header', async () => {
+    const mixed: WorkoutExercise = {
+      ...exercise,
+      sets: [set('s1', 'work', [30_000, 10]), timedSet('s2', 45)],
+    };
+    await render(<WorkoutExerciseBlock exercise={mixed} highlighted={false} onPress={jest.fn()} />);
+    expect(column('s1').getByText('reps')).toBeOnTheScreen();
+    expect(column('s2').getByText('tempo')).toBeOnTheScreen();
+    expect(column('s2').getByText('45 s')).toBeOnTheScreen();
+  });
+
   it('marks the current set and shows dashes under pending ones', async () => {
     const onPress = jest.fn();
     await render(

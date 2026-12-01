@@ -30,7 +30,12 @@ function plateItems(exercise: WorkoutExercise, currentSetId: string | null): Pla
       kind: set.kind,
       state: isDone(set) ? 'done' : 'pending',
       current,
-      today: isDone(set) ? { loadGrams: set.loadGrams, reps: set.reps } : current ? 'now' : null,
+      measure: set.measure,
+      today: isDone(set)
+        ? { loadGrams: set.loadGrams, reps: set.reps, seconds: set.seconds }
+        : current
+          ? 'now'
+          : null,
     };
   });
 }

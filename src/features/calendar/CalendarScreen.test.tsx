@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { DbProvider } from '@/db/DbProvider';
 import * as planning from '@/db/repositories/planning';
@@ -6,11 +6,13 @@ import { getCalendarDays, registerAbsence } from '@/db/repositories/planning';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
+import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
 import { listErrors } from '@/errors/errorLog';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
+import { ToastProvider } from '@/ui/toast/ToastProvider';
 
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import CalendarScreen from './CalendarScreen';
@@ -210,15 +212,24 @@ describe('CalendarScreen', () => {
   });
 
   it('goes to the day of the route when the route changes while the tab is open', async () => {
-    const { db, rerender } = await renderWithProviders(<CalendarScreen />, { db: seededDb() });
+    const db = seededDb();
+    // The same provider tree on both renders (a fresh element, so React renders again), so the
+    // screen stays mounted and keeps its state.
+    const tree = () => (
+      <DbProvider db={db}>
+        <ToastProvider>
+          <ErrorSinkRegistration />
+          <CalendarScreen />
+        </ToastProvider>
+      </DbProvider>
+    );
+    const { rerender } = await render(tree());
+    expect(screen.getByText('30 de nov. a 6 de dez.')).toBeOnTheScreen();
 
     mockParams = { view: 'day', date: '2026-12-02' };
-    await rerender(
-      <DbProvider db={db}>
-        <CalendarScreen />
-      </DbProvider>,
-    );
+    await rerender(tree());
 
+    expect(screen.getByRole('radio', { name: 'Dia', checked: true })).toBeOnTheScreen();
     expect(screen.getByText('quarta, 2 de dezembro')).toBeOnTheScreen();
   });
 

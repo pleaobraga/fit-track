@@ -1,7 +1,8 @@
-import { act } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { listErrors } from '@/errors/errorLog';
+import { DbProvider } from '@/db/DbProvider';
 import * as planning from '@/db/repositories/planning';
 import { monthGrid, weekDays } from '@/domain/planning/calendar';
 import { renderWithProviders } from '@/testing/renderWithProviders';
@@ -10,10 +11,11 @@ import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { useCalendar, type Calendar } from './useCalendar';
 
+let mockParams: { view?: string; date?: string } = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    useLocalSearchParams: () => ({}),
+    useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
@@ -22,6 +24,7 @@ jest.mock('expo-router', () => {
 const monday = new Date(2026, 10, 30, 18, 10).getTime();
 
 beforeEach(() => {
+  mockParams = {};
   jest.useFakeTimers({
     now: monday,
     doNotFake: [
@@ -145,5 +148,27 @@ describe('useCalendar', () => {
 
     expect(latest().days).toEqual([]);
     expect(listErrors(db).map((entry) => entry.action)).toContain('carregar calendário');
+  });
+
+  it('follows the route when its params change on a mounted hook, with the days of the new range', async () => {
+    const db = seededDb();
+    // A fresh element each time, inside the same providers, so the hook keeps its state.
+    const tree = () => (
+      <DbProvider db={db}>
+        <Probe />
+      </DbProvider>
+    );
+    const { rerender } = await render(tree());
+    expect(latest().view).toBe('week');
+
+    mockParams = { view: 'day', date: '2026-12-02' };
+    await rerender(tree());
+    expect(latest()).toMatchObject({ view: 'day', date: '2026-12-02' });
+    expect(latest().days.map((d) => d.date)).toEqual(['2026-12-02']);
+
+    mockParams = { view: 'month', date: '2027-01-15' };
+    await rerender(tree());
+    expect(latest()).toMatchObject({ view: 'month', date: '2027-01-15' });
+    expectEveryRenderConsistent();
   });
 });

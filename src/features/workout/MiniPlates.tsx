@@ -4,8 +4,14 @@ import type { SetKind } from '@/domain/workouts/types';
 
 import { Plate } from './Plate';
 
-/** The sets of a routine as small outlined dumbbells, one per set, for a list row. */
-export function MiniPlates({ kinds }: { kinds: SetKind[] }) {
+type Props = {
+  kinds: SetKind[];
+  /** Which sets are done, by position; a done set is drawn filled. Without it all are outlined. */
+  done?: boolean[];
+};
+
+/** The sets of a workout as small dumbbells, one per set, for a list row: outlined, or filled once done. */
+export function MiniPlates({ kinds, done }: Props) {
   return (
     // The row already says "1 aquec. + 3 trab." in words; the drawing adds nothing for a screen reader.
     <View style={styles.row} importantForAccessibility="no-hide-descendants">
@@ -15,7 +21,7 @@ export function MiniPlates({ kinds }: { kinds: SetKind[] }) {
           key={index}
           testID="mini-plate"
           kind={kind}
-          state="pending"
+          state={done?.[index] ? 'done' : 'pending'}
           current={false}
           size="mini"
         />

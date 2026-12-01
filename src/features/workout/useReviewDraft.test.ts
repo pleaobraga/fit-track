@@ -2,6 +2,7 @@ import { exerciseId, routineDraft, seededDb } from '@/testing/routineFixtures';
 
 import {
   addToReview,
+  moveInReview,
   removeFromReview,
   replaceInReview,
   reviewExercises,
@@ -180,5 +181,38 @@ describe('toStartInput', () => {
       { kind: 'work', loadGrams: null, reps: null },
     ]);
     expect(input.exercises[0]?.sets).toEqual(list[0]?.sets);
+  });
+});
+
+describe('moveInReview', () => {
+  it('moves a review row and keeps its key, swap and planned sets', () => {
+    const { db, draft, swim } = setup();
+    const swapped = replaceInReview(reviewExercises(draft, 0), 'planned-0', swim);
+    const [first, second, third, fourth] = swapped;
+
+    const result = moveInReview(swapped, 0, 2);
+
+    expect(result.map((item) => item.key)).toEqual([
+      'planned-1',
+      'planned-2',
+      'planned-0',
+      'planned-3',
+    ]);
+    expect(result[2]).toEqual(first);
+    expect(result[2]).toMatchObject({
+      exerciseId: swim.id,
+      originalExerciseId: exerciseId(db, 'Leg press 45°'),
+    });
+    expect(result[0]).toBe(second);
+    expect(result[1]).toBe(third);
+    expect(result[3]).toBe(fourth);
+    expect(swapped[0]).toBe(first);
+  });
+
+  it('leaves the list as it was for a position outside it', () => {
+    const { draft } = setup();
+    const list = reviewExercises(draft, 0);
+
+    expect(moveInReview(list, 0, 9)).toEqual(list);
   });
 });

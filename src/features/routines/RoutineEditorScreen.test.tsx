@@ -16,6 +16,7 @@ import { todayIsoDate } from '@/domain/dates';
 import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { reorder } from '@/testing/reorder';
 import {
   A1_EXERCISES,
   exerciseDraft,
@@ -68,14 +69,6 @@ function ficha(db: ReturnType<typeof seededDb>, name: string) {
     name,
     variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
   });
-}
-
-/** Drops the exercise at index `from` on `to`, as the reorderable list reports a drag. */
-async function reorder(from: number, to: number) {
-  let fiber = screen.getByTestId('exercise-list').unstable_fiber;
-  while (fiber && typeof fiber.memoizedProps?.onReorder !== 'function') fiber = fiber.return;
-  const onReorder = fiber?.memoizedProps.onReorder as (event: { from: number; to: number }) => void;
-  await act(async () => onReorder({ from, to }));
 }
 
 function exerciseNames(): string[] {
@@ -360,7 +353,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
     const id = saveTestRoutine(db);
     await renderEditor(db, id);
 
-    await reorder(0, 2);
+    await reorder('exercise-list', 0, 2);
 
     expect(exerciseNames()).toEqual([
       'Remada curvada com barra',

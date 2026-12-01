@@ -4,9 +4,11 @@ import { BackHandler } from 'react-native';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
+import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import {
   exerciseDraft,
+  exerciseId,
   saveTestRoutine,
   seededDb,
   warmupSet,
@@ -17,11 +19,18 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 import LogSetScreen from './LogSetScreen';
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockPush = jest.fn();
 let mockParams: { id?: string; position?: string } = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    useRouter: () => ({ back: mockBack }),
+    useRouter: () => ({
+      back: mockBack,
+      replace: mockReplace,
+      push: mockPush,
+      dismissAll: jest.fn(),
+    }),
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
@@ -29,6 +38,8 @@ jest.mock('expo-router', () => {
 
 beforeEach(() => {
   mockBack.mockReset();
+  mockReplace.mockReset();
+  mockPush.mockReset();
   mockParams = {};
 });
 
@@ -531,6 +542,158 @@ describe('LogSetScreen', () => {
 
     expect(screen.getByText('O exercício precisa de pelo menos uma série.')).toBeOnTheScreen();
     expect(setsOf(setup.db, setup.workoutId, 1)).toHaveLength(1);
+  });
+
+  describe('during the workout', () => {
+    // The set drawing is hidden while paused, like everything else on the screen.
+    const concludeWhenPaused = () =>
+      fireEvent.press(screen.getByRole('button', { name: 'Concluir série', ...hidden }));
+
+    it('does not record a set while paused', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+
+      await press('Pausar treino');
+      await concludeWhenPaused();
+
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+      expect(screen.getByText(/Treino pausado às/)).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
+    });
+
+    it('shows where "Anterior" and "Próximo" lead, and only "Próximo" on the first exercise', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+
+      expect(screen.queryByRole('button', { name: /Anterior/ })).not.toBeOnTheScreen();
+      const next = screen.getByRole('button', { name: /Próximo/ });
+      expect(within(next).getByText('Próximo ›')).toBeOnTheScreen();
+      expect(within(next).getByText('Voador')).toBeOnTheScreen();
+      await fireEvent.press(next);
+      // The other exercise takes the place of this screen: the stack does not grow.
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
+      expect(mockPush).not.toHaveBeenCalled();
+
+      await screen.unmount();
+      await renderLogSet(setup, 1);
+      expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeOnTheScreen();
+      const previous = screen.getByRole('button', { name: /Anterior/ });
+      expect(within(previous).getByText('‹ Anterior')).toBeOnTheScreen();
+      expect(within(previous).getByText('Remada curvada com barra')).toBeOnTheScreen();
+      await fireEvent.press(previous);
+      expect(mockReplace).toHaveBeenLastCalledWith(`/workout/${setup.workoutId}/exercise/0`);
+    });
+
+    it('hides the navigation and the actions while the number pad is open', async () => {
+      await renderLogSet(fixture());
+
+      await press('Repetições, 12, toque para digitar');
+
+      expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Pular' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Pausar treino' })).toBeOnTheScreen();
+    });
+
+    it('remembers the exercise the user moved to', async () => {
+      const setup = fixture();
+      expect(getWorkout(setup.db, setup.workoutId)?.currentPosition).toBe(0);
+
+      await renderLogSet(setup, 1);
+      expect(getWorkout(setup.db, setup.workoutId)?.currentPosition).toBe(1);
+
+      await screen.unmount();
+      await renderLogSet(setup, 0);
+      expect(getWorkout(setup.db, setup.workoutId)?.currentPosition).toBe(0);
+    });
+
+    it('replaces the exercise from the picker, and disables the action after a done set', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
+
+      const listed = ['Remada curvada com barra', 'Voador'].map((name) =>
+        exerciseId(setup.db, name),
+      );
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/pick-exercise',
+        params: { mode: 'single', exclude: listed.join(',') },
+      });
+
+      await act(async () => deliverPickedIds([exerciseId(setup.db, 'Agachamento livre')]));
+
+      expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
+      expect(screen.queryByText('Remada curvada com barra')).not.toBeOnTheScreen();
+      expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]).toMatchObject({
+        exerciseName: 'Agachamento livre',
+        originalExerciseName: 'Remada curvada com barra',
+      });
+      // Swapping only changes the exercise: the screen stays where it is.
+      expect(mockReplace).not.toHaveBeenCalled();
+
+      // The planned numbers belonged to the old exercise, so the new one starts empty.
+      await press('Aumentar carga');
+      await press('Aumentar repetições');
+      await conclude();
+
+      const swap = screen.getByRole('button', { name: 'Trocar exercício' });
+      expect(swap).toBeDisabled();
+      mockPush.mockClear();
+      await fireEvent.press(swap);
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('shows the reason when the picked exercise cannot replace this one', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+      await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
+      // A set done after the picker was opened (from another screen) makes the swap refused.
+      const [first] = setsOf(setup.db, setup.workoutId);
+      completeSet(setup.db, first?.id ?? '', { kind: 'warmup', loadGrams: 20_000, reps: 12 });
+
+      await act(async () => deliverPickedIds([exerciseId(setup.db, 'Agachamento livre')]));
+
+      expect(
+        screen.getByText('Este exercício já tem séries feitas e não pode ser trocado.'),
+      ).toBeOnTheScreen();
+      expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
+    });
+
+    it('skips the exercise and moves to the next one', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+
+      expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(true);
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
+      expect(mockBack).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the previous exercise when the last one is skipped, and to the summary when none is left', async () => {
+      const setup = fixture();
+      await renderLogSet(setup, 1);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/0`);
+
+      await screen.unmount();
+      mockReplace.mockClear();
+      await renderLogSet(setup, 0);
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+
+      expect(getWorkout(setup.db, setup.workoutId)?.exercises.map((item) => item.skipped)).toEqual([
+        true,
+        true,
+      ]);
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('goes back when the position does not exist', async () => {

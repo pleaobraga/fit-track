@@ -2,6 +2,9 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 
 import { listErrors } from '@/errors/errorLog';
+import * as planning from '@/db/repositories/planning';
+import { ensurePlanningSince, registerAbsence } from '@/db/repositories/planning';
+import { absences } from '@/db/schema';
 import { listStartOptions } from '@/db/repositories/workoutQueries';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import {
@@ -98,6 +101,8 @@ describe('TodayScreen', () => {
     saveTestRoutine(db);
     saveTestRoutine(db, {
       name: 'Ficha C',
+      // Planned later than "Ficha A", which is today's and so has a card of its own.
+      startDate: '2026-12-02',
       variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
     });
     await renderWithProviders(<TodayScreen />, { db });
@@ -105,10 +110,12 @@ describe('TodayScreen', () => {
     const [first, second] = listStartOptions(db);
     expect(screen.getByText('Hoje')).toBeOnTheScreen();
     expect(screen.getByText('segunda, 30 de novembro')).toBeOnTheScreen();
-    expect(screen.getByText('Fichas')).toBeOnTheScreen();
+    expect(screen.getByText('Outras fichas')).toBeOnTheScreen();
     expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
     expect(screen.getByText('Ficha C')).toBeOnTheScreen();
-    expect(screen.getByText(formatMinutes(first?.estimatedSeconds ?? 0))).toBeOnTheScreen();
+    expect(
+      screen.getByText(`cerca de ${formatMinutes(first?.estimatedSeconds ?? 0)}`),
+    ).toBeOnTheScreen();
     expect(screen.getByText(formatMinutes(second?.estimatedSeconds ?? 0))).toBeOnTheScreen();
     expect(screen.queryByText('Em andamento')).not.toBeOnTheScreen();
     expect(screen.queryByText('Feito hoje')).not.toBeOnTheScreen();
@@ -126,10 +133,15 @@ describe('TodayScreen', () => {
 
   it('opens the review of a routine from its play button', async () => {
     const db = seededDb();
-    const routineId = saveTestRoutine(db);
+    saveTestRoutine(db);
+    const routineId = saveTestRoutine(db, {
+      name: 'Ficha C',
+      startDate: '2026-12-02',
+      variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+    });
     await renderWithProviders(<TodayScreen />, { db });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Começar Ficha A, variação A1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Começar Ficha C' }));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/workout/review',
@@ -261,7 +273,7 @@ describe('TodayScreen', () => {
     expect(screen.getByText('1 treino não concluído, de ontem')).toBeOnTheScreen();
     expect(screen.queryByText('Em andamento')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
-    expect(screen.getByText('Fichas')).toBeOnTheScreen();
+    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
     expect(getWorkout(db, id)?.status).toBe('incomplete');
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -363,6 +375,288 @@ describe('TodayScreen', () => {
 
     expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
     expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', screen: 'Hoje' });
+    consoleError.mockRestore();
+  });
+});
+
+const TODAY = '2026-11-30';
+
+/** "Ficha A" (A1 and A2) on Mondays, "Ficha B" on Wednesdays and "Ficha C" on Fridays. */
+function saveWeek(db: Db): { a: string; b: string; c: string } {
+  const a = saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [1] } });
+  const b = saveTestRoutine(db, {
+    name: 'Ficha B',
+    recurrence: { type: 'weekdays', weekdays: [3] },
+    variations: [
+      { exercises: [exerciseDraft(db, 'Voador'), exerciseDraft(db, 'Supino reto com halteres')] },
+    ],
+  });
+  const c = saveTestRoutine(db, {
+    name: 'Ficha C',
+    recurrence: { type: 'weekdays', weekdays: [5] },
+    variations: [{ exercises: [exerciseDraft(db, 'Agachamento livre')] }],
+  });
+  return { a, b, c };
+}
+
+function absenceRows(db: Db) {
+  return db.select().from(absences).all();
+}
+
+describe('TodayScreen with the planning', () => {
+  it('shows the routine planned for today in a card, and the others below with their next day', async () => {
+    const db = seededDb();
+    saveWeek(db);
+    await renderWithProviders(<TodayScreen />, { db });
+
+    expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
+    const card = within(screen.getByTestId('planned-card'));
+    expect(card.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(card.getByText('4 exercícios')).toBeOnTheScreen();
+    const option = listStartOptions(db)[0];
+    expect(
+      card.getByText(`cerca de ${formatMinutes(option?.estimatedSeconds ?? 0)}`),
+    ).toBeOnTheScreen();
+    expect(card.getByText('Quadríceps')).toBeOnTheScreen();
+    expect(card.getByText('Costas')).toBeOnTheScreen();
+    expect(card.getByText('Bíceps')).toBeOnTheScreen();
+
+    expect(screen.getByText('Outras fichas')).toBeOnTheScreen();
+    expect(screen.queryByText('Fichas')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId(`start-row-${option?.routineId}`)).not.toBeOnTheScreen();
+    const rowB = within(screen.getByTestId(`start-row-${listStartOptions(db)[1]?.routineId}`));
+    expect(rowB.getByText('Ficha B')).toBeOnTheScreen();
+    expect(rowB.getByText('quarta')).toBeOnTheScreen();
+    const rowC = within(screen.getByTestId(`start-row-${listStartOptions(db)[2]?.routineId}`));
+    expect(rowC.getByText('sexta')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Não fui hoje' })).toBeOnTheScreen();
+  });
+
+  it('shows no calendar day on a row of a routine with no known next day', async () => {
+    const db = seededDb();
+    saveWeek(db);
+    saveTestRoutine(db, {
+      name: 'Ficha D',
+      recurrence: { type: 'weekdays', weekdays: [2] },
+      // Starts far in the future: no planned day within the 60 days that are looked at.
+      startDate: '2027-06-07',
+      variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderWithProviders(<TodayScreen />, { db });
+
+    const row = within(screen.getByTestId(`start-row-${listStartOptions(db)[3]?.routineId}`));
+    expect(row.getByText('Ficha D')).toBeOnTheScreen();
+    expect(row.queryByTestId('next-day')).not.toBeOnTheScreen();
+  });
+
+  it('starts the planned routine from "Começar treino"', async () => {
+    const db = seededDb();
+    const { a } = saveWeek(db);
+    await renderWithProviders(<TodayScreen />, { db });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Começar treino' }));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout/review',
+      params: { routineId: a },
+    });
+  });
+
+  it('registers an absence from "Não fui hoje", says so, and shows the absence card', async () => {
+    const db = seededDb();
+    const { a } = saveWeek(db);
+    await renderWithProviders(<TodayScreen />, { db });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+
+    expect(absenceRows(db)).toMatchObject([{ date: TODAY, routineId: a, dismissedAt: null }]);
+    const toast = within(screen.getByTestId('toast'));
+    expect(toast.getByText('Falta registrada')).toBeOnTheScreen();
+    expect(toast.getByText('Desfazer')).toBeOnTheScreen();
+    expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
+    const card = within(screen.getByTestId('absence-card'));
+    expect(card.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(card.getByText('não fui hoje')).toBeOnTheScreen();
+    expect(screen.queryByTestId('planned-card')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Não fui hoje' })).not.toBeOnTheScreen();
+    // Every routine can still be started.
+    expect(screen.getByText('Fichas')).toBeOnTheScreen();
+    expect(screen.queryByText('Outras fichas')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Começar Ficha A, variação A1' })).toBeOnTheScreen();
+  });
+
+  it('writes the absence once when "Não fui hoje" is pressed twice in a row', async () => {
+    const db = seededDb();
+    saveWeek(db);
+    await renderWithProviders(<TodayScreen />, { db });
+    const register = jest.spyOn(planning, 'registerAbsence');
+    // Both taps reach the handler of the same render, before the screen shows the absence.
+    // The host button's click handler is what a tap calls; both taps use the same render's.
+    const { onClick } = screen.getByRole('button', { name: 'Não fui hoje' }).props;
+    const tap = () => onClick({ stopPropagation: () => {}, nativeEvent: {} });
+
+    await act(async () => {
+      tap();
+      tap();
+    });
+
+    expect(register).toHaveBeenCalledTimes(1);
+    expect(absenceRows(db)).toHaveLength(1);
+    register.mockRestore();
+  });
+
+  it('undoes the absence from the toast', async () => {
+    const db = seededDb();
+    saveWeek(db);
+    await renderWithProviders(<TodayScreen />, { db });
+    await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+
+    await fireEvent.press(within(screen.getByTestId('toast')).getByText('Desfazer'));
+
+    expect(absenceRows(db)[0]?.dismissedAt).not.toBeNull();
+    expect(screen.queryByTestId('absence-card')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Não fui hoje' })).toBeOnTheScreen();
+  });
+
+  it('undoes the absence from the card', async () => {
+    const db = seededDb();
+    const { a } = saveWeek(db);
+    registerAbsence(db, TODAY, a, TODAY);
+    await renderWithProviders(<TodayScreen />, { db });
+
+    await fireEvent.press(
+      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer' }),
+    );
+
+    expect(absenceRows(db)[0]?.dismissedAt).not.toBeNull();
+    expect(screen.queryByTestId('absence-card')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+  });
+
+  it('shows a rest day with the next workout when nothing is planned', async () => {
+    const db = seededDb();
+    saveTestRoutine(db, {
+      name: 'Ficha B',
+      recurrence: { type: 'weekdays', weekdays: [2, 4] },
+    });
+    saveTestRoutine(db, {
+      name: 'Ficha C',
+      recurrence: { type: 'weekdays', weekdays: [3] },
+      variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderWithProviders(<TodayScreen />, { db });
+
+    const card = within(screen.getByTestId('rest-card'));
+    expect(card.getByText('Dia de descanso')).toBeOnTheScreen();
+    expect(card.getByText('próximo treino: Ficha B, amanhã')).toBeOnTheScreen();
+    expect(screen.queryByText('Programada para hoje')).not.toBeOnTheScreen();
+    expect(screen.getByText('Fichas')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Começar Ficha C' })).toBeOnTheScreen();
+  });
+
+  it('shows only the title on a rest day when no routine has a next day', async () => {
+    const db = seededDb();
+    saveTestRoutine(db, {
+      recurrence: { type: 'weekdays', weekdays: [2] },
+      startDate: '2027-06-07',
+    });
+    await renderWithProviders(<TodayScreen />, { db });
+
+    const card = within(screen.getByTestId('rest-card'));
+    expect(card.getByText('Dia de descanso')).toBeOnTheScreen();
+    expect(card.queryByText(/próximo treino/)).not.toBeOnTheScreen();
+  });
+
+  it('hides "Não fui hoje" on a rest day, after a workout today and after an absence', async () => {
+    const rest = seededDb();
+    saveTestRoutine(rest, { recurrence: { type: 'weekdays', weekdays: [3] } });
+    const view = await renderWithProviders(<TodayScreen />, { db: rest });
+    expect(screen.getByTestId('rest-card')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Não fui hoje' })).not.toBeOnTheScreen();
+    await view.unmount();
+
+    const trained = seededDb();
+    const { a } = saveWeek(trained);
+    const id = startTestWorkout(trained, { routineId: a, now: startedAt });
+    doSets(trained, id, startedAt);
+    finishWorkout(trained, id);
+    const second = await renderWithProviders(<TodayScreen />, { db: trained });
+    expect(screen.getByText('Feito hoje')).toBeOnTheScreen();
+    expect(screen.queryByTestId('planned-card')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('rest-card')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Não fui hoje' })).not.toBeOnTheScreen();
+    await second.unmount();
+
+    const missed = seededDb();
+    const week = saveWeek(missed);
+    registerAbsence(missed, TODAY, week.a, TODAY);
+    await renderWithProviders(<TodayScreen />, { db: missed });
+    expect(screen.getByTestId('absence-card')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Não fui hoje' })).not.toBeOnTheScreen();
+  });
+
+  it('shows the workout in progress, not the absence, when today has both', async () => {
+    const db = seededDb();
+    const { a } = saveWeek(db);
+    registerAbsence(db, TODAY, a, TODAY);
+    startTestWorkout(db, { routineId: a, now: startedAt });
+    await renderWithProviders(<TodayScreen />, { db });
+
+    expect(screen.getByText('Em andamento')).toBeOnTheScreen();
+    expect(screen.queryByTestId('absence-card')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('planned-card')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Não fui hoje' })).not.toBeOnTheScreen();
+  });
+
+  it('shows the workout done today, not the absence, when today has both', async () => {
+    const db = seededDb();
+    const { a } = saveWeek(db);
+    registerAbsence(db, TODAY, a, TODAY);
+    const id = startTestWorkout(db, { routineId: a, now: startedAt });
+    doSets(db, id, startedAt);
+    finishWorkout(db, id);
+    await renderWithProviders(<TodayScreen />, { db });
+
+    expect(screen.getByText('Feito hoje')).toBeOnTheScreen();
+    expect(screen.queryByTestId('absence-card')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('rest-card')).not.toBeOnTheScreen();
+  });
+
+  it('records the missed days before showing the plan', async () => {
+    const db = seededDb();
+    const a = saveTestRoutine(db, {
+      recurrence: { type: 'weekdays', weekdays: [1] },
+      startDate: '2026-11-23',
+    });
+    // Planning began a week ago; Monday 23/11 was planned and has no record.
+    ensurePlanningSince(db, '2026-11-23');
+    expect(absenceRows(db)).toHaveLength(0);
+    await renderWithProviders(<TodayScreen />, { db });
+
+    // The missed Monday and the days the engine carried it over, none of them today.
+    const rows = absenceRows(db);
+    expect(rows[0]).toMatchObject({ date: '2026-11-23', routineId: a, automatic: true });
+    expect(rows.every((row) => row.automatic && row.date < TODAY)).toBe(true);
+    // Today is still planned for the routine.
+    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+  });
+
+  it('reports the error when registering the absence fails', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    saveWeek(db);
+    await renderWithProviders(<TodayScreen />, { db });
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', screen: 'Hoje' });
+    // The button stays, so the user can try again.
+    expect(screen.getByRole('button', { name: 'Não fui hoje' })).toBeOnTheScreen();
     consoleError.mockRestore();
   });
 });

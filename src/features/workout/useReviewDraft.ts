@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getExercise } from '@/db/repositories/exercises';
+import { getNextPlannedDates } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { getSettings } from '@/db/repositories/settings';
 import { listStartOptions, type StartOption } from '@/db/repositories/workoutQueries';
 import { nextVariationIndex, type StartWorkoutInput } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
+import { todayIsoDate } from '@/domain/dates';
 import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
 import { estimateSeconds } from '@/domain/workouts/estimate';
 import { reportError } from '@/errors/reportError';
@@ -150,6 +152,8 @@ export type ReviewDraftApi = {
   /** `null` while the routine could not be opened; the error was already reported. */
   review: Review | null;
   options: StartOption[];
+  /** For each routine with a planned day in the next 60 days, the first one (`yyyy-mm-dd`). */
+  nextDates: Record<string, string>;
   estimatedSeconds: number;
   /** Starts the list over for another variation of the same routine. */
   selectVariation(index: number): void;
@@ -174,20 +178,30 @@ export function useReviewDraft(routineId: string): ReviewDraftApi {
   const db = useDb();
   // Read once, while rendering, so the screen never shows an empty frame. A failure is kept to
   // be reported by the effect below: reporting shows a toast, which does not belong in a render.
-  const [first] = useState<{ opened: Opened | null; options: StartOption[]; failure: unknown }>(
-    () => {
-      try {
-        const opened = openRoutine(db, routineId);
-        if (opened === null)
-          return { opened, options: [], failure: new Error(`Routine not found: ${routineId}`) };
-        return { opened, options: listStartOptions(db), failure: null };
-      } catch (failure) {
-        return { opened: null, options: [], failure };
+  const [first] = useState<{
+    opened: Opened | null;
+    options: StartOption[];
+    nextDates: Record<string, string>;
+    failure: unknown;
+  }>(() => {
+    try {
+      const opened = openRoutine(db, routineId);
+      if (opened === null) {
+        const failure = new Error(`Routine not found: ${routineId}`);
+        return { opened, options: [], nextDates: {}, failure };
       }
-    },
-  );
+      return {
+        opened,
+        options: listStartOptions(db),
+        nextDates: getNextPlannedDates(db, todayIsoDate()),
+        failure: null,
+      };
+    } catch (failure) {
+      return { opened: null, options: [], nextDates: {}, failure };
+    }
+  });
   const [opened, setOpened] = useState(first.opened);
-  const options = first.options;
+  const { options, nextDates } = first;
 
   useEffect(() => {
     if (first.failure !== null) {
@@ -270,6 +284,7 @@ export function useReviewDraft(routineId: string): ReviewDraftApi {
   return {
     review,
     options,
+    nextDates,
     estimatedSeconds,
     selectVariation,
     selectRoutine,

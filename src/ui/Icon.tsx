@@ -1,6 +1,7 @@
 import {
   Archive,
   ArrowLeftRight,
+  BatteryCharging,
   Calendar,
   Check,
   ChartColumn,
@@ -71,6 +72,8 @@ const icons = {
   stop: Square,
   skip: SkipForward,
   clock: Clock,
+  // A rest day: the charging battery chosen in the mockups, never picked per screen.
+  rest: BatteryCharging,
   // The backspace key of the number pad.
   backspace: Delete,
 } satisfies Record<string, LucideIcon>;

@@ -1,7 +1,11 @@
 import { useRouter } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { formatLongDate, formatTime } from '@/domain/dates';
+import { useDb } from '@/db/DbProvider';
+import { registerAbsence, undoAbsence } from '@/db/repositories/planning';
+import type { StartOption } from '@/db/repositories/workoutQueries';
+import { formatLongDate, formatTime, todayIsoDate } from '@/domain/dates';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitle } from '@/domain/workouts/titles';
@@ -10,8 +14,14 @@ import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
+import { useToast } from '@/ui/toast/useToast';
 
+import { useAttempt } from '../workout/useAttempt';
+import { notifyWorkoutsChanged } from '../workout/useWorkout';
+import { AbsenceCard } from './AbsenceCard';
 import { IncompleteBanner } from './IncompleteBanner';
+import { PlannedCard } from './PlannedCard';
+import { RestCard } from './RestCard';
 import { StartRow } from './StartRow';
 import { openWorkoutExercise, useToday } from './useToday';
 import { WorkoutCard } from './WorkoutCard';
@@ -26,11 +36,72 @@ function SectionLabel({ children }: { children: string }) {
   );
 }
 
+/** The routine whose planned day is the closest, the first in the list on a tie; none when no routine has one. */
+function closestNext(
+  options: StartOption[],
+  nextDates: Record<string, string>,
+): { routineName: string; date: string } | null {
+  let closest: { routineName: string; date: string } | null = null;
+  for (const option of options) {
+    const date = nextDates[option.routineId];
+    if (date !== undefined && (closest === null || date < closest.date)) {
+      closest = { routineName: option.routineName, date };
+    }
+  }
+  return closest;
+}
+
 export default function TodayScreen() {
   const router = useRouter();
-  const { active, incomplete, doneToday, options } = useToday();
+  const db = useDb();
+  const toast = useToast();
+  const attempt = useAttempt('Hoje');
+  const { active, incomplete, doneToday, options, nextDates, ...day } = useToday();
+  // A workout of today settles the day: no planned card, absence, rest card or "Não fui hoje".
+  const dayOpen = doneToday.length === 0;
+  const planned = dayOpen ? day.planned : null;
+  const absenceToday = dayOpen ? day.absenceToday : null;
   const now = new Date();
   const [onlyIncomplete] = incomplete;
+
+  // Set from the press until the screen shows the absence, so a double tap writes and says it once.
+  const registering = useRef(false);
+  useEffect(() => {
+    registering.current = false;
+  }, [planned, absenceToday]);
+
+  const undoToday = (date: string) => {
+    if (attempt('desfazer falta', () => undoAbsence(db, date))) notifyWorkoutsChanged();
+  };
+
+  const markAbsence = () => {
+    if (!planned || registering.current) return;
+    registering.current = true;
+    const date = todayIsoDate();
+    if (!attempt('registrar falta', () => registerAbsence(db, date, planned.routineId, date))) {
+      registering.current = false;
+      return;
+    }
+    notifyWorkoutsChanged();
+    toast.show({
+      message: 'Falta registrada',
+      action: { label: 'Desfazer', onPress: () => undoToday(date) },
+    });
+  };
+
+  const startRoutine = (routineId: string) =>
+    router.push({ pathname: '/workout/review', params: { routineId } });
+
+  const rows = (list: StartOption[]) =>
+    list.map((option) => (
+      <StartRow
+        key={option.routineId}
+        option={option}
+        nextDate={nextDates[option.routineId]}
+        onStart={() => startRoutine(option.routineId)}
+      />
+    ));
+  const others = planned ? options.filter((item) => item.routineId !== planned.routineId) : options;
 
   const openIncomplete = () =>
     router.push(
@@ -99,23 +170,29 @@ export default function TodayScreen() {
             </>
           ) : null}
 
-          {options.length > 0 ? (
+          {planned ? (
             <>
-              <SectionLabel>Fichas</SectionLabel>
-              {options.map((option) => (
-                <StartRow
-                  key={option.routineId}
-                  option={option}
-                  onStart={() =>
-                    router.push({
-                      pathname: '/workout/review',
-                      params: { routineId: option.routineId },
-                    })
-                  }
-                />
-              ))}
+              <SectionLabel>Programada para hoje</SectionLabel>
+              <PlannedCard entry={planned} onStart={() => startRoutine(planned.routineId)} />
             </>
-          ) : (
+          ) : null}
+          {!planned && absenceToday ? (
+            <>
+              <SectionLabel>Programada para hoje</SectionLabel>
+              <AbsenceCard entry={absenceToday} onUndo={() => undoToday(todayIsoDate())} />
+            </>
+          ) : null}
+          {dayOpen && !planned && !absenceToday && options.length > 0 ? (
+            <RestCard next={closestNext(options, nextDates)} />
+          ) : null}
+
+          {others.length > 0 ? (
+            <>
+              <SectionLabel>{planned ? 'Outras fichas' : 'Fichas'}</SectionLabel>
+              {rows(others)}
+            </>
+          ) : null}
+          {options.length === 0 ? (
             <View style={styles.empty}>
               <AppText variant="body" color={colors.textMuted} style={styles.emptyText}>
                 Você ainda não tem fichas.
@@ -126,7 +203,12 @@ export default function TodayScreen() {
                 onPress={() => router.push('/routines/new')}
               />
             </View>
-          )}
+          ) : null}
+          {planned ? (
+            <View style={styles.absence}>
+              <Button label="Não fui hoje" icon="close" variant="outline" onPress={markAbsence} />
+            </View>
+          ) : null}
         </>
       )}
       <View style={styles.end} />
@@ -146,5 +228,6 @@ const styles = StyleSheet.create({
   section: { marginTop: spacing.xl },
   empty: { paddingVertical: spacing.xxl, gap: spacing.lg },
   emptyText: { textAlign: 'center' },
+  absence: { marginTop: spacing.xl },
   end: { height: spacing.xl },
 });

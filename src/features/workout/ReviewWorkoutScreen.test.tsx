@@ -139,7 +139,7 @@ describe('ReviewWorkoutScreen', () => {
     expect(screen.getByText('Qual ficha você vai fazer?')).toBeOnTheScreen();
     const current = screen.getByRole('radio', { name: /Ficha A/ });
     expect(current).toBeChecked();
-    expect(within(current).getByText('variação A1')).toBeOnTheScreen();
+    expect(within(current).getByText(/variação A1$/)).toBeOnTheScreen();
     const other = screen.getByRole('radio', { name: /Ficha C/ });
     expect(other).not.toBeChecked();
     expect(within(other).queryByText(/variação/)).not.toBeOnTheScreen();
@@ -155,6 +155,70 @@ describe('ReviewWorkoutScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
     await fireEvent.press(screen.getByRole('radio', { name: /Ficha A/ }));
     expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
+  });
+
+  it('tells in the routine sheet when each routine is planned', async () => {
+    // Monday, 30/11/2026. Only the clock is faked: timers and microtasks stay real.
+    jest.useFakeTimers({
+      now: new Date(2026, 10, 30, 18, 52),
+      doNotFake: [
+        'nextTick',
+        'setImmediate',
+        'clearImmediate',
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'performance',
+      ],
+    });
+    try {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [1] } });
+      saveTestRoutine(db, {
+        name: 'Ficha B',
+        recurrence: { type: 'weekdays', weekdays: [2] },
+        variations: [
+          { exercises: [exerciseDraft(db, 'Voador')] },
+          { exercises: [exerciseDraft(db, 'Supino reto com halteres')] },
+        ],
+      });
+      saveTestRoutine(db, {
+        name: 'Ficha C',
+        recurrence: { type: 'weekdays', weekdays: [4] },
+        variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      saveTestRoutine(db, {
+        name: 'Ficha D',
+        recurrence: { type: 'weekdays', weekdays: [2] },
+        startDate: '2027-06-07',
+        variations: [
+          { exercises: [exerciseDraft(db, 'Voador')] },
+          { exercises: [exerciseDraft(db, 'Supino reto com halteres')] },
+        ],
+      });
+      await renderReview(db, routineId);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+
+      const sheet = (name: RegExp) => screen.getByRole('radio', { name });
+      expect(
+        within(sheet(/Ficha A/)).getByText('programada para hoje, variação A1'),
+      ).toBeOnTheScreen();
+      expect(
+        within(sheet(/Ficha B/)).getByText('programada para amanhã, variação B1'),
+      ).toBeOnTheScreen();
+      expect(within(sheet(/Ficha C/)).getByText('programada para quinta')).toBeOnTheScreen();
+      // No known day: only the variation, as before.
+      expect(within(sheet(/Ficha D/)).getByText('variação D1')).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('closes the routine sheet without changing anything from "Cancelar"', async () => {

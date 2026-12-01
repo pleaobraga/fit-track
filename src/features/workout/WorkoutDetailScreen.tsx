@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
@@ -19,12 +19,13 @@ import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
-import { Icon, type IconName } from '@/ui/Icon';
+import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
 import { positionInProgress } from './exerciseOrder';
+import { Fact } from './Fact';
 import { useAttempt } from './useAttempt';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
@@ -39,20 +40,6 @@ function readActive(db: Db): { active: boolean; error: unknown } {
   } catch (error) {
     return { active: false, error };
   }
-}
-
-function Fact({ label, icon, children }: { label: string; icon: IconName; children: ReactNode }) {
-  return (
-    <View style={styles.fact}>
-      <View style={styles.factLabel}>
-        <Icon name={icon} size={14} color={colors.textMuted} />
-        <AppText variant="caption" color={colors.textSecondary}>
-          {label}
-        </AppText>
-      </View>
-      <AppText variant="number">{children}</AppText>
-    </View>
-  );
 }
 
 /**
@@ -231,8 +218,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.line1,
   },
-  fact: { gap: 2 },
-  factLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   ways: { marginTop: spacing.lg, gap: spacing.sm },
   // Apart from the other ways out, and quiet: deleting has no way back.
   delete: {

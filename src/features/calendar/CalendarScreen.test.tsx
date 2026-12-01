@@ -17,10 +17,12 @@ import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import CalendarScreen from './CalendarScreen';
 
+const mockPush = jest.fn();
 let mockParams: { view?: string; date?: string } = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
+    useRouter: () => ({ push: mockPush }),
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
@@ -32,6 +34,7 @@ const monday = new Date(2026, 10, 30, 18, 10).getTime();
 
 beforeEach(() => {
   mockParams = {};
+  mockPush.mockReset();
   // Only the clock is faked: timers and microtasks stay real for the test library.
   jest.useFakeTimers({
     now: monday,
@@ -293,6 +296,42 @@ describe('CalendarScreen', () => {
     expect(screen.getByRole('radio', { name: 'Dia', checked: true })).toBeOnTheScreen();
     expect(screen.getByText('segunda, 30 de novembro')).toBeOnTheScreen();
     expect(screen.queryByTestId('month-day-2026-11-30')).not.toBeOnTheScreen();
+  });
+
+  it('shows the day pressed in the week, and moves from day to day', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderWithProviders(<CalendarScreen />, { db });
+
+    await fireEvent.press(row('2026-11-30'));
+    expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo dia' }));
+    expect(screen.getByText('terça, 1 de dezembro')).toBeOnTheScreen();
+    expect(screen.getByText('descanso')).toBeOnTheScreen();
+    expect(screen.queryByText('Programada para hoje')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Dia anterior' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Dia anterior' }));
+    expect(screen.getByText('domingo, 29 de novembro')).toBeOnTheScreen();
+    expect(screen.getByText('Nada foi registrado neste dia.')).toBeOnTheScreen();
+  });
+
+  it('undoes an absence from the day view and shows the day again without it', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, '2026-11-26', routineId, '2026-11-30');
+    mockParams = { view: 'day', date: '2026-11-26' };
+    await renderWithProviders(<CalendarScreen />, { db });
+    expect(screen.getByText('não fui')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Desfazer falta' }));
+
+    expect(screen.getByText('Falta desfeita')).toBeOnTheScreen();
+    expect(screen.queryByText('não fui')).not.toBeOnTheScreen();
+    expect(screen.getByText('descanso')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Desfazer falta' })).not.toBeOnTheScreen();
   });
 
   it('reads again when a workout changes', async () => {

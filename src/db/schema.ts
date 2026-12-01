@@ -81,6 +81,8 @@ export const routineVariations = sqliteTable(
       .notNull()
       .references(() => routines.id),
     position: integer('position').notNull(),
+    /** Name the user gave the variation; null means no name, so the automatic label is shown. */
+    name: text('name'),
   },
   (table) => [index('routine_variations_routine_id_idx').on(table.routineId)],
 );

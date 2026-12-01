@@ -19,6 +19,19 @@ import { ToastProvider } from '@/ui/toast/ToastProvider';
 
 import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
+import { cooldownClock, resetWriteCooldownForTests, WRITE_COOLDOWN_MS } from './writeCooldown';
+
+// By default every write finds the cooldown over, so tests may record sets one right after the
+// other; the tests of the cooldown itself take the clock in their own hands.
+let clock: jest.SpyInstance<number, []>;
+beforeEach(() => {
+  resetWriteCooldownForTests();
+  let tick = 0;
+  clock = jest
+    .spyOn(cooldownClock, 'now')
+    .mockImplementation(() => (tick += 2 * WRITE_COOLDOWN_MS));
+});
+afterEach(() => clock.mockRestore());
 
 // Every focus effect that is mounted, so a test can take the screen out of focus and back.
 const mockFocusEffects = new Set<() => void>();
@@ -204,6 +217,38 @@ describe('useLogSet', () => {
     const sets = setsOf(db, workoutId);
     expect(sets).toHaveLength(5);
     expect(sets.filter((set) => set.completedAt !== null)).toHaveLength(1);
+  });
+
+  it('confirms with the numbers of the pad in place of the ones on the card', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    expect(result.current.canConfirmWith({ reps: 0 })).toBe(false);
+    expect(result.current.canConfirmWith({ loadGrams: 22_500 })).toBe(true);
+    await act(async () => result.current.confirm({ loadGrams: 22_500, reps: 9 }));
+
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ loadGrams: 22_500, reps: 9 });
+    expect(result.current.ordinal).toBe(1);
+    expect(result.current.kind).toBe('work');
+  });
+
+  it('ignores every write for the cooldown after one went through, then accepts them again', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    clock.mockReturnValue(10_000);
+    await act(async () => result.current.confirm());
+    const [first] = setsOf(db, workoutId);
+
+    clock.mockReturnValue(10_000 + WRITE_COOLDOWN_MS - 1);
+    await act(async () => result.current.pressItem(first?.id ?? ''));
+    await act(async () => result.current.uncomplete());
+    expect(setsOf(db, workoutId)[0]?.completedAt).not.toBeNull();
+
+    clock.mockReturnValue(10_000 + WRITE_COOLDOWN_MS);
+    await act(async () => result.current.uncomplete());
+    expect(setsOf(db, workoutId)[0]?.completedAt).toBeNull();
   });
 
   it('corrects a done set, changing its kind only when it is saved', async () => {

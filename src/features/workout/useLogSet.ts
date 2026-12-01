@@ -28,10 +28,14 @@ import { reportError } from '@/errors/reportError';
 import type { PlateBarItem } from './PlateBar';
 import { useAttempt } from './useAttempt';
 import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
+import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
 
 const SCREEN = 'Registrar série';
 /** The key of the dashed plate that offers one more set. */
 const ADD_KEY = 'add';
+
+/** Numbers that are on the number pad and not yet on the card, to use in place of the card's. */
+export type PadOverride = { loadGrams?: number; reps?: number };
 
 export type LogSet = {
   workout: Workout | null;
@@ -48,12 +52,13 @@ export type LogSet = {
   reps: number | null;
   note: string | null;
   canConfirm: boolean;
+  canConfirmWith(override: PadOverride): boolean; // the same, as if the override were on the card
   menu: 'uncomplete' | 'remove' | null; // which action the three-dots menu offers
   pressItem(key: string): void;
   setKind(kind: SetKind): void;
   setLoad(grams: number): void;
   setReps(reps: number): void;
-  confirm(): void;
+  confirm(override?: PadOverride): void; // the override is what the number pad had open
   uncomplete(): void;
   remove(): void;
 };
@@ -205,11 +210,16 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const loadGrams = edits?.loadGrams ?? base.loadGrams;
   const reps = edits?.reps ?? base.reps;
 
-  const changed =
-    selectedSet !== null &&
-    (kind !== selectedSet.kind || loadGrams !== selectedSet.loadGrams || reps !== selectedSet.reps);
-  const canConfirm =
-    loadGrams !== null && reps !== null && reps >= 1 && (mode === 'record' || changed);
+  const canSave = (load: number | null, repetitions: number | null): boolean =>
+    load !== null &&
+    repetitions !== null &&
+    repetitions >= 1 &&
+    (mode === 'record' ||
+      (selectedSet !== null &&
+        (kind !== selectedSet.kind ||
+          load !== selectedSet.loadGrams ||
+          repetitions !== selectedSet.reps)));
+  const canConfirm = canSave(loadGrams, reps);
 
   const lastValues = lastTimeValues(slots, last);
   const items: PlateBarItem[] = slots.map((slot, index) => {
@@ -236,19 +246,22 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   }
 
   // Set while an action is in progress, cleared after the screen draws again: a second tap that
-  // arrives before that would act on the same set again.
+  // arrives before that would act on the same set again. The write is fast and the screen draws
+  // again within a human double tap, so after a write that went through the cooldown goes on
+  // ignoring taps: the second one would land on the next set, filled but never confirmed.
   const busy = useRef(false);
   useEffect(() => {
     busy.current = false;
   });
 
   const run = (action: string, work: () => void, after: Partial<View> = {}) => {
-    if (busy.current) return;
+    if (busy.current || writeCooldownActive()) return;
     busy.current = true;
     if (!attempt(action, work)) {
       busy.current = false;
       return;
     }
+    startWriteCooldown();
     update({ selection: null, edits: null, ...after });
     notifyWorkoutsChanged();
   };
@@ -278,6 +291,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     // workout that is over.
     note: mode === 'record' && workout?.status === 'in_progress' ? base.note : null,
     canConfirm,
+    canConfirmWith: (override) => canSave(override.loadGrams ?? loadGrams, override.reps ?? reps),
     menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',
     pressItem: (key) => {
       if (key === ADD_KEY) {
@@ -296,12 +310,15 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     },
     setLoad: (grams) => edit({ loadGrams: grams }),
     setReps: (next) => edit({ reps: next }),
-    confirm: () => {
-      if (!canConfirm || !exercise || loadGrams === null || reps === null) return;
+    confirm: (override = {}) => {
+      const confirmedLoad = override.loadGrams ?? loadGrams;
+      const confirmedReps = override.reps ?? reps;
+      if (!canSave(confirmedLoad, confirmedReps) || !exercise) return;
+      if (confirmedLoad === null || confirmedReps === null) return;
       run(
         'concluir série',
         () => {
-          const values = { kind, loadGrams, reps };
+          const values = { kind, loadGrams: confirmedLoad, reps: confirmedReps };
           if (selection.type === 'tentative') {
             addCompletedSet(db, exercise.id, { ...values, index: selection.index });
           } else if (mode === 'correct') {

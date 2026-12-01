@@ -26,6 +26,10 @@ export type Editing = {
   /** The number the stepper buttons start from: the typed number, else the field's own. */
   value: number | null;
   onChange: (value: number) => void;
+  /** Whether the card's button can save with the typed number in place. */
+  canConfirm: boolean;
+  /** What the card's button does while the pad is open: take the typed number, close, save. */
+  onConfirm: () => void;
 };
 
 type Props = {
@@ -38,6 +42,8 @@ type Props = {
 /** The set of the turn: its number and kind, the load and the reps, and the button that saves them. */
 export function SetCard({ logSet, stepGrams, editing, onPressValue }: Props) {
   const { kind, mode, menu } = logSet;
+  const canConfirm = editing ? editing.canConfirm : logSet.canConfirm;
+  const confirm = editing ? editing.onConfirm : () => logSet.confirm();
   const color = kindColor(kind);
   const menuItems =
     menu === 'uncomplete'
@@ -97,14 +103,14 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue }: Props) {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: !logSet.canConfirm }}
-        disabled={!logSet.canConfirm}
-        onPress={logSet.confirm}
+        accessibilityState={{ disabled: !canConfirm }}
+        disabled={!canConfirm}
+        onPress={confirm}
         style={({ pressed }) => [
           styles.confirm,
           { backgroundColor: color },
           pressed && styles.pressed,
-          !logSet.canConfirm && styles.disabled,
+          !canConfirm && styles.disabled,
         ]}
       >
         <AppText variant="heading" color={colors.background}>

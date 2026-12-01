@@ -1,0 +1,1 @@
+ALTER TABLE `routine_variations` ADD `name` text;

@@ -10,7 +10,7 @@ import { exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures
 
 import { migrateWithForeignKeysOff } from './migrate';
 import { workoutExercises, workouts, workoutSets } from './schema';
-import { seedDatabase } from './seed';
+import { legacySeed } from './testing/legacySeed';
 import type { Db } from './types';
 
 const DRIZZLE_FOLDER = path.resolve(__dirname, '../../drizzle');
@@ -178,8 +178,7 @@ describe('workout tables', () => {
       });
       expect(tableNames(db)).not.toContain(getTableName(workouts));
 
-      seedDatabase(db);
-      saveTestRoutine(db);
+      legacySeed(db);
       const before = rowCounts(db);
       expect(db.all(sql`SELECT hash FROM __drizzle_migrations`)).toHaveLength(1);
       expect(before['routine_variations']).toBe(2);

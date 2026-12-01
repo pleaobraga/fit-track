@@ -10,7 +10,7 @@ import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import { migrateWithForeignKeysOff } from './migrate';
 import { absences, workouts } from './schema';
-import { seedDatabase } from './seed';
+import { legacySeed } from './testing/legacySeed';
 import type { Db } from './types';
 
 const DRIZZLE_FOLDER = path.resolve(__dirname, '../../drizzle');
@@ -32,6 +32,12 @@ function absenceValues(routineId: string, overrides: Partial<Absence> = {}): Abs
   };
 }
 
+function migrationFolders(): fs.Dirent[] {
+  return fs
+    .readdirSync(DRIZZLE_FOLDER, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory());
+}
+
 function tableNames(db: Db): string[] {
   return db
     .all<{ name: string }>(sql`SELECT name FROM sqlite_master WHERE type = 'table'`)
@@ -46,26 +52,6 @@ function rowCounts(db: Db): Record<string, number> {
       db.get<{ total: number }>(sql.raw(`SELECT count(*) AS total FROM "${name}"`))?.total ?? -1;
   }
   return counts;
-}
-
-/** Inserts a finished workout with one exercise and one set, as the previous release stored it. */
-function insertFinishedWorkoutWithoutTimesKnown(db: Db, routineId: string): void {
-  const exerciseId = db.get<{ id: string }>(sql`SELECT id FROM exercises LIMIT 1`)?.id;
-  db.run(sql`INSERT INTO workouts (
-      id, created_at, updated_at, routine_id, routine_name, routine_version, variation_index,
-      variation_label, variation_count, rest_seconds, estimated_seconds, status, date, started_at,
-      ended_at, segment_started_at, elapsed_ms
-    ) VALUES (
-      'workout-1', ${now}, ${now}, ${routineId}, 'Ficha A', 1, 0, 'A1', 2, 60, 3600, 'completed',
-      '2026-11-30', ${now}, ${now + 3_000_000}, ${now}, 3000000
-    )`);
-  db.run(sql`INSERT INTO workout_exercises (
-      id, created_at, updated_at, workout_id, exercise_id, position
-    ) VALUES ('workout-exercise-1', ${now}, ${now}, 'workout-1', ${exerciseId}, 0)`);
-  db.run(sql`INSERT INTO workout_sets (
-      id, created_at, updated_at, workout_exercise_id, kind, position, planned, load_grams, reps,
-      completed_at
-    ) VALUES ('set-1', ${now}, ${now}, 'workout-exercise-1', 'work', 0, 1, 80000, 10, ${now})`);
 }
 
 describe('absences table', () => {
@@ -112,9 +98,7 @@ describe('workouts.timesKnown', () => {
       });
       expect(tableNames(db)).not.toContain(getTableName(absences));
 
-      seedDatabase(db);
-      const routineId = saveTestRoutine(db);
-      insertFinishedWorkoutWithoutTimesKnown(db, routineId);
+      legacySeed(db);
       const before = rowCounts(db);
       expect(before['workouts']).toBe(1);
       expect(before['workout_sets']).toBe(1);
@@ -124,7 +108,9 @@ describe('workouts.timesKnown', () => {
         migrate(db, { migrationsFolder: DRIZZLE_FOLDER });
       });
 
-      expect(db.all(sql`SELECT hash FROM __drizzle_migrations`)).toHaveLength(3);
+      expect(db.all(sql`SELECT hash FROM __drizzle_migrations`)).toHaveLength(
+        migrationFolders().length,
+      );
       expect(rowCounts(db)).toEqual({ ...before, absences: 0 });
       expect(db.all(sql`PRAGMA foreign_key_check`)).toEqual([]);
       const workout = db.select().from(workouts).get();
@@ -178,9 +164,9 @@ describe('workouts.timesKnown', () => {
 });
 
 describe('migration list', () => {
-  it('lists three migrations in drizzle/migrations.js', () => {
+  it('lists every migration folder in drizzle/migrations.js', () => {
     const text = fs.readFileSync(path.join(DRIZZLE_FOLDER, 'migrations.js'), 'utf8');
-    expect(text.match(/^import .* from '.*\.sql';$/gm)).toHaveLength(3);
+    expect(text.match(/^import .* from '.*\.sql';$/gm)).toHaveLength(migrationFolders().length);
     for (const name of OLD_MIGRATIONS) {
       expect(text).toContain(`./${name}/migration.sql`);
     }

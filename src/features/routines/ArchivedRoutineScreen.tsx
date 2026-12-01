@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
@@ -79,6 +79,9 @@ export default function ArchivedRoutineScreen() {
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const [loaded] = useState(() => load(db, id));
   const [selected, setSelected] = useState(0);
+  // Set at the first press of "Reativar" and kept once it went through: the screen is on its way
+  // out, and a second press would go back and show the toast again.
+  const reactivating = useRef(false);
 
   useEffect(() => {
     if (loaded.ok) return;
@@ -91,10 +94,13 @@ export default function ArchivedRoutineScreen() {
   const total = draft.variations.length;
 
   const reactivate = () => {
+    if (reactivating.current) return;
+    reactivating.current = true;
     try {
       unarchiveRoutine(db, id);
       notifyRoutinesChanged();
     } catch (error) {
+      reactivating.current = false;
       reportError(error, { screen: SCREEN, action: 'reativar ficha' });
       return;
     }

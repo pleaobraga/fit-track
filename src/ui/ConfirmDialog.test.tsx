@@ -34,3 +34,21 @@ it('renders nothing when not visible', async () => {
   await render(element);
   expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
 });
+
+it('draws the dialog without a message when none is given', async () => {
+  await render(
+    <ConfirmDialog
+      visible
+      title="Pular Remada curvada com barra?"
+      confirmLabel="Pular"
+      cancelLabel="Cancelar"
+      onConfirm={jest.fn()}
+      onCancel={jest.fn()}
+    />,
+  );
+  expect(screen.getByText('Pular Remada curvada com barra?')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Pular' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Cancelar' })).toBeOnTheScreen();
+  // No empty paragraph is left between the title and the buttons.
+  expect(screen.queryByText('')).not.toBeOnTheScreen();
+});

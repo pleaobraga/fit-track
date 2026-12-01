@@ -6,21 +6,34 @@ import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { Button } from './Button';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
-export type Option = { value: number; label: string };
+export type Option<T extends string | number = number> = {
+  value: T;
+  label: string;
+  icon?: IconName;
+};
 
-type Props = {
+type Props<T extends string | number> = {
   visible: boolean;
   title: string;
-  options: Option[];
-  value: number;
-  onSelect: (value: number) => void;
+  options: Option<T>[];
+  /** The chosen option, drawn checked. Left out, the sheet is a list of actions: none is checked. */
+  value?: T;
+  onSelect: (value: T) => void;
   onClose: () => void;
 };
 
-/** A bottom sheet with a short list of choices. Picking one reports it right away. */
-export function OptionSheet({ visible, title, options, value, onSelect, onClose }: Props) {
+/** A bottom sheet with a short list of choices or actions. Picking one reports it right away. */
+export function OptionSheet<T extends string | number>({
+  visible,
+  title,
+  options,
+  value,
+  onSelect,
+  onClose,
+}: Props<T>) {
+  const choosing = value !== undefined;
   // The app root provides the insets; without them (tests) the sheet has no extra room below.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   return (
@@ -41,21 +54,31 @@ export function OptionSheet({ visible, title, options, value, onSelect, onClose 
         <AppText variant="heading" style={styles.title}>
           {title}
         </AppText>
-        <View accessibilityRole="radiogroup">
+        <View accessibilityRole={choosing ? 'radiogroup' : undefined}>
           {options.map((option) => {
-            const selected = option.value === value;
+            const selected = choosing && option.value === value;
             return (
               <Pressable
                 key={option.value}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
+                accessibilityRole={choosing ? 'radio' : 'button'}
+                accessibilityState={choosing ? { checked: selected } : undefined}
                 onPress={() => onSelect(option.value)}
                 style={({ pressed }) => [styles.option, pressed && styles.pressed]}
               >
+                {option.icon ? (
+                  <View style={styles.tile}>
+                    <Icon
+                      name={option.icon}
+                      size={20}
+                      color={colors.textSecondary}
+                      testID={`option-icon-${option.icon}`}
+                    />
+                  </View>
+                ) : null}
                 <AppText
                   variant="body"
+                  style={[styles.label, selected && styles.selectedText]}
                   color={selected ? colors.accent : colors.text}
-                  style={selected && styles.selectedText}
                 >
                   {option.label}
                 </AppText>
@@ -90,10 +113,20 @@ const styles = StyleSheet.create({
     minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.line1,
   },
+  // The icon of an action sits in a rounded square to the left of its label.
+  tile: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  label: { flex: 1 },
   pressed: { backgroundColor: colors.surface2 },
   selectedText: { fontFamily: fontFamilies.semiBold },
   cancel: { marginTop: spacing.lg },

@@ -47,9 +47,10 @@ export function RoutineMenu({ routineId, used, dirty }: Props) {
     let copyName = '';
     const done = attempt('duplicar ficha', () => {
       copyName = duplicateRoutine(db, routineId).name;
-      notifyRoutinesChanged();
     });
     if (!done) return;
+    // Outside the `attempt`: the copy exists now, so a failing listener is not a failed write.
+    notifyRoutinesChanged();
     router.back();
     toast.show({ message: `${copyName} criada` });
   };
@@ -59,9 +60,9 @@ export function RoutineMenu({ routineId, used, dirty }: Props) {
     const done = attempt('arquivar ficha', () => {
       name = savedName();
       archiveRoutine(db, routineId);
-      notifyRoutinesChanged();
     });
     if (!done) return;
+    notifyRoutinesChanged();
     router.back();
     toast.show({
       message: `${name} arquivada`,
@@ -70,11 +71,9 @@ export function RoutineMenu({ routineId, used, dirty }: Props) {
   };
 
   const undoArchive = (name: string) => {
-    const done = attempt('desfazer arquivamento', () => {
-      unarchiveRoutine(db, routineId);
-      notifyRoutinesChanged();
-    });
-    if (done) toast.show({ message: describeReactivation(name) });
+    if (!attempt('desfazer arquivamento', () => unarchiveRoutine(db, routineId))) return;
+    notifyRoutinesChanged();
+    toast.show({ message: describeReactivation(name) });
   };
 
   const leaveWith = (action: LeavingAction, run: () => void) => {
@@ -91,11 +90,8 @@ export function RoutineMenu({ routineId, used, dirty }: Props) {
 
   const remove = (name: string) => {
     setDeleting(null);
-    const done = attempt('excluir ficha', () => {
-      deleteRoutine(db, routineId);
-      notifyRoutinesChanged();
-    });
-    if (!done) return;
+    if (!attempt('excluir ficha', () => deleteRoutine(db, routineId))) return;
+    notifyRoutinesChanged();
     router.back();
     toast.show({ message: `${name} excluída` });
   };

@@ -356,6 +356,18 @@ describe('error toast', () => {
   });
 });
 
+describe('the kind of each toast', () => {
+  it.each([
+    ['mostrar', 'confirmation'],
+    ['mostrar aviso', 'warning'],
+    ['mostrar erro', 'error'],
+  ])('is named on the toast shown by "%s": %s', async (trigger, kind) => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText(trigger));
+    expect(screen.getByTestId('toast').props['data-kind']).toBe(kind);
+  });
+});
+
 describe('useToast', () => {
   it('throws a clear error outside a ToastProvider', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});

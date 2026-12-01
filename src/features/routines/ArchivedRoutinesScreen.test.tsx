@@ -6,6 +6,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import ArchivedRoutinesScreen from './ArchivedRoutinesScreen';
+import * as routinesHook from './useRoutines';
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();
@@ -97,6 +98,24 @@ describe('ArchivedRoutinesScreen', () => {
     expect(screen.getByText('Ficha C reativada')).toBeOnTheScreen();
     expect(screen.queryByTestId(`archived-row-${c}`)).not.toBeOnTheScreen();
     expect(screen.getByTestId(`archived-row-${d}`)).toBeOnTheScreen();
+  });
+
+  it('keeps the routine reactivated, and reports no failed write, when telling the other screens fails', async () => {
+    const { db, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+    jest.spyOn(routinesHook, 'notifyRoutinesChanged').mockImplementationOnce(() => {
+      throw new Error('listener failed');
+    });
+
+    const row = within(screen.getByTestId(`archived-row-${c}`));
+    await expect(fireEvent.press(row.getByRole('button', { name: 'Reativar' }))).rejects.toThrow(
+      'listener failed',
+    );
+
+    expect(listRoutines(db).map((item) => item.id)).toContain(c);
+    expect(listErrors(db)).toHaveLength(0);
+    expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+    jest.restoreAllMocks();
   });
 
   it('says so when no routine is archived', async () => {

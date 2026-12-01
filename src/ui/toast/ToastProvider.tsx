@@ -145,17 +145,22 @@ function ToastBody({ toast, onDismiss }: { toast: ToastState; onDismiss: () => v
 }
 
 type FrameProps = {
+  kind: 'confirmation' | 'warning' | 'error';
   style: StyleProp<ViewStyle>;
   liveRegion: 'polite' | 'assertive';
   onDismiss: () => void;
   children: ReactNode;
 };
 
-/** The box every toast shares; screen readers get a "Fechar" action in place of a close button. */
-function ToastFrame({ style, liveRegion, onDismiss, children }: FrameProps) {
+/**
+ * The box every toast shares; screen readers get a "Fechar" action in place of a close button.
+ * `data-kind` names the kind of toast for tests; it changes nothing on the screen.
+ */
+function ToastFrame({ kind, style, liveRegion, onDismiss, children }: FrameProps) {
   return (
     <View
       testID="toast"
+      data-kind={kind}
       accessibilityLiveRegion={liveRegion}
       accessibilityActions={DISMISS_ACTIONS}
       onAccessibilityAction={(event) => {
@@ -171,7 +176,12 @@ function ToastFrame({ style, liveRegion, onDismiss, children }: FrameProps) {
 function ConfirmationToast({ input, onDismiss }: { input: ToastInput; onDismiss: () => void }) {
   const { action } = input;
   return (
-    <ToastFrame style={styles.confirmation} liveRegion="polite" onDismiss={onDismiss}>
+    <ToastFrame
+      kind="confirmation"
+      style={styles.confirmation}
+      liveRegion="polite"
+      onDismiss={onDismiss}
+    >
       <Icon name="check" size={17} color={colors.text} testID="toast-icon" />
       <View style={styles.message}>
         <AppText variant="body">{input.message}</AppText>
@@ -202,7 +212,7 @@ function ConfirmationToast({ input, onDismiss }: { input: ToastInput; onDismiss:
 
 function WarningToast({ message, onDismiss }: { message: string; onDismiss: () => void }) {
   return (
-    <ToastFrame style={styles.warning} liveRegion="polite" onDismiss={onDismiss}>
+    <ToastFrame kind="warning" style={styles.warning} liveRegion="polite" onDismiss={onDismiss}>
       <Icon name="info" size={17} color={colors.info} testID="toast-icon" />
       <View style={styles.message}>
         <AppText variant="body">{message}</AppText>
@@ -214,7 +224,7 @@ function WarningToast({ message, onDismiss }: { message: string; onDismiss: () =
 function ErrorToast({ entry, onDismiss }: { entry: ErrorEntry; onDismiss: () => void }) {
   const { copied, copy } = useCopyLog(entry);
   return (
-    <ToastFrame style={styles.error} liveRegion="assertive" onDismiss={onDismiss}>
+    <ToastFrame kind="error" style={styles.error} liveRegion="assertive" onDismiss={onDismiss}>
       <Icon name="alert" size={17} color={colors.danger} />
       <View style={styles.message}>
         <AppText variant="body">Aconteceu um erro</AppText>

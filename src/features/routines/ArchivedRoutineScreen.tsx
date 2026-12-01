@@ -98,14 +98,12 @@ export default function ArchivedRoutineScreen() {
   const reactivate = () => {
     if (reactivating.current) return;
     reactivating.current = true;
-    const done = attempt('reativar ficha', () => {
-      unarchiveRoutine(db, id);
-      notifyRoutinesChanged();
-    });
-    if (!done) {
+    if (!attempt('reativar ficha', () => unarchiveRoutine(db, id))) {
       reactivating.current = false;
       return;
     }
+    // Outside the `attempt`: the routine is reactivated now, so the guard stays up whatever follows.
+    notifyRoutinesChanged();
     router.back();
     toast.show({ message: describeReactivation(draft.name) });
   };

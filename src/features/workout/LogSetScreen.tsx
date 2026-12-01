@@ -13,6 +13,7 @@ import { formatLoad } from '@/domain/load';
 import { isDone } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -29,7 +30,6 @@ import { parsePadValue, pressKey, type PadKey, type PadMode } from './numberPadI
 import { PlateBar } from './PlateBar';
 import { SetCard, type Editing } from './SetCard';
 import { SetCountText } from './SetCountText';
-import { useAttempt } from '@/errors/useAttempt';
 import { useLogSet, type PadOverride } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';

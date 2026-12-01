@@ -28,6 +28,7 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { RoutineEditorProvider } from './RoutineEditorContext';
 import RoutineEditorScreen from './RoutineEditorScreen';
+import * as routinesHook from './useRoutines';
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();
@@ -686,6 +687,82 @@ describe('RoutineEditorScreen: menu', () => {
     expect(listErrors(db)).toHaveLength(0);
     expect(getRoutineDraft(db, id)).not.toBeNull();
     expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  describe('when telling the other screens fails after the write', () => {
+    // The write is committed: it is not a failed write, so nothing goes to the error log.
+    const failToTell = (times = 1) => {
+      const spy = jest.spyOn(routinesHook, 'notifyRoutinesChanged');
+      for (let i = 0; i < times; i += 1) {
+        spy.mockImplementationOnce(() => {
+          throw new Error('listener failed');
+        });
+      }
+    };
+
+    it('keeps the copy of a duplicated routine and reports no failed write', async () => {
+      const db = seededDb();
+      const id = ficha(db, 'Ficha C');
+      await renderEditor(db, id);
+      failToTell();
+
+      await openMenu();
+      await expect(
+        fireEvent.press(screen.getByRole('menuitem', { name: 'Duplicar ficha' })),
+      ).rejects.toThrow('listener failed');
+
+      expect(listRoutines(db).map((item) => item.name)).toContain('Ficha C (cópia)');
+      expect(listErrors(db)).toHaveLength(0);
+      expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+    });
+
+    it('keeps the archived routine and reports no failed write', async () => {
+      const db = seededDb();
+      const id = ficha(db, 'Ficha C');
+      await renderEditor(db, id);
+      failToTell();
+
+      await openMenu();
+      await expect(
+        fireEvent.press(screen.getByRole('menuitem', { name: 'Arquivar ficha' })),
+      ).rejects.toThrow('listener failed');
+
+      expect(listRoutines(db, { archived: true }).map((item) => item.id)).toEqual([id]);
+      expect(listErrors(db)).toHaveLength(0);
+      expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+    });
+
+    it('keeps the undone archive and reports no failed write', async () => {
+      const db = seededDb();
+      const id = ficha(db, 'Ficha C');
+      await renderEditor(db, id);
+      await openMenu();
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Arquivar ficha' }));
+      failToTell();
+
+      await expect(
+        fireEvent.press(screen.getByRole('button', { name: 'Desfazer' })),
+      ).rejects.toThrow('listener failed');
+
+      expect(listRoutines(db).map((item) => item.id)).toEqual([id]);
+      expect(listErrors(db)).toHaveLength(0);
+    });
+
+    it('keeps the routine deleted and reports no failed write', async () => {
+      const db = seededDb();
+      const id = ficha(db, 'Ficha C');
+      await renderEditor(db, id);
+      await openMenu();
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Excluir ficha' }));
+      failToTell();
+
+      await expect(
+        fireEvent.press(screen.getByRole('button', { name: 'Excluir' })),
+      ).rejects.toThrow('listener failed');
+
+      expect(getRoutineDraft(db, id)).toBeNull();
+      expect(listErrors(db)).toHaveLength(0);
+    });
   });
 
   it('confirms before deleting', async () => {

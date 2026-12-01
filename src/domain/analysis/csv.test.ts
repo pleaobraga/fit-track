@@ -1,0 +1,179 @@
+import { CSV_HEADER, csvFileName, csvTable, toCsv } from './csv';
+import type { ExerciseSession, SessionSet } from './evolution';
+import { bench, repsSet } from './testing/benchSessions';
+
+const HEADER = [
+  'data',
+  'ficha',
+  'variacao',
+  'posicao_no_treino',
+  'exercicio',
+  'serie',
+  'tipo',
+  'carga_kg',
+  'repeticoes',
+  'tempo_s',
+];
+
+function session(overrides: Partial<ExerciseSession>, sets: SessionSet[]): ExerciseSession {
+  return {
+    workoutId: 'w-x',
+    date: '2026-11-26',
+    startedAt: new Date(2026, 10, 26, 18, 0).getTime(),
+    title: 'Ficha A, Foco peito',
+    routineName: 'Ficha A',
+    variationLabel: 'Foco peito',
+    position: 1,
+    sets,
+    ...overrides,
+  };
+}
+
+describe('csvTable', () => {
+  it('has the header of the approved columns', () => {
+    expect(CSV_HEADER).toEqual(HEADER);
+    expect(csvTable([], 'Supino reto')).toEqual([HEADER]);
+  });
+
+  it('writes one row per done set with its kind, numbered in list order', () => {
+    const table = csvTable(bench.slice(-1), 'Supino reto');
+    expect(table[0]).toEqual(HEADER);
+    expect(table.slice(1)).toEqual([
+      [
+        '26/11/2026',
+        'Ficha A',
+        'Foco peito',
+        '1',
+        'Supino reto',
+        '1',
+        'aquecimento',
+        '40',
+        '12',
+        '',
+      ],
+      ['26/11/2026', 'Ficha A', 'Foco peito', '1', 'Supino reto', '2', 'trabalho', '70', '10', ''],
+      ['26/11/2026', 'Ficha A', 'Foco peito', '1', 'Supino reto', '3', 'trabalho', '75', '8', ''],
+    ]);
+  });
+
+  it('lists the newest workout first', () => {
+    const table = csvTable(bench, 'Supino reto');
+    const dates = table.slice(1).map((row) => row[0]);
+    expect(dates[0]).toBe('26/11/2026');
+    expect(dates[dates.length - 1]).toBe('29/09/2026');
+    expect(table).toHaveLength(1 + bench.length * 3); // header, then 3 done sets in each workout
+    const firstOfEach = table.slice(1).filter((row) => row[5] === '1');
+    expect(firstOfEach.map((row) => row[0])).toEqual([
+      '26/11/2026',
+      '18/11/2026',
+      '11/11/2026',
+      '03/11/2026',
+      '20/10/2026',
+      '13/10/2026',
+      '06/10/2026',
+      '29/09/2026',
+    ]);
+  });
+
+  it('writes the variation as stored in the workout and the position it was done in', () => {
+    const table = csvTable(
+      [session({ variationLabel: 'A1', position: 3 }, [repsSet(0, 1, 'work', 50, 10)])],
+      'Supino reto',
+    );
+    expect(table[1]?.slice(0, 5)).toEqual(['26/11/2026', 'Ficha A', 'A1', '3', 'Supino reto']);
+  });
+
+  it('writes a timed set with its seconds and no reps', () => {
+    const timed: SessionSet = {
+      kind: 'work',
+      measure: 'time',
+      loadGrams: 0,
+      reps: null,
+      seconds: 50,
+      completedAt: 1,
+    };
+    const table = csvTable([session({}, [timed])], 'Prancha');
+    expect(table[1]).toEqual([
+      '26/11/2026',
+      'Ficha A',
+      'Foco peito',
+      '1',
+      'Prancha',
+      '1',
+      'trabalho',
+      '0',
+      '',
+      '50',
+    ]);
+  });
+
+  it('writes 72,5 with a decimal comma', () => {
+    const table = csvTable([session({}, [repsSet(0, 1, 'work', 72.5, 6)])], 'Supino reto');
+    expect(table[1]?.[7]).toBe('72,5');
+  });
+
+  it('keeps a text that starts like a formula as text with a leading quote character', () => {
+    const table = csvTable(
+      [
+        session({ routineName: '=SOMA(A1)', variationLabel: '-1' }, [
+          repsSet(0, 1, 'work', 50, 10),
+        ]),
+      ],
+      '@cmd',
+    );
+    expect(table[1]?.[1]).toBe("'=SOMA(A1)");
+    expect(table[1]?.[2]).toBe("'-1");
+    expect(table[1]?.[4]).toBe("'@cmd");
+    expect(
+      csvTable([session({ routineName: '+55' }, [repsSet(0, 1, 'work', 50, 10)])], 'X')[1]?.[1],
+    ).toBe("'+55");
+  });
+
+  it('leaves a text with a formula character in the middle as it is', () => {
+    const table = csvTable(
+      [session({ routineName: 'Ficha A-B = 1' }, [repsSet(0, 1, 'work', 50, 10)])],
+      'Supino',
+    );
+    expect(table[1]?.[1]).toBe('Ficha A-B = 1');
+  });
+});
+
+describe('toCsv', () => {
+  it('starts with the BOM, separates by semicolon, quotes when needed and ends rows with CRLF', () => {
+    expect(
+      toCsv([
+        ['a;b', 'diz "oi"', 'x'],
+        ['linha\nnova', 'Ação', ''],
+      ]),
+    ).toBe('\uFEFF"a;b";"diz ""oi""";x\r\n"linha\nnova";Ação;\r\n');
+  });
+
+  it('quotes a field with a carriage return', () => {
+    expect(toCsv([['a\rb']])).toBe('\uFEFF"a\rb"\r\n');
+  });
+
+  it('writes only the BOM for an empty table', () => {
+    expect(toCsv([])).toBe('\uFEFF');
+  });
+
+  it('does not quote a decimal comma', () => {
+    expect(toCsv([['72,5']])).toBe('\uFEFF72,5\r\n');
+  });
+});
+
+describe('csvFileName', () => {
+  it('lowers the case, drops accents and joins with hyphens', () => {
+    expect(csvFileName('Supino reto', '2026-12-01')).toBe('supino-reto-2026-12-01.csv');
+    expect(csvFileName('Elevação lateral (máquina) 45°', '2026-12-01')).toBe(
+      'elevacao-lateral-maquina-45-2026-12-01.csv',
+    );
+  });
+
+  it('falls back to "exercicio" when nothing is left', () => {
+    expect(csvFileName('***', '2026-12-01')).toBe('exercicio-2026-12-01.csv');
+  });
+
+  it('keeps path characters out of the name', () => {
+    expect(csvFileName('../Rosca/direta\\', '2026-12-01')).toBe('rosca-direta-2026-12-01.csv');
+  });
+});

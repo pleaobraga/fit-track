@@ -34,7 +34,9 @@ export function RoutineSnapshot({ routine }: Props) {
       <Fact label="Quando ela se repete" value={describeRecurrence(routine.recurrence)} />
       {routine.variations.map((variation, variationIndex) => (
         <View key={variationIndex} style={styles.variation}>
-          <AppText variant="heading">{variationLabel(routine.name, variationIndex, total)}</AppText>
+          <AppText variant="heading">
+            {variationLabel(routine.name, variationIndex, total, variation.name ?? null)}
+          </AppText>
           {variation.exercises.map((exercise, exerciseIndex) => {
             const sets = describeSets(exercise.sets);
             return (

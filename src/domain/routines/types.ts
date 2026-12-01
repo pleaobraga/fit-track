@@ -15,7 +15,8 @@ export type RoutineExerciseDraft = {
   sets: SetDraft[];
 };
 
-export type VariationDraft = { exercises: RoutineExerciseDraft[] };
+/** `name` undefined or null means the automatic label. */
+export type VariationDraft = { name?: string | null; exercises: RoutineExerciseDraft[] };
 
 export type RoutineDraft = {
   name: string;

@@ -222,7 +222,13 @@ function titleOf(draft: RoutineDraft, variationIndex: number): string {
   const variationCount = draft.variations.length;
   return workoutTitle({
     routineName: draft.name,
-    variationLabel: variationLabel(draft.name, variationIndex, variationCount),
+    variationIndex,
+    variationLabel: variationLabel(
+      draft.name,
+      variationIndex,
+      variationCount,
+      draft.variations[variationIndex]?.name ?? null,
+    ),
     variationCount,
   });
 }

@@ -74,7 +74,7 @@ export default function PlannedSetsScreen() {
     draft.name.trim() === ''
       ? 'Nova ficha'
       : total > 1
-        ? `${draft.name}, variação ${variationLabel(draft.name, selectedVariation, total)}`
+        ? `${draft.name}, variação ${variationLabel(draft.name, selectedVariation, total, draft.variations[selectedVariation]?.name ?? null)}`
         : draft.name;
   const labels = setLabels(exercise.sets);
 

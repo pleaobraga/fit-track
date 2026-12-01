@@ -3,6 +3,8 @@ import {
   describeSets,
   routineGroups,
   validateRoutine,
+  variationNameField,
+  variationNameIndex,
 } from '@/domain/routines/validate';
 import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 
@@ -148,6 +150,102 @@ describe('validateRoutine', () => {
     draft.variations[1] = { exercises: [] };
     expect(validateRoutine(draft)).toEqual([
       { field: 'variations', message: 'A variação Peito e ombro 2 está sem exercícios.' },
+    ]);
+  });
+});
+
+describe('variation name field', () => {
+  it('names the field after the variation index and reads the index back', () => {
+    expect(variationNameField(1)).toBe('variationName:1');
+    expect(variationNameIndex('variationName:1')).toBe(1);
+    expect(variationNameIndex('variationName:12')).toBe(12);
+  });
+
+  it('gives no index for other fields', () => {
+    expect(variationNameIndex('name')).toBeNull();
+    expect(variationNameIndex('variations')).toBeNull();
+    expect(variationNameIndex('variationName:')).toBeNull();
+    expect(variationNameIndex('variationName:x')).toBeNull();
+  });
+});
+
+describe('validateRoutine variation names', () => {
+  function named(...names: (string | null | undefined)[]): RoutineDraft {
+    const draft = validDraft();
+    draft.variations = draft.variations.map((variation, index) => ({
+      ...variation,
+      name: names[index],
+    }));
+    return draft;
+  }
+
+  it('accepts variations with and without a name', () => {
+    expect(validateRoutine(named('Foco peito', null))).toEqual([]);
+    expect(validateRoutine(named(undefined, 'Foco costas'))).toEqual([]);
+  });
+
+  it('asks for a name when the field was emptied', () => {
+    expect(validateRoutine(named(null, ''))).toEqual([
+      { field: 'variationName:1', message: 'Dê um nome a esta variação.' },
+    ]);
+  });
+
+  it('accepts a name of exactly 20 characters', () => {
+    expect(validateRoutine(named('x'.repeat(20), null))).toEqual([]);
+  });
+
+  it('refuses a name longer than 20 characters', () => {
+    expect(validateRoutine(named('x'.repeat(21), null))).toEqual([
+      { field: 'variationName:0', message: 'Use até 20 caracteres.' },
+    ]);
+  });
+
+  it('refuses a name already used in the routine, ignoring case and accents', () => {
+    expect(validateRoutine(named('Foco Peito', 'foco péito'))).toEqual([
+      {
+        field: 'variationName:1',
+        message: 'Já existe uma variação com este nome nesta ficha.',
+      },
+    ]);
+  });
+
+  it('refuses a name equal to the automatic label of another variation', () => {
+    expect(validateRoutine(named('A2', null))).toEqual([
+      {
+        field: 'variationName:0',
+        message: 'Já existe uma variação com este nome nesta ficha.',
+      },
+    ]);
+  });
+
+  it('flags the variation that has a typed name when the other is automatic and comes later', () => {
+    expect(validateRoutine(named('a2', null))).toEqual([
+      { field: 'variationName:0', message: 'Já existe uma variação com este nome nesta ficha.' },
+    ]);
+  });
+
+  it('flags the variation that has a typed name when the other is automatic and comes first', () => {
+    expect(validateRoutine(named(null, 'a1'))).toEqual([
+      { field: 'variationName:1', message: 'Já existe uma variação com este nome nesta ficha.' },
+    ]);
+  });
+
+  it('reports the name errors right after the routine name', () => {
+    const draft = named('Foco peito', '');
+    draft.name = '';
+    draft.variations[0] = { name: 'Foco peito', exercises: [] };
+    expect(validateRoutine(draft).map((error) => error.field)).toEqual([
+      'name',
+      'variationName:1',
+      'variations',
+    ]);
+  });
+
+  it('uses the custom name in the messages about the variation', () => {
+    const draft = named('Foco peito', null);
+    draft.variations[0] = { name: 'Foco peito', exercises: [] };
+    expect(validateRoutine(draft)).toEqual([
+      { field: 'variations', message: 'A variação Foco peito está sem exercícios.' },
     ]);
   });
 });

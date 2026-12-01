@@ -1,17 +1,35 @@
-import { variationLabel } from '@/domain/routines/recurrence';
+import {
+  automaticVariationLabel,
+  draftVariationLabels,
+  VARIATION_NAME_MAX_LENGTH,
+} from '@/domain/routines/recurrence';
 import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
+import { normalizeText } from '@/domain/text';
 
 export type ValidationError = { field: string; message: string };
 
 const MAX_REST_DAYS = 30;
+const VARIATION_NAME_PREFIX = 'variationName:';
 
-export function countSets(sets: SetDraft[]): { warmup: number; work: number } {
+/** The form field of the name of the variation at `index`. */
+export function variationNameField(index: number): string {
+  return `${VARIATION_NAME_PREFIX}${index}`;
+}
+
+/** The variation index of a field made by `variationNameField`, or null for any other field. */
+export function variationNameIndex(field: string): number | null {
+  if (!field.startsWith(VARIATION_NAME_PREFIX)) return null;
+  const digits = field.slice(VARIATION_NAME_PREFIX.length);
+  return /^\d+$/.test(digits) ? Number(digits) : null;
+}
+
+export function countSets(sets: { kind: SetDraft['kind'] }[]): { warmup: number; work: number } {
   const warmup = sets.filter((set) => set.kind === 'warmup').length;
   return { warmup, work: sets.length - warmup };
 }
 
 /** Describes sets as "1 aquec. + 3 trab."; empty when there are none. */
-export function describeSets(sets: SetDraft[]): string {
+export function describeSets(sets: { kind: SetDraft['kind'] }[]): string {
   const { warmup, work } = countSets(sets);
   const parts: string[] = [];
   if (warmup > 0) parts.push(`${warmup} aquec.`);
@@ -28,16 +46,50 @@ export function routineGroups(draft: RoutineDraft): string[] {
   return [...groups];
 }
 
+/**
+ * Errors of the names given to variations, each on the field of its variation. Two variations
+ * with the same label are reported on the one with a typed name; when both have one, on the later.
+ */
+function validateVariationNames(draft: RoutineDraft, labels: string[]): ValidationError[] {
+  const errors: ValidationError[] = [];
+  draft.variations.forEach((variation, index) => {
+    const name = variation.name ?? null;
+    if (name === null) return;
+    const field = variationNameField(index);
+    if (name.trim() === '') {
+      errors.push({ field, message: 'Dê um nome a esta variação.' });
+    } else if (name.length > VARIATION_NAME_MAX_LENGTH) {
+      errors.push({ field, message: `Use até ${VARIATION_NAME_MAX_LENGTH} caracteres.` });
+    } else {
+      const key = normalizeText(name);
+      const clash = labels.some(
+        (other, otherIndex) =>
+          otherIndex !== index &&
+          normalizeText(other) === key &&
+          (otherIndex < index || draft.variations[otherIndex]?.name == null),
+      );
+      if (clash) {
+        errors.push({ field, message: 'Já existe uma variação com este nome nesta ficha.' });
+      }
+    }
+  });
+  return errors;
+}
+
 export function validateRoutine(draft: RoutineDraft): ValidationError[] {
   const errors: ValidationError[] = [];
   if (draft.name.trim() === '') {
     errors.push({ field: 'name', message: 'Informe o nome da ficha.' });
   }
+  const labels = draftVariationLabels(draft);
+  errors.push(...validateVariationNames(draft, labels));
   if (draft.variations.length === 0) {
     errors.push({ field: 'variations', message: 'A ficha precisa de pelo menos uma variação.' });
   }
   draft.variations.forEach((variation, index) => {
-    const label = variationLabel(draft.name, index, draft.variations.length);
+    // An emptied name is already reported on its own field; fall back to the automatic label here.
+    const label =
+      labels[index] || automaticVariationLabel(draft.name, index, draft.variations.length);
     if (variation.exercises.length === 0) {
       errors.push({ field: 'variations', message: `A variação ${label} está sem exercícios.` });
     }

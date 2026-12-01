@@ -20,7 +20,7 @@ export function describeUsage({ routineName, variationLabels }: Usage): {
 } {
   const [only] = variationLabels;
   const isSingleVariationRoutine =
-    variationLabels.length === 1 && only === variationLabel(routineName, 0, 1);
+    variationLabels.length === 1 && only === variationLabel(routineName, 0, 1, null);
   if (isSingleVariationRoutine || variationLabels.length === 0) return { routineName, detail: '' };
 
   const word = variationLabels.length === 1 ? 'variação' : 'variações';

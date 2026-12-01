@@ -231,4 +231,60 @@ describe('summarizeChanges', () => {
       'A: ordem dos exercícios alterada.',
     ]);
   });
+
+  describe('variation names', () => {
+    function withNames(...names: (string | null)[]): RoutineDraft {
+      const draft = base();
+      draft.variations = draft.variations.map((variation, index) => ({
+        ...variation,
+        name: names[index] ?? null,
+      }));
+      return draft;
+    }
+
+    it('says a variation was renamed, with the old and the new label', () => {
+      expect(summarizeChanges(base(), withNames('Foco peito'))).toEqual([
+        'Variação A1 passou a se chamar Foco peito.',
+      ]);
+      expect(summarizeChanges(withNames('Foco peito'), base())).toEqual([
+        'Variação Foco peito passou a se chamar A1.',
+      ]);
+      expect(summarizeChanges(withNames('Foco peito'), withNames('Foco costas'))).toEqual([
+        'Variação Foco peito passou a se chamar Foco costas.',
+      ]);
+    });
+
+    it('puts the rename first and uses the new label in the other lines of the variation', () => {
+      const next = withNames('Foco peito');
+      next.variations[0] = {
+        name: 'Foco peito',
+        exercises: [{ ...legPress, sets: [warmup, work, work, work, work] }],
+      };
+      expect(summarizeChanges(base(), next)).toEqual([
+        'Variação A1 passou a se chamar Foco peito.',
+        'Foco peito: Leg press 45° passou de 3 para 4 séries de trabalho.',
+      ]);
+    });
+
+    it('says nothing about names when only the routine name changed', () => {
+      expect(summarizeChanges(base(), { ...base(), name: 'Ficha B' })).toEqual([
+        'Nome passou de "Ficha A" para "Ficha B".',
+      ]);
+    });
+
+    it('says nothing when the names are the same', () => {
+      expect(summarizeChanges(withNames('Foco peito'), withNames('Foco peito'))).toEqual([]);
+    });
+
+    it('uses the custom name for a variation created or removed', () => {
+      const withThird = withNames('Foco peito', 'Foco costas');
+      withThird.variations.push({ name: 'Pernas', exercises: [legPress] });
+      expect(summarizeChanges(withNames('Foco peito', 'Foco costas'), withThird)).toEqual([
+        'Variação Pernas criada.',
+      ]);
+      expect(summarizeChanges(withThird, withNames('Foco peito', 'Foco costas'))).toEqual([
+        'Variação Pernas removida.',
+      ]);
+    });
+  });
 });

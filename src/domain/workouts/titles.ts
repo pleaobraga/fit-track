@@ -1,16 +1,37 @@
-import { SHORT_LABEL_PATTERN } from '@/domain/routines/recurrence';
+import { automaticVariationLabel, SHORT_LABEL_PATTERN } from '@/domain/routines/recurrence';
 
-type TitleSource = { routineName: string; variationLabel: string; variationCount: number };
+export type TitleSource = {
+  routineName: string;
+  variationIndex: number;
+  variationLabel: string;
+  variationCount: number;
+};
 
-/** "Ficha A, variação A1" with several variations, otherwise just the routine name. */
-export function workoutTitle(w: TitleSource): string {
-  if (w.variationCount <= 1) return w.routineName;
-  return `${w.routineName}, variação ${w.variationLabel}`;
+/** True when the variation had a custom name that day: its label is not the automatic one. */
+export function hasCustomVariationName(w: TitleSource): boolean {
+  return (
+    w.variationLabel !== automaticVariationLabel(w.routineName, w.variationIndex, w.variationCount)
+  );
 }
 
-/** "Ficha A1" for "Ficha X" routines with several variations, the label for other names. */
+/** "variação A1" for an automatic label, the name itself ("Foco peito") for a custom one. */
+export function variationMention(w: TitleSource): string {
+  return hasCustomVariationName(w) ? w.variationLabel : `variação ${w.variationLabel}`;
+}
+
+/** "Ficha A, variação A1" or "Ficha A, Foco peito" with several variations, else the routine name. */
+export function workoutTitle(w: TitleSource): string {
+  if (w.variationCount <= 1) return w.routineName;
+  return `${w.routineName}, ${variationMention(w)}`;
+}
+
+/**
+ * "Ficha A1" for "Ficha X" routines with several variations, the label for other names;
+ * a custom name reads like the full title.
+ */
 export function workoutShortTitle(w: TitleSource): string {
   if (w.variationCount <= 1) return w.routineName;
+  if (hasCustomVariationName(w)) return workoutTitle(w);
   return SHORT_LABEL_PATTERN.test(w.routineName.trim())
     ? `Ficha ${w.variationLabel}`
     : w.variationLabel;

@@ -60,7 +60,12 @@ export function listStartOptions(db: Db): StartOption[] {
     const variation = draft.variations[variationIndex];
     if (!variation) continue;
 
-    const label = variationLabel(draft.name, variationIndex, variationCount);
+    const label = variationLabel(
+      draft.name,
+      variationIndex,
+      variationCount,
+      variation.name ?? null,
+    );
     const setCount = variation.exercises.reduce((total, item) => total + item.sets.length, 0);
     options.push({
       routineId: routine.id,
@@ -68,7 +73,12 @@ export function listStartOptions(db: Db): StartOption[] {
       variationCount,
       variationIndex,
       variationLabel: label,
-      title: workoutTitle({ routineName: draft.name, variationLabel: label, variationCount }),
+      title: workoutTitle({
+        routineName: draft.name,
+        variationIndex,
+        variationLabel: label,
+        variationCount,
+      }),
       groups: unique(variation.exercises.map((item) => item.groupName)),
       exerciseCount: variation.exercises.length,
       estimatedSeconds: estimateSeconds(

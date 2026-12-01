@@ -136,9 +136,9 @@ export default function ArchivedRoutineScreen() {
         />
         {total > 1 ? (
           <View style={styles.tabs}>
-            {draft.variations.map((_, index) => {
+            {draft.variations.map((variation, index) => {
               const on = index === selected;
-              const label = variationLabel(draft.name, index, total);
+              const label = variationLabel(draft.name, index, total, variation.name ?? null);
               return (
                 <Pressable
                   key={index}

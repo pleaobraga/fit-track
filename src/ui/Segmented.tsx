@@ -10,11 +10,25 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
   /** Fills the selected option with this colour instead of the neutral one (a set's kind). */
   selectedColor?: string;
+  /** Smaller text and padding, sized to its content: the "Comparar com" control of the numbers view. */
+  compact?: boolean;
 };
 
-export function Segmented<T extends string>({ options, value, onChange, selectedColor }: Props<T>) {
+/** The options of a compact control are short, so each one reaches 48 dp of height by its slop. */
+const COMPACT_HIT_SLOP = { top: 11, bottom: 11 } as const;
+
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  selectedColor,
+  compact,
+}: Props<T>) {
   return (
-    <View accessibilityRole="radiogroup" style={styles.container}>
+    <View
+      accessibilityRole="radiogroup"
+      style={[styles.container, compact && styles.compactContainer]}
+    >
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -23,8 +37,10 @@ export function Segmented<T extends string>({ options, value, onChange, selected
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
+            hitSlop={compact ? COMPACT_HIT_SLOP : undefined}
             style={[
               styles.option,
+              compact && styles.compactOption,
               selected && styles.selected,
               selected && selectedColor !== undefined && { backgroundColor: selectedColor },
             ]}
@@ -38,7 +54,7 @@ export function Segmented<T extends string>({ options, value, onChange, selected
                     : colors.text
                   : colors.textMuted
               }
-              style={[styles.text, selected && styles.textSelected]}
+              style={[styles.text, compact && styles.compactText, selected && styles.textSelected]}
             >
               {option.label}
             </AppText>
@@ -67,4 +83,13 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.surface3 },
   text: { textAlign: 'center' },
   textSelected: { fontFamily: fontFamilies.semiBold },
+  // Mockup 30, ".v30-cmp .seg3 span": 5 × 9 padding, 11.5 pt text, no stretching.
+  compactContainer: { alignSelf: 'flex-start' },
+  compactOption: {
+    flex: 0,
+    minHeight: 0,
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+  },
+  compactText: { fontSize: 11.5, lineHeight: 16 },
 });

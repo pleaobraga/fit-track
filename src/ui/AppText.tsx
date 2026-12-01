@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, type StyleProp, type TextStyle } from 'react-native';
+import { Text, type StyleProp, type TextLayoutEvent, type TextStyle } from 'react-native';
 
 import { colors, typography, type TypographyVariant } from '@/theme/tokens';
 
@@ -9,11 +9,24 @@ type Props = {
   children: ReactNode;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  /** Tells how the text broke into lines, for a caller that has to know if it was cut. */
+  onTextLayout?: (event: TextLayoutEvent) => void;
 };
 
-export function AppText({ variant, color = colors.text, children, style, numberOfLines }: Props) {
+export function AppText({
+  variant,
+  color = colors.text,
+  children,
+  style,
+  numberOfLines,
+  onTextLayout,
+}: Props) {
   return (
-    <Text style={[typography[variant], { color }, style]} numberOfLines={numberOfLines}>
+    <Text
+      style={[typography[variant], { color }, style]}
+      numberOfLines={numberOfLines}
+      onTextLayout={onTextLayout}
+    >
       {children}
     </Text>
   );

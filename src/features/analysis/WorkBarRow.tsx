@@ -1,0 +1,70 @@
+import { StyleSheet, View } from 'react-native';
+
+import { formatWork } from '@/domain/analysis/work';
+import { formatSetTime } from '@/domain/measure';
+import { colors, fontFamilies } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+
+type Props = {
+  label: string;
+  /** In gram-repetitions, as the queries give it. */
+  work: number;
+  /** The share of the biggest work of the list; the callers may hand in 0, 1, a bit more, or NaN. */
+  fraction: number;
+  /** The total time of an exercise done by time, which has no work to show. */
+  timedSeconds?: number | null;
+};
+
+function clampFraction(fraction: number): number {
+  return Number.isNaN(fraction) ? 0 : Math.min(1, Math.max(0, fraction));
+}
+
+/**
+ * One line of a work comparison: the label, the work, and a bar as long as its share of the
+ * biggest one (mockup 15, ".hb"). With no work there is no bar; an exercise done by time shows
+ * its total time instead.
+ */
+export function WorkBarRow({ label, work, fraction, timedSeconds }: Props) {
+  const hasWork = work > 0;
+  const timed = !hasWork && timedSeconds !== undefined && timedSeconds !== null;
+  const value = timed ? formatSetTime(timedSeconds) : formatWork(work);
+  const valueColor = hasWork ? colors.text : timed ? colors.textMuted : colors.textFaint;
+  return (
+    <View style={styles.row}>
+      <View style={styles.line}>
+        <AppText
+          variant="label"
+          color={hasWork ? colors.text : colors.textSecondary}
+          style={styles.label}
+          numberOfLines={1}
+        >
+          {label}
+        </AppText>
+        <AppText variant="label" color={valueColor} style={styles.value}>
+          {value}
+        </AppText>
+      </View>
+      {hasWork ? (
+        <View
+          testID="work-bar"
+          style={[styles.bar, { width: `${clampFraction(fraction) * 100}%` }]}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // The border is the baseline the bars grow from; rows that touch draw it as one line.
+  row: { paddingVertical: 6, borderLeftWidth: 1, borderLeftColor: colors.line2 },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingLeft: 8 },
+  label: { flexShrink: 1 },
+  value: { fontFamily: fontFamilies.semiBold },
+  bar: {
+    height: 10,
+    marginTop: 4,
+    borderTopRightRadius: 4,
+    borderBottomRightRadius: 4,
+    backgroundColor: colors.accent,
+  },
+});

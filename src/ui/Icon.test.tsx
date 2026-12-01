@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
 describe('Icon', () => {
   it('draws "back" as the chevron of the mockups, not an arrow', async () => {
@@ -44,5 +44,20 @@ describe('Icon', () => {
     const svg = toJSON();
     if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
     expect(svg.props.className).toBe('lucide lucide-circle-check-big lucide-check-circle');
+  });
+
+  it('has the chart-line, list and download icons', async () => {
+    const classes = {
+      'chart-line': 'lucide-chart-line',
+      list: 'lucide-list',
+      download: 'lucide-download',
+    };
+    for (const [name, className] of Object.entries(classes)) {
+      const { toJSON, unmount } = await render(<Icon name={name as IconName} />);
+      const svg = toJSON();
+      if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+      expect(svg.props.className).toContain(className);
+      await unmount();
+    }
   });
 });

@@ -21,10 +21,10 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { Icon, type IconName } from '@/ui/Icon';
+import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -32,6 +32,7 @@ import { PlannedCard } from '../today/PlannedCard';
 import { openWorkoutExercise } from '../today/useToday';
 import { RoutineGroups } from '../routines/RoutineGroups';
 import { MiniPlates } from '../workout/MiniPlates';
+import { StatusMark } from '../workout/StatusMark';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { WorkoutExerciseBlock } from '../workout/WorkoutExerciseBlock';
 
@@ -73,35 +74,6 @@ function readDayData(db: Db, day: CalendarDay, today: string): DayData {
     data.error = error;
   }
   return data;
-}
-
-type MarkTone = 'done' | 'incomplete' | 'planned' | 'absence';
-
-const MARKS: Record<MarkTone, { color: string; icon: IconName | null }> = {
-  done: { color: colors.background, icon: 'check' },
-  incomplete: { color: colors.accent, icon: 'alert' },
-  planned: { color: colors.textSecondary, icon: null },
-  absence: { color: colors.danger, icon: null },
-};
-
-const markStyles = StyleSheet.create({
-  done: { backgroundColor: colors.accent, borderColor: colors.accent },
-  incomplete: { borderColor: colors.accent },
-  planned: { borderColor: colors.line3 },
-  absence: { borderColor: colors.danger },
-});
-
-/** The state of a day's entry as a small tag: filled yellow, or an outline of yellow, grey or red. */
-function StatusMark({ tone, label }: { tone: MarkTone; label: string }) {
-  const { color, icon } = MARKS[tone];
-  return (
-    <View style={[styles.mark, markStyles[tone]]}>
-      {icon ? <Icon name={icon} size={13} color={color} /> : null}
-      <AppText variant="caption" color={color}>
-        {label}
-      </AppText>
-    </View>
-  );
 }
 
 /** "18:20 a 19:02, 42 min de 44 previstos"; "horário não informado" when the times were never set. */
@@ -388,16 +360,6 @@ const styles = StyleSheet.create({
   section: { marginTop: spacing.md },
   line: { marginTop: spacing.xs },
   markRow: { flexDirection: 'row', marginTop: spacing.sm },
-  mark: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
   action: { marginTop: spacing.lg },
   launch: { marginTop: spacing.sm },
   exercises: { marginTop: spacing.md },

@@ -24,6 +24,10 @@ it('adds the up green token, the only green of the app', () => {
   expect(colors.up).toBe('#5FD4A8');
 });
 
+it('adds the tint of a changed row', () => {
+  expect(colors.accentSurface).toBe('#110D03');
+});
+
 it('names the aviso blue after the warm-up blue, with the tinted toast colours', () => {
   expect(colors.info).toBe(colors.warmup);
   expect(colors.infoSurface).toBe('#101827');

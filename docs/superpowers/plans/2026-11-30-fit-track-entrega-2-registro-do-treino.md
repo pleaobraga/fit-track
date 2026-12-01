@@ -821,7 +821,7 @@ export type PlateBarItem = {
 export function PlateBar(props: {
   items: PlateBarItem[];
   size: 'large' | 'small';
-  lastLabel?: string; // "26/11": adds the last-time column, with this text as its header
+  lastLabel?: string; // "26/11": comparison table (last time | hoje); without it, the plain table (carga | reps)
   onPressItem?: (key: string) => void;
   testID?: string;
 }): JSX.Element;
@@ -873,7 +873,7 @@ Regras:
 - `PlateBar` desliza para os lados e mantém a anilha da vez no centro quando ela muda. Nas pontas, a marca de séries escondidas (`"‹ 3"`, `"2 ›"`), que não aparece quando o lado não esconde nada. Cada coluna tem alvo de toque de pelo menos 44 de largura.
 - Sob cada anilha, o rótulo dela e uma tabelinha (tela `16-series-em-tabela`, quadros 1 e 2): duas colunas, a da última vez, com `lastLabel` no cabeçalho, e a de hoje, com `"hoje"` no cabeçalho; duas linhas, carga e repetições. À esquerda da barra, fixos, os rótulos das linhas: `"carga"` e `"reps"`. Carga em `colors.text` e repetições em `colors.reps`; os valores da última vez em tom apagado; campo nulo vira `"–"`.
 - Na série da vez (`today: 'now'`), o cabeçalho `"hoje"` fica na cor do tipo e as duas células mostram `"–"`. Onde não houve série equivalente (`last: 'none'`), a coluna da última vez mostra `"–"` nas duas linhas. A anilha tracejada de acrescentar não tem tabela.
-- Sem `lastLabel`, a tabela tem só a coluna de hoje e não tem cabeçalho, mas continua com as linhas de tabela (divisória entre as séries e entre carga e reps): é assim no tamanho pequeno, usado no resumo do treino (quadro 3 da tela 16; o usuário pediu em 30/11/2026 a tabela no resumo só com os dados de hoje, sem comparação e sem a linha "hoje"), e num exercício nunca feito.
+- Sem `lastLabel`, a tabela é a simples (tela `19-esconder-comparacao`, quadro 2; escolha do usuário em 30/11/2026 para todo lugar sem comparação): em cada série, uma linha de cabeçalho com duas colunas, `"carga"` e `"reps"`, e uma única linha embaixo com os valores de hoje; os rótulos fixos à esquerda não existem neste formato. Na série da vez o cabeçalho fica na cor do tipo e os valores são `"–"`; série pendente fica com as células vazias no tamanho pequeno e `"–"` no grande. É o formato do tamanho pequeno em todo o app (resumo, treino encerrado, dia do calendário, análise) e o da tela de registro quando a comparação está escondida ou o exercício nunca foi feito. Largura da coluna de cada série: 78 no tamanho grande, nos dois formatos; 64 no pequeno.
 - `pressKey`: com `fresh` verdadeiro, a primeira tecla substitui o texto. Carga: até 3 dígitos inteiros, uma vírgula, um dígito decimal. Repetições: até 3 dígitos, sem vírgula. Tecla que quebraria a regra é ignorada.
 - `parsePadValue`: carga por `parseLoad`; repetições inteiras de 1 a 999; texto vazio ou inválido dá `null`.
 - `ValueStepper`: botões com o passo escrito (`"−2,5"` e `"+2,5"` a partir de `stepGrams`; `"−1"` e `"+1"`), número grande com a unidade (`"kg"`, `"reps"`), repetições em `colors.reps`. De valor nulo, "+" leva ao passo (ou 1) e "−" a 0 (ou 1). Limites: carga de 0 a 999 900, repetições de 1 a 999. Tocar no número chama `onPressValue`. Rótulos de acessibilidade: "Diminuir carga", "Aumentar carga", "Diminuir repetições", "Aumentar repetições", e no número `"Carga, 65 kg, toque para digitar"` ou `"Repetições, 10, toque para digitar"`.
@@ -907,8 +907,8 @@ expect(parsePadValue('12', 'reps')).toBe(12);
 it('writes the label of each plate and today’s load and reps in the "hoje" column');
 it('marks the current set and shows dashes in its "hoje" column');
 it('writes last time’s load and reps under the date header, and dashes where there was no equivalent set');
-it('labels the two rows "carga" and "reps" once, at the left');
-it('draws only today’s column, with no header, without lastLabel');
+it('labels the two rows "carga" and "reps" once, at the left, when there is a lastLabel');
+it('without lastLabel, writes "carga" and "reps" as each set’s header, today’s values in one row below, and no row labels at the left');
 it('tells which plate was pressed');
 // NumberPad.test.tsx
 it('sends each key, hides the comma for reps, and disables OK when it cannot confirm');
@@ -1119,12 +1119,13 @@ git commit -m "feat: add the workout review screen"
 
 ### Task 11: Registrar série
 
-Telas de referência: `10-treino-estilo-final`, quadros 1, 2 e 3; `13-treino-estados-complementares`, quadro 3.
+Telas de referência: `10-treino-estilo-final`, quadros 1, 2 e 3; `13-treino-estados-complementares`, quadro 3; `19-esconder-comparacao`, quadros 1 e 2 (botão de comparação).
 
 **Files:**
 
 - Create: `src/features/workout/useLogSet.ts`, `SetCard.tsx`, `LogSetScreen.tsx`, `app/workout/[id]/exercise/[position].tsx`
-- Test: `useLogSet.test.tsx`, `LogSetScreen.test.tsx`
+- Modify: `src/db/repositories/settings.ts` (`showLastTime: boolean`, padrão `true`, gravado como as outras chaves; sem migração, a tabela é chave e valor), `src/ui/Icon.tsx` só se o nome `history` ainda não existir
+- Test: `useLogSet.test.tsx`, `LogSetScreen.test.tsx`, acréscimo em `settings.test.ts`
 
 **Interfaces:**
 
@@ -1137,7 +1138,10 @@ export type LogSet = {
   workout: Workout | null;
   exercise: WorkoutExercise | null;
   items: PlateBarItem[]; // slots + the dashed plate, ready for PlateBar
-  lastLabel: string | undefined; // "26/11"
+  lastLabel: string | undefined; // "26/11"; undefined when there is no last time or the comparison is hidden
+  canToggleLast: boolean; // false when the exercise has no last time
+  showLast: boolean; // the stored preference
+  toggleLast(): void;
   kind: SetKind;
   ordinal: number;
   mode: 'record' | 'correct'; // 'correct' when the selected set is already done
@@ -1161,7 +1165,8 @@ Regras:
 
 - A tela lê o treino do banco e relê depois de cada ação. A única coisa que vive só na tela é a seleção, o tipo ligado e os dois números ainda não gravados.
 - Ao abrir, a série da vez é `initialSelection`. Sempre que a seleção muda para uma série pendente ou tentativa, os números voltam ao `prefillSet` dela, com `getLastTimes` do exercício; para uma série feita, voltam ao que está gravado. Enquanto a seleção não muda, o que o usuário ajustou fica.
-- A linha da última vez usa `sameVariation ?? anywhere`: `lastLabel` é `formatDayMonth(startedAt)`, e cada anilha recebe `last` de `lastTimeValues` (`'none'` onde não houve). Sem última vez, a coluna da última vez não aparece. Série feita mostra o gravado em `today`; a da vez mostra `'now'`.
+- A linha da última vez usa `sameVariation ?? anywhere`: `lastLabel` é `formatDayMonth(startedAt)`, e cada anilha recebe `last` de `lastTimeValues` (`'none'` onde não houve). Sem última vez, a coluna da última vez não aparece.
+- Botão de comparação (tela `19-esconder-comparacao`, aprovada em 30/11/2026): um botão só com ícone (`history`), à direita da linha de `describeSetCount`, liga e desliga a comparação com a última vez. Ligado fica na cor de destaque, desligado em cinza; rótulos de acessibilidade `"Esconder a última vez"` e `"Mostrar a última vez"`. `toggleLast` grava `showLastTime` com `updateSettings` e vale para todos os exercícios e treinos; o padrão é ligado. Com a comparação desligada, `lastLabel` vai `undefined` e a `PlateBar` desenha a tabela simples. O botão não aparece quando o exercício não tem última vez (`canToggleLast` falso). A nota de origem da carga não depende do botão. Série feita mostra o gravado em `today`; a da vez mostra `'now'`.
 - Depois da última anilha vem a tracejada, rotulada "série". Tocá-la seleciona `selectNewAtEnd` com o tipo ligado. Ela não aparece quando a própria série da vez já é uma tentativa no fim.
 - Tocar numa anilha seleciona aquela série. O seletor "Aquecimento / Trabalho": com série pendente ou tentativa, aplica `selectKind`; com série feita (correção), só muda o tipo que será gravado em "Salvar correção".
 - Cabeçalho do cartão: `"2ª série"` na cor do tipo, o seletor, e o menu de três pontos, que só existe para série já gravada: `"Desfazer série"` na feita; `"Remover série"`, em cor de perigo, na pendente.

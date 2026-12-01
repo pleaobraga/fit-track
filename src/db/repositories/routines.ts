@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, max, ne } from 'drizzle-orm';
 
+import type { Measure } from '@/domain/measure';
 import {
   describeRecurrence,
   draftVariationLabels,
@@ -87,6 +88,7 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
             exerciseId: routineExercises.exerciseId,
             exerciseName: exercises.name,
             groupName: muscleGroups.name,
+            measure: exercises.measure,
           })
           .from(routineExercises)
           .innerJoin(exercises, eq(routineExercises.exerciseId, exercises.id))
@@ -105,6 +107,7 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
             kind: plannedSets.kind,
             loadGrams: plannedSets.loadGrams,
             reps: plannedSets.reps,
+            seconds: plannedSets.seconds,
           })
           .from(plannedSets)
           .where(inArray(plannedSets.routineExerciseId, exerciseRowIds))
@@ -119,9 +122,15 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
         exerciseId: e.exerciseId,
         exerciseName: e.exerciseName,
         groupName: e.groupName,
+        measure: e.measure,
         sets: setRows
           .filter((s) => s.routineExerciseId === e.id)
-          .map((s): SetDraft => ({ kind: s.kind, loadGrams: s.loadGrams, reps: s.reps })),
+          .map((s): SetDraft => ({
+            kind: s.kind,
+            loadGrams: s.loadGrams,
+            reps: s.reps,
+            seconds: s.seconds,
+          })),
       })),
   }));
 
@@ -134,7 +143,10 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
   };
 }
 
-/** What counts as a change: everything the user planned and the variation names, but not the routine's start date. */
+/**
+ * What counts as a change: everything the user planned and the variation names, but not the
+ * routine's start date. The measure is not part of it: it belongs to the exercise, not to the routine.
+ */
 function contentKey(draft: RoutineDraft): string {
   const { recurrence } = draft;
   return JSON.stringify({
@@ -148,7 +160,7 @@ function contentKey(draft: RoutineDraft): string {
       name: variation.name ?? null,
       exercises: variation.exercises.map((exercise) => ({
         exerciseId: exercise.exerciseId,
-        sets: exercise.sets.map((set) => [set.kind, set.loadGrams, set.reps]),
+        sets: exercise.sets.map((set) => [set.kind, set.loadGrams, set.reps, set.seconds ?? null]),
       })),
     })),
   });
@@ -158,11 +170,56 @@ function sortedWeekdays(weekdays: number[]): number[] {
   return [...new Set(weekdays)].sort((a, b) => a - b);
 }
 
+/** The exercises' measure as it is now, by exercise id. */
+function currentMeasures(db: Db, draft: RoutineDraft): Map<string, Measure> {
+  const ids = [...new Set(draft.variations.flatMap((v) => v.exercises.map((e) => e.exerciseId)))];
+  if (ids.length === 0) return new Map();
+  return new Map(
+    db
+      .select({ id: exercises.id, measure: exercises.measure })
+      .from(exercises)
+      .where(inArray(exercises.id, ids))
+      .all()
+      .map((row) => [row.id, row.measure]),
+  );
+}
+
+/** The draft with each exercise carrying the measure it has now, and sets that fit it. */
+function fitToMeasures(draft: RoutineDraft, db: Db): RoutineDraft {
+  const measureOf = currentMeasures(db, draft);
+  return {
+    ...draft,
+    variations: draft.variations.map((variation) => ({
+      ...variation,
+      exercises: variation.exercises.map((exercise) =>
+        withMeasure(exercise, measureOf.get(exercise.exerciseId) ?? exercise.measure ?? 'reps'),
+      ),
+    })),
+  };
+}
+
+/**
+ * The exercise with its measure and sets that fit it: a timed exercise plans no repetitions and
+ * a repetitions one plans no seconds.
+ */
+function withMeasure(exercise: RoutineExerciseDraft, measure: Measure): RoutineExerciseDraft {
+  return {
+    ...exercise,
+    measure,
+    sets: exercise.sets.map((set) =>
+      measure === 'time'
+        ? { ...set, reps: null, seconds: set.seconds ?? null }
+        : { ...set, seconds: null },
+    ),
+  };
+}
+
 /**
  * The draft as it is stored: the name trimmed with inner whitespace collapsed (a keyboard
  * suggestion leaves a trailing space), each variation name cleaned the same way (null when it
  * is missing or is the automatic label) and the weekdays sorted without repeats. `saveRoutine`
- * uses only this form for validation, rows, snapshot, comparison and summary.
+ * uses only this form for validation, rows, snapshot, comparison and summary (once
+ * `fitToMeasures` has put the exercises' measure in it).
  */
 function normalizeDraft(draft: RoutineDraft): RoutineDraft {
   const { recurrence } = draft;
@@ -230,6 +287,7 @@ function insertChildren(db: Db, routineId: string, draft: RoutineDraft, now: num
             position: setPosition,
             loadGrams: set.loadGrams,
             reps: set.reps,
+            seconds: set.seconds ?? null,
             createdAt: now,
             updatedAt: now,
           })
@@ -329,7 +387,7 @@ export function saveRoutine(
   input: { id?: string; draft: RoutineDraft },
   now: number = Date.now(),
 ): { id: string; version: number; changed: boolean } {
-  const draft = normalizeDraft(input.draft);
+  const draft = fitToMeasures(normalizeDraft(input.draft), db);
   const [first] = validateRoutine(draft);
   if (first) throw new ValidationError(first.field, first.message);
 
@@ -337,7 +395,8 @@ export function saveRoutine(
     if (input.id === undefined) return createRoutine(tx, draft, now);
 
     const row = requireRoutine(tx, input.id);
-    const previous = readDraft(tx, row);
+    // The stored planned values of the other measure stay until now; they are not a change.
+    const previous = fitToMeasures(readDraft(tx, row), tx);
     // A routine never trained, started later than it was: the absences it holds before the new
     // start would be days it was never planned for.
     if (draft.startDate > previous.startDate && !isRoutineUsed(tx, row.id)) {

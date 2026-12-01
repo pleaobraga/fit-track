@@ -4,9 +4,7 @@ import { AppState } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import {
-  getCalendarDays,
-  getNextPlannedDates,
-  getPlannedToday,
+  getTodayPlan,
   recordMissedDays,
   type AbsenceEntry,
   type PlannedEntry,
@@ -77,23 +75,20 @@ export function openWorkoutExercise(
 
 function readToday(db: Db): TodayData {
   const today = todayIsoDate();
-  // The calendar day has the absence only when the day has no workout: a workout overrides it.
-  const [todayEntry] = getCalendarDays(db, today, today, today)[0]?.entries ?? [];
   return {
     active: getActiveWorkout(db),
     incomplete: listIncompleteWorkouts(db),
     doneToday: listFinishedWorkoutsOn(db, today),
     options: listStartOptions(db),
-    planned: getPlannedToday(db, today),
-    absenceToday: todayEntry?.kind === 'absence' ? todayEntry : null,
-    nextDates: getNextPlannedDates(db, today),
+    ...getTodayPlan(db, today),
   };
 }
 
 /**
  * What the Today screen shows. Every read first closes a workout forgotten open since an earlier day
  * and records the planned days that went by without a record.
- * Reads again on focus, on `notifyWorkoutsChanged` and when the app comes back to the front. The
+ * Reads again on focus, on `notifyWorkoutsChanged` while focused and when the app comes back to
+ * the front (focused or not: it closes a workout forgotten overnight). The
  * first time it reads after the app opens, a workout in progress is opened straight away.
  */
 export function useToday(): TodayData {
@@ -140,8 +135,23 @@ export function useToday(): TodayData {
     }
   }, [db]);
 
-  useFocusEffect(reload);
-  useReloadOnWorkoutsChanged(reload);
+  // A change announced while another screen is on top (every set recorded) only matters once this
+  // one is back: it reads on focus anyway, so until then the announcement is left alone.
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      reload();
+      return () => {
+        focused.current = false;
+      };
+    }, [reload]),
+  );
+  useReloadOnWorkoutsChanged(
+    useCallback(() => {
+      if (focused.current) reload();
+    }, [reload]),
+  );
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') reload();

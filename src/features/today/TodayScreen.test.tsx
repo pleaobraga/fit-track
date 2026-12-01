@@ -16,6 +16,7 @@ import {
 import type { Db } from '@/db/types';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { resetScreenFocus, setScreenFocused } from '@/testing/screenFocus';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 
@@ -24,13 +25,12 @@ import { resetLaunchResumeForTests } from './useToday';
 import { notifyWorkoutsChanged, useWorkout } from '../workout/useWorkout';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => {
-  const { useEffect } = jest.requireActual<typeof import('react')>('react');
-  return {
-    useRouter: () => ({ push: mockPush }),
-    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
-  };
-});
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useFocusEffect:
+    jest.requireActual<typeof import('@/testing/screenFocus')>('@/testing/screenFocus')
+      .useFocusEffect,
+}));
 
 const minute = 60_000;
 const day = 24 * 60 * minute;
@@ -40,6 +40,7 @@ const startedAt = new Date(2026, 10, 30, 18, 18).getTime();
 
 beforeEach(() => {
   mockPush.mockReset();
+  resetScreenFocus();
   resetLaunchResumeForTests();
   // Only the clock is faked: timers and microtasks stay real for the test library.
   jest.useFakeTimers({
@@ -362,6 +363,61 @@ describe('TodayScreen', () => {
 
     await unmount();
     expect(remove).toHaveBeenCalled();
+    jest.restoreAllMocks();
+  });
+
+  it('does not read anything when workouts change while the screen is not focused, and reads on focus', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderWithProviders(<TodayScreen />, { db });
+    await act(async () => setScreenFocused(false));
+    const record = jest.spyOn(planning, 'recordMissedDays');
+    const select = jest.spyOn(db, 'select');
+    const transaction = jest.spyOn(db, 'transaction');
+    startTestWorkout(db, { now: startedAt });
+    select.mockClear();
+    transaction.mockClear();
+
+    await act(async () => notifyWorkoutsChanged());
+
+    expect(select).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+    expect(screen.queryByText('Em andamento')).not.toBeOnTheScreen();
+
+    await act(async () => setScreenFocused(true));
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Em andamento')).toBeOnTheScreen();
+    jest.restoreAllMocks();
+  });
+
+  it('reads at once when workouts change while the screen is focused', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderWithProviders(<TodayScreen />, { db });
+    expect(screen.queryByText('Em andamento')).not.toBeOnTheScreen();
+
+    startTestWorkout(db, { now: startedAt });
+    await act(async () => notifyWorkoutsChanged());
+
+    expect(screen.getByText('Em andamento')).toBeOnTheScreen();
+  });
+
+  it('still reads when the app comes back to the front while the screen is not focused', async () => {
+    let onChange: (state: AppStateStatus) => void = () => {};
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
+      if (type === 'change') onChange = listener;
+      return { remove: jest.fn() };
+    });
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderWithProviders(<TodayScreen />, { db });
+    await act(async () => setScreenFocused(false));
+
+    startTestWorkout(db, { now: startedAt });
+    await act(async () => onChange('active'));
+
+    expect(screen.getByText('Em andamento')).toBeOnTheScreen();
     jest.restoreAllMocks();
   });
 

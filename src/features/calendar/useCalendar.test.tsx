@@ -7,24 +7,25 @@ import * as planning from '@/db/repositories/planning';
 import { monthGrid, weekDays } from '@/domain/planning/calendar';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { resetScreenFocus, setScreenFocused } from '@/testing/screenFocus';
 
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { useCalendar, type Calendar } from './useCalendar';
 
 let mockParams: { view?: string; date?: string } = {};
-jest.mock('expo-router', () => {
-  const { useEffect } = jest.requireActual<typeof import('react')>('react');
-  return {
-    useLocalSearchParams: () => mockParams,
-    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
-  };
-});
+jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => mockParams,
+  useFocusEffect:
+    jest.requireActual<typeof import('@/testing/screenFocus')>('@/testing/screenFocus')
+      .useFocusEffect,
+}));
 
 // Monday, 30/11/2026.
 const monday = new Date(2026, 10, 30, 18, 10).getTime();
 
 beforeEach(() => {
   mockParams = {};
+  resetScreenFocus();
   jest.useFakeTimers({
     now: monday,
     doNotFake: [
@@ -137,6 +138,30 @@ describe('useCalendar', () => {
     await act(async () => latest().setView('day'));
     await act(async () => latest().goTo('2026-12-02', 'month'));
     expect(record).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not read anything when workouts change while not focused, and reads again on focus', async () => {
+    const record = jest.spyOn(planning, 'recordMissedDays');
+    const days = jest.spyOn(planning, 'getCalendarDays');
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderWithProviders(<Probe />, { db });
+    await act(async () => setScreenFocused(false));
+    const select = jest.spyOn(db, 'select');
+    const transaction = jest.spyOn(db, 'transaction');
+    record.mockClear();
+    days.mockClear();
+
+    await act(async () => notifyWorkoutsChanged());
+
+    expect(select).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+    expect(days).not.toHaveBeenCalled();
+
+    await act(async () => setScreenFocused(true));
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(days).toHaveBeenCalled();
   });
 
   it('reports a failed read without crashing the render, and shows no days', async () => {

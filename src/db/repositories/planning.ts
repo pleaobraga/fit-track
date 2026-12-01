@@ -15,6 +15,7 @@ import { absences, routines, settings, workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
 import { getRoutineDraft, listRoutines } from './routines';
 import { getSettings, type Settings } from './settings';
+import { hasWorkoutOn } from './workouts';
 
 export type PlannedEntry = {
   kind: 'planned';
@@ -371,4 +372,41 @@ export function getNextPlannedDates(db: Db, today: string): Record<string, strin
     if (!(day.routineId in next)) next[day.routineId] = day.date;
   }
   return next;
+}
+
+/**
+ * What the Today screen needs from the plan, from one read of the facts and one plan: what is
+ * planned for today (as `getPlannedToday`), today's absence unless a workout of today overrides
+ * it (as the absence of `getCalendarDays` for today) and the next planned day of each routine
+ * (as `getNextPlannedDates`).
+ */
+export function getTodayPlan(
+  db: Db,
+  today: string,
+): {
+  planned: PlannedEntry | null;
+  absenceToday: AbsenceEntry | null;
+  nextDates: Record<string, string>;
+} {
+  const facts = readFacts(db);
+  const { planned } = buildPlan({
+    ...facts.input,
+    today,
+    until: addDays(today, NEXT_PLANNED_DAYS),
+    autoSince: readPlanningSince(db) ?? today,
+  });
+  const build = entryBuilder(db, facts, getSettings(db));
+
+  const plannedToday = planned.find((item) => item.date === today);
+  const absence = facts.input.absences.find((fact) => fact.date === today);
+  const nextDates: Record<string, string> = {};
+  for (const day of planned) {
+    if (!(day.routineId in nextDates)) nextDates[day.routineId] = day.date;
+  }
+  return {
+    planned: plannedToday ? build.planned(plannedToday) : null,
+    absenceToday:
+      absence && !hasWorkoutOn(db, today) ? build.absence(today, absence.routineId) : null,
+    nextDates,
+  };
 }

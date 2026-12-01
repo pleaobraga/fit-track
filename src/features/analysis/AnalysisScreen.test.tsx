@@ -33,6 +33,18 @@ describe('AnalysisScreen', () => {
     expect(screen.getByRole('button', { name: 'Todos' })).toBeOnTheScreen();
   });
 
+  it('keeps the chosen filter of the history while the tab lives', async () => {
+    await renderWithProviders(<AnalysisScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Não concluídos' }));
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Exercícios' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Treinos' }));
+
+    expect(screen.getByRole('button', { name: 'Não concluídos' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Todos' })).not.toBeSelected();
+    expect(screen.getByText('Nenhum treino não concluído')).toBeOnTheScreen();
+  });
+
   it('is a tab screen and leaves the bottom to the tab bar', async () => {
     await renderWithProviders(<AnalysisScreen />);
 

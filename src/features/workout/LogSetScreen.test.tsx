@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
-import { completeSet, getWorkout } from '@/db/repositories/workouts';
+import { applyWorkoutEdits, completeSet, getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
@@ -758,6 +758,31 @@ describe('LogSetScreen', () => {
       expect(within(previous).getByText('Remada curvada com barra')).toBeOnTheScreen();
       await fireEvent.press(previous);
       expect(mockReplace).toHaveBeenLastCalledWith(`/workout/${setup.workoutId}/exercise/0`);
+    });
+
+    it('leads "Anterior" and "Próximo" by the new order after the exercises were reordered', async () => {
+      const setup = fixture();
+      const [remada, voador] = getWorkout(setup.db, setup.workoutId)?.exercises ?? [];
+      if (!remada || !voador) throw new Error('two exercises expected');
+      applyWorkoutEdits(setup.db, setup.workoutId, [
+        { workoutExerciseId: voador.id, exerciseId: voador.exerciseId },
+        { workoutExerciseId: remada.id, exerciseId: remada.exerciseId },
+      ]);
+      await renderLogSet(setup);
+
+      expect(screen.queryByRole('button', { name: /Anterior/ })).not.toBeOnTheScreen();
+      expect(
+        within(screen.getByRole('button', { name: /Próximo/ })).getByText(
+          'Remada curvada com barra',
+        ),
+      ).toBeOnTheScreen();
+
+      await screen.unmount();
+      await renderLogSet(setup, 1);
+      expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeOnTheScreen();
+      expect(
+        within(screen.getByRole('button', { name: /Anterior/ })).getByText('Voador'),
+      ).toBeOnTheScreen();
     });
 
     it('puts "Anterior" and "Próximo" in the scrolling content under the card, and pins only the two actions', async () => {

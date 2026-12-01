@@ -1,10 +1,12 @@
-import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, type ReactNode } from 'react';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import { useDb } from '@/db/DbProvider';
 import {
   addWorkoutExercises,
+  applyWorkoutEdits,
   setCurrentPosition,
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
@@ -14,19 +16,23 @@ import { initialSelection } from '@/domain/workouts/selection';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitle } from '@/domain/workouts/titles';
 import type { Workout, WorkoutExercise } from '@/domain/workouts/types';
+import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
+import { useToast } from '@/ui/toast/useToast';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { positionInProgress } from './exerciseOrder';
+import { ReviewExerciseRow } from './ReviewExerciseRow';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
+import { useWorkoutEditDraft } from './useWorkoutEditDraft';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
-import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
+import { PausedDim, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Resumo do treino';
 const CLOCK_REFRESH_MS = 20_000;
@@ -53,20 +59,74 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
  * The workout in progress at a glance: when it started, how long it has taken against the
  * estimate, the rest between sets, and every exercise with its sets. The top and the three facts
  * stay in place while the list scrolls, and the button under it continues the exercise in progress.
+ *
+ * The pencil in the top bar turns on the edit mode: the exercises become short rows that can be
+ * dragged, swapped, removed and added, in a draft that "Salvar alterações" writes at once. Turning
+ * the pencil off, or going back, drops the draft; so does the summary gaining focus again.
  */
 export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) {
   const db = useDb();
   const router = useRouter();
   const now = useNow(CLOCK_REFRESH_MS);
 
+  const toast = useToast();
   const attempt = useAttempt(SCREEN);
+  const draft = useWorkoutEditDraft(workout);
+  const { editing, discard } = draft;
 
+  // The row whose exercise the picker is going to replace.
+  const swapping = useRef<string | null>(null);
+  // The picker is on top of the summary: the focus comes back from it with the draft kept.
+  const pickerOpen = useRef(false);
+  // Set at the first press of "Salvar alterações" and kept until the edit mode is turned on again:
+  // the edits are written once, even when the button is pressed twice before the screen changes.
+  const saving = useRef(false);
+
+  const swapPicker = usePickerResult((ids) => {
+    const key = swapping.current;
+    swapping.current = null;
+    const [id] = ids;
+    if (key === null || id === undefined) return;
+    try {
+      draft.replace(key, id);
+    } catch (error) {
+      reportError(error, { screen: SCREEN, action: 'trocar exercício' });
+    }
+  });
   const addPicker = usePickerResult((ids) => {
     if (ids.length === 0) return;
+    if (editing) {
+      try {
+        draft.add(ids);
+      } catch (error) {
+        reportError(error, { screen: SCREEN, action: 'adicionar exercícios' });
+      }
+      return;
+    }
     if (attempt('adicionar exercícios', () => addWorkoutExercises(db, workout.id, ids))) {
       notifyWorkoutsChanged();
     }
   });
+
+  // The edit mode belongs to the screen: it starts off whenever the summary gains focus, except
+  // coming back from the picker it opened itself.
+  useFocusEffect(
+    useCallback(() => {
+      if (pickerOpen.current) pickerOpen.current = false;
+      else discard();
+    }, [discard]),
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (!editing) return undefined;
+      // The hardware back button leaves the edit mode and drops the draft.
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        discard();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [editing, discard]),
+  );
 
   const { exercises } = workout;
   const inProgress = positionInProgress(exercises, workout.currentPosition);
@@ -90,6 +150,37 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
     }
   };
 
+  const toggleEditing = () => {
+    if (editing) {
+      discard();
+      return;
+    }
+    saving.current = false;
+    draft.start();
+  };
+
+  const save = () => {
+    if (saving.current) return;
+    saving.current = true;
+    if (!draft.changed) {
+      discard();
+      toast.warn({ message: 'Nada mudou' });
+      return;
+    }
+    if (!attempt('salvar alterações', () => applyWorkoutEdits(db, workout.id, draft.toEdits()))) {
+      saving.current = false;
+      return;
+    }
+    discard();
+    notifyWorkoutsChanged();
+  };
+
+  const rowIds = draft.rows.map((row) => row.exerciseId);
+  const openPicker = (open: () => void) => {
+    pickerOpen.current = true;
+    open();
+  };
+
   const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
 
   return (
@@ -100,6 +191,14 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           <AppText variant="heading" numberOfLines={1}>
             Resumo do treino
           </AppText>
+        }
+        actions={
+          <TopBarIconButton
+            icon="edit"
+            label="Editar exercícios"
+            active={editing}
+            onPress={toggleEditing}
+          />
         }
       />
 
@@ -118,37 +217,90 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           <Fact label="Descanso">{formatClock(workout.restSeconds)}</Fact>
         </View>
 
-        <ScrollView
-          testID="workout-summary-scroll"
-          style={styles.list}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {exercises.map((exercise, position) => {
-            const highlighted = position === inProgress;
-            return (
-              <WorkoutExerciseBlock
-                key={exercise.id}
-                exercise={exercise}
-                highlighted={highlighted}
-                currentSetId={highlighted ? setOfTheTurn(exercise) : null}
-                onPress={() => press(exercise, position)}
+        {editing ? (
+          <ReorderableList
+            testID="summary-edit-list"
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+            data={draft.rows}
+            keyExtractor={(row) => row.key}
+            onReorder={({ from, to }: ReorderableListReorderEvent) => draft.move(from, to)}
+            renderItem={({ item }) => (
+              <ReviewExerciseRow
+                exercise={item}
+                highlighted={item.inProgress}
+                skipped={item.skipped}
+                onSwap={
+                  item.hasDoneSet
+                    ? undefined
+                    : () => {
+                        swapping.current = item.key;
+                        openPicker(() => swapPicker.open({ mode: 'single', exclude: rowIds }));
+                      }
+                }
+                onRemove={
+                  item.hasDoneSet || draft.rows.length <= 1
+                    ? undefined
+                    : () => draft.remove(item.key)
+                }
               />
-            );
-          })}
-          <View style={styles.add}>
-            <OutlinedAction
-              label="Adicionar exercício"
-              icon="plus"
-              color={colors.accent}
-              onPress={() =>
-                addPicker.open({ mode: 'multiple', exclude: exercises.map((e) => e.exerciseId) })
-              }
-            />
-          </View>
-        </ScrollView>
+            )}
+            ListFooterComponent={
+              <View style={styles.add}>
+                <OutlinedAction
+                  label="Adicionar exercício"
+                  icon="plus"
+                  color={colors.accent}
+                  onPress={() =>
+                    openPicker(() => addPicker.open({ mode: 'multiple', exclude: rowIds }))
+                  }
+                />
+              </View>
+            }
+          />
+        ) : (
+          <ScrollView
+            testID="workout-summary-scroll"
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {exercises.map((exercise, position) => {
+              const highlighted = position === inProgress;
+              return (
+                <WorkoutExerciseBlock
+                  key={exercise.id}
+                  exercise={exercise}
+                  highlighted={highlighted}
+                  currentSetId={highlighted ? setOfTheTurn(exercise) : null}
+                  onPress={() => press(exercise, position)}
+                />
+              );
+            })}
+            <View style={styles.add}>
+              <OutlinedAction
+                label="Adicionar exercício"
+                icon="plus"
+                color={colors.accent}
+                onPress={() =>
+                  openPicker(() =>
+                    addPicker.open({
+                      mode: 'multiple',
+                      exclude: exercises.map((e) => e.exerciseId),
+                    }),
+                  )
+                }
+              />
+            </View>
+          </ScrollView>
+        )}
 
-        {inProgress !== null && inProgressExercise ? (
+        {editing ? (
+          <View style={styles.footer}>
+            <Button label="Salvar alterações" icon="check" variant="primary" onPress={save} />
+          </View>
+        ) : inProgress !== null && inProgressExercise ? (
           <View style={styles.footer}>
             <Button
               label={`Continuar: ${inProgressExercise.exerciseName}`}

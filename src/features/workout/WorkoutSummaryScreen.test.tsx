@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 
 import {
   completeSet,
@@ -7,12 +8,17 @@ import {
   setCurrentPosition,
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
+import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import * as workouts from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { formatTime } from '@/domain/dates';
 import { formatClock } from '@/domain/workouts/estimate';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { reorder } from '@/testing/reorder';
+import { resetScreenFocus, setScreenFocused } from '@/testing/screenFocus';
 import { exerciseId, seededDb } from '@/testing/routineFixtures';
+import { expectWarning } from '@/testing/toastAssertions';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 import { colors } from '@/theme/tokens';
 
@@ -21,15 +27,15 @@ import WorkoutSummaryScreen from './WorkoutSummaryScreen';
 
 const mockPush = jest.fn();
 const mockDismissAll = jest.fn();
-jest.mock('expo-router', () => {
-  const { useEffect } = jest.requireActual<typeof import('react')>('react');
-  return {
-    useRouter: () => ({ push: mockPush, dismissAll: mockDismissAll }),
-    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
-  };
-});
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, dismissAll: mockDismissAll }),
+  useFocusEffect:
+    jest.requireActual<typeof import('@/testing/screenFocus')>('@/testing/screenFocus')
+      .useFocusEffect,
+}));
 
 beforeEach(() => {
+  resetScreenFocus();
   mockPush.mockReset();
   mockDismissAll.mockReset();
 });
@@ -269,5 +275,353 @@ describe('WorkoutSummaryScreen', () => {
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
     expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
+  });
+
+  describe('edit mode', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    const edit = () => press('Editar exercícios');
+    const save = () => press('Salvar alterações');
+    const namesInDb = (db: Db, workoutId: string) =>
+      getWorkout(db, workoutId)?.exercises.map((item) => item.exerciseName);
+    const rowNames = () =>
+      screen
+        .getAllByTestId(/^review-row-/)
+        .map((row) => row.props.testID.replace('review-row-', ''));
+    const hardwareBack = (addListener: jest.SpyInstance): boolean => {
+      const handlers = addListener.mock.calls.map(([, handler]) => handler);
+      return handlers[handlers.length - 1]?.({ type: 'hardwareBackPress', timeStamp: 0 }) ?? false;
+    };
+
+    it('shows the pencil next to pause, and the summary of today while it is off', async () => {
+      await renderSummary();
+
+      const buttons = screen
+        .getAllByRole('button')
+        .map((button) => button.props.accessibilityLabel);
+      expect(buttons.indexOf('Editar exercícios')).toBeGreaterThanOrEqual(0);
+      expect(buttons.indexOf('Editar exercícios')).toBe(buttons.indexOf('Pausar treino') - 1);
+      expect(screen.getByRole('button', { name: 'Editar exercícios' })).not.toBeSelected();
+      for (const name of NAMES)
+        expect(block(name).getByText('3 séries: 1 aquec. + 2 trab.')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /^Arrastar/ })).not.toBeOnTheScreen();
+      expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Continuar: Leg press 45°' })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Salvar alterações' })).not.toBeOnTheScreen();
+    });
+
+    it('shows short rows with handles, swap and remove, and "Salvar alterações" when it is on', async () => {
+      await renderSummary({
+        prepare: (database, id) => setCurrentPosition(database, id, 1),
+      });
+
+      await edit();
+
+      expect(screen.getByRole('button', { name: 'Editar exercícios' })).toBeSelected();
+      expect(screen.getByTestId('summary-edit-list')).toBeOnTheScreen();
+      expect(rowNames()).toEqual(NAMES);
+      for (const name of NAMES) {
+        expect(screen.getByRole('button', { name: `Arrastar ${name}` })).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: `Trocar ${name}` })).toBeOnTheScreen();
+        expect(
+          screen.getByRole('button', { name: `Tirar ${name} do treino de hoje` }),
+        ).toBeOnTheScreen();
+      }
+      // Short rows: the sets are mini dumbbells in words, never the bars of the blocks.
+      expect(screen.queryAllByTestId(/^plate-bar-/, { includeHiddenElements: true })).toHaveLength(
+        0,
+      );
+      expect(screen.getAllByText('1 aquec. + 2 trab.')).toHaveLength(4);
+      expect(screen.getByText('Remada curvada com barra')).toHaveStyle({ color: colors.accent });
+      expect(screen.getByText('Leg press 45°')).toHaveStyle({ color: colors.text });
+      expect(screen.getByRole('button', { name: 'Adicionar exercício' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeOnTheScreen();
+      expect(screen.queryByText(/^Continuar:/)).not.toBeOnTheScreen();
+      // Touching a row opens nothing.
+      await fireEvent.press(screen.getByText('Leg press 45°'));
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it('says "pulado" on a skipped exercise and draws the done sets of a row filled', async () => {
+      await renderSummary({
+        prepare: (database, id) => {
+          const first = exerciseOf(database, id, 0).sets[0];
+          completeSet(database, first?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 });
+          setExerciseSkipped(database, exerciseOf(database, id, 1).id, true);
+        },
+      });
+
+      await edit();
+
+      expect(screen.getAllByText('pulado')).toHaveLength(1);
+      const row = within(screen.getByTestId('review-row-Leg press 45°'));
+      const [warmup, work] = row.getAllByTestId('mini-plate', { includeHiddenElements: true });
+      const painted = (plate: typeof warmup, color: string) =>
+        plate?.queryAll((node) => StyleSheet.flatten(node.props.style)?.backgroundColor === color, {
+          includeSelf: true,
+        }).length;
+      // The done warm-up is filled in its colour; a pending work set is only outlined.
+      expect(painted(warmup, colors.warmup)).toBe(3);
+      expect(painted(work, colors.accent)).toBe(0);
+    });
+
+    it('shows only the handle on an exercise with a done set', async () => {
+      await renderSummary({
+        prepare: (database, id) => {
+          const first = exerciseOf(database, id, 0).sets[0];
+          completeSet(database, first?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 });
+        },
+      });
+
+      await edit();
+
+      expect(screen.getByRole('button', { name: 'Arrastar Leg press 45°' })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Trocar Leg press 45°' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /^Tirar Leg press/ })).not.toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: 'Trocar Rosca direta com barra' }),
+      ).toBeOnTheScreen();
+    });
+
+    it('has no remove button on the last exercise that remains, only swap', async () => {
+      await renderSummary();
+      await edit();
+
+      for (const name of NAMES.slice(0, 3)) await press(`Tirar ${name} do treino de hoje`);
+
+      expect(rowNames()).toEqual(['Rosca direta com barra']);
+      expect(screen.queryByRole('button', { name: /^Tirar/ })).not.toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: 'Trocar Rosca direta com barra' }),
+      ).toBeOnTheScreen();
+    });
+
+    it('saves a reorder, a swap, a removal and an addition at once, with no success toast', async () => {
+      const { db, workoutId } = await renderSummary({
+        prepare: (database, id) => {
+          const first = exerciseOf(database, id, 0).sets[0];
+          completeSet(database, first?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 });
+          setCurrentPosition(database, id, 2);
+        },
+      });
+      const voador = exerciseId(db, 'Voador');
+      const squat = exerciseId(db, 'Agachamento livre');
+      const inWorkout = getWorkout(db, workoutId)?.exercises.map((item) => item.exerciseId) ?? [];
+      await edit();
+
+      await press('Trocar Remada curvada com barra');
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/pick-exercise',
+        params: { mode: 'single', exclude: inWorkout.join(',') },
+      });
+      await act(async () => deliverPickedIds([voador]));
+      await press('Tirar Rosca direta com barra do treino de hoje');
+      await press('Adicionar exercício');
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/pick-exercise',
+        params: {
+          mode: 'multiple',
+          exclude: [...inWorkout.slice(0, 1), voador, ...inWorkout.slice(2, 3)].join(','),
+        },
+      });
+      await act(async () => deliverPickedIds([squat]));
+      expect(rowNames()).toEqual([
+        'Leg press 45°',
+        'Voador',
+        'Puxada alta pela frente',
+        'Agachamento livre',
+      ]);
+      await reorder('summary-edit-list', 2, 0);
+      expect(rowNames()).toEqual([
+        'Puxada alta pela frente',
+        'Leg press 45°',
+        'Voador',
+        'Agachamento livre',
+      ]);
+      // Nothing is written before saving.
+      expect(namesInDb(db, workoutId)).toEqual(NAMES);
+
+      await save();
+
+      expect(namesInDb(db, workoutId)).toEqual([
+        'Puxada alta pela frente',
+        'Leg press 45°',
+        'Voador',
+        'Agachamento livre',
+      ]);
+      expect(getWorkout(db, workoutId)?.exercises[1]?.sets[0]?.completedAt).not.toBeNull();
+      // Back to the normal summary, in the new order, and no toast of any kind.
+      expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Editar exercícios' })).not.toBeSelected();
+      expect(screen.getByTestId('workout-exercise-Agachamento livre')).toBeOnTheScreen();
+      expect(screen.queryByTestId('toast')).not.toBeOnTheScreen();
+    });
+
+    it('says "Nada mudou" as an aviso when nothing changed, and leaves the edit mode', async () => {
+      const { db, workoutId } = await renderSummary();
+      const before = getWorkout(db, workoutId);
+      await edit();
+
+      await save();
+
+      expectWarning('Nada mudou');
+      expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
+      expect(getWorkout(db, workoutId)).toEqual(before);
+    });
+
+    it('keeps "Continuar" on the same exercise after saving', async () => {
+      const { db, workoutId } = await renderSummary({
+        prepare: (database, id) => setCurrentPosition(database, id, 1),
+      });
+      await edit();
+      await reorder('summary-edit-list', 1, 3);
+
+      await save();
+
+      expect(namesInDb(db, workoutId)).toEqual([
+        'Leg press 45°',
+        'Puxada alta pela frente',
+        'Rosca direta com barra',
+        'Remada curvada com barra',
+      ]);
+      expect(screen.getByText('Remada curvada com barra')).toHaveStyle({ color: colors.accent });
+      await press('Continuar: Remada curvada com barra');
+      expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}/exercise/3`);
+    });
+
+    it('keeps the edit mode and the draft when saving fails, and says why', async () => {
+      const { db, workoutId } = await renderSummary();
+      await edit();
+      await reorder('summary-edit-list', 0, 1);
+      // The workout ends somewhere else while the draft is open (with a set done, it is kept).
+      const first = exerciseOf(db, workoutId, 0).sets[0];
+      completeSet(db, first?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 });
+      finishWorkout(db, workoutId);
+
+      await save();
+
+      expectWarning('Este treino já foi encerrado.');
+      expect(screen.getByTestId('summary-edit-list')).toBeOnTheScreen();
+      expect(rowNames()[0]).toBe('Remada curvada com barra');
+      expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeOnTheScreen();
+    });
+
+    it('discards the draft from the pencil and from the back button', async () => {
+      const addListener = jest.spyOn(BackHandler, 'addEventListener');
+      const { db, workoutId } = await renderSummary();
+      expect(addListener).not.toHaveBeenCalled();
+
+      await edit();
+      await reorder('summary-edit-list', 0, 3);
+      await press('Tirar Leg press 45° do treino de hoje');
+      await edit();
+
+      expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Continuar: Leg press 45°' })).toBeOnTheScreen();
+      expect(namesInDb(db, workoutId)).toEqual(NAMES);
+
+      await edit();
+      expect(rowNames()).toEqual(NAMES);
+      await reorder('summary-edit-list', 0, 3);
+      let handled = false;
+      await act(async () => {
+        handled = hardwareBack(addListener);
+      });
+
+      expect(handled).toBe(true);
+      expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
+      expect(namesInDb(db, workoutId)).toEqual(NAMES);
+      await edit();
+      expect(rowNames()).toEqual(NAMES);
+    });
+
+    it('saves once for two quick taps on "Salvar alterações"', async () => {
+      const { db, workoutId } = await renderSummary();
+      await edit();
+      await press('Adicionar exercício');
+      await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
+      // Both presses reach the same handler before the screen has changed, as two fast taps do.
+      const write = jest.spyOn(workouts, 'applyWorkoutEdits');
+      let fiber = screen.getByRole('button', { name: 'Salvar alterações' }).unstable_fiber;
+      while (fiber && typeof fiber.memoizedProps?.onPress !== 'function') fiber = fiber.return;
+      const onPress = fiber?.memoizedProps.onPress as () => void;
+
+      await act(async () => {
+        onPress();
+        onPress();
+      });
+
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(namesInDb(db, workoutId)).toEqual([...NAMES, 'Voador']);
+      expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+    });
+
+    it('can edit and save again after a save', async () => {
+      const { db, workoutId } = await renderSummary();
+      await edit();
+      await reorder('summary-edit-list', 0, 1);
+      await save();
+      await edit();
+      await reorder('summary-edit-list', 0, 1);
+
+      await save();
+
+      expect(namesInDb(db, workoutId)).toEqual(NAMES);
+    });
+
+    it('starts with edit off when the summary gains focus again', async () => {
+      await renderSummary();
+      await edit();
+      expect(screen.getByTestId('summary-edit-list')).toBeOnTheScreen();
+
+      await act(async () => setScreenFocused(false));
+      await act(async () => setScreenFocused(true));
+
+      expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Editar exercícios' })).not.toBeSelected();
+    });
+
+    it('keeps the draft while the picker is open and the summary gets the focus back', async () => {
+      const { db } = await renderSummary();
+      await edit();
+      await reorder('summary-edit-list', 0, 1);
+
+      await press('Adicionar exercício');
+      await act(async () => setScreenFocused(false));
+      await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
+      await act(async () => setScreenFocused(true));
+
+      expect(rowNames()).toEqual([NAMES[1], NAMES[0], NAMES[2], NAMES[3], 'Voador']);
+      // The next time it gains focus, without a picker, the draft goes.
+      await act(async () => setScreenFocused(false));
+      await act(async () => setScreenFocused(true));
+      expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
+    });
+
+    it('keeps the draft when the picker is closed without a choice', async () => {
+      await renderSummary();
+      await edit();
+      await reorder('summary-edit-list', 0, 1);
+
+      await press('Trocar Leg press 45°');
+      await act(async () => setScreenFocused(false));
+      await act(async () => setScreenFocused(true));
+
+      expect(rowNames()).toEqual([NAMES[1], NAMES[0], NAMES[2], NAMES[3]]);
+    });
+
+    it('hides the pencil while paused and gives it back, with the draft, on continue', async () => {
+      await renderSummary();
+      await edit();
+      await reorder('summary-edit-list', 0, 1);
+
+      await press('Pausar treino');
+      expect(screen.queryByRole('button', { name: 'Editar exercícios' })).not.toBeOnTheScreen();
+      expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
+
+      await press('Continuar');
+      expect(screen.getByRole('button', { name: 'Editar exercícios' })).toBeSelected();
+      expect(rowNames()).toEqual([NAMES[1], NAMES[0], NAMES[2], NAMES[3]]);
+    });
   });
 });

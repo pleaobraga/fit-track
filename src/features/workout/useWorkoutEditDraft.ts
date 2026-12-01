@@ -1,0 +1,186 @@
+import { useCallback, useState } from 'react';
+
+import { useDb } from '@/db/DbProvider';
+import { getExercise } from '@/db/repositories/exercises';
+import type { WorkoutEditRow } from '@/db/repositories/workouts';
+import { moveItem } from '@/domain/list';
+import type { SetKind, Workout } from '@/domain/workouts/types';
+
+import { positionInProgress } from './exerciseOrder';
+
+const ADDED_WORK_SETS = 2;
+const NO_ROWS: EditRow[] = [];
+
+export type EditRow = {
+  key: string; // the workout exercise id, or "added-<n>"
+  workoutExerciseId: string | null;
+  exerciseId: string;
+  exerciseName: string;
+  groupName: string;
+  sets: { kind: SetKind; done: boolean }[]; // a swapped row keeps the kinds, none done
+  hasDoneSet: boolean;
+  skipped: boolean;
+  inProgress: boolean;
+};
+
+export type WorkoutEditDraft = {
+  editing: boolean;
+  rows: EditRow[]; // empty while not editing
+  changed: boolean; // rows differ from the workout (order, exercise, removed, added)
+  /** Starts the draft from the workout as it is now. */
+  start(): void;
+  /** Leaves editing and forgets the draft. */
+  discard(): void;
+  /** Drags the row at position `from` to position `to`. */
+  move(from: number, to: number): void;
+  /** Throws for an unknown exercise; ignored on a row with a done set. */
+  replace(key: string, exerciseId: string): void;
+  /** Ignored on a row with a done set, and on the last row. */
+  remove(key: string): void;
+  /** At the end, two work sets each, like `addToReview`. Throws for an unknown exercise. */
+  add(exerciseIds: string[]): void;
+  toEdits(): WorkoutEditRow[];
+};
+
+function rowsOf(workout: Workout): EditRow[] {
+  const inProgress = positionInProgress(workout.exercises, workout.currentPosition);
+  return workout.exercises.map((exercise, position) => {
+    const sets = exercise.sets.map((set) => ({ kind: set.kind, done: set.completedAt !== null }));
+    return {
+      key: exercise.id,
+      workoutExerciseId: exercise.id,
+      exerciseId: exercise.exerciseId,
+      exerciseName: exercise.exerciseName,
+      groupName: exercise.groupName,
+      sets,
+      hasDoneSet: sets.some((set) => set.done),
+      skipped: exercise.skipped,
+      inProgress: position === inProgress,
+    };
+  });
+}
+
+/** Whether `rows` is not the workout's own list: another order, exercise, or rows added or gone. */
+function differs(rows: EditRow[], workout: Workout): boolean {
+  const { exercises } = workout;
+  return (
+    rows.length !== exercises.length ||
+    rows.some(
+      (row, index) =>
+        row.workoutExerciseId !== exercises[index]?.id ||
+        row.exerciseId !== exercises[index]?.exerciseId,
+    )
+  );
+}
+
+/**
+ * The edit mode of the workout summary: the list of exercises as it is changed, in memory. Nothing
+ * is written here; `toEdits` gives what `applyWorkoutEdits` takes.
+ */
+export function useWorkoutEditDraft(workout: Workout): WorkoutEditDraft {
+  const db = useDb();
+  // `null`: not editing.
+  const [draft, setDraft] = useState<EditRow[] | null>(null);
+
+  const start = useCallback(() => setDraft(rowsOf(workout)), [workout]);
+  const discard = useCallback(() => setDraft(null), []);
+
+  const change = useCallback(
+    (update: (rows: EditRow[]) => EditRow[]) =>
+      setDraft((current) => (current === null ? current : update(current))),
+    [],
+  );
+
+  const move = useCallback(
+    (from: number, to: number) => change((rows) => moveItem(rows, from, to)),
+    [change],
+  );
+
+  const replace = useCallback(
+    (key: string, exerciseId: string) => {
+      // Looked up before touching the rows, so an unknown id changes nothing.
+      const exercise = getExercise(db, exerciseId);
+      if (!exercise) throw new Error(`Exercise not found: ${exerciseId}`);
+      change((rows) =>
+        rows.map((row) =>
+          row.key === key && !row.hasDoneSet
+            ? {
+                ...row,
+                exerciseId: exercise.id,
+                exerciseName: exercise.name,
+                groupName: exercise.group.name,
+              }
+            : row,
+        ),
+      );
+    },
+    [db, change],
+  );
+
+  const remove = useCallback(
+    (key: string) =>
+      change((rows) => {
+        const row = rows.find((item) => item.key === key);
+        if (!row || row.hasDoneSet || rows.length <= 1) return rows;
+        return rows.filter((item) => item.key !== key);
+      }),
+    [change],
+  );
+
+  const add = useCallback(
+    (exerciseIds: string[]) => {
+      const exercises = exerciseIds.map((id) => {
+        const exercise = getExercise(db, id);
+        if (!exercise) throw new Error(`Exercise not found: ${id}`);
+        return exercise;
+      });
+      change((rows) => {
+        const keys = new Set(rows.map((row) => row.key));
+        let next = 0;
+        const added = exercises.map((exercise): EditRow => {
+          while (keys.has(`added-${next}`)) next += 1;
+          const key = `added-${next}`;
+          keys.add(key);
+          return {
+            key,
+            workoutExerciseId: null,
+            exerciseId: exercise.id,
+            exerciseName: exercise.name,
+            groupName: exercise.group.name,
+            sets: Array.from({ length: ADDED_WORK_SETS }, () => ({
+              kind: 'work' as const,
+              done: false,
+            })),
+            hasDoneSet: false,
+            skipped: false,
+            inProgress: false,
+          };
+        });
+        return [...rows, ...added];
+      });
+    },
+    [db, change],
+  );
+
+  const rows = draft ?? NO_ROWS;
+  const changed = draft !== null && differs(draft, workout);
+
+  const toEdits = useCallback(
+    (): WorkoutEditRow[] =>
+      rows.map((row) => ({ workoutExerciseId: row.workoutExerciseId, exerciseId: row.exerciseId })),
+    [rows],
+  );
+
+  return {
+    editing: draft !== null,
+    rows,
+    changed,
+    start,
+    discard,
+    move,
+    replace,
+    remove,
+    add,
+    toEdits,
+  };
+}

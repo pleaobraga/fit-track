@@ -257,11 +257,11 @@ function EdgeMark({ text, side, top }: EdgeMarkProps) {
  */
 export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-bar' }: Props) {
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const offsetRef = useRef(0);
   const placedOnce = useRef(false);
   const [viewportWidth, setViewportWidth] = useState(0);
-  // What the last scroll left hidden; until the user scrolls, the bar is where it put itself.
-  const [scrolled, setScrolled] = useState<Hidden | null>(null);
+  // Where the last scroll left the bar; until it scrolls, the bar is where it put itself. What is
+  // hidden is worked out from this on every draw, so it follows the number of sets too.
+  const [scrolledTo, setScrolledTo] = useState<number | null>(null);
   const itemWidth = COLUMN_WIDTH[size];
   const count = items.length;
   const currentIndex = items.findIndex((item) => item.current);
@@ -271,28 +271,15 @@ export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-
     viewportWidth > 0 && currentIndex >= 0
       ? offsetToCenter({ index: currentIndex, viewportWidth, itemWidth, count })
       : 0;
-  const hidden =
+  const hidden: Hidden =
     viewportWidth <= 0
       ? NOTHING_HIDDEN
-      : (scrolled ?? hiddenCounts({ offsetX: centeredOffset, viewportWidth, itemWidth, count }));
+      : hiddenCounts({ offsetX: scrolledTo ?? centeredOffset, viewportWidth, itemWidth, count });
 
-  const hiddenAt = (offsetX: number, width: number): Hidden => {
-    const next = hiddenCounts({ offsetX, viewportWidth: width, itemWidth, count });
-    return scrolled !== null && scrolled.left === next.left && scrolled.right === next.right
-      ? scrolled
-      : next;
-  };
+  const onLayout = (event: LayoutChangeEvent) => setViewportWidth(event.nativeEvent.layout.width);
 
-  const onLayout = (event: LayoutChangeEvent) => {
-    const { width } = event.nativeEvent.layout;
-    setViewportWidth(width);
-    if (scrolled !== null) setScrolled(hiddenAt(offsetRef.current, width));
-  };
-
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    offsetRef.current = event.nativeEvent.contentOffset.x;
-    setScrolled(hiddenAt(offsetRef.current, viewportWidth));
-  };
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) =>
+    setScrolledTo(event.nativeEvent.contentOffset.x);
 
   // Put the current set in the middle: at once the first time, with a slide after that.
   useEffect(() => {
@@ -300,7 +287,6 @@ export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-
     const x = offsetToCenter({ index: currentIndex, viewportWidth, itemWidth, count });
     scrollRef.current?.scrollTo({ x, animated: placedOnce.current });
     placedOnce.current = true;
-    offsetRef.current = x;
   }, [currentIndex, viewportWidth, itemWidth, count]);
 
   const lastTableIndex = items.reduce(

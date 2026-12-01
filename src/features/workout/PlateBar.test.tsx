@@ -192,4 +192,23 @@ describe('the bar', () => {
     expect(screen.getByText('‹ 3')).toBeOnTheScreen();
     expect(screen.queryByText(/›/)).toBeNull();
   });
+
+  it('counts again the sets hidden at the edges when a set is added without any scrolling', async () => {
+    const noneCurrent = items.map((item) => ({ ...item, current: false }));
+    const { rerender } = await render(<PlateBar items={noneCurrent} size="large" />);
+    const scroll = screen.getByTestId('plate-bar-scroll');
+    await fireEvent(scroll, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 100 } },
+    });
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 190, y: 0 } } });
+    expect(screen.getByText('‹ 3')).toBeOnTheScreen();
+    expect(screen.queryByText(/›/)).toBeNull();
+
+    // One more set at the end: no scroll event, but it is out of sight at the right.
+    const extra: PlateBarItem = { ...workPending, key: 'k4', label: 'trab. 4' };
+    await rerender(<PlateBar items={[...noneCurrent, extra]} size="large" />);
+
+    expect(screen.getByText('1 ›')).toBeOnTheScreen();
+    expect(screen.getByText('‹ 3')).toBeOnTheScreen();
+  });
 });

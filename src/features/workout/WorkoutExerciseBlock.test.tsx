@@ -104,4 +104,22 @@ describe('WorkoutExerciseBlock', () => {
     await fireEvent.press(screen.getByText('pulado'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it('does not offer to undo a skip, nor react to a touch, where a skip cannot be undone', async () => {
+    const onPress = jest.fn();
+    await render(
+      <WorkoutExerciseBlock
+        exercise={{ ...exercise, skipped: true }}
+        highlighted={false}
+        undoableSkip={false}
+        onPress={onPress}
+      />,
+    );
+
+    expect(screen.getByText('pulado')).toBeOnTheScreen();
+    expect(screen.queryByText('toque para desfazer')).toBeNull();
+
+    await fireEvent.press(screen.getByText('pulado'));
+    expect(onPress).not.toHaveBeenCalled();
+  });
 });

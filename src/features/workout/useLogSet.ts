@@ -274,7 +274,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     mode,
     loadGrams,
     reps,
-    note: mode === 'record' ? base.note : null,
+    // The origin of the numbers is a hint for the set about to be done in the gym, not for a
+    // workout that is over.
+    note: mode === 'record' && workout?.status === 'in_progress' ? base.note : null,
     canConfirm,
     menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',
     pressItem: (key) => {

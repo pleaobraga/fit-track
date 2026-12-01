@@ -1,6 +1,11 @@
 import type { WorkoutExercise } from '@/domain/workouts/types';
 
-import { nextPosition, positionAfterSkip, previousPosition } from './exerciseOrder';
+import {
+  nextPosition,
+  positionAfterSkip,
+  positionInProgress,
+  previousPosition,
+} from './exerciseOrder';
 
 /** Exercises named by letter; an upper-case letter is a skipped one. */
 function exercisesOf(letters: string): WorkoutExercise[] {
@@ -44,5 +49,12 @@ describe('exerciseOrder', () => {
     expect(positionAfterSkip(exercisesOf('aBc'), 2)).toBe(0);
     expect(positionAfterSkip(exercisesOf('a'), 0)).toBeNull();
     expect(positionAfterSkip(exercisesOf('AbC'), 1)).toBeNull();
+  });
+
+  it('keeps the current exercise in progress, or falls to the first one not skipped', () => {
+    expect(positionInProgress(exercisesOf('abc'), 1)).toBe(1);
+    expect(positionInProgress(exercisesOf('aBc'), 1)).toBe(0);
+    expect(positionInProgress(exercisesOf('AbC'), 2)).toBe(1);
+    expect(positionInProgress(exercisesOf('AB'), 0)).toBeNull();
   });
 });

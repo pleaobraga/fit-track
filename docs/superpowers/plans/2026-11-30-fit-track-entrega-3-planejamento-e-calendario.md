@@ -462,7 +462,7 @@ git commit -m "feat: add planning repository with absences and calendar days"
 - `timesKnown` precisa entrar em `readWorkout` (`workouts.ts`, que mapeia campo a campo) e no tipo `Workout` (`src/domain/workouts/types.ts`); ajuste os auxiliares de teste em `src/testing/` se montarem `Workout` à mão.
 - Decisão: num treino encerrado, `completeSet` carimba a série com o `endedAt` do treino (regra da entrega 2). Isso vale também aqui; `setWorkoutTimes` não recarimba as séries. Escreva um teste que deixe isso explícito.
 - Decisão: treino lançado em data passada nasce `incomplete` e, enquanto tiver série pendente, aparece no aviso e na lista de não concluídos como qualquer outro. É o comportamento desejado: ele some de lá ao ser marcado como concluído.
-- Decisão: "Continuar treino" não existe para treino com `timesKnown` falso. Reabrir um treino de outro dia o colocaria em andamento, e `closeStaleWorkout` o encerraria ou descartaria na próxima leitura. A tarefa 11 esconde o botão; aqui, `reopenWorkout` recusa com `ValidationError('Este treino foi lançado em outra data. Preencha as séries e marque como concluído.')`, com teste.
+- Decisão (corrigida na revisão): um treino LANÇADO para um dia que já passou nunca tem "Continuar treino", com ou sem horário informado. O marcador é derivado, sem coluna nova: `createdAt` cai num dia local posterior ao `date` do treino (`isPastEntry` em `src/domain/workouts/pastEntry.ts`); `getWorkout` devolve `pastEntry`. `reopenWorkout` recusa com `ValidationError('Este treino foi lançado em outra data. Preencha as séries e marque como concluído.')`. Treino não concluído comum continua podendo ser retomado em outro dia.
 - Um treino é "esquecido" só quando a última atividade foi num dia anterior e há pelo menos 3 horas (`closeStaleWorkout`, regra nova da entrega 2).
 
 **Files:**
@@ -769,7 +769,7 @@ git commit -m "feat: add the day view to the calendar"
 - Relógio: o projeto usa a forma imperativa `DateTimePickerAndroid.open({ mode: 'time', is24Hour: true, value, onChange })` (veja `src/features/routines/StartDateField.tsx`); o `jest.setup.ts` só simula `DateTimePickerAndroid` (`open`, `dismiss`). Não use o componente `DateTimePicker`.
 - `ReviewWorkoutScreen` lê só `routineId` e protege o início com a referência `starting`; o modo de lançamento acrescenta o parâmetro `date` e pode reaproveitar esse padrão.
 - `Fact` (extraído na tarefa 10) não tem `onPress`: acrescente para o "Horário" ser tocável. A linha "Duração" hoje só aparece em treino `completed`: num treino lançado e ainda não concluído mostre "não informado" no horário e nenhuma duração.
-- Esconda "Continuar treino" quando `timesKnown` é falso (decisão registrada na tarefa 6), com teste. As demais saídas (marcar como concluído, excluir) continuam.
+- Esconda "Continuar treino" quando `workout.pastEntry` é verdadeiro (treino lançado para um dia que já passou; decisão registrada na tarefa 6), com teste, antes e depois de o horário ser informado. As demais saídas (marcar como concluído, excluir) continuam.
 - A tela de registrar série, aberta para um treino encerrado, já funciona como correção e não mostra pausa, trocar nem pular.
 
 Tela de referência: `14-planejamento-estados-complementares`, quadros 7 e 8.

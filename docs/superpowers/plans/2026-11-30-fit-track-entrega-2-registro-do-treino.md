@@ -793,7 +793,7 @@ git commit -m "feat: add workout lifecycle, start options and last-time queries"
 
 ### Task 8: Peças de interface: anilhas, teclado numérico e ajuste de valor
 
-Telas de referência: `10-treino-estilo-final`, quadros 1, 2 e 3 (anilhas, teclado, anilha tracejada); `16-series-em-tabela`, quadros 1, 2 e 3 (o que vai escrito sob as anilhas, que substitui as duas linhas "hoje" e data da tela 10); `01-comecar-treino`, quadro 2 (anilhas mínimas ao lado de "1 aquec. + 3 trab.").
+Forma das séries: halter deitado, opção B da tela `18-series-como-halter` (escolha do usuário em 30/11/2026); os nomes de arquivo e de componente deste plano continuam `Plate`, `PlateBar` e `MiniPlates`, mas o que eles desenham é o halter. Telas de referência: `10-treino-estilo-final`, quadros 1, 2 e 3 (fileira de séries, teclado, série tracejada de acrescentar); `16-series-em-tabela`, quadros 1, 2 e 3 (o que vai escrito sob as anilhas, que substitui as duas linhas "hoje" e data da tela 10); `01-comecar-treino`, quadro 2 (anilhas mínimas ao lado de "1 aquec. + 3 trab.").
 
 **Files:**
 
@@ -869,7 +869,7 @@ export function ValueStepper(props: {
 
 Regras:
 
-- Anilha: aquecimento fina e baixa em `colors.warmup`; trabalho larga e alta em `colors.accent`; cheia quando feita, só contorno quando pendente, com anel em volta quando é a da vez; a de acrescentar é tracejada, com "+". Medidas do `.html`.
+- Cada série é um halter deitado (`Plate`): dois pesos ligados por um cabo fino, sem barra comprida atrás. Aquecimento pequeno em `colors.warmup`; trabalho maior em `colors.accent`; cheio quando feita; pesos só com contorno quando pendente (cinza); contorno na cor do tipo com anel em volta quando é a da vez; o de acrescentar é tracejado, com "+". Medidas da tela `18-series-como-halter`, opção B: no tamanho grande, trabalho 50×34 com pesos de 13 de largura, aquecimento 36×22 com pesos de 9, cabo de 4; no tamanho pequeno, trabalho 34×22 com pesos de 9, aquecimento 24×14 com pesos de 6, cabo de 3. `MiniPlates` desenha o mesmo halter em miniatura.
 - `PlateBar` desliza para os lados e mantém a anilha da vez no centro quando ela muda. Nas pontas, a marca de séries escondidas (`"‹ 3"`, `"2 ›"`), que não aparece quando o lado não esconde nada. Cada coluna tem alvo de toque de pelo menos 44 de largura.
 - Sob cada anilha, o rótulo dela e uma tabelinha (tela `16-series-em-tabela`, quadros 1 e 2): duas colunas, a da última vez, com `lastLabel` no cabeçalho, e a de hoje, com `"hoje"` no cabeçalho; duas linhas, carga e repetições. À esquerda da barra, fixos, os rótulos das linhas: `"carga"` e `"reps"`. Carga em `colors.text` e repetições em `colors.reps`; os valores da última vez em tom apagado; campo nulo vira `"–"`.
 - Na série da vez (`today: 'now'`), o cabeçalho `"hoje"` fica na cor do tipo e as duas células mostram `"–"`. Onde não houve série equivalente (`last: 'none'`), a coluna da última vez mostra `"–"` nas duas linhas. A anilha tracejada de acrescentar não tem tabela.

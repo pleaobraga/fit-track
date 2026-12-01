@@ -1,6 +1,4 @@
-import { variationLabel } from '@/domain/routines/recurrence';
-
-export type Usage = { routineName: string; variationLabels: string[] };
+export type Usage = { routineName: string; variationCount: number; variationLabels: string[] };
 
 /** "A1", "A1 e A2" or "A1, A2 e A3". */
 function joinLabels(labels: string[]): string {
@@ -14,14 +12,11 @@ function joinLabels(labels: string[]): string {
  * with a single variation has no detail; otherwise the detail names the variations that use
  * the exercise.
  */
-export function describeUsage({ routineName, variationLabels }: Usage): {
+export function describeUsage({ routineName, variationCount, variationLabels }: Usage): {
   routineName: string;
   detail: string;
 } {
-  const [only] = variationLabels;
-  const isSingleVariationRoutine =
-    variationLabels.length === 1 && only === variationLabel(routineName, 0, 1, null);
-  if (isSingleVariationRoutine || variationLabels.length === 0) return { routineName, detail: '' };
+  if (variationCount === 1 || variationLabels.length === 0) return { routineName, detail: '' };
 
   const word = variationLabels.length === 1 ? 'variação' : 'variações';
   return { routineName, detail: ` (${word} ${joinLabels(variationLabels)})` };

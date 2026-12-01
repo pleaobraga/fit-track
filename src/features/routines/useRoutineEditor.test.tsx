@@ -82,7 +82,7 @@ describe('useRoutineEditor', () => {
     const { variations } = result.current.draft;
     expect(variations).toHaveLength(2);
     expect(variations[0]?.exercises).toHaveLength(4);
-    expect(variations[1]).toEqual(variations[0]);
+    expect(variations[1]?.exercises).toEqual(variations[0]?.exercises);
     expect(result.current.selectedVariation).toBe(1);
     expect(result.current.dirty).toBe(true);
   });
@@ -97,7 +97,7 @@ describe('useRoutineEditor', () => {
 
     const { variations } = result.current.draft;
     expect(variations).toHaveLength(3);
-    expect(variations[1]).toEqual(variations[0]);
+    expect(variations[1]?.exercises).toEqual(variations[0]?.exercises);
     expect(variations[2]).toEqual(second);
     expect(result.current.selectedVariation).toBe(1);
   });

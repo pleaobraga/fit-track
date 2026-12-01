@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, max, ne } fr
 import {
   describeRecurrence,
   draftVariationLabels,
+  normalizeVariationName,
   variationLabel,
 } from '@/domain/routines/recurrence';
 import type {
@@ -69,7 +70,7 @@ function toRecurrence(row: RoutineRow): Recurrence {
 /** Reads the stored routine as a draft, with the current exercise and group names. */
 function readDraft(db: Db, row: RoutineRow): RoutineDraft {
   const variationRows = db
-    .select({ id: routineVariations.id })
+    .select({ id: routineVariations.id, name: routineVariations.name })
     .from(routineVariations)
     .where(eq(routineVariations.routineId, row.id))
     .orderBy(asc(routineVariations.position))
@@ -111,6 +112,7 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
           .all();
 
   const variations: VariationDraft[] = variationRows.map((variation) => ({
+    name: variation.name,
     exercises: exerciseRows
       .filter((e) => e.variationId === variation.id)
       .map((e): RoutineExerciseDraft => ({
@@ -132,7 +134,7 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
   };
 }
 
-/** What counts as a change: everything the user planned, but not names or the start date. */
+/** What counts as a change: everything the user planned and the variation names, but not the routine's start date. */
 function contentKey(draft: RoutineDraft): string {
   const { recurrence } = draft;
   return JSON.stringify({
@@ -142,12 +144,13 @@ function contentKey(draft: RoutineDraft): string {
       recurrence.type === 'rest_days'
         ? { type: recurrence.type, restDays: recurrence.restDays }
         : { type: recurrence.type, weekdays: sortedWeekdays(recurrence.weekdays) },
-    variations: draft.variations.map((variation) =>
-      variation.exercises.map((exercise) => ({
+    variations: draft.variations.map((variation) => ({
+      name: variation.name ?? null,
+      exercises: variation.exercises.map((exercise) => ({
         exerciseId: exercise.exerciseId,
         sets: exercise.sets.map((set) => [set.kind, set.loadGrams, set.reps]),
       })),
-    ),
+    })),
   });
 }
 
@@ -157,14 +160,21 @@ function sortedWeekdays(weekdays: number[]): number[] {
 
 /**
  * The draft as it is stored: the name trimmed with inner whitespace collapsed (a keyboard
- * suggestion leaves a trailing space) and the weekdays sorted without repeats. `saveRoutine`
+ * suggestion leaves a trailing space), each variation name cleaned the same way (null when it
+ * is missing or is the automatic label) and the weekdays sorted without repeats. `saveRoutine`
  * uses only this form for validation, rows, snapshot, comparison and summary.
  */
 function normalizeDraft(draft: RoutineDraft): RoutineDraft {
   const { recurrence } = draft;
+  const name = cleanName(draft.name);
+  const total = draft.variations.length;
   return {
     ...draft,
-    name: cleanName(draft.name),
+    name,
+    variations: draft.variations.map((variation, index) => ({
+      ...variation,
+      name: normalizeVariationName(variation.name, name, index, total),
+    })),
     recurrence:
       recurrence.type === 'weekdays'
         ? { type: 'weekdays', weekdays: sortedWeekdays(recurrence.weekdays) }
@@ -194,6 +204,7 @@ function insertChildren(db: Db, routineId: string, draft: RoutineDraft, now: num
         id: variationId,
         routineId,
         position: variationPosition,
+        name: variation.name ?? null,
         createdAt: now,
         updatedAt: now,
       })
@@ -493,12 +504,13 @@ export function deleteRoutine(db: Db, id: string): void {
 export function listRoutinesUsingExercise(
   db: Db,
   exerciseId: string,
-): { routineName: string; variationLabels: string[] }[] {
+): { routineName: string; variationCount: number; variationLabels: string[] }[] {
   const rows = db
     .select({
       routineId: routines.id,
       routineName: routines.name,
       variationPosition: routineVariations.position,
+      variationName: routineVariations.name,
     })
     .from(routineExercises)
     .innerJoin(routineVariations, eq(routineExercises.variationId, routineVariations.id))
@@ -523,17 +535,22 @@ export function listRoutinesUsingExercise(
       .map((row) => [row.routineId, row.total]),
   );
 
-  const result = new Map<string, { routineName: string; variationLabels: string[] }>();
+  const result = new Map<
+    string,
+    { routineName: string; variationCount: number; variationLabels: string[] }
+  >();
   for (const row of rows) {
+    const variationCount = totals.get(row.routineId) ?? 1;
     const entry = result.get(row.routineId) ?? {
       routineName: row.routineName,
+      variationCount,
       variationLabels: [],
     };
     const label = variationLabel(
       row.routineName,
       row.variationPosition,
-      totals.get(row.routineId) ?? 1,
-      null,
+      variationCount,
+      row.variationName,
     );
     // The same exercise may appear twice in one variation; list the variation once.
     if (!entry.variationLabels.includes(label)) entry.variationLabels.push(label);

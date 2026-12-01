@@ -1,6 +1,7 @@
 import { count, eq } from 'drizzle-orm';
 
 import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
+import { draftVariationLabels } from '@/domain/routines/recurrence';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import {
@@ -57,12 +58,14 @@ function fichaA(db: Db, overrides: Partial<RoutineDraft> = {}): RoutineDraft {
     startDate: '2026-11-30',
     variations: [
       {
+        name: null,
         exercises: [
           exerciseDraft(db, 'Leg press 45°', [warmup, work, work, work]),
           exerciseDraft(db, 'Remada curvada com barra'),
         ],
       },
       {
+        name: null,
         exercises: [
           exerciseDraft(db, 'Remada curvada com barra'),
           exerciseDraft(db, 'Rosca direta com barra'),
@@ -481,6 +484,151 @@ describe('routine repository', () => {
     );
   });
 
+  describe('variation names', () => {
+    function named(db: Db, names: (string | null)[], overrides: Partial<RoutineDraft> = {}) {
+      const draft = fichaA(db, overrides);
+      draft.variations = draft.variations.map((variation, index) => ({
+        ...variation,
+        name: names[index] ?? null,
+      }));
+      return draft;
+    }
+
+    it('saves a variation name and reads it back', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: named(db, ['  Foco   peito ', null]) });
+
+      const stored = getRoutineDraft(db, id)?.draft;
+      expect(stored?.variations.map((variation) => variation.name)).toEqual(['Foco peito', null]);
+      expect(getRoutineVersion(db, id, 1)?.variations.map((variation) => variation.name)).toEqual([
+        'Foco peito',
+        null,
+      ]);
+    });
+
+    it('stores no name when the automatic label was typed, so the label follows a later routine name', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: named(db, ['A1', null]) });
+      expect(getRoutineDraft(db, id)?.draft.variations.map((v) => v.name)).toEqual([null, null]);
+
+      saveRoutine(db, { id, draft: named(db, [null, null], { name: 'Ficha B' }) });
+      expect(listRoutines(db)[0]?.variationLabels).toEqual(['B1', 'B2']);
+    });
+
+    it('creates a version with a history line when only a variation name changes', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+
+      const result = saveRoutine(db, { id, draft: named(db, ['Foco peito', null]) });
+
+      expect(result).toEqual({ id, version: 2, changed: true });
+      expect(listRoutineVersions(db, id)[0]?.summary).toEqual([
+        'Variação A1 passou a se chamar Foco peito.',
+      ]);
+      expect(getRoutineDraft(db, id)?.draft.variations[0]?.name).toBe('Foco peito');
+    });
+
+    it('does not create a version when the same names are saved again', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: named(db, ['Foco peito', null]) });
+
+      expect(saveRoutine(db, { id, draft: named(db, ['Foco peito', null]) })).toEqual({
+        id,
+        version: 1,
+        changed: false,
+      });
+    });
+
+    it('refuses a duplicate name with the field of that variation', () => {
+      const db = setup();
+      let error: unknown;
+      try {
+        saveRoutine(db, { draft: named(db, ['Foco peito', 'foco PEITO']) });
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error).toBeInstanceOf(ValidationError);
+      expect((error as ValidationError).field).toBe('variationName:1');
+      expect(listRoutines(db)).toEqual([]);
+    });
+
+    it('keeps the names in the version snapshot, and opens an old snapshot without names', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      const old = db.select().from(routineVersions).get();
+      if (!old) throw new Error('fixture');
+      const raw = JSON.parse(old.snapshot) as RoutineDraft;
+      for (const variation of raw.variations) delete variation.name;
+      db.update(routineVersions)
+        .set({ snapshot: JSON.stringify(raw) })
+        .where(eq(routineVersions.id, old.id))
+        .run();
+      saveRoutine(db, { id, draft: named(db, ['Foco peito', null]) });
+
+      const first = getRoutineVersion(db, id, 1);
+      expect(first && draftVariationLabels(first)).toEqual(['A1', 'A2']);
+      const second = getRoutineVersion(db, id, 2);
+      expect(second && draftVariationLabels(second)).toEqual(['Foco peito', 'A2']);
+    });
+
+    it('lists the routine card labels with the names', () => {
+      const db = setup();
+      saveRoutine(db, { draft: named(db, ['Foco peito', null]) });
+
+      expect(listRoutines(db)[0]?.variationLabels).toEqual(['Foco peito', 'A2']);
+    });
+
+    it('names the variations that use an exercise with their names, and the variation count', () => {
+      const db = setup();
+      const remada = listExercises(db).find((e) => e.name === 'Remada curvada com barra');
+      if (!remada) throw new Error('fixture');
+      saveRoutine(db, { draft: named(db, ['Foco peito', null]) });
+
+      expect(getExercise(db, remada.id)?.usedIn).toEqual([
+        { routineName: 'Ficha A', variationCount: 2, variationLabels: ['Foco peito', 'A2'] },
+      ]);
+    });
+
+    it('copies the names when a routine is duplicated', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: named(db, ['Foco peito', null]) });
+
+      const copy = duplicateRoutine(db, id);
+
+      expect(getRoutineDraft(db, copy.id)?.draft.variations.map((v) => v.name)).toEqual([
+        'Foco peito',
+        null,
+      ]);
+    });
+
+    it('copies the label of the day into a workout started from a named variation', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: named(db, ['Foco peito', null]) });
+
+      const workoutId = startTestWorkout(db, {
+        routineId: id,
+        now: new Date(2026, 11, 1).getTime(),
+      });
+
+      const row = db.select().from(workouts).where(eq(workouts.id, workoutId)).get();
+      expect(row?.variationLabel).toBe('Foco peito');
+    });
+
+    it('keeps the label of an earlier workout after the variation is renamed', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: named(db, ['Foco peito', null]) });
+      const workoutId = startTestWorkout(db, {
+        routineId: id,
+        now: new Date(2026, 11, 1).getTime(),
+      });
+
+      saveRoutine(db, { id, draft: named(db, ['Peito e ombro', null]) });
+
+      const row = db.select().from(workouts).where(eq(workouts.id, workoutId)).get();
+      expect(row?.variationLabel).toBe('Foco peito');
+    });
+  });
+
   it('shows which routines use an exercise', () => {
     const db = setup();
     const remada = listExercises(db).find((e) => e.name === 'Remada curvada com barra');
@@ -494,11 +642,11 @@ describe('routine repository', () => {
     saveRoutine(db, { draft: single }, 3000);
 
     expect(getExercise(db, remada.id)?.usedIn).toEqual([
-      { routineName: 'Ficha A', variationLabels: ['A1', 'A2'] },
-      { routineName: 'Treino de costas', variationLabels: ['Treino de costas'] },
+      { routineName: 'Ficha A', variationCount: 2, variationLabels: ['A1', 'A2'] },
+      { routineName: 'Treino de costas', variationCount: 1, variationLabels: ['Treino de costas'] },
     ]);
     expect(getExercise(db, rosca.id)?.usedIn).toEqual([
-      { routineName: 'Ficha A', variationLabels: ['A2'] },
+      { routineName: 'Ficha A', variationCount: 2, variationLabels: ['A2'] },
     ]);
     const unused = listExercises(db).find((e) => e.name === 'Voador');
     if (!unused) throw new Error('fixture');

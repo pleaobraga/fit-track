@@ -153,6 +153,17 @@ export function insertWorkoutCopy(
       .from(routineVariations)
       .where(eq(routineVariations.routineId, routine.id))
       .get()?.total ?? 0;
+  const variationName =
+    tx
+      .select({ name: routineVariations.name })
+      .from(routineVariations)
+      .where(
+        and(
+          eq(routineVariations.routineId, routine.id),
+          eq(routineVariations.position, input.variationIndex),
+        ),
+      )
+      .get()?.name ?? null;
   const settings = getSettings(tx);
 
   const restSeconds = routine.restSeconds ?? settings.defaultRestSeconds;
@@ -167,7 +178,12 @@ export function insertWorkoutCopy(
       routineName: routine.name,
       routineVersion: routine.currentVersion,
       variationIndex: input.variationIndex,
-      variationLabel: variationLabel(routine.name, input.variationIndex, variationCount, null),
+      variationLabel: variationLabel(
+        routine.name,
+        input.variationIndex,
+        variationCount,
+        variationName,
+      ),
       variationCount,
       restSeconds,
       estimatedSeconds: estimateSeconds(setCount, settings.secondsPerSet, restSeconds),

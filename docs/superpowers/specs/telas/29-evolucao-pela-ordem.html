@@ -690,6 +690,15 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 .v29-row.chg .p { background: #2A2C2F; }
 .v29-hint { padding: 0; }
 .chart svg .v29-t { font-size: 11px; }
+.v29-rowhead { max-width: 1400px; margin: 44px auto 20px; padding-top: 22px; border-top: 1px solid #2A2C2F; }
+.v29-rowhead h3 { font-size: 1.25rem; margin-bottom: 4px; }
+.v29-rowhead p { font-size: 0.9rem; color: var(--text-secondary); }
+.v29-body { flex: 1; min-height: 0; overflow: hidden; position: relative; padding: 0 20px; }
+.v29-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: linear-gradient(180deg, rgba(0,0,0,0), #000000 85%); }
+.chart .ct .v29-sw { display: inline-flex; background: #141516; border-radius: 8px; padding: 2px; margin-left: 8px; vertical-align: 1px; }
+.chart .ct .v29-sw span { font-size: 10px; padding: 2px 7px; border-radius: 6px; color: #8C9096; }
+.chart .ct .v29-sw span.on { background: #2A2C2F; color: #F2F0EA; font-weight: 600; }
+.v29-leg .sq { display: inline-block; width: 14px; height: 10px; border-radius: 3px 3px 0 0; border: 1.8px solid #F2B824; border-bottom: 0; background: none; }
 </style>
 
 <h2>Evolução do exercício pela ordem</h2>
@@ -716,10 +725,10 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
             <path d="M28 76H280" stroke="#33363A" stroke-width="1"/>
             <text x="0" y="79">0</text><text x="0" y="46">700</text><text x="0" y="13">1.400</text>
             <g fill="#F2B824">
-              <path d="M31 76V25.8a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
-              <path d="M63.599999999999994 76V24.4a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
-              <path d="M96.1 76V22.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
-              <path d="M128.7 76V33.8a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
+              <path d="M31 76V23.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
+              <path d="M63.599999999999994 76V19.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
+              <path d="M96.1 76V26.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
+              <path d="M128.7 76V31.4a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
               <path d="M161.3 76V19.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
               <path d="M193.9 76V22.2a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
               <path d="M226.4 76V29.6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z"/>
@@ -812,6 +821,108 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
     <div class="ft-cap">
       <h3>Opção C, uma linha por posição</h3>
       <p>O gráfico traça uma linha para cada posição, com a legenda embaixo, e a lista é a mesma da opção A.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="v29-rowhead">
+  <h3>A opção escolhida, com as barras</h3>
+  <p>A tela rola; aqui ela aparece cortada embaixo. O gráfico de trabalho em barras volta, e a opção A vale para os dois gráficos.</p>
+</div>
+
+<div class="ft-wrap v29-four">
+
+  <div class="ft-col">
+    <div class="ft-phone pA">
+      <div class="ft-status"><span>18:21</span><span>90%</span></div>
+      <div class="topbar"><svg class="ic"><use href="#i-voltar"/></svg><span class="t">Exercício</span><span class="iconbtn sp" style="width:38px;height:38px"><svg class="ic sm"><use href="#i-editar"/></svg></span></div>
+      <div class="v29-body">
+        <div class="fhead" style="margin-top:10px"><span class="nm">Supino reto</span><span class="gtag big">Peito</span></div>
+        <div class="seg4"><span>1 mês</span><span class="on">3 meses</span><span>6 meses</span><span>Tudo</span></div>
+        <div class="chart">
+          <div class="ct"><span>Maior carga por treino<span class="v29-sw"><span class="on">linha</span><span>barras</span></span></span><b>75 kg</b></div>
+          <div class="delta">5 kg a mais em 3 meses</div>
+          <svg viewBox="0 0 280 112" role="img" aria-label="Maior carga por treino de Supino reto"><g stroke="#1F2123" stroke-width="1"><path d="M28 88H280M28 49H280M28 10H280"/></g><text x="0" y="91">60</text><text x="0" y="52">70</text><text x="0" y="13">80</text><path d="M268 10V88" stroke="#55595F" stroke-width="1" stroke-dasharray="3 3"/><polyline points="40,49.00 72.6,49.00 105.1,39.25 137.7,58.75 170.3,39.25 202.9,29.50 235.4,49.00 268,29.50" fill="none" stroke="#F2F0EA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g fill="#F2F0EA" stroke="#000000" stroke-width="2"><circle cx="40" cy="49.00" r="4"/><circle cx="72.6" cy="49.00" r="4"/><circle cx="105.1" cy="39.25" r="4"/><circle cx="170.3" cy="39.25" r="4"/><circle cx="202.9" cy="29.50" r="4"/><circle cx="268" cy="29.50" r="5.5"/></g><g fill="#000000" stroke="#F2F0EA" stroke-width="2"><circle cx="137.7" cy="58.75" r="4"/><circle cx="235.4" cy="49.00" r="4"/></g><rect x="184" y="1" width="72" height="21" rx="6" fill="#202224"/><text x="220" y="15" text-anchor="middle" style="fill:#F2F0EA;font-size:11px">26/11: 75 kg</text><text x="40" y="106" text-anchor="middle">set</text><text x="137.7" y="106" text-anchor="middle">out</text><text x="235.4" y="106" text-anchor="middle">nov</text></svg>
+          <div class="v29-leg"><span><svg viewBox="0 0 22 10"><circle cx="11" cy="5" r="4" fill="#000" stroke="#F2F0EA" stroke-width="2"/></svg>fora do 1º, a posição de sempre</span></div>
+        </div>
+        <div class="chart">
+          <div class="ct"><span>Trabalho por treino<span class="v29-sw"><span>linha</span><span class="on">barras</span></span></span><b>1.300 kg</b></div>
+          <svg viewBox="0 0 280 94" role="img" aria-label="Gráfico de barras de Supino reto"><g stroke="#1F2123" stroke-width="1"><path d="M28 43H280M28 10H280"/></g><path d="M28 76H280" stroke="#33363A" stroke-width="1"/><text x="0" y="79">0</text><text x="0" y="46">700</text><text x="0" y="13">1.400</text><path d="M31 76V23.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M63.599999999999994 76V19.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M96.1 76V26.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M128.7 76V31.4a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="none" stroke="#F2B824" stroke-width="1.8"/><path d="M161.3 76V19.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M193.9 76V22.2a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M226.4 76V29.6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="none" stroke="#F2B824" stroke-width="1.8"/><path d="M259 76V18.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><text x="40" y="90" text-anchor="middle">set</text><text x="137.7" y="90" text-anchor="middle">out</text><text x="235.4" y="90" text-anchor="middle">nov</text></svg>
+          <div class="v29-leg"><span><i class="sq"></i>fora do 1º, a posição de sempre</span></div>
+        </div>
+        <div class="sec" style="margin-top:12px">Treinos com este exercício</div>
+        <div class="v29-row chg"><div class="p">1º</div><div class="d"><b>26/11</b><span>Ficha A, Foco peito</span><span class="chg">mudou de 3º para 1º</span></div><div class="v"><i class="c">70</i> × <i class="r">10</i>, <i class="c">75</i> × <i class="r">8</i><span>trabalho 1.300 kg</span></div></div>
+        <div class="v29-row chg"><div class="p">3º</div><div class="d"><b>18/11</b><span>Ficha A, Foco peito</span><span class="chg">mudou de 1º para 3º</span></div><div class="v"><i class="c">65</i> × <i class="r">10</i>, <i class="c">70</i> × <i class="r">6</i><span>trabalho 1.070 kg</span></div></div>
+        <div class="v29-row"><div class="p">1º</div><div class="d"><b>11/11</b><span>Ficha A, Foco peito</span></div><div class="v"><i class="c">70</i> × <i class="r">10</i>, <i class="c">75</i> × <i class="r">7</i><span>trabalho 1.225 kg</span></div></div>
+        <div class="v29-fade"></div>
+      </div>
+    </div>
+    <div class="ft-cap">
+      <h3>Opção A completa</h3>
+      <p>A opção A com os dois gráficos de antes: a linha da maior carga e as barras do trabalho. O que foi feito fora do 1º aparece vazado nos dois.</p>
+    </div>
+  </div>
+
+  <div class="ft-col">
+    <div class="ft-phone pA">
+      <div class="ft-status"><span>18:21</span><span>90%</span></div>
+      <div class="topbar"><svg class="ic"><use href="#i-voltar"/></svg><span class="t">Exercício</span><span class="iconbtn sp" style="width:38px;height:38px"><svg class="ic sm"><use href="#i-editar"/></svg></span></div>
+      <div class="v29-body">
+        <div class="fhead" style="margin-top:10px"><span class="nm">Supino reto</span><span class="gtag big">Peito</span></div>
+        <div class="seg4"><span>1 mês</span><span class="on">3 meses</span><span>6 meses</span><span>Tudo</span></div>
+        <div class="chart">
+          <div class="ct"><span>Maior carga por treino<span class="v29-sw"><span>linha</span><span class="on">barras</span></span></span><b>75 kg</b></div>
+          <div class="delta">5 kg a mais em 3 meses</div>
+          <svg viewBox="0 0 280 94" role="img" aria-label="Gráfico de barras de Supino reto"><g stroke="#1F2123" stroke-width="1"><path d="M28 43H280M28 10H280"/></g><path d="M28 76H280" stroke="#33363A" stroke-width="1"/><text x="0" y="79">50</text><text x="0" y="46">65</text><text x="0" y="13">80</text><path d="M31 76V36.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M63.599999999999994 76V36.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M96.1 76V30.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M128.7 76V41.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="none" stroke="#F2B824" stroke-width="1.8"/><path d="M161.3 76V30.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M193.9 76V25.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M226.4 76V36.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="none" stroke="#F2B824" stroke-width="1.8"/><path d="M259 76V25.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><text x="40" y="90" text-anchor="middle">set</text><text x="137.7" y="90" text-anchor="middle">out</text><text x="235.4" y="90" text-anchor="middle">nov</text></svg>
+          <div class="v29-leg"><span><i class="sq"></i>fora do 1º, a posição de sempre</span></div>
+        </div>
+        <div class="chart">
+          <div class="ct"><span>Trabalho por treino<span class="v29-sw"><span>linha</span><span class="on">barras</span></span></span><b>1.300 kg</b></div>
+          <svg viewBox="0 0 280 94" role="img" aria-label="Gráfico de barras de Supino reto"><g stroke="#1F2123" stroke-width="1"><path d="M28 43H280M28 10H280"/></g><path d="M28 76H280" stroke="#33363A" stroke-width="1"/><text x="0" y="79">0</text><text x="0" y="46">700</text><text x="0" y="13">1.400</text><path d="M31 76V23.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M63.599999999999994 76V19.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M96.1 76V26.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M128.7 76V31.4a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="none" stroke="#F2B824" stroke-width="1.8"/><path d="M161.3 76V19.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M193.9 76V22.2a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M226.4 76V29.6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="none" stroke="#F2B824" stroke-width="1.8"/><path d="M259 76V18.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><text x="40" y="90" text-anchor="middle">set</text><text x="137.7" y="90" text-anchor="middle">out</text><text x="235.4" y="90" text-anchor="middle">nov</text></svg>
+          <div class="v29-leg"><span><i class="sq"></i>fora do 1º, a posição de sempre</span></div>
+        </div>
+        <div class="sec" style="margin-top:12px">Treinos com este exercício</div>
+        <div class="v29-row chg"><div class="p">1º</div><div class="d"><b>26/11</b><span>Ficha A, Foco peito</span><span class="chg">mudou de 3º para 1º</span></div><div class="v"><i class="c">70</i> × <i class="r">10</i>, <i class="c">75</i> × <i class="r">8</i><span>trabalho 1.300 kg</span></div></div>
+        <div class="v29-row chg"><div class="p">3º</div><div class="d"><b>18/11</b><span>Ficha A, Foco peito</span><span class="chg">mudou de 1º para 3º</span></div><div class="v"><i class="c">65</i> × <i class="r">10</i>, <i class="c">70</i> × <i class="r">6</i><span>trabalho 1.070 kg</span></div></div>
+        <div class="v29-row"><div class="p">1º</div><div class="d"><b>11/11</b><span>Ficha A, Foco peito</span></div><div class="v"><i class="c">70</i> × <i class="r">10</i>, <i class="c">75</i> × <i class="r">7</i><span>trabalho 1.225 kg</span></div></div>
+        <div class="v29-fade"></div>
+      </div>
+    </div>
+    <div class="ft-cap">
+      <h3>Trocar linha por barras</h3>
+      <p>Cada gráfico ganha uma pequena troca entre linha e barras. Aqui a maior carga também aparece em barras, com as barras vazadas fora do 1º.</p>
+    </div>
+  </div>
+
+  <div class="ft-col">
+    <div class="ft-phone pA">
+      <div class="ft-status"><span>18:21</span><span>90%</span></div>
+      <div class="topbar"><svg class="ic"><use href="#i-voltar"/></svg><span class="t">Exercício</span><span class="iconbtn sp" style="width:38px;height:38px"><svg class="ic sm"><use href="#i-editar"/></svg></span></div>
+      <div class="v29-body">
+        <div class="fhead" style="margin-top:10px"><span class="nm">Supino reto</span><span class="gtag big">Peito</span></div>
+        <div class="seg4"><span>1 mês</span><span class="on">3 meses</span><span>6 meses</span><span>Tudo</span></div>
+        <div class="chart">
+          <div class="ct"><span>Maior carga por treino<span class="v29-sw"><span>linha</span><span class="on">barras</span></span></span><b>75 kg</b></div>
+          <div class="delta">5 kg a mais em 3 meses</div>
+          <svg viewBox="0 0 280 108" role="img" aria-label="Gráfico de barras de Supino reto"><g stroke="#1F2123" stroke-width="1"><path d="M28 43H280M28 10H280"/></g><path d="M28 76H280" stroke="#33363A" stroke-width="1"/><text x="0" y="79">50</text><text x="0" y="46">65</text><text x="0" y="13">80</text><path d="M31 76V36.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M63.599999999999994 76V36.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M96.1 76V30.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M128.7 76V41.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M161.3 76V30.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M193.9 76V25.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M226.4 76V36.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M259 76V25.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><text x="137.7" y="88" text-anchor="middle" style="fill:#F2F0EA;font-size:10px;font-weight:600">3º</text><text x="235.4" y="88" text-anchor="middle" style="fill:#F2F0EA;font-size:10px;font-weight:600">3º</text><text x="40" y="103" text-anchor="middle">set</text><text x="137.7" y="103" text-anchor="middle">out</text><text x="235.4" y="103" text-anchor="middle">nov</text></svg>
+          
+        </div>
+        <div class="chart">
+          <div class="ct"><span>Trabalho por treino<span class="v29-sw"><span>linha</span><span class="on">barras</span></span></span><b>1.300 kg</b></div>
+          <svg viewBox="0 0 280 108" role="img" aria-label="Gráfico de barras de Supino reto"><g stroke="#1F2123" stroke-width="1"><path d="M28 43H280M28 10H280"/></g><path d="M28 76H280" stroke="#33363A" stroke-width="1"/><text x="0" y="79">0</text><text x="0" y="46">700</text><text x="0" y="13">1.400</text><path d="M31 76V23.0a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M63.599999999999994 76V19.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M96.1 76V26.5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M128.7 76V31.4a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M161.3 76V19.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M193.9 76V22.2a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M226.4 76V29.6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><path d="M259 76V18.7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z" fill="#F2B824"/><text x="137.7" y="88" text-anchor="middle" style="fill:#F2F0EA;font-size:10px;font-weight:600">3º</text><text x="235.4" y="88" text-anchor="middle" style="fill:#F2F0EA;font-size:10px;font-weight:600">3º</text><text x="40" y="103" text-anchor="middle">set</text><text x="137.7" y="103" text-anchor="middle">out</text><text x="235.4" y="103" text-anchor="middle">nov</text></svg>
+          
+        </div>
+        <div class="sec" style="margin-top:12px">Treinos com este exercício</div>
+        <div class="v29-row chg"><div class="p">1º</div><div class="d"><b>26/11</b><span>Ficha A, Foco peito</span><span class="chg">mudou de 3º para 1º</span></div><div class="v"><i class="c">70</i> × <i class="r">10</i>, <i class="c">75</i> × <i class="r">8</i><span>trabalho 1.300 kg</span></div></div>
+        <div class="v29-row chg"><div class="p">3º</div><div class="d"><b>18/11</b><span>Ficha A, Foco peito</span><span class="chg">mudou de 1º para 3º</span></div><div class="v"><i class="c">65</i> × <i class="r">10</i>, <i class="c">70</i> × <i class="r">6</i><span>trabalho 1.070 kg</span></div></div>
+        <div class="v29-row"><div class="p">1º</div><div class="d"><b>11/11</b><span>Ficha A, Foco peito</span></div><div class="v"><i class="c">70</i> × <i class="r">10</i>, <i class="c">75</i> × <i class="r">7</i><span>trabalho 1.225 kg</span></div></div>
+        <div class="v29-fade"></div>
+      </div>
+    </div>
+    <div class="ft-cap">
+      <h3>Tudo em barras, com a posição</h3>
+      <p>Uma alternativa ao ponto vazado: a posição escrita embaixo da barra, só onde ela não é a de sempre.</p>
     </div>
   </div>
 

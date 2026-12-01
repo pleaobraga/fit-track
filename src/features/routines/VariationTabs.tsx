@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+// The scroll view of gesture handler: the gesture list this row sits in would otherwise take the
+// touches from a core one (see the comment on the row).
+import { ScrollView } from 'react-native-gesture-handler';
 
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
+import { useRevealSelectedTab } from '@/ui/useRevealSelectedTab';
 
 type Props = {
   /** The label of each variation, as `draftVariationLabels` gives them. */
@@ -17,17 +21,22 @@ type Props = {
 
 /**
  * One tab per variation, in a single row that scrolls sideways, with a plus at the end that
- * duplicates the selected one.
+ * duplicates the selected one. The row sits in the header of a gesture-handler list, whose
+ * gestures own the touches of everything below them that is not a gesture-handler component: the
+ * row is one, so its own scrolling wins a sideways drag.
  */
 export function VariationTabs({ labels, selected, onSelect, onDuplicate, onRemove }: Props) {
   const [removing, setRemoving] = useState<number | null>(null);
   // A routine without a name yet, or a name that was emptied, leaves the label blank.
   const label = (index: number) => labels[index]?.trim() || `Variação ${index + 1}`;
   const count = labels.length;
+  const { scrollRef, onLayout: onScrollLayout, tabOnLayout } = useRevealSelectedTab(selected);
 
   return (
     <>
       <ScrollView
+        ref={scrollRef}
+        onLayout={onScrollLayout}
         testID="variation-tabs"
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -39,6 +48,7 @@ export function VariationTabs({ labels, selected, onSelect, onDuplicate, onRemov
           return (
             <Pressable
               key={index}
+              onLayout={tabOnLayout(index)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               onPress={() => onSelect(index)}

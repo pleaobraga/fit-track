@@ -1,6 +1,9 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import {
+  GestureHandlerRootView,
+  ScrollView as GestureScrollView,
+} from 'react-native-gesture-handler';
 
 import { getCalendarDays, registerAbsence } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
@@ -14,6 +17,7 @@ import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';
+import { ancestorTypes, layoutEvent, scrollToOf } from '@/testing/scrollViewProbe';
 import {
   exerciseDraft,
   exerciseId,
@@ -295,6 +299,30 @@ describe('ReviewWorkoutScreen', () => {
     expect(tab).toMatchObject({ flexGrow: 1, minWidth: 140 });
     // One line each: a long name scrolls instead of wrapping.
     expect(screen.getByText('Foco peito').props.numberOfLines).toBe(1);
+  });
+
+  it('lays the tabs in the scroll view of gesture handler, so a sideways drag is not taken by the list', async () => {
+    const db = seededDb();
+    await renderReview(db, saveNamedRoutineA(db));
+
+    expect(ancestorTypes('review-tabs')).toContain(GestureScrollView);
+  });
+
+  it('scrolls the tab of the variation chosen into view', async () => {
+    const db = seededDb();
+    await renderReview(db, saveNamedRoutineA(db));
+    await fireEvent(screen.getByTestId('review-tabs'), 'layout', layoutEvent(0, 300));
+    const peito = screen.getByRole('button', { name: /Foco peito/ });
+    const costas = screen.getByRole('button', { name: /Foco costas/ });
+    await fireEvent(peito, 'layout', layoutEvent(0, 140));
+    await fireEvent(costas, 'layout', layoutEvent(148, 140));
+    const scrollTo = scrollToOf('review-tabs');
+    scrollTo.mockClear();
+
+    await fireEvent.press(costas);
+
+    // Centred on the tab: 148 + 140 / 2 - 300 / 2 = 68.
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 68, animated: true });
   });
 
   it('shows the names on the tabs in launch mode too, without the hints', async () => {

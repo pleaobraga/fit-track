@@ -258,7 +258,7 @@ describe('TodayScreen', () => {
     doSets(db, id, yesterday, 1);
     await renderWithProviders(<TodayScreen />, { db });
 
-    expect(screen.getByText('1 treino não concluído, de domingo')).toBeOnTheScreen();
+    expect(screen.getByText('1 treino não concluído, de ontem')).toBeOnTheScreen();
     expect(screen.queryByText('Em andamento')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
     expect(screen.getByText('Fichas')).toBeOnTheScreen();

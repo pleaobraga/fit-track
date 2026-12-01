@@ -117,33 +117,51 @@ describe('recordMissedDays', () => {
     ]);
   });
 
-  it('does not create a backlog after a month without opening the app', () => {
-    const db = seededDb();
-    const today = '2026-12-02';
-    const names = ['A', 'B', 'C', 'D', 'E', 'F'];
-    names.forEach((letter, index) => fixedWeekday(db, `Ficha ${letter}`, index + 1));
-    ensurePlanningSince(db, addDays(today, -35));
+  describe('after five weeks without opening the app', () => {
+    // Routines A to F on Monday to Saturday; no workout since planning started 35 days ago.
+    function sixDaysAWeek(today: string) {
+      const db = seededDb();
+      ['A', 'B', 'C', 'D', 'E', 'F'].forEach((letter, index) =>
+        fixedWeekday(db, `Ficha ${letter}`, index + 1),
+      );
+      ensurePlanningSince(db, addDays(today, -35));
+      return db;
+    }
 
-    const created = recordMissedDays(db, today);
+    /** The planned letter of each day, `-` for a day without one, `x` for an absence. */
+    function letters(db: Db, from: string, to: string, today: string): string {
+      return getCalendarDays(db, from, to, today)
+        .map((day) => {
+          const [entry] = day.entries;
+          if (!entry) return '-';
+          return entry.kind === 'absence' ? 'x' : entry.letter;
+        })
+        .join('');
+    }
 
-    // At most one absence per past day, never more than the days that went by.
-    expect(created).toBeGreaterThan(0);
-    expect(created).toBeLessThanOrEqual(35);
-    const dates = db
-      .select()
-      .from(absences)
-      .all()
-      .map((row) => row.date);
-    expect(new Set(dates).size).toBe(dates.length);
-    expect(recordMissedDays(db, today)).toBe(0);
+    it('shows each routine once, on its own day, when today is a Monday', () => {
+      const today = '2026-12-28';
+      const db = sixDaysAWeek(today);
 
-    // This week (Monday to Sunday) shows no routine twice, and no day shows two entries. (Six
-    // routines left over from the past weeks push the whole week back by six days, so only one
-    // of them falls on this week: the weekly delay of the engine, not a repository matter.)
-    const week = getCalendarDays(db, '2026-11-30', '2026-12-06', today);
-    const letters = week.flatMap((day) => day.entries.map((entry) => entry.letter));
-    expect(new Set(letters).size).toBe(letters.length);
-    expect(week.every((day) => day.entries.length <= 1)).toBe(true);
+      // Every one of the 35 days went by without a record: one automatic absence each.
+      expect(recordMissedDays(db, today)).toBe(35);
+      expect(recordMissedDays(db, today)).toBe(0);
+
+      expect(letters(db, '2026-12-28', '2027-01-03', today)).toBe('ABCDEF-');
+      expect(letters(db, '2027-01-04', '2027-01-04', today)).toBe('A');
+    });
+
+    it('delays only this week when today is a Wednesday', () => {
+      const today = '2026-12-30';
+      const db = sixDaysAWeek(today);
+
+      expect(recordMissedDays(db, today)).toBe(35);
+      expect(recordMissedDays(db, today)).toBe(0);
+
+      // Monday and Tuesday of this week are absences; Wed to Sun are A to E, next Monday is F.
+      expect(letters(db, '2026-12-28', '2027-01-03', today)).toBe('xxABCDE');
+      expect(letters(db, '2027-01-04', '2027-01-11', today)).toBe('FABCDEFA');
+    });
   });
 });
 
@@ -435,5 +453,17 @@ describe('the variation of a planned day', () => {
     expect(getPlannedToday(db, '2026-12-08')?.variationIndex).toBe(
       nextVariationIndex(db, routineId, 2),
     );
+  });
+
+  it('counts a workout in progress, which nextVariationIndex does not', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+
+    // The planner assumes the workout in progress will be finished, so the next planned
+    // workout already alternates from it; the review screen cannot open while one is running.
+    workoutOn(db, routineId, '2026-12-01', { variationIndex: 0, status: 'in_progress' });
+
+    expect(getPlannedToday(db, '2026-12-05')?.variationIndex).toBe(1);
+    expect(nextVariationIndex(db, routineId, 2)).toBe(0);
   });
 });

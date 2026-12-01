@@ -6,26 +6,28 @@ const MAX_LOOKBACK_DAYS = 56;
 
 /**
  * What the simulation knows about a routine: its latest workout, real or assumed, and, for a
- * routine on fixed weekdays, the effective date of its one pending occurrence (the marked day
- * plus the weekly delay), or null when none is pending.
+ * routine on fixed weekdays, the effective dates of its pending occurrences (marked day plus
+ * the weekly delay), one per marked day not yet trained.
  */
 type RoutineState = {
   lastDoneDate: string | null;
   lastVariation: number | null;
-  pendingDue: string | null;
+  pending: string[];
 };
 
 /**
  * What the simulation carries from one day to the next beyond each routine's own state.
  * `delay` is the weekly delay: the days that absences pushed the fixed-weekday routines in the
  * current week. `usedUp` holds the occurrences ("routineId date") that a workout done ahead of
- * time already took, so they are never born.
+ * time already took, so they are never born. `weekHadWorkout` tells whether any workout, real
+ * or assumed, happened since the week began.
  */
 type Simulation = {
   routines: PlanRoutine[];
   states: Map<string, RoutineState>;
   delay: number;
   usedUp: Set<string>;
+  weekHadWorkout: boolean;
 };
 
 /** The marked days of a routine on fixed weekdays, or null for any other routine. */
@@ -33,31 +35,43 @@ function markedWeekdays(routine: PlanRoutine): number[] | null {
   return routine.recurrence.type === 'weekdays' ? routine.recurrence.weekdays : null;
 }
 
+/** The oldest of the pending dates, or null when there is none. */
+function oldest(dates: string[]): string | null {
+  return dates.reduce<string | null>(
+    (best, date) => (best === null || date < best ? date : best),
+    null,
+  );
+}
+
 /**
  * The day a routine falls due, or null when it does not right now: a routine resting a number of
- * days falls due after its last workout, one on fixed weekdays when its pending occurrence does.
+ * days falls due after its last workout, one on fixed weekdays when its oldest occurrence does.
  */
 function dueDate(routine: PlanRoutine, state: RoutineState): string | null {
-  if (routine.recurrence.type === 'weekdays') return state.pendingDue;
+  if (routine.recurrence.type === 'weekdays') return oldest(state.pending);
   if (state.lastDoneDate === null) return routine.startDate;
   return addDays(state.lastDoneDate, routine.recurrence.restDays + 1);
 }
 
 /**
- * Start of a week (Monday): the delay is the number of occurrences left over from the week
- * before, and zero when nothing was left.
+ * Start of a week (Monday). What the week before left pending is carried over, at most one
+ * occurrence per routine (the oldest), and the weekly delay is the number carried. A week
+ * without any workout carries nothing: the new week starts on the marked days.
  */
 function startWeek(sim: Simulation): void {
-  let leftOver = 0;
+  let carried = 0;
   for (const state of sim.states.values()) {
-    if (state.pendingDue !== null) leftOver += 1;
+    const keep = sim.weekHadWorkout ? oldest(state.pending) : null;
+    state.pending = keep === null ? [] : [keep];
+    if (keep !== null) carried += 1;
   }
-  sim.delay = leftOver;
+  sim.delay = carried;
+  sim.weekHadWorkout = false;
 }
 
 /**
- * Occurrences are born on their marked day, from the routine's start date, due on the day plus
- * the weekly delay. A routine has at most one pending occurrence: a new one replaces the old.
+ * Every marked day, from the routine's start date, makes its own occurrence, due on the day
+ * plus the weekly delay. A new occurrence never takes the place of a pending one.
  */
 function bornOn(sim: Simulation, day: string): void {
   const weekday = isoWeekday(day);
@@ -65,30 +79,31 @@ function bornOn(sim: Simulation, day: string): void {
     const state = sim.states.get(routine.id);
     if (!state || !markedWeekdays(routine)?.includes(weekday)) continue;
     if (routine.startDate > day || sim.usedUp.has(`${routine.id} ${day}`)) continue;
-    state.pendingDue = addDays(day, sim.delay);
+    state.pending.push(addDays(day, sim.delay));
   }
-}
-
-/** True when `routineId` is a fixed-weekday routine with a pending occurrence. */
-function hasPendingOccurrence(sim: Simulation, routineId: string): boolean {
-  return (sim.states.get(routineId)?.pendingDue ?? null) !== null;
 }
 
 /** One more day of weekly delay: every pending occurrence falls due a day later. */
 function delayWeek(sim: Simulation): void {
   sim.delay += 1;
   for (const state of sim.states.values()) {
-    if (state.pendingDue !== null) state.pendingDue = addDays(state.pendingDue, 1);
+    state.pending = state.pending.map((date) => addDays(date, 1));
   }
 }
 
 /**
- * A workout of a fixed-weekday routine on `day` takes off its pending occurrence. With none
- * pending, it uses up the next marked day of the same week, if there is one.
+ * A workout of a fixed-weekday routine on `day` takes off its oldest pending occurrence. With
+ * none pending, it uses up the next marked day of the same week, if there is one.
  */
-function takeOccurrence(sim: Simulation, routine: PlanRoutine, state: RoutineState, day: string) {
-  if (state.pendingDue !== null) {
-    state.pendingDue = null;
+function takeOccurrence(
+  sim: Simulation,
+  routine: PlanRoutine,
+  state: RoutineState,
+  day: string,
+): void {
+  const first = oldest(state.pending);
+  if (first !== null) {
+    state.pending.splice(state.pending.indexOf(first), 1);
     return;
   }
   const marked = markedWeekdays(routine) ?? [];
@@ -157,19 +172,23 @@ export function buildPlan(input: PlanInput): PlanResult {
   const states = new Map<string, RoutineState>(
     routines.map((routine) => [
       routine.id,
-      { lastDoneDate: null, lastVariation: null, pendingDue: null },
+      { lastDoneDate: null, lastVariation: null, pending: [] },
     ]),
   );
-  const sim: Simulation = { routines, states, delay: 0, usedUp: new Set() };
+  const sim: Simulation = { routines, states, delay: 0, usedUp: new Set(), weekHadWorkout: false };
   const routinesById = new Map(routines.map((routine) => [routine.id, routine]));
-  const applyDone = (fact: DoneFact) => {
-    const routine = routinesById.get(fact.routineId);
+  const rememberWorkout = (fact: DoneFact): RoutineState | undefined => {
     const state = states.get(fact.routineId);
-    if (routine && state) {
+    if (state) {
       state.lastDoneDate = fact.date;
       state.lastVariation = fact.variationIndex;
-      if (markedWeekdays(routine)) takeOccurrence(sim, routine, state, fact.date);
     }
+    return state;
+  };
+  const applyDone = (fact: DoneFact) => {
+    const routine = routinesById.get(fact.routineId);
+    const state = rememberWorkout(fact);
+    if (routine && state && markedWeekdays(routine)) takeOccurrence(sim, routine, state, fact.date);
   };
 
   // Workouts before the first simulated day still set when each routine falls due and which
@@ -178,13 +197,7 @@ export function buildPlan(input: PlanInput): PlanResult {
   input.done
     .filter((fact) => fact.date < startDay)
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-    .forEach((fact) => {
-      const state = states.get(fact.routineId);
-      if (state) {
-        state.lastDoneDate = fact.date;
-        state.lastVariation = fact.variationIndex;
-      }
-    });
+    .forEach(rememberWorkout);
 
   const doneByDate = groupByDate(input.done.filter((fact) => fact.date >= startDay));
   const absencesByDate = groupByDate(input.absences);
@@ -202,16 +215,15 @@ export function buildPlan(input: PlanInput): PlanResult {
 
     if (day < today || (day === today && hasRecord)) {
       // Only the facts count.
+      // A day is lost when it was missed (listed in `missed`) or holds an absence and no
+      // workout. When the day's candidate is a fixed-weekday routine, the week is delayed.
+      let lost = absencesToday.length > 0 && doneToday.length === 0;
       if (day < today && candidate && !hasRecord && day >= autoSince && !dismissedDates.has(day)) {
         missed.push({ date: day, routineId: candidate.id });
-        if (markedWeekdays(candidate)) delayWeek(sim);
-      } else if (
-        doneToday.length === 0 &&
-        absencesToday.some((fact) => hasPendingOccurrence(sim, fact.routineId))
-      ) {
-        // A day lost in the week of fixed-weekday routines, however many absences it holds.
-        delayWeek(sim);
+        lost = true;
       }
+      if (lost && candidate && markedWeekdays(candidate)) delayWeek(sim);
+      if (doneToday.length > 0) sim.weekHadWorkout = true;
       doneToday.forEach(applyDone);
     } else if (candidate) {
       // Today or later: the candidate is planned, and the simulation assumes it gets done.
@@ -219,6 +231,7 @@ export function buildPlan(input: PlanInput): PlanResult {
       if (state) {
         const variationIndex = nextVariation(candidate, state);
         planned.push({ date: day, routineId: candidate.id, variationIndex });
+        sim.weekHadWorkout = true;
         applyDone({ date: day, routineId: candidate.id, variationIndex });
       }
     }

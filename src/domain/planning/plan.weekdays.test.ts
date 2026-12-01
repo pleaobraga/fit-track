@@ -1,10 +1,3 @@
-import { eq } from 'drizzle-orm';
-
-import { nextVariationIndex } from '@/db/repositories/workouts';
-import { workouts } from '@/db/schema';
-import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
-import { startTestWorkout } from '@/testing/workoutFixtures';
-
 import { buildPlan } from './plan';
 import type { AbsenceFact, DoneFact, PlanInput, PlanRoutine } from './types';
 
@@ -13,9 +6,11 @@ import type { AbsenceFact, DoneFact, PlanInput, PlanRoutine } from './types';
 // 12-12 Sat, 12-13 Sun, 12-14 Mon.
 
 const MON = 1;
+const TUE = 2;
 const WED = 3;
 const THU = 4;
 const FRI = 5;
+const SAT = 6;
 
 function fixed(id: string, weekdays: number[], startDate: string, variationCount = 1): PlanRoutine {
   return { id, recurrence: { type: 'weekdays', weekdays }, startDate, variationCount };
@@ -165,23 +160,174 @@ describe('buildPlan with routines on fixed weekdays', () => {
     expect(result.missed).toEqual([]);
   });
 
-  it('keeps the backlog at one workout per routine after weeks of missed days', () => {
+  describe('after weeks without any workout', () => {
+    const sixDays = ['A', 'B', 'C', 'D', 'E', 'F'].map((id, index) =>
+      fixed(id, [index + 1], '2026-10-01'),
+    );
+
+    it('starts a Monday on its marked days: nothing is carried over', () => {
+      // Five weeks without any fact; every day since 11-23 (a Monday) was missed.
+      const result = plan({
+        routines: sixDays,
+        today: '2026-12-28',
+        until: '2027-01-05',
+        autoSince: '2026-11-23',
+      });
+
+      expect(summary(result)).toEqual([
+        '2026-12-28 A',
+        '2026-12-29 B',
+        '2026-12-30 C',
+        '2026-12-31 D',
+        '2027-01-01 E',
+        '2027-01-02 F',
+        '2027-01-04 A',
+        '2027-01-05 B',
+      ]);
+      expect(result.missed).toHaveLength(35);
+    });
+
+    it('delays only the current week when today is a Wednesday, like the spec example', () => {
+      // 12-28 and 12-29 (Mon, Tue) are this week's automatic misses: the delay is 2. The week
+      // before had no workout at all, so it leaves nothing behind. This week's F spills to
+      // Monday, and the Monday after that, with nothing left over, is back on its own day.
+      const result = plan({
+        routines: sixDays,
+        today: '2026-12-30',
+        until: '2027-01-11',
+        autoSince: '2026-11-25',
+      });
+
+      expect(summary(result)).toEqual([
+        '2026-12-30 A',
+        '2026-12-31 B',
+        '2027-01-01 C',
+        '2027-01-02 D',
+        '2027-01-03 E',
+        '2027-01-04 F',
+        '2027-01-05 A',
+        '2027-01-06 B',
+        '2027-01-07 C',
+        '2027-01-08 D',
+        '2027-01-09 E',
+        '2027-01-10 F',
+        '2027-01-11 A',
+      ]);
+      expect(result.missed).toHaveLength(35);
+    });
+  });
+
+  it('carries the leftovers of a week that had workouts', () => {
     const routines = ['A', 'B', 'C', 'D', 'E', 'F'].map((id, index) =>
       fixed(id, [index + 1], '2026-11-30'),
     );
-    // Four weeks without training, every missed day turned into an absence.
+    // The spec example, as facts: Mon and Tue missed, A..E done Wed to Sun.
     const result = plan({
       routines,
-      today: '2026-12-28',
-      until: '2027-01-17',
+      absences: [absence('2026-11-30', 'A'), absence('2026-12-01', 'A')],
+      done: [
+        done('2026-12-02', 'A'),
+        done('2026-12-03', 'B'),
+        done('2026-12-04', 'C'),
+        done('2026-12-05', 'D'),
+        done('2026-12-06', 'E'),
+      ],
       autoSince: '2026-11-30',
+      today: '2026-12-07',
+      until: '2026-12-14',
     });
 
-    // Each routine has at most one pending occurrence, so the backlog stays at six workouts:
-    // the first six planned days hold six different routines, and the plan keeps going.
-    const firstSix = result.planned.slice(0, 6);
-    expect(new Set(firstSix.map((day) => day.routineId)).size).toBe(6);
-    expect(result.planned.length).toBeGreaterThanOrEqual(12);
+    expect(summary(result)).toEqual([
+      '2026-12-07 F',
+      '2026-12-08 A',
+      '2026-12-09 B',
+      '2026-12-10 C',
+      '2026-12-11 D',
+      '2026-12-12 E',
+      '2026-12-13 F',
+      '2026-12-14 A',
+    ]);
+    expect(result.missed).toEqual([]);
+  });
+
+  it('carries at most one pending occurrence per routine into the next week', () => {
+    // A on Mon and Tue, B on Sat. Week of 11-30: only B was trained (Sat); both occurrences of
+    // A were left pending, and the week had a workout, so the oldest of A is carried alone.
+    // 12-06 is dismissed so that the left-behind days add no delay. The new week has delay 1:
+    // A (leftover, due 11-30) Mon, then A's own Monday occurrence (due Tue) and Tuesday one
+    // (due Wed). Without the drop there would be a fourth A on Thursday. B, marked on Saturday,
+    // also carries the delay of 1 and falls on Sunday.
+    const result = plan({
+      routines: [fixed('A', [MON, TUE], '2026-11-30'), fixed('B', [SAT], '2026-11-30')],
+      done: [done('2026-12-05', 'B')],
+      dismissed: ['2026-12-06'],
+      autoSince: '2026-12-06',
+      today: '2026-12-07',
+      until: '2026-12-15',
+    });
+
+    expect(summary(result)).toEqual([
+      '2026-12-07 A',
+      '2026-12-08 A',
+      '2026-12-09 A',
+      '2026-12-13 B',
+      '2026-12-14 A',
+      '2026-12-15 A',
+    ]);
+  });
+
+  it('keeps every marked day of a routine, shifted together by the delay', () => {
+    // A on Mon, Wed and Fri; missed Monday and Tuesday: Wed, Fri and Sun, then back on track.
+    const result = plan({
+      routines: [fixed('A', [MON, WED, FRI], '2026-11-30')],
+      absences: [absence('2026-11-30', 'A'), absence('2026-12-01', 'A')],
+      today: '2026-12-02',
+      until: '2026-12-11',
+    });
+
+    expect(summary(result)).toEqual([
+      '2026-12-02 A',
+      '2026-12-04 A',
+      '2026-12-06 A',
+      '2026-12-07 A',
+      '2026-12-09 A',
+      '2026-12-11 A',
+    ]);
+  });
+
+  it('shifts two routines with two marked days each, and carries what spills over', () => {
+    // A on Mon and Thu, B on Tue and Fri; absences on Mon, Tue and Wed, today Thursday.
+    // Mon: A due Mon, absence: delay 1. Tue: B (Tue) is born due Wed; A (due Tue) is the day's
+    // candidate and is missed: delay 2. Wed: A due Wed, missed: delay 3, so A is due Thu and
+    // B (Tue's) Fri. Thu: A (Thu) is born due Sun; A (Mon's) is planned. Fri: B (Fri) is born
+    // due Mon; B (Tue's) is planned. Sat: nothing is due. Sun: A (Thu's). B's Friday
+    // occurrence is left over, and the week had workouts: next week has delay 1. Mon: the
+    // leftover B. Tue: A (Mon's, due Tue). Wed: B (Tue's, due Wed). Thu: A (Thu) is born due
+    // Fri, so Thu is empty. Fri: A. Sat: B (Fri's, due Sat). Nothing is left over: the week
+    // after that is back on the marked days.
+    const result = plan({
+      routines: [fixed('A', [MON, THU], '2026-11-30'), fixed('B', [TUE, FRI], '2026-11-30')],
+      absences: [
+        absence('2026-11-30', 'A'),
+        absence('2026-12-01', 'A'),
+        absence('2026-12-02', 'A'),
+      ],
+      today: '2026-12-03',
+      until: '2026-12-15',
+    });
+
+    expect(summary(result)).toEqual([
+      '2026-12-03 A',
+      '2026-12-04 B',
+      '2026-12-06 A',
+      '2026-12-07 B',
+      '2026-12-08 A',
+      '2026-12-09 B',
+      '2026-12-11 A',
+      '2026-12-12 B',
+      '2026-12-14 A',
+      '2026-12-15 B',
+    ]);
   });
 
   it('does not add delay for an absence of a rest-based routine', () => {
@@ -424,50 +570,5 @@ describe('buildPlan with routines on fixed weekdays', () => {
     });
 
     expect(summary(result)).toEqual(['2026-11-30 A', '2026-12-02 A']);
-  });
-});
-
-describe('buildPlan and the variation the start screen opens', () => {
-  it('picks the same variation as nextVariationIndex for every history of workouts', () => {
-    const db = seededDb();
-    const routineId = saveTestRoutine(db, {
-      recurrence: { type: 'weekdays', weekdays: [MON, WED, FRI] },
-      startDate: '2026-11-02',
-    });
-    const routine: PlanRoutine = {
-      id: routineId,
-      recurrence: { type: 'weekdays', weekdays: [MON, WED, FRI] },
-      startDate: '2026-11-02',
-      variationCount: 2,
-    };
-
-    // Each workout is finished before the next starts; the second is left incomplete.
-    const dates = ['2026-11-02', '2026-11-04', '2026-11-06'];
-    dates.forEach((date, index) => {
-      const [year, month, day] = date.split('-').map(Number);
-      const started = new Date(year ?? 0, (month ?? 1) - 1, day, 18, 0).getTime();
-      const id = startTestWorkout(db, { routineId, variationIndex: index % 2, now: started });
-      db.update(workouts)
-        .set({ status: index === 1 ? 'incomplete' : 'completed', endedAt: started + 3600_000 })
-        .where(eq(workouts.id, id))
-        .run();
-
-      const facts: DoneFact[] = dates
-        .slice(0, index + 1)
-        .map((doneDate, doneIndex) => done(doneDate, routineId, doneIndex % 2));
-      const today = '2026-11-09';
-      const planned = buildPlan({
-        routines: [routine],
-        done: facts,
-        absences: [],
-        dismissed: [],
-        today,
-        until: today,
-        autoSince: today,
-      }).planned;
-
-      expect(planned).toHaveLength(1);
-      expect(planned[0]?.variationIndex).toBe(nextVariationIndex(db, routineId, 2));
-    });
   });
 });

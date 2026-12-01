@@ -21,6 +21,7 @@ import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
+import { positionInProgress } from './exerciseOrder';
 import { useAttempt } from './useAttempt';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
@@ -30,14 +31,6 @@ import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
 const SCREEN = 'Resumo do treino';
 const CLOCK_REFRESH_MS = 20_000;
 const SECOND_MS = 1000;
-
-/** The exercise in progress: the current one, or the first not skipped when it was skipped. */
-function inProgressPosition(workout: Workout): number | null {
-  const current = workout.exercises[workout.currentPosition];
-  if (current && !current.skipped) return workout.currentPosition;
-  const first = workout.exercises.findIndex((exercise) => !exercise.skipped);
-  return first === -1 ? null : first;
-}
 
 /** The set of the turn of an exercise, when it is a stored set (not one more to be added). */
 function setOfTheTurn(exercise: WorkoutExercise): string | null {
@@ -76,7 +69,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   });
 
   const { exercises } = workout;
-  const inProgress = inProgressPosition(workout);
+  const inProgress = positionInProgress(exercises, workout.currentPosition);
   const inProgressExercise = inProgress === null ? null : exercises[inProgress];
 
   // Remembers the exercise as the one in progress, then opens it.

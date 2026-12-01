@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { useWorkout } from './useWorkout';
+import WorkoutDetailScreen from './WorkoutDetailScreen';
 import WorkoutSummaryScreen from './WorkoutSummaryScreen';
 
 function firstParam(value: string | string[] | undefined): string {
@@ -10,21 +11,26 @@ function firstParam(value: string | string[] | undefined): string {
 
 /**
  * The route `/workout/[id]`: picks the screen for the workout's state. One in progress shows its
- * summary. A workout that does not exist, or one already finished, goes back to Today for now.
+ * summary, one that ended (completed or not) shows its detail, and reopening turns the second
+ * into the first on the same route. A workout that does not exist goes back to Today.
  */
 export default function WorkoutScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const { workout } = useWorkout(firstParam(params.id));
 
-  const inProgress = workout !== null && workout.status === 'in_progress';
+  // Only a workout missing from the start sends the user to Today. One that was there and is gone
+  // was just deleted or discarded by a screen that is already taking the user away.
+  const missing = workout === null;
+  const seen = useRef(false);
   useEffect(() => {
-    if (!inProgress) router.dismissTo('/');
-    // `router` may be a new object on every render; only the workout state matters.
+    if (!missing) seen.current = true;
+    else if (!seen.current) router.dismissTo('/');
+    // `router` may be a new object on every render; only the workout being missing matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inProgress]);
+  }, [missing]);
 
   if (workout === null) return null;
   if (workout.status === 'in_progress') return <WorkoutSummaryScreen workout={workout} />;
-  return null;
+  return <WorkoutDetailScreen workout={workout} />;
 }

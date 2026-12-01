@@ -15,6 +15,8 @@ type Props = {
   highlighted: boolean;
   /** Marks this plate as the current set. */
   currentSetId?: string | null;
+  /** False where a skip cannot be undone: the skipped exercise then does not react to a touch. */
+  undoableSkip?: boolean;
   onPress: () => void;
 };
 
@@ -40,15 +42,20 @@ export function WorkoutExerciseBlock({
   exercise,
   highlighted,
   currentSetId = null,
+  undoableSkip = true,
   onPress,
 }: Props) {
   const { skipped } = exercise;
+  const inert = skipped && !undoableSkip;
   const nameColor = skipped ? colors.textMuted : highlighted ? colors.accent : colors.text;
   return (
     <Pressable
       testID={`workout-exercise-${exercise.exerciseName}`}
       accessibilityRole="button"
-      accessibilityHint={skipped ? 'Desfaz o pulo do exercício' : 'Abre o exercício'}
+      accessibilityHint={
+        inert ? undefined : skipped ? 'Desfaz o pulo do exercício' : 'Abre o exercício'
+      }
+      disabled={inert}
       onPress={onPress}
       style={({ pressed }) => [styles.block, pressed && styles.pressed]}
     >
@@ -70,9 +77,11 @@ export function WorkoutExerciseBlock({
               pulado
             </AppText>
           </View>
-          <AppText variant="caption" color={colors.textMuted}>
-            toque para desfazer
-          </AppText>
+          {undoableSkip ? (
+            <AppText variant="caption" color={colors.textMuted}>
+              toque para desfazer
+            </AppText>
+          ) : null}
         </View>
       ) : (
         <>

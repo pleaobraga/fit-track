@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { act, screen } from '@testing-library/react-native';
 
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
@@ -6,6 +6,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
+import { notifyWorkoutsChanged } from './useWorkout';
 import WorkoutScreen from './WorkoutScreen';
 
 const mockDismissTo = jest.fn();
@@ -44,7 +45,7 @@ describe('WorkoutScreen', () => {
     expect(mockDismissTo).toHaveBeenCalledWith('/');
   });
 
-  it('goes back to Today for a finished workout, until its own screens exist', async () => {
+  it('shows the finished workout instead of leaving it', async () => {
     const db = seededDb();
     const id = startTestWorkout(db);
     const [first] = getWorkout(db, id)?.exercises[0]?.sets ?? [];
@@ -54,7 +55,25 @@ describe('WorkoutScreen', () => {
 
     await renderWithProviders(<WorkoutScreen />, { db });
 
+    expect(screen.getByText('Treino não concluído')).toBeOnTheScreen();
+    expect(mockDismissTo).not.toHaveBeenCalled();
+  });
+
+  it('leaves the leaving of an ended workout to whoever ended it, even when it was discarded', async () => {
+    const db = seededDb();
+    const id = startTestWorkout(db);
+    mockParams = { id };
+    await renderWithProviders(<WorkoutScreen />, { db });
+    expect(screen.getByText('Resumo do treino')).toBeOnTheScreen();
+
+    // No set was done, so ending deletes the workout; the top bar closes the screens itself.
+    await act(async () => {
+      finishWorkout(db, id);
+      notifyWorkoutsChanged();
+    });
+
+    expect(getWorkout(db, id)).toBeNull();
     expect(screen.queryByText('Resumo do treino')).not.toBeOnTheScreen();
-    expect(mockDismissTo).toHaveBeenCalledWith('/');
+    expect(mockDismissTo).not.toHaveBeenCalled();
   });
 });

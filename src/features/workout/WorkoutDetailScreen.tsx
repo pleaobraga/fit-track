@@ -1,0 +1,241 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { useDb } from '@/db/DbProvider';
+import {
+  markWorkoutCompleted,
+  reopenWorkout,
+  deleteWorkout,
+} from '@/db/repositories/workoutLifecycle';
+import { getActiveWorkout } from '@/db/repositories/workouts';
+import { formatDayMonth, formatTime, weekdayName } from '@/domain/dates';
+import { formatMinutes } from '@/domain/workouts/estimate';
+import { workoutShortTitle } from '@/domain/workouts/titles';
+import type { Workout } from '@/domain/workouts/types';
+import type { Db } from '@/db/types';
+import { reportError } from '@/errors/reportError';
+import { colors, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Button } from '@/ui/Button';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { Icon, type IconName } from '@/ui/Icon';
+import { Screen } from '@/ui/Screen';
+import { useToast } from '@/ui/toast/useToast';
+import { TopBar } from '@/ui/TopBar';
+
+import { positionInProgress } from './exerciseOrder';
+import { useAttempt } from './useAttempt';
+import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
+import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
+
+const SCREEN = 'Treino encerrado';
+const SECOND_MS = 1000;
+
+/** Whether a workout is in progress, or the error of finding out. */
+function readActive(db: Db): { active: boolean; error: unknown } {
+  try {
+    return { active: getActiveWorkout(db) !== null, error: null };
+  } catch (error) {
+    return { active: false, error };
+  }
+}
+
+function Fact({ label, icon, children }: { label: string; icon: IconName; children: ReactNode }) {
+  return (
+    <View style={styles.fact}>
+      <View style={styles.factLabel}>
+        <Icon name={icon} size={14} color={colors.textMuted} />
+        <AppText variant="caption" color={colors.textSecondary}>
+          {label}
+        </AppText>
+      </View>
+      <AppText variant="number">{children}</AppText>
+    </View>
+  );
+}
+
+/**
+ * A workout that ended, completed or not: when it happened, every exercise with its sets (each
+ * one opens to correct them), and the ways out. An incomplete one can be continued or accepted
+ * as completed; either can be deleted, after a confirmation.
+ */
+export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
+  const db = useDb();
+  const router = useRouter();
+  const toast = useToast();
+  const attempt = useAttempt(SCREEN);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // Set at the first press of a way out and kept: the screen is on its way out after it.
+  const leaving = useRef(false);
+
+  const completed = workout.status === 'completed';
+  const { exercises } = workout;
+
+  // Only one workout runs at a time, so an incomplete one cannot be continued while another does.
+  const [activeRead, setActiveRead] = useState(() => readActive(db));
+  const reloadActive = useCallback(() => setActiveRead(readActive(db)), [db]);
+  useFocusEffect(reloadActive);
+  useReloadOnWorkoutsChanged(reloadActive);
+  useEffect(() => {
+    if (activeRead.error !== null) {
+      reportError(activeRead.error, { screen: SCREEN, action: 'ler treino em andamento' });
+    }
+  }, [activeRead]);
+
+  // Runs one way out once; `after` runs when it went through.
+  const leave = (action: string, work: () => void, after: () => void) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (!attempt(action, work)) {
+      leaving.current = false;
+      return;
+    }
+    after();
+  };
+
+  const continueWorkout = () =>
+    leave(
+      'continuar treino',
+      () => reopenWorkout(db, workout.id),
+      () => {
+        // The route now shows the summary; the exercise it stopped on opens on top of it.
+        notifyWorkoutsChanged();
+        const position = positionInProgress(exercises, workout.currentPosition);
+        if (position !== null) router.push(`/workout/${workout.id}/exercise/${position}`);
+      },
+    );
+
+  const markCompleted = () =>
+    leave(
+      'marcar treino como concluído',
+      () => markWorkoutCompleted(db, workout.id),
+      () => {
+        toast.show({ message: 'Treino marcado como concluído' });
+        router.back();
+      },
+    );
+
+  const confirmDelete = () => {
+    setConfirmingDelete(false);
+    leave(
+      'excluir treino',
+      () => deleteWorkout(db, workout.id),
+      () => {
+        toast.show({ message: 'Treino excluído' });
+        router.back();
+      },
+    );
+  };
+
+  const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
+
+  return (
+    <Screen>
+      <TopBar
+        title={completed ? 'Treino concluído' : 'Treino não concluído'}
+        onBack={() => router.back()}
+      />
+
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
+        <AppText variant="title" numberOfLines={2} style={styles.title}>
+          {workoutShortTitle(workout)}
+        </AppText>
+        <View style={styles.facts}>
+          <Fact label="Dia" icon="calendar">
+            {`${weekdayName(new Date(workout.startedAt))}, ${formatDayMonth(workout.startedAt)}`}
+          </Fact>
+          <Fact label="Horário" icon="clock">
+            {`${formatTime(workout.startedAt)} a ${formatTime(workout.endedAt ?? workout.startedAt)}`}
+          </Fact>
+          {completed ? (
+            <Fact label="Duração" icon="clock">
+              {formatMinutes(workout.elapsedMs / SECOND_MS)}
+              <AppText variant="caption" color={colors.textMuted}>
+                {` de ${estimatedMinutes}`}
+              </AppText>
+            </Fact>
+          ) : null}
+        </View>
+
+        {exercises.map((exercise, position) => (
+          <WorkoutExerciseBlock
+            key={exercise.id}
+            exercise={exercise}
+            highlighted={false}
+            undoableSkip={false}
+            onPress={() => router.push(`/workout/${workout.id}/exercise/${position}`)}
+          />
+        ))}
+
+        <View style={styles.ways}>
+          {completed ? null : (
+            <>
+              {activeRead.active ? null : (
+                <Button
+                  label="Continuar treino"
+                  icon="play"
+                  variant="primary"
+                  onPress={continueWorkout}
+                />
+              )}
+              <Button
+                label="Marcar como concluído"
+                icon="check"
+                variant="tonal"
+                onPress={markCompleted}
+              />
+            </>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setConfirmingDelete(true)}
+            style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
+          >
+            <Icon name="trash" size={17} color={colors.danger} />
+            <AppText variant="label" color={colors.danger}>
+              Excluir treino
+            </AppText>
+          </Pressable>
+        </View>
+      </ScrollView>
+
+      <ConfirmDialog
+        visible={confirmingDelete}
+        title="Excluir treino?"
+        message="O treino será apagado como se não tivesse acontecido. Isso não tem volta."
+        confirmLabel="Excluir"
+        cancelLabel="Cancelar"
+        danger
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmingDelete(false)}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { paddingBottom: spacing.lg },
+  title: { marginTop: spacing.md },
+  facts: {
+    flexDirection: 'row',
+    gap: spacing.xxl,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line1,
+  },
+  fact: { gap: 2 },
+  factLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  ways: { marginTop: spacing.lg, gap: spacing.sm },
+  // Apart from the other ways out, and quiet: deleting has no way back.
+  delete: {
+    minHeight: 44,
+    marginTop: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  pressed: { opacity: 0.6 },
+});

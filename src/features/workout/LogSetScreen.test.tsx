@@ -17,6 +17,7 @@ import {
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import LogSetScreen from './LogSetScreen';
+import { notifyWorkoutsChanged } from './useWorkout';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -705,5 +706,119 @@ describe('LogSetScreen', () => {
   it('goes back when the workout does not exist', async () => {
     await renderLogSet({ db: seededDb(), workoutId: 'missing' });
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  describe('in an ended workout', () => {
+    const DONE_AT = new Date(2026, 10, 30, 18, 30).getTime();
+
+    /** The first two sets done (25 × 12 and 72,5 × 10), then the workout ended. */
+    function endedFixture(afterEarlier = false): Fixture {
+      const setup = fixture({ afterEarlier });
+      const [warmup, work1] = setsOf(setup.db, setup.workoutId);
+      completeSet(
+        setup.db,
+        warmup?.id ?? '',
+        { kind: 'warmup', loadGrams: 25_000, reps: 12 },
+        DONE_AT,
+      );
+      completeSet(
+        setup.db,
+        work1?.id ?? '',
+        { kind: 'work', loadGrams: 72_500, reps: 10 },
+        DONE_AT + 60_000,
+      );
+      return setup;
+    }
+
+    it('shows no pause, swap or skip in an ended workout', async () => {
+      const setup = endedFixture(true);
+      // While it runs, the setup does show the origin note, so its absence below means something.
+      const running = await renderLogSet(setup);
+      expect(screen.getByText(/última vez/)).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Pausar treino' })).toBeOnTheScreen();
+      await running.unmount();
+      finishWorkout(setup.db, setup.workoutId);
+
+      await renderLogSet(setup);
+
+      expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen();
+      expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Resumo do treino' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Pausar treino' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Pular' })).not.toBeOnTheScreen();
+      expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /Próximo/ })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not move the exercise the workout continues from', async () => {
+      const setup = endedFixture();
+      finishWorkout(setup.db, setup.workoutId);
+
+      await renderLogSet(setup, 1);
+
+      expect(screen.getByText('Voador')).toBeOnTheScreen();
+      expect(getWorkout(setup.db, setup.workoutId)?.currentPosition).toBe(0);
+    });
+
+    it('corrects a set of an ended workout without changing its start, end or duration', async () => {
+      const setup = endedFixture();
+      finishWorkout(setup.db, setup.workoutId);
+      const before = getWorkout(setup.db, setup.workoutId);
+      const [warmup] = setsOf(setup.db, setup.workoutId);
+      await renderLogSet(setup);
+
+      await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
+      await press('Aumentar carga');
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar correção' }));
+
+      const after = getWorkout(setup.db, setup.workoutId);
+      expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({
+        loadGrams: 27_500,
+        reps: 12,
+        completedAt: DONE_AT,
+      });
+      expect(after).toMatchObject({
+        status: 'incomplete',
+        startedAt: before?.startedAt,
+        endedAt: before?.endedAt,
+        elapsedMs: before?.elapsedMs,
+      });
+    });
+
+    it('completes a set left pending in an ended workout, stamped with the workout end', async () => {
+      const setup = endedFixture();
+      finishWorkout(setup.db, setup.workoutId);
+      const before = getWorkout(setup.db, setup.workoutId);
+      await renderLogSet(setup);
+
+      await conclude();
+
+      const [, , third] = setsOf(setup.db, setup.workoutId);
+      expect(third?.completedAt).toBe(before?.endedAt);
+      expect(third?.completedAt).toBe(DONE_AT + 60_000);
+      expect(getWorkout(setup.db, setup.workoutId)).toMatchObject({
+        startedAt: before?.startedAt,
+        endedAt: before?.endedAt,
+        elapsedMs: before?.elapsedMs,
+      });
+    });
+
+    it('goes back once, not twice, when the workout is ended with nothing done', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+
+      await act(async () => {
+        finishWorkout(setup.db, setup.workoutId);
+        notifyWorkoutsChanged();
+      });
+
+      // The top bar closes the screens after ending; the screen does not also go back.
+      expect(mockBack).not.toHaveBeenCalled();
+    });
   });
 });

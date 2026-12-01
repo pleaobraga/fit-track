@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
@@ -11,6 +11,7 @@ import {
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
 import { isDone } from '@/domain/workouts/progress';
+import { workoutShortTitle } from '@/domain/workouts/titles';
 import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
@@ -18,6 +19,7 @@ import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
+import { TopBar } from '@/ui/TopBar';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { ExerciseNav } from './ExerciseNav';
@@ -63,16 +65,20 @@ export default function LogSetScreen() {
 
   const attempt = useAttempt(SCREEN);
 
-  // The exercise the user is on is the one a workout opened later continues from.
+  // An ended workout opened to correct its sets: no clock to pause, and no exercise to move.
+  const ended = workout !== null && workout.status !== 'in_progress';
+
+  // The exercise the user is on is the one a workout opened later continues from. An ended
+  // workout keeps the one it stopped on.
   const missing = exercise === null;
   useEffect(() => {
-    if (missing) return;
+    if (missing || ended) return;
     try {
       setCurrentPosition(db, workoutId, position);
     } catch (error) {
       reportError(error, { screen: SCREEN, action: 'guardar o exercício atual' });
     }
-  }, [db, workoutId, position, missing]);
+  }, [db, workoutId, position, missing, ended]);
 
   const swapPicker = usePickerResult((ids) => {
     const [exerciseId] = ids;
@@ -95,9 +101,13 @@ export default function LogSetScreen() {
     }, [padOpen]),
   );
 
-  // Not found (the workout, or an exercise at that position): there is nothing to record.
+  // Not found (the workout, or an exercise at that position): there is nothing to record. One
+  // that was there and is gone was discarded by ending the workout, which already closes the
+  // screens: going back as well would be a second move.
+  const seen = useRef(false);
   useEffect(() => {
-    if (missing) router.back();
+    if (!missing) seen.current = true;
+    else if (!seen.current) router.back();
     // `router` may be a new object on every render; only the exercise being missing matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missing]);
@@ -151,20 +161,24 @@ export default function LogSetScreen() {
 
   return (
     <Screen>
-      <WorkoutTopBar
-        workout={workout}
-        left={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Resumo do treino"
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
-          >
-            <Icon name="back" size={17} />
-            <AppText variant="label">Resumo do treino</AppText>
-          </Pressable>
-        }
-      />
+      {ended ? (
+        <TopBar title={workoutShortTitle(workout)} onBack={() => router.back()} />
+      ) : (
+        <WorkoutTopBar
+          workout={workout}
+          left={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Resumo do treino"
+              onPress={() => router.back()}
+              style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
+            >
+              <Icon name="back" size={17} />
+              <AppText variant="label">Resumo do treino</AppText>
+            </Pressable>
+          }
+        />
+      )}
 
       <PausedDim paused={workout.pausedAt !== null}>
         <ScrollView style={styles.fill} keyboardShouldPersistTaps="handled">
@@ -240,21 +254,23 @@ export default function LogSetScreen() {
         ) : (
           <View style={styles.footer}>
             <ExerciseNav exercises={workout.exercises} position={position} onGo={goTo} />
-            <View style={styles.actions}>
-              <OutlinedAction
-                label="Trocar exercício"
-                icon="swap"
-                fill
-                disabled={!swapAllowed}
-                onPress={() =>
-                  swapPicker.open({
-                    mode: 'single',
-                    exclude: workout.exercises.map((item) => item.exerciseId),
-                  })
-                }
-              />
-              <OutlinedAction label="Pular" icon="skip" fill onPress={skip} />
-            </View>
+            {ended ? null : (
+              <View style={styles.actions}>
+                <OutlinedAction
+                  label="Trocar exercício"
+                  icon="swap"
+                  fill
+                  disabled={!swapAllowed}
+                  onPress={() =>
+                    swapPicker.open({
+                      mode: 'single',
+                      exclude: workout.exercises.map((item) => item.exerciseId),
+                    })
+                  }
+                />
+                <OutlinedAction label="Pular" icon="skip" fill onPress={skip} />
+              </View>
+            )}
           </View>
         )}
       </PausedDim>

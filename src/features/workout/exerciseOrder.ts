@@ -20,3 +20,10 @@ export function nextPosition(exercises: WorkoutExercise[], position: number): nu
 export function positionAfterSkip(exercises: WorkoutExercise[], position: number): number | null {
   return nextPosition(exercises, position) ?? previousPosition(exercises, position);
 }
+
+/** The exercise in progress: `current`, or the first not skipped when it was skipped; null when none. */
+export function positionInProgress(exercises: WorkoutExercise[], current: number): number | null {
+  if (exercises[current] && !exercises[current].skipped) return current;
+  const first = exercises.findIndex((exercise) => !exercise.skipped);
+  return first === -1 ? null : first;
+}

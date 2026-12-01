@@ -20,7 +20,7 @@ export type ExerciseListItem = {
 export type ExerciseDetail = ExerciseListItem & {
   /** Workouts with at least one done set of the exercise. */
   workoutCount: number;
-  usedIn: { routineName: string; variationLabels: string[] }[];
+  usedIn: { routineName: string; variationCount: number; variationLabels: string[] }[];
 };
 
 export type SaveExerciseInput = {

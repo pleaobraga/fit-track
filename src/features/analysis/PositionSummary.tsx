@@ -1,0 +1,101 @@
+import { StyleSheet, View } from 'react-native';
+
+import type { PositionCard } from '@/domain/analysis/comparison';
+import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+
+import { DiffCell, spokenColumns, ValueCell } from './NumberBlock';
+
+type Props = {
+  cards: PositionCard[];
+  /** The sentence under the cards that says what the differences are against. */
+  caption: string;
+  /** What each of the three averages is called (`SUMMARY_HEADERS`). */
+  headers: [string, string, string];
+};
+
+/**
+ * The summary per position at the top of the numbers view (mockup 30, frame 4, ".v30-card"): a
+ * card for each position the exercise was done in, with how many workouts it had and the average
+ * of each number; the positions that are not the usual one also say how each average differs
+ * from the usual one's. The caption closes the list.
+ */
+export function PositionSummary({ cards, caption, headers }: Props) {
+  return (
+    <View>
+      {cards.map((card) => (
+        <View
+          key={card.position}
+          testID={`position-card-${card.position}`}
+          accessible
+          accessibilityLabel={[
+            `${card.title}, ${card.countText}`,
+            ...spokenColumns(headers, card.values, card.diffs),
+          ].join('. ')}
+          style={styles.card}
+        >
+          <View style={styles.title}>
+            <AppText variant="number" style={styles.name}>
+              {card.title}
+            </AppText>
+            <AppText variant="caption" color={colors.textMuted} style={styles.count}>
+              {card.countText}
+            </AppText>
+          </View>
+          <View style={styles.headers}>
+            {headers.map((header) => (
+              <AppText
+                key={header}
+                variant="caption"
+                color={colors.textFaint}
+                numberOfLines={1}
+                style={styles.header}
+              >
+                {header}
+              </AppText>
+            ))}
+          </View>
+          <View style={styles.line}>
+            {card.values.map((value, index) => (
+              <ValueCell key={index} value={value} />
+            ))}
+          </View>
+          {card.diffs !== null ? (
+            <View style={[styles.line, styles.diffs]}>
+              {card.diffs.map((diff, index) => (
+                <DiffCell key={index} diff={diff} />
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ))}
+      <AppText variant="caption" color={colors.textMuted} style={styles.caption}>
+        {caption}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    marginTop: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface1,
+  },
+  title: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  name: { fontFamily: fontFamilies.condensedSemiBold, fontSize: 18, lineHeight: 20 },
+  count: { fontSize: 12, lineHeight: 17 },
+  headers: {
+    flexDirection: 'row',
+    marginTop: 6,
+    paddingBottom: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line1,
+  },
+  header: { flex: 1, fontSize: 10, lineHeight: 14, textAlign: 'right' },
+  line: { flexDirection: 'row', marginTop: 4 },
+  diffs: { marginTop: 3 },
+  caption: { fontSize: 11, lineHeight: 16, marginTop: 6 },
+});

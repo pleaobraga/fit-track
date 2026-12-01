@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { listExerciseSessions } from '@/db/repositories/analysisQueries';
 import { getExercise } from '@/db/repositories/exercises';
+import type { CompareMode } from '@/domain/analysis/comparison';
 import {
   evolutionPoints,
   measuresIn,
@@ -44,6 +45,9 @@ export type Evolution = {
   select(workoutId: string | null): void;
   view: EvolutionView;
   setView(view: EvolutionView): void;
+  /** What the numbers view compares each workout with; it lives as long as the screen does. */
+  compare: CompareMode;
+  setCompare(mode: CompareMode): void;
 };
 
 type Read = Pick<Evolution, 'exercise' | 'failed' | 'sessions' | 'today'> & { error: unknown };
@@ -129,6 +133,7 @@ export function useEvolution(exerciseId: string, today?: string): Evolution {
 
   const [period, setPeriodState] = useState<Period>('3m');
   const [view, setView] = useState<EvolutionView>('charts');
+  const [compare, setCompare] = useState<CompareMode>('previous');
   // What the person chose; `undefined` is "the latest workout", `null` is "none".
   const [measureChoice, setMeasureChoice] = useState<Measure | null>(null);
   const [selection, setSelection] = useState<string | null | undefined>(undefined);
@@ -182,5 +187,7 @@ export function useEvolution(exerciseId: string, today?: string): Evolution {
     select: setSelection,
     view,
     setView,
+    compare,
+    setCompare,
   };
 }

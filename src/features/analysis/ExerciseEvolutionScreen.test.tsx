@@ -442,21 +442,123 @@ describe('ExerciseEvolutionScreen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('draws nothing under the period in the numbers view, and the charts come back', async () => {
-    const { db, exerciseId } = benchWorkouts();
+  it('switches from the charts view to the numbers view and back', async () => {
+    const { db, exerciseId, nov11, nov18, nov26 } = benchWorkouts();
     await renderEvolution(db, exerciseId);
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
 
     expect(screen.getByRole('radio', { name: 'Números' })).toBeChecked();
+    // The name, the group and the period stay; the charts and their list go.
     expect(screen.getByText('Supino reto')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: '3 meses' })).toBeOnTheScreen();
     expect(screen.queryByText('Maior carga por treino')).not.toBeOnTheScreen();
     expect(screen.queryByText('Treinos com este exercício')).not.toBeOnTheScreen();
     expect(screen.queryByTestId(/^evolution-row-/)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId(/^line-mark-/)).not.toBeOnTheScreen();
+    // The numbers: the comparison, the columns and a block per workout, newest first, in the one list.
+    expect(screen.getByText('Comparar com')).toBeOnTheScreen();
+    expect(screen.getByText('maior carga')).toBeOnTheScreen();
+    expect(
+      screen.getAllByTestId(/^number-block-/).map((item) => String(item.props.testID)),
+    ).toEqual([nov26, nov18, nov11].map((id) => `number-block-${id}`));
+    expect(screen.getAllByTestId('evolution-list')).toHaveLength(1);
+    expect(screen.getByText('5 kg', { exact: true })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Gráficos' }));
+
+    expect(screen.getByRole('radio', { name: 'Gráficos' })).toBeChecked();
     expect(screen.getByText('Maior carga por treino')).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^evolution-row-/)).toHaveLength(3);
+    expect(screen.queryByTestId(/^number-block-/)).not.toBeOnTheScreen();
+    expect(screen.queryByText('Comparar com')).not.toBeOnTheScreen();
+  });
+
+  it('keeps the comparison chosen when the view or the period changes', async () => {
+    const { db, exerciseId, nov18 } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'mesma posição' }));
+    // The 18/11 was the first time in the 3º.
+    expect(
+      within(screen.getByTestId(`number-block-${nov18}`)).getByText('primeira vez nesta posição'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Gráficos' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+    expect(screen.getByRole('radio', { name: 'mesma posição' })).toBeChecked();
+    expect(
+      within(screen.getByTestId(`number-block-${nov18}`)).getByText('primeira vez nesta posição'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('radio', { name: '1 mês' }));
+    expect(screen.getByRole('radio', { name: 'mesma posição' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
+    expect(screen.getByRole('radio', { name: 'mesma posição' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'vez anterior' })).not.toBeChecked();
+  });
+
+  it('follows the period and the measure in the numbers view', async () => {
+    const { db, routineId, exerciseId, name } = benchWorkouts();
+    // A timed set of the same exercise, in the period.
+    doExercise(db, routineId, name, new Date(2026, 10, 27, 18), timeSets(60));
+    await renderEvolution(db, exerciseId);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+    expect(screen.getAllByTestId(/^number-block-/)).toHaveLength(3);
+    expect(screen.getByText('maior carga')).toBeOnTheScreen();
+
+    // The month back from 01/12 starts on 01/11: the same three workouts; 11/11 is the first.
+    await fireEvent.press(screen.getByRole('radio', { name: '1 mês' }));
+    expect(screen.getAllByTestId(/^number-block-/)).toHaveLength(3);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
+    expect(screen.getAllByTestId(/^number-block-/)).toHaveLength(1);
+    expect(screen.getByText('maior tempo')).toBeOnTheScreen();
+    expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
+    // The longest set and the total of the one workout: 1 min each.
+    expect(screen.getAllByText('1 min')).toHaveLength(2);
+  });
+
+  it('renders only the first blocks of a long numbers view, in the same list', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    for (let day = 0; day < 40; day += 1) {
+      doExercise(db, routineId, name, new Date(2026, 9, 1 + day, 18), repSets([70, 10]));
+    }
+    await renderEvolution(db, exerciseId);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+    const blocks = screen.getAllByTestId(/^number-block-/);
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.length).toBeLessThan(40);
+    expect(screen.getByText('Comparar com')).toBeOnTheScreen();
+  });
+
+  it('says there is no workout in the period in the numbers view too, without an empty table', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    doExercise(db, routineId, name, new Date(2026, 7, 15, 18), repSets([70, 10]));
+    await renderEvolution(db, exerciseId);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+    expect(screen.getByText('Nenhum treino neste período')).toBeOnTheScreen();
+    expect(screen.queryByText('Comparar com')).not.toBeOnTheScreen();
+    expect(screen.queryByText('maior carga')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId(/^number-block-/)).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
+    expect(screen.getAllByTestId(/^number-block-/)).toHaveLength(1);
+  });
+
+  it('shows the empty state of an exercise never done in the numbers view, too', async () => {
+    const { db, exerciseId } = evolutionDb();
+    await renderEvolution(db, exerciseId);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+    expect(screen.getByText('Este exercício ainda não foi feito')).toBeOnTheScreen();
+    expect(screen.queryByText('Comparar com')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId(/^number-block-/)).not.toBeOnTheScreen();
   });
 
   it('goes back, once, when the exercise does not exist, and draws nothing', async () => {

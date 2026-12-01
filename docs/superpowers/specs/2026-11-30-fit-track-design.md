@@ -179,6 +179,8 @@ depois      Seg ✗   Ter A   Qua —   Qui B   Sex —   Sáb C   | Seg A
   - Os dias de descanso no meio da semana não absorvem o atraso; é isso que mantém os intervalos.
   - Na segunda-feira seguinte, o atraso volta a zero e a semana recomeça nos dias marcados, como no exemplo acima.
   - Se os treinos deslocados não couberem até domingo, os que sobraram ocupam os primeiros dias da semana seguinte, e essa semana começa com tantos dias de atraso quantos treinos sobraram. O atraso só zera na primeira segunda-feira em que nada tiver sobrado.
+  - Uma ficha com vários dias marcados na semana tem um treino para cada dia marcado; todos se deslocam juntos, e um treino novo nunca toma o lugar de outro que ainda está pendente. (proposta, da revisão da entrega 3)
+  - Dos treinos que sobram de uma semana para a outra, fica no máximo um por ficha. E se a semana inteira passou sem nenhum treino feito, nada sobra para a seguinte: ela recomeça nos dias marcados, sem atraso. Assim um período parado não vira uma fila de treinos atrasados. (proposta, da revisão da entrega 3)
 
 ```text
 Treinos de segunda a sábado; faltou na segunda e na terça

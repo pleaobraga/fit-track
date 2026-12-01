@@ -384,6 +384,65 @@ describe('LogSetScreen', () => {
     addListener.mockRestore();
   });
 
+  it('steps the number being typed when a stepper is pressed with the pad open', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    const load = () => within(screen.getByLabelText(/^Carga, /));
+
+    await press('Carga, 20 kg, toque para digitar');
+    await press('3');
+    await press('0');
+    await press('Aumentar carga');
+    expect(load().getByText('32,5')).toBeOnTheScreen();
+    // The next digit starts a new number over, as on a fresh pad.
+    await press('7');
+    expect(load().getByText('7')).toBeOnTheScreen();
+    await press('Aumentar carga');
+    expect(load().getByText('9,5')).toBeOnTheScreen();
+    await press('Diminuir carga');
+    expect(load().getByText('7')).toBeOnTheScreen();
+    // With nothing typed, the step goes from the number the field had.
+    await press('Apagar');
+    await press('Apagar');
+    await press('Aumentar carga');
+    expect(load().getByText('22,5')).toBeOnTheScreen();
+    await press('OK');
+
+    expect(screen.getByLabelText('Carga, 22,5 kg, toque para digitar')).toBeOnTheScreen();
+    await conclude();
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 22_500, reps: 12 });
+  });
+
+  it('writes nothing of the steps taken with the pad open when it is closed with back', async () => {
+    const addListener = jest.spyOn(BackHandler, 'addEventListener');
+    await renderLogSet(fixture());
+    await press('Repetições, 12, toque para digitar');
+    await press('Aumentar repetições');
+    await press('Aumentar repetições');
+    expect(within(screen.getByLabelText(/^Repetições, /)).getByText('14')).toBeOnTheScreen();
+
+    const handlers = addListener.mock.calls.map(([, handler]) => handler);
+    await act(async () => {
+      handlers[handlers.length - 1]?.({ type: 'hardwareBackPress', timeStamp: 0 });
+    });
+
+    expect(screen.getByLabelText('Repetições, 12, toque para digitar')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
+    addListener.mockRestore();
+  });
+
+  it('keeps the stepper of the other field working on its own while the pad is open', async () => {
+    await renderLogSet(fixture());
+    await press('Carga, 20 kg, toque para digitar');
+    await press('5');
+
+    await press('Aumentar repetições');
+
+    expect(screen.getByLabelText('Repetições, 13, toque para digitar')).toBeOnTheScreen();
+    expect(within(screen.getByLabelText(/^Carga, /)).getByText('5')).toBeOnTheScreen();
+    expect(screen.getByLabelText('OK')).toBeOnTheScreen();
+  });
+
   it('does not let a set be recorded without reps', async () => {
     const setup = fixture({ firstSets: [{ kind: 'work', loadGrams: null, reps: null }] });
     await renderLogSet(setup);

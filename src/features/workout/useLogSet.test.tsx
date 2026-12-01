@@ -20,9 +20,20 @@ import { ToastProvider } from '@/ui/toast/ToastProvider';
 import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 
+// Every focus effect that is mounted, so a test can take the screen out of focus and back.
+const mockFocusEffects = new Set<() => void>();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
-  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
+  return {
+    useFocusEffect: (effect: () => void) =>
+      useEffect(() => {
+        mockFocusEffects.add(effect);
+        effect();
+        return () => {
+          mockFocusEffects.delete(effect);
+        };
+      }, [effect]),
+  };
 });
 
 function wrapperFor(db: Db) {
@@ -234,5 +245,54 @@ describe('useLogSet', () => {
     expect(result.current.canConfirm).toBe(false);
     await act(async () => result.current.setReps(1));
     expect(result.current.canConfirm).toBe(true);
+  });
+
+  it('goes back to the prefill when a set is chosen again, not to what was adjusted before', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    const [warmup, work1, work2] = setsOf(db, workoutId);
+
+    await act(async () => result.current.pressItem(work1?.id ?? ''));
+    await act(async () => result.current.setLoad(90_000));
+    await act(async () => result.current.setReps(3));
+    await act(async () => result.current.pressItem(work2?.id ?? ''));
+    await act(async () => result.current.pressItem(work1?.id ?? ''));
+    expect(result.current.loadGrams).toBe(80_000);
+    expect(result.current.reps).toBe(10);
+
+    // A tentative set too.
+    await act(async () => result.current.pressItem('add'));
+    await act(async () => result.current.setLoad(50_000));
+    await act(async () => result.current.pressItem(work1?.id ?? ''));
+    await act(async () => result.current.pressItem('add'));
+    expect(result.current.mode).toBe('record');
+    expect(result.current.loadGrams).toBeNull();
+
+    // And the kind that was picked for the correction of a done set.
+    await act(async () => result.current.pressItem(warmup?.id ?? ''));
+    await act(async () => result.current.confirm());
+    await act(async () => result.current.pressItem(warmup?.id ?? ''));
+    await act(async () => result.current.setKind('work'));
+    await act(async () => result.current.setLoad(30_000));
+    expect(result.current.kind).toBe('work');
+    await act(async () => result.current.pressItem(work1?.id ?? ''));
+    await act(async () => result.current.pressItem(warmup?.id ?? ''));
+    expect(result.current.kind).toBe('warmup');
+    expect(result.current.loadGrams).toBe(20_000);
+  });
+
+  it('hides the comparison whenever the screen is in focus again', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startWorkout(db, { afterEarlier: true }));
+    await act(async () => result.current.toggleLast());
+    expect(result.current.showLast).toBe(true);
+    expect(result.current.lastLabel).toBe('26/11');
+
+    // Another exercise was opened on top of this screen, and then this one was shown again.
+    await act(async () => mockFocusEffects.forEach((effect) => effect()));
+
+    expect(result.current.showLast).toBe(false);
+    expect(result.current.lastLabel).toBeUndefined();
   });
 });

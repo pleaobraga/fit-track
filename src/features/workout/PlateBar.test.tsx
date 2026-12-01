@@ -9,33 +9,37 @@ const warmupDone: PlateBarItem = {
   kind: 'warmup',
   state: 'done',
   current: false,
+  measure: 'reps',
   label: 'aquec. 1',
-  today: { loadGrams: 30000, reps: 10 },
-  last: { loadGrams: 30000, reps: 10 },
+  today: { loadGrams: 30000, reps: 10, seconds: null },
+  last: { measure: 'reps', loadGrams: 30000, reps: 10, seconds: null },
 };
 const workDone: PlateBarItem = {
   key: 'k1',
   kind: 'work',
   state: 'done',
   current: false,
+  measure: 'reps',
   label: 'trab. 1',
-  today: { loadGrams: 62500, reps: 9 },
-  last: { loadGrams: 60000, reps: 8 },
+  today: { loadGrams: 62500, reps: 9, seconds: null },
+  last: { measure: 'reps', loadGrams: 60000, reps: 8, seconds: null },
 };
 const workNow: PlateBarItem = {
   key: 'k2',
   kind: 'work',
   state: 'pending',
   current: true,
+  measure: 'reps',
   label: 'trab. 2',
   today: 'now',
-  last: { loadGrams: 65000, reps: 7 },
+  last: { measure: 'reps', loadGrams: 65000, reps: 7, seconds: null },
 };
 const workPending: PlateBarItem = {
   key: 'k3',
   kind: 'work',
   state: 'pending',
   current: false,
+  measure: 'reps',
   label: 'trab. 3',
   today: null,
   last: 'none',
@@ -45,6 +49,7 @@ const addPlate: PlateBarItem = {
   kind: 'work',
   state: 'add',
   current: false,
+  measure: 'reps',
   label: 'série',
 };
 const items: PlateBarItem[] = [warmupDone, workDone, workNow, workPending, addPlate];
@@ -136,10 +141,109 @@ describe('without a lastLabel', () => {
   });
 
   it('writes a dash for a field that has no value', async () => {
-    const half: PlateBarItem = { ...workDone, today: { loadGrams: null, reps: 9 } };
+    const half: PlateBarItem = { ...workDone, today: { loadGrams: null, reps: 9, seconds: null } };
     await render(<PlateBar items={[half]} size="large" />);
     expect(column('k1').getAllByText('–')).toHaveLength(1);
     expect(column('k1').getByText('9')).toBeOnTheScreen();
+  });
+});
+
+describe('sets measured by time', () => {
+  const timedDone: PlateBarItem = {
+    key: 't1',
+    kind: 'work',
+    state: 'done',
+    current: false,
+    measure: 'time',
+    label: 'trab. 1',
+    today: { loadGrams: 0, reps: null, seconds: 50 },
+    last: { measure: 'time', loadGrams: 0, reps: null, seconds: 45 },
+  };
+  const timedLong: PlateBarItem = {
+    ...timedDone,
+    key: 't2',
+    label: 'trab. 2',
+    today: { loadGrams: 0, reps: null, seconds: 70 },
+    last: { measure: 'reps', loadGrams: 0, reps: 15, seconds: null },
+  };
+  const timedNow: PlateBarItem = {
+    ...timedDone,
+    key: 't3',
+    state: 'pending',
+    current: true,
+    label: 'trab. 3',
+    today: 'now',
+    last: 'none',
+  };
+  const repsDone: PlateBarItem = {
+    ...workDone,
+    key: 'r1',
+    last: { measure: 'time', loadGrams: 60000, reps: null, seconds: 30 },
+  };
+
+  it('heads each set with its own measure: "carga reps" and "carga tempo" in the same row', async () => {
+    await render(<PlateBar items={[repsDone, timedDone, timedNow]} size="small" />);
+    expect(column('r1').getByText('carga')).toBeOnTheScreen();
+    expect(column('r1').getByText('reps')).toBeOnTheScreen();
+    expect(column('r1').queryByText('tempo')).toBeNull();
+    expect(column('t1').getByText('carga')).toBeOnTheScreen();
+    expect(column('t1').getByText('tempo')).toBeOnTheScreen();
+    expect(column('t1').queryByText('reps')).toBeNull();
+    // A set still to do is headed by its measure too, in the colour of the turn.
+    expect(column('t3').getByText('tempo')).toHaveStyle({ color: colors.accent });
+    expect(screen.getAllByText('tempo')).toHaveLength(2);
+    expect(screen.getAllByText('reps')).toHaveLength(1);
+  });
+
+  it('writes the seconds of a done timed set as "50 s" and "1:10"', async () => {
+    await render(<PlateBar items={[timedDone, timedLong]} size="small" />);
+    expect(column('t1').getByText('50 s')).toBeOnTheScreen();
+    expect(column('t1').getByText('50 s')).toHaveStyle({ color: colors.reps });
+    expect(column('t2').getByText('1:10')).toBeOnTheScreen();
+    expect(column('t1').getByText('0')).toBeOnTheScreen();
+  });
+
+  it('writes a dash for a timed set that has no seconds', async () => {
+    const unknown: PlateBarItem = { ...timedDone, today: { loadGrams: 0, reps: 9, seconds: null } };
+    await render(<PlateBar items={[unknown]} size="small" />);
+    expect(column('t1').getAllByText('–')).toHaveLength(1);
+    expect(column('t1').queryByText('9')).toBeNull();
+  });
+
+  it('shows a dash last time when the measures differ, and the seconds when both were timed', async () => {
+    await render(
+      <PlateBar items={[timedDone, timedLong, repsDone]} size="large" lastLabel="26/11" />,
+    );
+    // Both timed: last time's 45 s, with its unit.
+    expect(column('t1').getByText('45 s')).toBeOnTheScreen();
+    expect(column('t1').getByText('45 s')).toHaveStyle({ color: colors.textMuted });
+    // Timed today, repetitions last time: a dash; the load is still compared.
+    expect(column('t2').queryByText('15')).toBeNull();
+    expect(column('t2').getAllByText('–')).toHaveLength(1);
+    expect(column('t2').getByText('1:10')).toBeOnTheScreen();
+    // Repetitions today, time last time: a dash, and no seconds.
+    expect(column('r1').queryByText('30 s')).toBeNull();
+    expect(column('r1').getAllByText('–')).toHaveLength(1);
+    expect(column('r1').getByText('60')).toBeOnTheScreen();
+  });
+
+  it('names the second row "tempo" only when every set is timed', async () => {
+    const { rerender } = await render(
+      <PlateBar items={[timedDone, timedNow]} size="large" lastLabel="26/11" />,
+    );
+    const labels = () => within(screen.getByTestId('plate-bar-row-labels'));
+    expect(labels().getByText('tempo')).toBeOnTheScreen();
+    expect(labels().queryByText('reps')).toBeNull();
+    expect(labels().getByText('carga')).toBeOnTheScreen();
+
+    await rerender(<PlateBar items={[timedDone, repsDone]} size="large" lastLabel="26/11" />);
+    expect(labels().getByText('reps')).toBeOnTheScreen();
+    expect(labels().queryByText('tempo')).toBeNull();
+  });
+
+  it('does not count the dashed plate when naming the second row', async () => {
+    await render(<PlateBar items={[timedDone, addPlate]} size="large" lastLabel="26/11" />);
+    expect(within(screen.getByTestId('plate-bar-row-labels')).getByText('tempo')).toBeOnTheScreen();
   });
 });
 

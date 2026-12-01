@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
+import { formatTableTime, type Measure } from '@/domain/measure';
+import type { LastValues } from '@/domain/workouts/prefill';
 import type { SetKind } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -18,16 +20,21 @@ import { AppText } from '@/ui/AppText';
 import { Plate } from './Plate';
 import { barLayout, hiddenCounts, offsetToCenter, restingOffsets } from './plateBarLayout';
 
-export type PlateValues = { loadGrams: number | null; reps: number | null };
+export type PlateValues = {
+  loadGrams: number | null;
+  reps: number | null;
+  seconds: number | null;
+};
 
 export type PlateBarItem = {
   key: string;
   kind: SetKind;
   state: 'done' | 'pending' | 'add'; // 'add' is the dashed plate that offers one more set
   current: boolean;
+  measure: Measure; // what the set is measured by: heads its table with "reps" or "tempo"
   label?: string; // "aquec. 4"; "série" under the dashed plate
   today?: PlateValues | 'now' | null; // 'now' marks the current set: "hoje" header in the kind's colour
-  last?: PlateValues | 'none'; // 'none': no equivalent set last time, dashes in that column
+  last?: LastValues | 'none'; // 'none': no equivalent set last time, dashes in that column
 };
 
 type Size = 'large' | 'small';
@@ -68,7 +75,11 @@ function valueCell(text: string | null, color: string, strong: boolean): Cell {
 
 const loadText = (values: PlateValues) =>
   values.loadGrams === null ? null : formatLoad(values.loadGrams);
-const repsText = (values: PlateValues) => (values.reps === null ? null : String(values.reps));
+/** The second value of a set: its repetitions, or its time with the unit ("50 s", "1:10"). */
+function measureText(values: PlateValues, measure: Measure): string | null {
+  if (measure === 'time') return values.seconds === null ? null : formatTableTime(values.seconds);
+  return values.reps === null ? null : String(values.reps);
+}
 
 /** Today's two cells. A set still to do is empty in the plain small table and dashed elsewhere. */
 function todayCells(item: PlateBarItem, size: Size, plain: boolean): [Cell, Cell] {
@@ -76,7 +87,7 @@ function todayCells(item: PlateBarItem, size: Size, plain: boolean): [Cell, Cell
   if (today !== null && today !== undefined && today !== 'now') {
     return [
       valueCell(loadText(today), colors.text, true),
-      valueCell(repsText(today), colors.reps, true),
+      valueCell(measureText(today, item.measure), colors.reps, true),
     ];
   }
   const blank = today !== 'now' && plain && size === 'small';
@@ -90,11 +101,15 @@ function lastCells(item: PlateBarItem): [Cell, Cell] {
     const dash = valueCell(null, colors.textFaint, false);
     return [dash, dash];
   }
+  // Time is compared only with time, and repetitions with repetitions: otherwise, a dash.
+  const comparable = last.measure === item.measure;
   return [
     valueCell(loadText(last), colors.textMuted, false),
-    valueCell(repsText(last), colors.textMuted, false),
+    valueCell(comparable ? measureText(last, last.measure) : null, colors.textMuted, false),
   ];
 }
+
+const measureName = (measure: Measure) => (measure === 'time' ? 'tempo' : 'reps');
 
 type CellViewProps = { cell: Cell; size: Size };
 
@@ -148,7 +163,12 @@ function Table({ item, size, lastLabel, closesRow }: TableProps) {
         ) : (
           <>
             <HeaderCell text="carga" color={headerColor} strong={now} size={size} />
-            <HeaderCell text="reps" color={headerColor} strong={now} size={size} />
+            <HeaderCell
+              text={measureName(item.measure)}
+              color={headerColor}
+              strong={now}
+              size={size}
+            />
           </>
         )}
       </View>
@@ -223,12 +243,12 @@ function Column({ item, size, lastLabel, closesRow, onPress, testID }: ColumnPro
 }
 
 /** The labels of the two rows, fixed at the left of the comparison table. */
-function RowLabels({ size, testID }: { size: Size; testID: string }) {
+function RowLabels({ size, second, testID }: { size: Size; second: string; testID: string }) {
   const top = SLOT_HEIGHT[size] + LABEL_HEIGHT + TABLE_GAP;
   return (
     <View testID={testID} style={[styles.rowLabels, { paddingTop: top }]}>
       <View style={{ height: HEADER_HEIGHT[size] }} />
-      {['carga', 'reps'].map((text) => (
+      {['carga', second].map((text) => (
         <View key={text} style={[styles.rowLabel, { height: ROW_HEIGHT[size] }]}>
           <AppText variant="caption" color={colors.textFaint} style={styles.rowLabelText}>
             {text}
@@ -317,11 +337,21 @@ export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-
     (last, item, index) => (item.state === 'add' ? last : index),
     -1,
   );
+  // "tempo" only when every set of the row is timed; a mixed row keeps "reps", and its times carry
+  // their unit.
+  const tableItems = items.filter((item) => item.state !== 'add');
+  const allTimed = tableItems.length > 0 && tableItems.every((item) => item.measure === 'time');
   const markTop = (SLOT_HEIGHT[size] - MARK_HEIGHT) / 2;
 
   return (
     <View testID={testID} style={styles.bar}>
-      {comparison ? <RowLabels size={size} testID={`${testID}-row-labels`} /> : null}
+      {comparison ? (
+        <RowLabels
+          size={size}
+          second={measureName(allTimed ? 'time' : 'reps')}
+          testID={`${testID}-row-labels`}
+        />
+      ) : null}
       <View style={styles.viewport}>
         <ScrollView
           ref={scrollRef}

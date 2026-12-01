@@ -1,0 +1,94 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+
+import { useDb } from '@/db/DbProvider';
+import { listIncompleteWorkouts, type WorkoutListItem } from '@/db/repositories/workoutQueries';
+import { formatTime, parseIsoDate, weekdayName } from '@/domain/dates';
+import { reportError } from '@/errors/reportError';
+import { colors, radius, spacing, typography } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Icon } from '@/ui/Icon';
+import { Screen } from '@/ui/Screen';
+import { TopBar } from '@/ui/TopBar';
+
+import { useReloadOnWorkoutsChanged } from './useWorkout';
+
+/** "sexta, 27/11, 18:05 a 18:41". */
+function whenText(item: WorkoutListItem): string {
+  const [, month, day] = item.date.split('-');
+  const weekday = weekdayName(parseIsoDate(item.date));
+  const end = formatTime(item.endedAt ?? item.startedAt);
+  return `${weekday}, ${day}/${month}, ${formatTime(item.startedAt)} a ${end}`;
+}
+
+export default function IncompleteWorkoutsScreen() {
+  const db = useDb();
+  const router = useRouter();
+  // `null` until the first read, so an empty list is never taken for one not read yet.
+  const [items, setItems] = useState<WorkoutListItem[] | null>(null);
+
+  const reload = useCallback(() => {
+    try {
+      setItems(listIncompleteWorkouts(db));
+    } catch (error) {
+      reportError(error, { screen: 'Treinos não concluídos', action: 'carregar treinos' });
+    }
+  }, [db]);
+
+  useFocusEffect(reload);
+  useReloadOnWorkoutsChanged(reload);
+
+  const isEmpty = items !== null && items.length === 0;
+  useEffect(() => {
+    if (isEmpty) router.back();
+    // `router` may be a new object on every render; only the list becoming empty matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEmpty]);
+
+  return (
+    <Screen>
+      <TopBar title="Treinos não concluídos" onBack={() => router.back()} />
+      <FlatList
+        data={items ?? []}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <Pressable
+            testID={`incomplete-row-${item.id}`}
+            accessibilityRole="button"
+            onPress={() => router.push(`/workout/${item.id}`)}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          >
+            <View style={styles.text}>
+              <AppText variant="title" numberOfLines={1} style={styles.title}>
+                {item.shortTitle}
+              </AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                {whenText(item)}
+              </AppText>
+            </View>
+            <Icon name="chevron-right" size={20} color={colors.textMuted} />
+          </Pressable>
+        )}
+        contentContainerStyle={styles.listContent}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  listContent: { paddingBottom: spacing.xl },
+  row: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line1,
+    borderRadius: radius.sm,
+  },
+  pressed: { backgroundColor: colors.surface1 },
+  text: { flex: 1 },
+  title: { fontSize: 22, lineHeight: typography.title.lineHeight - 12 },
+});

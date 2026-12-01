@@ -1,0 +1,310 @@
+import { count, eq } from 'drizzle-orm';
+
+import {
+  A1_EXERCISES,
+  exerciseId,
+  saveTestRoutine,
+  seededDb,
+  workSet,
+} from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
+
+import { workoutExercises, workouts, workoutSets } from '../schema';
+import { ValidationError, type Db } from '../types';
+import { archiveRoutine, getRoutineDraft, saveRoutine } from './routines';
+import { updateSettings } from './settings';
+import {
+  getActiveWorkout,
+  getWorkout,
+  nextVariationIndex,
+  startWorkout,
+  type StartWorkoutInput,
+} from './workouts';
+
+const at = new Date(2026, 10, 30, 18, 42).getTime();
+
+function finish(db: Db, id: string, status: 'completed' | 'incomplete' = 'completed'): void {
+  db.update(workouts).set({ status, endedAt: at }).where(eq(workouts.id, id)).run();
+}
+
+function rowCount(db: Db, table: typeof workouts | typeof workoutExercises | typeof workoutSets) {
+  return db.select({ total: count() }).from(table).get()?.total ?? 0;
+}
+
+describe('startWorkout', () => {
+  it('copies the variation into the workout: exercises in order, sets with planned values', () => {
+    const db = seededDb();
+    const id = startTestWorkout(db, { now: at });
+
+    const workout = getWorkout(db, id);
+    expect(workout?.exercises.map((e) => e.exerciseName)).toEqual(A1_EXERCISES);
+    const [first] = workout?.exercises ?? [];
+    expect(first?.sets).toHaveLength(3);
+    expect(first?.sets.map((s) => [s.kind, s.planned, s.plannedLoadGrams, s.plannedReps])).toEqual([
+      ['warmup', true, 20000, 12],
+      ['work', true, 80000, 10],
+      ['work', true, 80000, 10],
+    ]);
+    expect(first?.sets.every((s) => s.loadGrams === null && s.reps === null)).toBe(true);
+    expect(first?.sets.every((s) => s.completedAt === null)).toBe(true);
+    expect(first?.skipped).toBe(false);
+    expect(first?.originalExerciseName).toBeNull();
+    expect(workout?.exercises.map((e) => e.groupName)).toEqual([
+      'Quadríceps',
+      'Costas',
+      'Costas',
+      'Bíceps',
+    ]);
+  });
+
+  it('stores the routine name, version, variation label and count', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = startTestWorkout(db, { routineId, variationIndex: 1, now: at });
+
+    expect(getWorkout(db, id)).toMatchObject({
+      routineId,
+      routineName: 'Ficha A',
+      routineVersion: 1,
+      variationIndex: 1,
+      variationLabel: 'A2',
+      variationCount: 2,
+    });
+  });
+
+  it('uses the routine rest time, or the default from settings when the routine has none', () => {
+    const db = seededDb();
+    updateSettings(db, { defaultRestSeconds: 150 });
+    const own = startTestWorkout(db, { now: at });
+    expect(getWorkout(db, own)?.restSeconds).toBe(60);
+    finish(db, own);
+
+    const routineId = saveTestRoutine(db, { name: 'Ficha B', restSeconds: null });
+    const fallback = startTestWorkout(db, { routineId, now: at });
+    expect(getWorkout(db, fallback)?.restSeconds).toBe(150);
+  });
+
+  it('estimates the duration from the set count', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db, { restSeconds: 90 });
+    const id = startWorkout(
+      db,
+      {
+        routineId,
+        variationIndex: 0,
+        exercises: [
+          {
+            exerciseId: exerciseId(db, 'Voador'),
+            originalExerciseId: null,
+            sets: [workSet, workSet],
+          },
+          {
+            exerciseId: exerciseId(db, 'Rosca direta com barra'),
+            originalExerciseId: null,
+            sets: [workSet, workSet],
+          },
+        ],
+      },
+      at,
+    ).id;
+
+    // 4 sets x 60 s + 3 rests x 90 s
+    expect(getWorkout(db, id)?.estimatedSeconds).toBe(510);
+  });
+
+  it('starts in progress, at position 0, with the local date of the start', () => {
+    const db = seededDb();
+    const late = new Date(2026, 10, 30, 23, 59).getTime();
+    const id = startTestWorkout(db, { now: late });
+
+    expect(getWorkout(db, id)).toMatchObject({
+      status: 'in_progress',
+      currentPosition: 0,
+      date: '2026-11-30',
+      startedAt: late,
+      endedAt: null,
+      pausedAt: null,
+      segmentStartedAt: late,
+      elapsedMs: 0,
+      lastSetAt: null,
+      elapsedAtLastSetMs: 0,
+    });
+    expect(getActiveWorkout(db)?.id).toBe(id);
+  });
+
+  it('refuses an empty exercise list, a second workout in progress, and an archived routine', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const input: StartWorkoutInput = {
+      routineId,
+      variationIndex: 0,
+      exercises: [
+        {
+          exerciseId: exerciseId(db, 'Voador'),
+          originalExerciseId: null,
+          sets: [{ kind: 'work', loadGrams: 10000, reps: 10 }],
+        },
+      ],
+    };
+
+    expect(() => startWorkout(db, { ...input, exercises: [] }, at)).toThrow(
+      new ValidationError('exercises', 'O treino precisa de pelo menos um exercício.'),
+    );
+
+    expect(() => startWorkout(db, { ...input, routineId: 'nope' }, at)).toThrow(
+      'Esta ficha não está disponível.',
+    );
+
+    startWorkout(db, input, at);
+    expect(() => startWorkout(db, input, at)).toThrow(ValidationError);
+    expect(() => startWorkout(db, input, at)).toThrow('Já existe um treino em andamento.');
+
+    const active = getActiveWorkout(db);
+    if (!active) throw new Error('fixture');
+    finish(db, active.id);
+    archiveRoutine(db, routineId);
+    expect(() => startWorkout(db, input, at)).toThrow(ValidationError);
+    expect(() => startWorkout(db, input, at)).toThrow('Esta ficha não está disponível.');
+    expect(rowCount(db, workouts)).toBe(1);
+  });
+
+  it('writes nothing when the start fails half way', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const sets = [{ kind: 'work' as const, loadGrams: 10000, reps: 10 }];
+
+    expect(() =>
+      startWorkout(
+        db,
+        {
+          routineId,
+          variationIndex: 0,
+          exercises: [
+            { exerciseId: exerciseId(db, 'Voador'), originalExerciseId: null, sets },
+            { exerciseId: 'does-not-exist', originalExerciseId: null, sets },
+          ],
+        },
+        at,
+      ),
+    ).toThrow();
+
+    expect(rowCount(db, workouts)).toBe(0);
+    expect(rowCount(db, workoutExercises)).toBe(0);
+    expect(rowCount(db, workoutSets)).toBe(0);
+    expect(getActiveWorkout(db)).toBeNull();
+  });
+});
+
+describe('nextVariationIndex', () => {
+  it('alternates variations: none → 0, after A1 → 1, after A2 → 0', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    expect(nextVariationIndex(db, routineId, 2)).toBe(0);
+
+    const first = startTestWorkout(db, { routineId, variationIndex: 0, now: at });
+    finish(db, first);
+    expect(nextVariationIndex(db, routineId, 2)).toBe(1);
+
+    const second = startTestWorkout(db, { routineId, variationIndex: 1, now: at + 1000 });
+    finish(db, second);
+    expect(nextVariationIndex(db, routineId, 2)).toBe(0);
+  });
+
+  it('counts an incomplete workout for the alternation, but not the one in progress', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const first = startTestWorkout(db, { routineId, variationIndex: 0, now: at });
+    finish(db, first, 'incomplete');
+    expect(nextVariationIndex(db, routineId, 2)).toBe(1);
+
+    startTestWorkout(db, { routineId, variationIndex: 1, now: at + 1000 });
+    expect(nextVariationIndex(db, routineId, 2)).toBe(1);
+  });
+
+  it('looks only at the workouts of that routine', () => {
+    const db = seededDb();
+    const other = saveTestRoutine(db, { name: 'Ficha B' });
+    const routineId = saveTestRoutine(db);
+    finish(db, startTestWorkout(db, { routineId: other, now: at }));
+    expect(nextVariationIndex(db, routineId, 2)).toBe(0);
+  });
+});
+
+describe('getWorkout', () => {
+  it('keeps the workout unchanged after the routine is edited', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = startTestWorkout(db, { routineId, now: at });
+    finish(db, id);
+    const before = getWorkout(db, id);
+
+    const stored = getRoutineDraft(db, routineId)?.draft;
+    if (!stored) throw new Error('fixture');
+    const [exercise] = stored.variations[0]?.exercises ?? [];
+    if (!exercise) throw new Error('fixture');
+    saveRoutine(db, {
+      id: routineId,
+      draft: {
+        ...stored,
+        name: 'Ficha Nova',
+        variations: [
+          {
+            exercises: [{ ...exercise, sets: [{ kind: 'work', loadGrams: 5000, reps: 5 }] }],
+          },
+        ],
+      },
+    });
+
+    const after = getWorkout(db, id);
+    expect(after).toEqual(before);
+    expect(after?.routineName).toBe('Ficha A');
+    expect(after?.routineVersion).toBe(1);
+    expect(after?.exercises).toHaveLength(4);
+    expect(after?.exercises[0]?.sets.map((s) => s.plannedLoadGrams)).toEqual([20000, 80000, 80000]);
+  });
+
+  it('reads the current name and group of each exercise, and the original one after a swap', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const swapped = exerciseId(db, 'Voador');
+    const id = startWorkout(
+      db,
+      {
+        routineId,
+        variationIndex: 0,
+        exercises: [
+          {
+            exerciseId: swapped,
+            originalExerciseId: exerciseId(db, 'Leg press 45°'),
+            sets: [{ kind: 'work', loadGrams: 10000, reps: 10 }],
+          },
+          {
+            exerciseId: exerciseId(db, 'Rosca direta com barra'),
+            originalExerciseId: null,
+            sets: [],
+          },
+        ],
+      },
+      at,
+    ).id;
+
+    const [first, second] = getWorkout(db, id)?.exercises ?? [];
+    expect(first).toMatchObject({
+      exerciseId: swapped,
+      exerciseName: 'Voador',
+      groupName: 'Peito',
+      originalExerciseName: 'Leg press 45°',
+    });
+    expect(second).toMatchObject({
+      exerciseName: 'Rosca direta com barra',
+      groupName: 'Bíceps',
+      originalExerciseName: null,
+    });
+  });
+
+  it('returns null for an unknown workout and no active workout when none runs', () => {
+    const db = seededDb();
+    expect(getWorkout(db, 'nope')).toBeNull();
+    expect(getActiveWorkout(db)).toBeNull();
+  });
+});

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, max } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, max, ne } from 'drizzle-orm';
 
 import { describeRecurrence, variationLabel } from '@/domain/routines/recurrence';
 import type {
@@ -21,6 +21,7 @@ import {
   routines,
   routineVariations,
   routineVersions,
+  workouts,
 } from '../schema';
 import { ValidationError, type Db } from '../types';
 
@@ -253,6 +254,17 @@ function insertVersion(
     .run();
 }
 
+/** Workouts of the routine that were finished, completely or not. */
+function finishedWorkoutCount(db: Db, routineId: string): number {
+  return (
+    db
+      .select({ total: count() })
+      .from(workouts)
+      .where(and(eq(workouts.routineId, routineId), ne(workouts.status, 'in_progress')))
+      .get()?.total ?? 0
+  );
+}
+
 function toListItem(db: Db, row: RoutineRow): RoutineListItem {
   const draft = readDraft(db, row);
   const total = draft.variations.length;
@@ -264,7 +276,7 @@ function toListItem(db: Db, row: RoutineRow): RoutineListItem {
     recurrenceText: describeRecurrence(draft.recurrence),
     recurrenceType: row.recurrenceType,
     archivedAt: row.archivedAt,
-    workoutCount: 0,
+    workoutCount: finishedWorkoutCount(db, row.id),
   };
 }
 
@@ -433,9 +445,16 @@ export function unarchiveRoutine(db: Db, id: string): void {
   setArchivedAt(db, id, null);
 }
 
-/** Always false in this delivery; delivery 2 will check the workouts that used the routine. */
-export function isRoutineUsed(_db: Db, _id: string): boolean {
-  return false;
+/** True once any workout, in any status, was started from the routine. */
+export function isRoutineUsed(db: Db, id: string): boolean {
+  return (
+    db
+      .select({ id: workouts.id })
+      .from(workouts)
+      .where(eq(workouts.routineId, id))
+      .limit(1)
+      .get() !== undefined
+  );
 }
 
 /** Deletes a never-used routine and every row that belongs to it, children first. */

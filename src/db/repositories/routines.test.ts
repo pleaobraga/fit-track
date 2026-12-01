@@ -1,6 +1,7 @@
-import { count } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 
 import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
+import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import {
   plannedSets,
@@ -8,6 +9,7 @@ import {
   routines,
   routineVariations,
   routineVersions,
+  workouts,
 } from '../schema';
 import { seedDatabase } from '../seed';
 import { createTestDb } from '../testing/createTestDb';
@@ -489,5 +491,42 @@ describe('routine repository', () => {
     const unused = listExercises(db).find((e) => e.name === 'Voador');
     if (!unused) throw new Error('fixture');
     expect(getExercise(db, unused.id)?.usedIn).toEqual([]);
+  });
+
+  it('reports a routine as used once a workout exists, and refuses to delete it', () => {
+    const db = setup();
+    const { id } = saveRoutine(db, { draft: fichaA(db) });
+    expect(isRoutineUsed(db, id)).toBe(false);
+
+    const workoutId = startTestWorkout(db, { routineId: id });
+    expect(isRoutineUsed(db, id)).toBe(true);
+    expect(getRoutineDraft(db, id)?.used).toBe(true);
+
+    db.update(workouts).set({ status: 'incomplete' }).where(eq(workouts.id, workoutId)).run();
+    expect(isRoutineUsed(db, id)).toBe(true);
+    expect(() => deleteRoutine(db, id)).toThrow(ValidationError);
+    expect(() => deleteRoutine(db, id)).toThrow(
+      'Esta ficha já foi usada em treinos e só pode ser arquivada.',
+    );
+    expect(getRoutineDraft(db, id)).not.toBeNull();
+  });
+
+  it('counts finished workouts in the routine list', () => {
+    const db = setup();
+    const { id } = saveRoutine(db, { draft: fichaA(db) });
+    const other = saveRoutine(db, { draft: fichaA(db, { name: 'Ficha B' }) });
+    const count = (routineId: string) =>
+      listRoutines(db).find((item) => item.id === routineId)?.workoutCount;
+
+    const first = startTestWorkout(db, { routineId: id, now: 1000 });
+    expect(count(id)).toBe(0);
+
+    db.update(workouts).set({ status: 'completed' }).where(eq(workouts.id, first)).run();
+    const second = startTestWorkout(db, { routineId: id, now: 2000 });
+    db.update(workouts).set({ status: 'incomplete' }).where(eq(workouts.id, second)).run();
+    startTestWorkout(db, { routineId: id, now: 3000 });
+
+    expect(count(id)).toBe(2);
+    expect(count(other.id)).toBe(0);
   });
 });

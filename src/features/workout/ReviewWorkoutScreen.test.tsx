@@ -575,13 +575,24 @@ describe('ReviewWorkoutScreen launching a workout for a past day', () => {
     expect(screen.getByRole('button', { name: /A2/ })).toBeSelected();
   });
 
+  it('does not say "de hoje" on the button that takes an exercise out in launch mode', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId, DAY);
+
+    expect(
+      screen.getByRole('button', { name: 'Tirar Leg press 45° deste treino' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /do treino de hoje/ })).not.toBeOnTheScreen();
+  });
+
   it('creates the workout on that day and opens it, once even with two presses', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     const notify = jest.spyOn(workoutHook, 'notifyWorkoutsChanged');
     await renderReview(db, routineId, DAY);
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Tirar Remada curvada com barra do treino de hoje' }),
+      screen.getByRole('button', { name: 'Tirar Remada curvada com barra deste treino' }),
     );
     const launch = screen.getByRole('button', { name: 'Lançar treino' });
 
@@ -642,7 +653,7 @@ describe('ReviewWorkoutScreen launching a workout for a past day', () => {
     const routineId = saveRoutineC(db);
     await renderReview(db, routineId, DAY);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Tirar Voador do treino de hoje' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Tirar Voador deste treino' }));
 
     expect(screen.getByRole('button', { name: 'Lançar treino' })).toBeDisabled();
   });

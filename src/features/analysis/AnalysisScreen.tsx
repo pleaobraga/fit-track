@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import type { HistoryFilter } from '@/db/repositories/workoutQueries';
 import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Screen } from '@/ui/Screen';
@@ -19,6 +20,8 @@ const SECTION_OPTIONS: { value: AnalysisSection; label: string }[] = [
 /** The analyses tab: the Treinos / Exercícios / Simulador selector and the section chosen. */
 export default function AnalysisScreen() {
   const [section, setSection] = useState<AnalysisSection>('workouts');
+  // Kept here, not in the section, which is unmounted when another one is chosen.
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
 
   return (
     <Screen inTab>
@@ -27,7 +30,9 @@ export default function AnalysisScreen() {
       </AppText>
       <Segmented options={SECTION_OPTIONS} value={section} onChange={setSection} />
       <View style={styles.section}>
-        {section === 'workouts' ? <HistorySection /> : null}
+        {section === 'workouts' ? (
+          <HistorySection filter={historyFilter} onFilterChange={setHistoryFilter} />
+        ) : null}
         {section === 'exercises' ? <AppText variant="body">Exercícios</AppText> : null}
         {section === 'simulator' ? <AppText variant="body">Simulador</AppText> : null}
       </View>

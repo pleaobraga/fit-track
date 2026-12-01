@@ -1,12 +1,14 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
+import { saveExercise } from '@/db/repositories/exercises';
 import * as workoutQueries from '@/db/repositories/workoutQueries';
 import { setWorkoutTimes } from '@/db/repositories/pastWorkouts';
 import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { launchTestPastWorkout } from '@/testing/workoutFixtures';
 
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
@@ -181,6 +183,96 @@ describe('HistorySection', () => {
     expect(
       screen.queryByText('Os treinos aparecem aqui depois de encerrados.'),
     ).not.toBeOnTheScreen();
+  });
+
+  it('reads the history once when it opens, and filters it without reading again', async () => {
+    const { db } = threeWorkouts();
+    const read = jest.spyOn(workoutQueries, 'listWorkoutHistory');
+    await renderWithProviders(<HistorySection />, { db });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith(db, 'all');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Concluídos' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Não concluídos' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Todos' }));
+
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the filter it is given, and tells when the person changes it', async () => {
+    const { db, incomplete } = threeWorkouts();
+    const onFilterChange = jest.fn();
+    await renderWithProviders(
+      <HistorySection filter="incomplete" onFilterChange={onFilterChange} />,
+      {
+        db,
+      },
+    );
+
+    expect(rowIds()).toEqual([incomplete]);
+    expect(screen.getByRole('button', { name: 'Não concluídos' })).toBeSelected();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Concluídos' }));
+    expect(onFilterChange).toHaveBeenCalledWith('completed');
+  });
+
+  it('keeps a very long title to two lines and the work beside it', async () => {
+    const db = seededDb();
+    const name = 'Ficha de hipertrofia com foco em ombros, costas e braços para o segundo semestre';
+    const routineId = saveTestRoutine(db, { name });
+    const id = incompleteWorkout(db, routineId, new Date(2026, 10, 27, 18, 0), 36);
+    await renderWithProviders(<HistorySection />, { db });
+
+    const row = within(screen.getByTestId(`history-row-${id}`));
+    expect(row.getByText(new RegExp(`^${name}`)).props.numberOfLines).toBe(2);
+    expect(row.getByText('1.000 kg')).toBeOnTheScreen();
+    expect(row.getByText('trabalho')).toBeOnTheScreen();
+  });
+
+  it('shows 0 kg for a workout with only timed sets', async () => {
+    const db = seededDb();
+    const prancha = saveExercise(db, {
+      name: 'Prancha',
+      group: { newName: 'Abdômen' },
+      measure: 'time',
+    }).id;
+    const routineId = saveTestRoutine(db, {
+      variations: [
+        {
+          exercises: [
+            {
+              exerciseId: prancha,
+              exerciseName: 'Prancha',
+              groupName: 'Abdômen',
+              measure: 'time',
+              sets: [{ kind: 'work', loadGrams: 0, reps: null, seconds: 45 }],
+            },
+          ],
+        },
+      ],
+    });
+    const id = finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 24, 18),
+      done: [
+        {
+          exercise: 'Prancha',
+          sets: [{ kind: 'work', measure: 'time', loadGrams: 0, seconds: 45 }],
+        },
+      ],
+    });
+    await renderWithProviders(<HistorySection />, { db });
+
+    const row = within(screen.getByTestId(`history-row-${id}`));
+    expect(row.getByText('0 kg')).toBeOnTheScreen();
+    expect(row.getByText('trabalho')).toBeOnTheScreen();
+  });
+
+  it('lets the chips wrap onto a second line', async () => {
+    await renderWithProviders(<HistorySection />);
+
+    const chips = screen.getByRole('button', { name: 'Todos' }).parent;
+    expect(StyleSheet.flatten(chips?.props.style).flexWrap).toBe('wrap');
   });
 
   it('reads again when a workout changes', async () => {

@@ -28,10 +28,24 @@ const EMPTY: Record<HistoryFilter, { title: string; message?: string }> = {
   incomplete: { title: 'Nenhum treino não concluído' },
 };
 
-/** The "Treinos" section of the analyses: the filter chips and the ended workouts by month. */
-export function HistorySection() {
+type Props = {
+  /** The filter chosen, when the caller keeps it (so it survives leaving the section). */
+  filter?: HistoryFilter;
+  onFilterChange?: (filter: HistoryFilter) => void;
+};
+
+/**
+ * The "Treinos" section of the analyses: the filter chips and the ended workouts by month. It
+ * keeps the filter itself unless the caller passes `filter` and `onFilterChange`.
+ */
+export function HistorySection({ filter: given, onFilterChange }: Props) {
   const router = useRouter();
-  const [filter, setFilter] = useState<HistoryFilter>('all');
+  const [own, setOwn] = useState<HistoryFilter>('all');
+  const filter = given ?? own;
+  const setFilter = (next: HistoryFilter) => {
+    setOwn(next);
+    onFilterChange?.(next);
+  };
   const items = useHistory(filter);
   const sections = useMemo(
     () => groupHistoryByMonth(items).map(({ title, items: data }) => ({ title, data })),
@@ -77,7 +91,7 @@ export function HistorySection() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  filters: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   month: { marginTop: spacing.md },
   listContent: { paddingBottom: spacing.xl },
   // Mockup 15, ".quiet": 96 below the filters.

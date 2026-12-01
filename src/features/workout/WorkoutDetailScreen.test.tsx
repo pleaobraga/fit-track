@@ -325,6 +325,19 @@ describe('WorkoutDetailScreen', () => {
       expect(screen.getByRole('button', { name: 'Excluir treino' })).toBeOnTheScreen();
     });
 
+    it('shows the duration of a workout that is not concluded once its times are set', async () => {
+      const { db, id } = await renderDetail(launchedWorkout);
+      const estimate = Math.round((getWorkout(db, id)?.estimatedSeconds ?? 0) / 60);
+      expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: /^Horário/ }));
+      await setTimes([18, 18], [18, 52]);
+
+      expect(screen.getByText('Treino não concluído')).toBeOnTheScreen();
+      expect(screen.getByText('Duração')).toBeOnTheScreen();
+      expect(screen.getByText(`34 min de ${estimate}`)).toBeOnTheScreen();
+    });
+
     it('opens the sheet from "Horário", with nothing chosen and "Salvar" off', async () => {
       await renderDetail(launchedWorkout);
       expect(screen.queryByText('Horário do treino')).not.toBeOnTheScreen();

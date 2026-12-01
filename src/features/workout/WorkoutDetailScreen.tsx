@@ -166,7 +166,7 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
               ? `${formatTime(workout.startedAt)} a ${formatTime(workout.endedAt ?? workout.startedAt)}`
               : 'não informado'}
           </Fact>
-          {completed && workout.timesKnown ? (
+          {(completed || workout.pastEntry) && workout.timesKnown ? (
             <Fact label="Duração" icon="clock">
               {formatMinutes(workout.elapsedMs / SECOND_MS)}
               <AppText variant="caption" color={colors.textMuted}>

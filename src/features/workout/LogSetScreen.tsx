@@ -204,7 +204,12 @@ export default function LogSetScreen() {
       )}
 
       <PausedDim paused={workout.pausedAt !== null}>
-        <ScrollView style={styles.fill} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          testID="log-set-scroll"
+          style={styles.fill}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.heading}>
             {pad ? (
               <AppText variant="label" color={colors.textSecondary} style={styles.fill}>
@@ -263,6 +268,12 @@ export default function LogSetScreen() {
               onPressValue={openPad}
             />
           </View>
+
+          {pad ? null : (
+            <View style={styles.nav}>
+              <ExerciseNav exercises={workout.exercises} position={position} onGo={goTo} />
+            </View>
+          )}
         </ScrollView>
 
         {pad ? (
@@ -274,26 +285,21 @@ export default function LogSetScreen() {
               onConfirm={confirmPad}
             />
           </View>
-        ) : (
-          <View style={styles.footer}>
-            <ExerciseNav exercises={workout.exercises} position={position} onGo={goTo} />
-            {ended ? null : (
-              <View style={styles.actions}>
-                <OutlinedAction
-                  label="Trocar exercício"
-                  icon="swap"
-                  fill
-                  disabled={!swapAllowed}
-                  onPress={() =>
-                    swapPicker.open({
-                      mode: 'single',
-                      exclude: workout.exercises.map((item) => item.exerciseId),
-                    })
-                  }
-                />
-                <OutlinedAction label="Pular" icon="skip" fill onPress={skip} />
-              </View>
-            )}
+        ) : ended ? null : (
+          <View style={styles.actions}>
+            <OutlinedAction
+              label="Trocar exercício"
+              icon="swap"
+              fill
+              disabled={!swapAllowed}
+              onPress={() =>
+                swapPicker.open({
+                  mode: 'single',
+                  exclude: workout.exercises.map((item) => item.exerciseId),
+                })
+              }
+            />
+            <OutlinedAction label="Pular" icon="skip" fill onPress={skip} />
           </View>
         )}
       </PausedDim>
@@ -333,8 +339,9 @@ const styles = StyleSheet.create({
   toggleOn: { borderColor: colors.accent },
   bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
   card: { marginTop: spacing.md },
+  // "Anterior" and "Próximo" follow the card; only the two actions stay pinned at the bottom.
+  nav: { marginTop: spacing.md },
+  actions: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.md },
   // The pad runs to the edges of the screen, outside the padding of the screen itself.
-  footer: { gap: spacing.md, paddingTop: spacing.md },
-  actions: { flexDirection: 'row', gap: spacing.sm },
   pad: { marginHorizontal: -spacing.xl, marginBottom: -spacing.xl },
 });

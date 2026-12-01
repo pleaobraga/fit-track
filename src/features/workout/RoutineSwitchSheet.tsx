@@ -4,7 +4,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { todayIsoDate } from '@/domain/dates';
 import { relativeDayLabel } from '@/domain/planning/calendar';
-import { variationMention } from '@/domain/workouts/titles';
+import { hasCustomVariationName, variationMention } from '@/domain/workouts/titles';
 import type { StartOption } from '@/db/repositories/workoutQueries';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -23,15 +23,17 @@ type Props = {
 
 /**
  * What the row says under the routine name: "programada para terça, variação B1" or
- * "programada para hoje, Foco peito", without the variation for a routine that has only one and
- * without the day when none is known.
+ * "programada para hoje, Foco peito", without the variation for a routine that has only one (unless
+ * the user named it) and without the day when none is known.
  */
 function optionDetail(option: StartOption, nextDate: string | undefined): string | null {
   const parts: string[] = [];
   if (nextDate !== undefined) {
     parts.push(`programada para ${relativeDayLabel(nextDate, todayIsoDate())}`);
   }
-  if (option.variationCount > 1) parts.push(variationMention(option));
+  if (option.variationCount > 1 || hasCustomVariationName(option)) {
+    parts.push(variationMention(option));
+  }
   return parts.length > 0 ? parts.join(', ') : null;
 }
 

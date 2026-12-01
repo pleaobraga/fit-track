@@ -117,8 +117,25 @@ describe('titles with a custom variation name', () => {
     expect(workoutShortTitle(custom)).toBe('Ficha A, Foco peito');
   });
 
-  it('still uses only the routine name with a single variation', () => {
-    expect(workoutTitle({ ...custom, variationCount: 1 })).toBe('Ficha A');
-    expect(workoutShortTitle({ ...custom, variationCount: 1 })).toBe('Ficha A');
+  it('also names a single variation that was given a name', () => {
+    const single = {
+      ...custom,
+      routineName: 'Ficha C',
+      variationLabel: 'Pernas',
+      variationCount: 1,
+    };
+    expect(workoutTitle(single)).toBe('Ficha C, Pernas');
+    expect(workoutShortTitle(single)).toBe('Ficha C, Pernas');
+    expect(variationMention(single)).toBe('Pernas');
+  });
+
+  it('keeps only the routine name for a single variation with the automatic label', () => {
+    const single = { variationIndex: 0, variationCount: 1 };
+    const fichaC = { ...single, routineName: 'Ficha C', variationLabel: 'C' };
+    const other = { ...single, routineName: 'Peito e costas', variationLabel: 'Peito e costas' };
+    expect(workoutTitle(fichaC)).toBe('Ficha C');
+    expect(workoutShortTitle(fichaC)).toBe('Ficha C');
+    expect(workoutTitle(other)).toBe('Peito e costas');
+    expect(workoutShortTitle(other)).toBe('Peito e costas');
   });
 });

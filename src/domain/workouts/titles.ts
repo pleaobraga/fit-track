@@ -19,9 +19,12 @@ export function variationMention(w: TitleSource): string {
   return hasCustomVariationName(w) ? w.variationLabel : `variação ${w.variationLabel}`;
 }
 
-/** "Ficha A, variação A1" or "Ficha A, Foco peito" with several variations, else the routine name. */
+/**
+ * "Ficha A, variação A1" or "Ficha A, Foco peito"; a single variation adds only a name the user
+ * gave it ("Ficha C, Pernas"), else the title is the routine name.
+ */
 export function workoutTitle(w: TitleSource): string {
-  if (w.variationCount <= 1) return w.routineName;
+  if (w.variationCount <= 1 && !hasCustomVariationName(w)) return w.routineName;
   return `${w.routineName}, ${variationMention(w)}`;
 }
 
@@ -30,8 +33,8 @@ export function workoutTitle(w: TitleSource): string {
  * a custom name reads like the full title.
  */
 export function workoutShortTitle(w: TitleSource): string {
-  if (w.variationCount <= 1) return w.routineName;
   if (hasCustomVariationName(w)) return workoutTitle(w);
+  if (w.variationCount <= 1) return w.routineName;
   return SHORT_LABEL_PATTERN.test(w.routineName.trim())
     ? `Ficha ${w.variationLabel}`
     : w.variationLabel;

@@ -6,7 +6,7 @@
 
 **Architecture:** As mesmas três camadas das entregas anteriores. O `ToastProvider` ganha o aviso e o gesto de arrastar (Gesture Handler v3 com `Animated` do React Native), e a política "regra impedida vira aviso" fica num só gancho compartilhado, `src/errors/useAttempt.ts`. Duas migrações novas, só de colunas acrescentadas: o nome da variação, e a medida e o tempo (no exercício, na série prevista e na série do treino). O rótulo da variação continua nascendo num único lugar (`variationLabel`), agora com o nome dado; os títulos dizem "variação A1" ou o nome conforme o rótulo seja o automático. Mudar a ordem e os exercícios do treino em andamento é um rascunho em memória, gravado por uma única função do repositório numa transação, sem migração. O cronômetro é estado da tela de registrar série: nada é gravado até "Concluir série".
 
-**Tech Stack:** O da entrega 3, sem dependência nova: Expo SDK 58, React Native 0.88, Expo Router, expo-sqlite, Drizzle ORM `1.0.0-rc.6`, `react-native-reorderable-list` (já usada na edição da ficha), Jest com `@testing-library/react-native` 14. Única exceção possível: a tarefa 23 (tela acesa), que depende de o usuário escolher a biblioteca.
+**Tech Stack:** O da entrega 3, sem dependência nova: Expo SDK 58, React Native 0.88, Expo Router, expo-sqlite, Drizzle ORM `1.0.0-rc.6`, `react-native-reorderable-list` (já usada na edição da ficha), Jest com `@testing-library/react-native` 14. Única exceção possível: a tarefa 26 (tela acesa), que depende de o usuário escolher a biblioteca.
 
 **Spec:** três desenhos aprovados, que mandam no comportamento ("decidido" foi dito pelo usuário; "proposta" é construída como está escrita):
 
@@ -27,7 +27,7 @@ Fica para a entrega 4: a posição de cada exercício nas análises, a evoluçã
 - Plataforma: só Android (Samsung Galaxy S23). Tudo local: nenhuma chamada de rede.
 - **O celular tem dados reais.** Nenhuma migração existente (`drizzle/20261130185123_great_puff_adder`, `20261201015513_workouts`, `20261201105230_planning`) é editada ou renomeada. Cada tarefa que muda o banco gera UMA migração nova com `pnpm exec drizzle-kit generate --name <nome>`, e o SQL gerado só pode ter `ALTER TABLE ... ADD ...`. As colunas novas não têm `check()`: o SQLite não acrescenta CHECK por `ALTER TABLE`, e o drizzle-kit recriaria a tabela. O APK é assinado com a mesma chave e instalado com `adb install -r`, nunca desinstalando.
 - Interface em português do Brasil, com vírgula decimal; código inteiro em inglês (identificadores, comentários, nomes de testes, mensagens de commit).
-- Tema escuro único; nenhuma cor escrita à mão fora de `src/theme/tokens.ts`. Aquecimento `colors.warmup`, trabalho `colors.accent`, repetições `colors.reps` (igual a `colors.text`, mas o nome continua), carga `colors.text`. O app não usa verde. Os nomes `Plate`, `PlateBar` e `MiniPlates` ficam, embora desenhem halteres deitados.
+- Tema escuro único; nenhuma cor escrita à mão fora de `src/theme/tokens.ts`. Aquecimento `colors.warmup`, trabalho `colors.accent`, repetições `colors.reps` (igual a `colors.text`, mas o nome continua), carga `colors.text`. O app não usa verde, com uma única exceção: o triângulo de "subiu" das setas de comparação do cartão da série (`colors.up`, tarefa 14). Os nomes `Plate`, `PlateBar` e `MiniPlates` ficam, embora desenhem halteres deitados.
 - Ícones só por `src/ui/Icon.tsx`. Fontes Barlow e Barlow Condensed.
 - Todo erro passa por `reportError`; nenhum `catch` vazio. Regra violada pelo usuário é `ValidationError` (`src/db/types.ts`), mostrada como toast de **aviso** (azul) com a própria mensagem. A partir da tarefa 2, toda gravação disparada por uma tela passa por `useAttempt(SCREEN)` de `src/errors/useAttempt.ts` (`ValidationError` vira aviso, o resto vai para `reportError`); erros de campo de formulário (edição de ficha, cadastro de exercício) continuam no próprio campo. O que roda depois de uma gravação que deu certo (avisar outras telas, toast, voltar) fica fora do `attempt`.
 - Toasts (tarefas 1 a 3): sucesso `toast.show` (neutro, 4 s, botão de ação opcional), aviso `toast.warn` (azul, 6 s, sem botão), erro por `reportError` (fica até ser arrastado). Todo toast fecha arrastando para o lado; não há botão de fechar. Nenhum toast de sucesso com o treino em andamento (concluir série, trocar, pular, tirar, mudar a ordem, salvar alterações do resumo, pausar, continuar, adicionar exercício); "Iniciar treino" e "Continuar treino" também não têm; o toast de "Encerrar" continua.
@@ -42,14 +42,14 @@ Fica para a entrega 4: a posição de cada exercício nas análises, a evoluçã
 - Telas em `src/features/<área>/`; arquivos em `app/` são reexportações de uma linha; testes ao lado do arquivo testado; repositórios recebem `db` como primeiro parâmetro; telas usam `useDb()`.
 - Datas em testes por componentes locais (`new Date(2026, 11, 1, 18, 42)`), nunca por texto ISO em UTC.
 - Os trechos de teste são esboços: cada teste listado precisa de asserções reais que correspondam ao nome (`await render(...)` no `@testing-library/react-native` 14). Telas com lista arrastável são renderizadas dentro de `GestureHandlerRootView`, como em `RoutineEditorScreen.test.tsx`, e o arraste é simulado chamando o `onReorder` da lista (o auxiliar `reorder` desse mesmo arquivo).
-- Nenhuma dependência nova, exceto na tarefa 23, e só se o usuário escolher.
+- Nenhuma dependência nova, exceto na tarefa 26, e só se o usuário escolher.
 
 ## Review Focus
 
-1. **Atualizar por cima de dados reais.** Fichas de duas variações sem nome continuam "A1" e "A2" em todo lugar; os treinos já feitos mantêm o título; exercícios, séries previstas e séries feitas passam a valer como "repetições"; um retrato de versão antigo, sem nome e sem medida, abre no histórico. Testes nas tarefas 4, 6, 13 e 15.
+1. **Atualizar por cima de dados reais.** Fichas de duas variações sem nome continuam "A1" e "A2" em todo lugar; os treinos já feitos mantêm o título; exercícios, séries previstas e séries feitas passam a valer como "repetições"; um retrato de versão antigo, sem nome e sem medida, abre no histórico. Testes nas tarefas 4, 6, 16 e 18.
 2. **Nome que parece automático, ou repetido de outro jeito.** Digitar exatamente "A1" grava sem nome e o rótulo acompanha a ficha renomeada depois; "foco peito" numa ficha que já tem "Foco Peito" é recusado; um nome igual ao rótulo automático de outra variação ("A2" na primeira de duas) também. Testes nas tarefas 5 e 6.
-3. **Cronômetro e o mundo lá fora.** Com a tela bloqueada ou o app no fundo, ao voltar o tempo está certo (conta pelo relógio, não pelos redesenhos); sair da tela, pausar o treino ou ir a outra série descarta a contagem sem gravar nada. Testes nas tarefas 21 e 22.
-4. **Toque duplo numa série por tempo.** Dois toques em "Concluir série" gravam uma série; "Parar" seguido de toque duplo não grava nada sem o usuário ver o tempo; o número ainda no teclado é o que se grava. Testes nas tarefas 21 e 22.
+3. **Cronômetro e o mundo lá fora.** Com a tela bloqueada ou o app no fundo, ao voltar o tempo está certo (conta pelo relógio, não pelos redesenhos); sair da tela, pausar o treino ou ir a outra série descarta a contagem sem gravar nada. Testes nas tarefas 24 e 25.
+4. **Toque duplo numa série por tempo.** Dois toques em "Concluir série" gravam uma série; "Parar" seguido de toque duplo não grava nada sem o usuário ver o tempo; o número ainda no teclado é o que se grava. Testes nas tarefas 24 e 25.
 5. **Editar o treino no meio do treino.** Depois de salvar uma ordem nova, "Continuar: …" leva ao mesmo exercício de antes (ou, se ele foi tirado, ao seguinte, ou ao anterior quando era o último), "Anterior / Próximo" seguem a ordem nova, as séries feitas ficam com o exercício, um treino reaberto depois continua do exercício certo, e uma gravação que falha no meio não deixa nada pela metade. Testes nas tarefas 9 e 11.
 
 ---
@@ -67,7 +67,7 @@ drizzle/<timestamp>_timed_sets/        migração: exercises.measure, planned_se
                                        workout_sets.measure, .seconds, .planned_seconds
 src/db/schema.ts                       + as colunas acima
 src/db/variationNamesSchema.test.ts    prova da atualização (tarefa 4)
-src/db/timedSetsSchema.test.ts         prova da atualização (tarefa 13)
+src/db/timedSetsSchema.test.ts         prova da atualização (tarefa 16)
 src/domain/measure.ts                  Measure, limites, formatos do tempo, segundos decorridos
 src/domain/list.ts                     moveItem: tirar de um lugar e pôr em outro
 src/domain/routines/
@@ -91,8 +91,12 @@ src/features/workout/
   WorkoutSummaryScreen.tsx, WorkoutTopBar.tsx, useWorkoutEditDraft.ts  modo de edição do resumo
   PlateBar.tsx, WorkoutExerciseBlock.tsx                              cabeçalho por série
   ValueStepper.tsx, numberPadInput.ts, TimedSetSteps.tsx              peças da série por tempo
+  LogSetScreen.tsx, ExerciseNav.tsx                                   lápis, pular com confirmação, navegação fixa
+  ValueStepper.tsx, SetCard.tsx                                       cartão mais alto e alinhado
+  LastTimeDiffLine.tsx (+ src/domain/workouts/lastTimeDiff.ts)        setas de comparação com a última vez
+  useFinishWorkout.ts                                                 encerrar treino, um caminho só
   useLogSet.ts, SetCard.tsx, LogSetScreen.tsx                         a série por tempo
-src/ui/OptionSheet.tsx, TextField.tsx, Icon.tsx                       pequenas extensões
+src/ui/OptionSheet.tsx, ConfirmDialog.tsx, TextField.tsx, Icon.tsx    pequenas extensões
 ```
 
 ---
@@ -302,7 +306,7 @@ it('stores a name given to a variation');
 it('applies one migration per folder in drizzle/'); // __drizzle_migrations count = number of folders
 ```
 
-E em `src/db/planningSchema.test.ts`, os dois números fixos (`toHaveLength(3)` depois de aplicar a pasta inteira, e `lists three migrations`) passam a contar as pastas de `drizzle/` (como `workoutsSchema.test.ts` já faz com `readdirSync`), para que a migração desta tarefa e a da tarefa 13 não os quebrem; o teste da lista continua exigindo as três migrações antigas, agora sem número fixo.
+E em `src/db/planningSchema.test.ts`, os dois números fixos (`toHaveLength(3)` depois de aplicar a pasta inteira, e `lists three migrations`) passam a contar as pastas de `drizzle/` (como `workoutsSchema.test.ts` já faz com `readdirSync`), para que a migração desta tarefa e a da tarefa 16 não os quebrem; o teste da lista continua exigindo as três migrações antigas, agora sem número fixo.
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/db/variationNamesSchema.test.ts`. Expected: FAIL.
 
@@ -800,19 +804,211 @@ git add src
 git commit -m "feat: edit the exercises of a workout in progress from its summary"
 ```
 
-### Task 12: Encerrar treino quando tudo está feito
+### Task 12: Registrar série: o lápis, pular com confirmação e a navegação no fim da página
 
-Desenho geral, seção 5.5, item "**Encerrar quando tudo está feito.**"; tela de referência: `24-encerrar-treino`, os cinco quadros. Fica logo depois da tarefa 11 porque as duas mudam o botão de baixo do resumo.
+Desenho geral, seção 5.5, item "**Editar na tela de registrar série.**"; tela de referência: `25-editar-na-tela-do-exercicio`, quadros 2 a 4 (o quadro 1 é a tela de hoje; o 5 é da tarefa 15). Vem antes da tarefa 15 e das tarefas da série por tempo, que se apoiam nesta tela.
+
+**Files:**
+
+- Modify: `src/features/workout/LogSetScreen.tsx`, `ExerciseNav.tsx`, `src/ui/OptionSheet.tsx`, `src/ui/ConfirmDialog.tsx`
+- Test: `LogSetScreen.test.tsx`, `src/ui/OptionSheet.test.tsx` (novo), `src/ui/ConfirmDialog.test.tsx`
+
+**Interfaces:**
+
+- Consumes: `WorkoutTopBar.actions` (tarefa 11); `useAttempt` (tarefa 2); `replaceWorkoutExercise`, `setExerciseSkipped`, `positionAfterSkip`, `usePickerResult` como `LogSetScreen` já usa hoje.
+- Produces:
+
+```ts
+// OptionSheet becomes generic: optional icons, and an optional value (no row checked: a list of actions)
+export type Option<T extends string | number = number> = { value: T; label: string; icon?: IconName };
+export function OptionSheet<T extends string | number>(props: {
+  visible: boolean; title: string; options: Option<T>[]; value?: T;
+  onSelect: (value: T) => void; onClose: () => void;
+}): JSX.Element;
+// ConfirmDialog: `message` becomes optional (no paragraph when absent)
+message?: string;
+```
+
+Regras:
+
+- No topo, ao lado do botão de pausar, o lápis: o mesmo botão quadrado da tarefa 11 (`actions` de `WorkoutTopBar`, ícone `edit`), aqui com `accessibilityLabel="Editar exercício"`. Ele abre a `OptionSheet` com o título igual ao nome do exercício, as opções `"Trocar exercício"` (ícone `swap`) e `"Pular exercício"` (ícone `skip`), sem nenhuma marcada, e "Cancelar". O ícone de cada opção fica num quadrado arredondado à esquerda do rótulo (quadro 3). As telas de configurações e o descanso da ficha continuam iguais (passam `value`).
+- A fileira de rodapé com "Trocar exercício" e "Pular" sai. Como hoje: o lápis não existe com o treino pausado (o topo é o de pausa) nem num treino encerrado aberto para corrigir uma série (o topo é o `TopBar` com voltar, sem pausar, trocar nem pular).
+- "Trocar exercício" faz o que o botão faz hoje: abre o seletor (`mode: 'single'`), e um exercício com série feita é recusado pelo repositório, que vira aviso pelo `attempt`. Hoje o botão fica desligado com série feita; na folha a opção aparece sempre, e a recusa é o aviso `"Este exercício já tem séries feitas e não pode ser trocado."`.
+- "Pular exercício" abre o `ConfirmDialog` com o título `` `Pular ${exerciseName}?` ``, sem mensagem, `confirmLabel="Pular"` (sem `danger`) e `cancelLabel="Cancelar"`. Confirmar faz o que "Pular" faz hoje (`skip`, com a espera de 500 ms e a ida ao exercício seguinte ou ao anterior). Sem toast de sucesso.
+- "‹ Anterior" e "Próximo ›" (`ExerciseNav`) ficam fixos no fim da página, no lugar do rodapé, fora da rolagem, em duas caixas iguais: no primeiro exercício só "Próximo", à direita; no último, só "Anterior", à esquerda (o lugar vazio continua guardado, como hoje). O conteúdo de cima rola por baixo deles: numa tela baixa, o cartão nunca fica coberto, só rola.
+- Com o teclado numérico aberto, a fileira de navegação some e o teclado ocupa o lugar dela, como o rodapé fazia hoje; ao fechar o teclado, ela volta.
+
+- [ ] **Step 1: Escrever os testes que falham**
+
+```ts
+it('lists actions with icons and no checked row when there is no value'); // OptionSheet
+it('draws the dialog without a message when none is given'); // ConfirmDialog
+it('opens the sheet from the pencil with the exercise name, "Trocar exercício" and "Pular exercício"');
+it('has no swap and skip buttons at the bottom any more');
+it('swaps from the sheet, and warns when the exercise already has a done set');
+it('asks "Pular Remada curvada com barra?" and skips only on "Pular"'); // cancel: still on the exercise, not skipped
+it('pins "‹ Anterior" and "Próximo ›" at the bottom, only "Próximo" on the first and only "Anterior" on the last');
+it('hides the navigation while the number pad is open and brings it back after OK');
+it('shows no pencil while paused or when correcting a set of an ended workout');
+```
+
+- [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/features/workout/LogSetScreen.test.tsx src/ui`. Expected: FAIL.
+
+- [ ] **Step 3: Implementar**
+
+- [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck`. Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src
+git commit -m "feat: move swap and skip into a sheet and pin the exercise navigation"
+```
+
+### Task 13: Cartão da série mais alto e alinhado
+
+Desenho geral, seção 5.5, item "**Cartão da série mais alto e alinhado.**"; tela de referência: `26-cartao-da-serie-alinhado`, a opção escolhida: A, sem os rótulos "carga" e "repetições".
+
+**Files:**
+
+- Modify: `src/features/workout/ValueStepper.tsx`, `SetCard.tsx`
+- Test: `ValueStepper.test.tsx`, `SetCard` pelos testes de `LogSetScreen.test.tsx`
+
+**Interfaces:**
+
+- Consumes: nada novo.
+- Produces: `ValueStepper` com as mesmas props e os mesmos rótulos de acessibilidade de hoje; só o desenho muda.
+
+Regras:
+
+- Cada linha (`ValueStepper`): os botões de menos e de mais com 56 × 56, encostados nas bordas do cartão; entre eles, o número alinhado à direita até um eixo fixo e a unidade alinhada à esquerda logo depois dele, numa coluna de largura fixa (`UNIT_WIDTH`, o bastante para "reps"). Assim, nas duas linhas, os algarismos terminam no mesmo x e "kg" e "reps" começam no mesmo x. A linha pontilhada continua sob o número, e tocar no número continua abrindo o teclado.
+- Nenhum rótulo "carga" ou "repetições" sobre os números: a unidade diz.
+- O cartão fica mais alto: mais espaço entre as linhas e entre o cartão e "Concluir série", ocupando a altura que o rodapé deixou (tarefa 12). Seletor de tipo, número da série e "Concluir série" como hoje.
+- A frase de origem da carga ("última vez 65 kg, mais 2,5 de hoje") não é tocada aqui: a tarefa 14 a troca pelas setas de comparação.
+- Tem de caber "137,5 kg" e "999 reps" numa tela de 360 dp de largura sem cortar nem quebrar linha: o número usa `numberOfLines={1}` e, só se faltar espaço, encolhe (`adjustsFontSizeToFit`, `minimumFontScale` 0,8).
+- O cartão da série por tempo (tarefas 23 e 25) usa este mesmo `ValueStepper`, então as linhas do tempo e da carga ficam no mesmo eixo.
+
+- [ ] **Step 1: Escrever os testes que falham**
+
+```ts
+it('keeps the stepper labels: "Diminuir carga", "Aumentar repetições", "Carga, 62,5 kg, toque para digitar"');
+it('draws the unit in its own fixed-width column right after the number'); // testID per part, style width === UNIT_WIDTH
+it('writes no "carga" or "repetições" label over the numbers');
+it('keeps a 3-digit load and 999 reps on one line'); // numberOfLines 1 on the number
+```
+
+- [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/features/workout`. Expected: FAIL.
+
+- [ ] **Step 3: Implementar** — e conferir no emulador, com a largura de 360 dp, "137,5 kg" e "999 reps".
+
+- [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck`. Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src
+git commit -m "feat: align the load and reps rows of a taller set card"
+```
+
+### Task 14: Setas de comparação no cartão da série
+
+Desenho geral, seção 5.5, item "**Setas de comparação no cartão da série.**"; tela de referência: `27-ultima-vez-com-setas`, a segunda fileira ("Escolhida: só as setas" e "Os outros casos"). O usuário trocou a frase de origem da carga por estas setas depois de ver a tela 27.
+
+**Files:**
+
+- Create: `src/domain/workouts/lastTimeDiff.ts`, `src/features/workout/LastTimeDiffLine.tsx`
+- Modify: `src/theme/tokens.ts`, `src/domain/workouts/prefill.ts`, `src/features/workout/useLogSet.ts`, `SetCard.tsx`
+- Test: `src/domain/workouts/lastTimeDiff.test.ts` (novo), `prefill.test.ts`, `src/theme/tokens.test.ts`, `useLogSet.test.tsx`, `LogSetScreen.test.tsx`
+
+**Interfaces:**
+
+- Consumes: `lastTimeValues(slots, last)` de `prefill.ts` (a busca da série equivalente que a tabela de comparação já usa; não se escreve outra); `formatLoad` de `src/domain/load.ts`.
+- Produces:
+
+```ts
+// tokens.ts — the app's only green
+colors.up // '#5FD4A8'
+
+// lastTimeDiff.ts
+export type ValueDiff = {
+  field: 'load' | 'reps';
+  direction: 'up' | 'down';
+  text: string; // "2,5 kg", "2 reps", "1 rep"
+  spoken: string; // "2,5 kg a mais", "1 repetição a menos"
+};
+export function lastTimeDiffs(
+  current: { loadGrams: number | null; reps: number | null },
+  last: { loadGrams: number | null; reps: number | null } | null,
+): ValueDiff[]; // load first, then reps; a value with no difference, or null on either side, is left out
+export function describeDiffs(diffs: ValueDiff[]): string;
+// "2,5 kg a mais que na última vez, 1 repetição a menos"; "" when empty
+
+// LogSet gains
+diffs: ValueDiff[]; // the values on the card now (edits included) against the equivalent set last time
+diffsWith(override: PadOverride): ValueDiff[]; // the same, with the number on the pad in place (like canConfirmWith)
+```
+
+Regras:
+
+- **Sai a frase de origem.** Hoje ela nasce em `applyTodaysDifference` (`prefill.ts`), que devolve `note`, passa por `Prefill.note` e `LogSet.note`, e é desenhada em `SetCard` (`mode === 'record' && logSet.note !== null`). A regra do pré-preenchimento não muda (a diferença de hoje continua aplicada à carga); somem só `note` de `Prefill` e de `LogSet`, o texto que `applyTodaysDifference` montava e o trecho de `SetCard` que o desenhava, e o `formatLoad` de `prefill.ts` se ficar sem uso.
+- **A linha:** no lugar da frase, centralizada na vertical no espaço entre o seletor de tipo e as linhas de valores, uma linha centralizada com cada `ValueDiff`: um triângulo cheio (para cima em `colors.up`, para baixo em `colors.danger`) desenhado por uma `View` (bordas transparentes, sem caractere de fonte) e o texto ao lado ("2,5 kg", "1 rep"), na mesma cor do triângulo, os dois valores separados por um espaço largo.
+- A comparação é com a série equivalente da última vez que o exercício foi feito: a mesma `last` da tabela de comparação de `useLogSet` (`sameVariation ?? anywhere`) e a mesma busca, `lastTimeValues`, no item da série da vez. Vale também para a série a mais (equivalente pelo tipo e pelo número dentro do tipo) e para a correção de uma série feita.
+- Acompanha ao vivo os toques em − e + e o número que está sendo digitado no teclado.
+- Sem diferença num valor, ele não aparece; sem diferença nenhuma, sem última vez (primeira vez do exercício) ou sem série equivalente, não há linha, e as linhas de valores sobem para o lugar dela, como o cartão "Primeira vez do exercício" da tela 27 (não se reserva a altura).
+- Leitor de tela: a linha é um texto só, `accessibilityLabel={describeDiffs(diffs)}`.
+- Plural: "1 rep" e "2 reps"; falado, "1 repetição" e "2 repetições". A carga sempre com vírgula, por `formatLoad`.
+- As tarefas da série por tempo estendem isto aos segundos (tarefas 17 e 24).
+
+- [ ] **Step 1: Escrever os testes que falham**
+
+```ts
+expect(lastTimeDiffs({ loadGrams: 67500, reps: 9 }, { loadGrams: 65000, reps: 10 })).toEqual([
+  { field: 'load', direction: 'up', text: '2,5 kg', spoken: '2,5 kg a mais' },
+  { field: 'reps', direction: 'down', text: '1 rep', spoken: '1 repetição a menos' },
+]);
+expect(lastTimeDiffs({ loadGrams: 65000, reps: 12 }, { loadGrams: 65000, reps: 10 })).toEqual([
+  { field: 'reps', direction: 'up', text: '2 reps', spoken: '2 repetições a mais' },
+]);
+expect(lastTimeDiffs({ loadGrams: 65000, reps: 10 }, { loadGrams: 65000, reps: 10 })).toEqual([]);
+expect(lastTimeDiffs({ loadGrams: 65000, reps: 10 }, null)).toEqual([]);
+expect(lastTimeDiffs({ loadGrams: null, reps: 10 }, { loadGrams: 60000, reps: 8 })).toHaveLength(1);
+expect(describeDiffs(lastTimeDiffs({ loadGrams: 67500, reps: 9 }, { loadGrams: 65000, reps: 10 })))
+  .toBe('2,5 kg a mais que na última vez, 1 repetição a menos');
+it('adds the up green token'); // colors.up === '#5FD4A8'
+it('keeps the pre-filled load with today\'s difference, without a note'); // prefill.test.ts
+it('compares the card with the equivalent set of the last time, and follows + and −'); // useLogSet
+it('follows the number being typed on the pad');
+it('shows "▲ 2,5 kg" in green and "▼ 1 rep" in red, read as one sentence'); // LogSetScreen
+it('shows no line on the first time of an exercise, nor when nothing changed');
+it('no longer shows "última vez 65 kg, mais 2,5 de hoje"');
+```
+
+- [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/domain/workouts src/theme src/features/workout`. Expected: FAIL.
+
+- [ ] **Step 3: Implementar**
+
+- [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck`. Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src
+git commit -m "feat: replace the load origin line with arrows against the last time"
+```
+
+### Task 15: Encerrar treino quando tudo está feito
+
+Desenho geral, seção 5.5, item "**Encerrar quando tudo está feito.**"; tela de referência: `24-encerrar-treino`, os cinco quadros. Fica depois da tarefa 11, porque as duas mudam o botão de baixo do resumo, e das tarefas 12 e 13, porque o botão da tela de registrar série mora na fileira de navegação fixa no fim da página que a tarefa 12 criou.
 
 **Files:**
 
 - Create: `src/features/workout/useFinishWorkout.ts`
-- Modify: `src/ui/ConfirmDialog.tsx`, `src/features/workout/WorkoutTopBar.tsx`, `WorkoutSummaryScreen.tsx`, `ExerciseNav.tsx`, `LogSetScreen.tsx`
-- Test: `useFinishWorkout.test.tsx` (novo), `src/domain/workouts/progress.test.ts`, `src/ui/ConfirmDialog.test.tsx`, `WorkoutTopBar.test.tsx`, `WorkoutSummaryScreen.test.tsx`, `LogSetScreen.test.tsx`
+- Modify: `src/features/workout/WorkoutTopBar.tsx`, `WorkoutSummaryScreen.tsx`, `ExerciseNav.tsx`, `LogSetScreen.tsx`
+- Test: `useFinishWorkout.test.tsx` (novo), `src/domain/workouts/progress.test.ts`, `WorkoutTopBar.test.tsx`, `WorkoutSummaryScreen.test.tsx`, `LogSetScreen.test.tsx`
 
 **Interfaces:**
 
-- Consumes: `isWorkoutComplete(exercises)` de `src/domain/workouts/progress.ts`, a mesma regra que `finishWorkout` (`workoutLifecycle.ts`, `finishRow`) usa para decidir `'completed'`: pelo menos uma série feita, e todo exercício não pulado com todas as séries feitas. Não se escreve outra regra. `finishWorkout`, `FinishOutcome`; `useAttempt` de `src/errors/useAttempt.ts` (tarefa 2); `ConfirmDialog`.
+- Consumes: `isWorkoutComplete(exercises)` de `src/domain/workouts/progress.ts`, a mesma regra que `finishWorkout` (`workoutLifecycle.ts`, `finishRow`) usa para decidir `'completed'`: pelo menos uma série feita, e todo exercício não pulado com todas as séries feitas. Não se escreve outra regra. `finishWorkout`, `FinishOutcome`; `useAttempt` de `src/errors/useAttempt.ts` (tarefa 2); `ConfirmDialog` com `message` opcional e a fileira fixa de `ExerciseNav` (tarefa 12).
 - Produces:
 
 ```ts
@@ -820,22 +1016,19 @@ Desenho geral, seção 5.5, item "**Encerrar quando tudo está feito.**"; tela d
 export function useFinishWorkout(workout: Workout): { finish(): void };
 // ExerciseNav gains
 onFinish?: () => void; // given: the right slot is "Encerrar treino" instead of "Próximo ›"
-// ConfirmDialog: `message` becomes optional (no paragraph when absent)
-message?: string;
 ```
 
 Regras:
 
 - `useFinishWorkout.finish` é o miolo de hoje de `WorkoutTopBar.end`, extraído sem mudar a ordem: a trava de toque duplo (`ending`), `attempt('encerrar treino', () => finishWorkout(db, id))`, `router.dismissAll()` ANTES de `notifyWorkoutsChanged()` (essa ordem corrigiu uma queda do Fabric na entrega 2). A novidade: com o resultado `'completed'` ou `'incomplete'`, depois do `dismissAll` vem ``router.push(`/workout/${id}`)``, que abre a tela do treino encerrado ("Treino concluído" ou "Treino não concluído", `WorkoutDetailScreen`) por cima de Hoje, e voltar dali leva a Hoje; toast `"Treino encerrado"`. Com `'discarded'`: fica em Hoje, toast `"Treino descartado"`, como hoje. `WorkoutTopBar` (pausar → "Encerrar") passa a usar o gancho e continua sem confirmação.
 - **Resumo do treino:** com `isWorkoutComplete(workout.exercises)`, o botão de baixo é `"Encerrar treino"` (`variant="primary"`, ícone `stop`) no lugar de "Continuar: …". Com o modo de edição ligado, vale "Salvar alterações" (tarefa 11).
-- **Registrar série:** nada muda de lugar (o cartão com "Concluir série" continua, para acrescentar séries, e "Trocar exercício" e "Pular" também). Só quando tudo está feito, em qualquer exercício, o lugar da direita do `ExerciseNav` (onde fica "Próximo ›", vazio hoje no último exercício) mostra `"Encerrar treino"`: mesma caixa dos botões de navegação, contorno e texto em `colors.accent`, ícone `stop`. Uma série a mais acrescentada (ou uma desfeita) que deixa o treino com série pendente traz "Próximo ›" de volta. Um treino encerrado aberto para correção não mostra o botão.
+- **Registrar série:** nada muda de lugar (o cartão com "Concluir série" continua, para acrescentar séries, e o lápis da tarefa 12 também). Só quando tudo está feito, em qualquer exercício, o lugar da direita da fileira fixa de `ExerciseNav` no fim da página (onde fica "Próximo ›", vazio no último exercício) mostra `"Encerrar treino"`: mesma caixa dos botões de navegação, contorno e texto em `colors.accent`, ícone `stop`. Uma série a mais acrescentada (ou uma desfeita) que deixa o treino com série pendente traz "Próximo ›" de volta. Um treino encerrado aberto para correção não mostra o botão.
 - Os dois botões abrem o `ConfirmDialog` com o título `"Encerrar o treino?"`, sem mensagem, `confirmLabel="Encerrar"` (sem `danger`: o botão principal amarelo) e `cancelLabel="Cancelar"`. "Cancelar" só fecha; "Encerrar" chama `finish()`.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
 it('treats skipped exercises as done and needs at least one done set'); // isWorkoutComplete, as finishWorkout decides
-it('draws the dialog without a message when none is given'); // ConfirmDialog
 it('shows "Continuar", "Encerrar treino" when everything is done, and "Salvar alterações" in edit mode'); // summary
 it('swaps "Próximo ›" for "Encerrar treino" on any exercise once everything is done');
 it('brings "Próximo ›" back after an extra set leaves the workout with a pending set');
@@ -864,7 +1057,7 @@ git commit -m "feat: end the workout from the summary or the set screen once eve
 
 Modelo: a medida padrão é do exercício (`exercises.measure`). A série prevista segue o exercício: o rascunho da ficha leva a medida no nível do exercício (`RoutineExerciseDraft.measure`, lida sempre do cadastro atual) e, em cada série prevista, o tempo previsto (`planned_sets.seconds`); não há escolha de medida série a série na ficha. Cada série do treino guarda a sua medida e os seus segundos (`workout_sets.measure`, `seconds`, `planned_seconds`), e pode diferir do exercício.
 
-### Task 13: Colunas da medida e do tempo
+### Task 16: Colunas da medida e do tempo
 
 **Files:**
 
@@ -904,7 +1097,7 @@ git add src/db drizzle
 git commit -m "feat: add measure and seconds columns for timed exercises"
 ```
 
-### Task 14: Tipos e regras puras da medida
+### Task 17: Tipos e regras puras da medida
 
 **Files:**
 
@@ -915,7 +1108,7 @@ git commit -m "feat: add measure and seconds columns for timed exercises"
 
 **Interfaces:**
 
-- Consumes: `formatSeconds` de `src/domain/duration.ts`; as colunas da tarefa 13.
+- Consumes: `formatSeconds` de `src/domain/duration.ts`; as colunas da tarefa 16.
 - Produces:
 
 ```ts
@@ -952,6 +1145,13 @@ export type PrefillInput = { /* as today, and */ planned: { loadGrams: number | 
 export function prefillSeconds(input: PrefillInput): number | null;
 export type LastValues = { measure: Measure; loadGrams: number | null; reps: number | null; seconds: number | null };
 export function lastTimeValues(slots: Pick<Slot, 'kind' | 'ordinal'>[], last: LastTime | null): (LastValues | null)[];
+
+// lastTimeDiff.ts (task 14), extended to the measure
+export type ValueDiff = { field: 'load' | 'reps' | 'seconds'; direction: 'up' | 'down'; text: string; spoken: string };
+export function lastTimeDiffs(
+  current: { measure: Measure; loadGrams: number | null; reps: number | null; seconds: number | null },
+  last: LastValues | null,
+): ValueDiff[];
 ```
 
 Regras:
@@ -960,6 +1160,7 @@ Regras:
 - `prefillSeconds`: os segundos da série equivalente (mesmo tipo e mesmo número dentro do tipo) da última vez na mesma ficha e variação, se ela foi feita por tempo; senão, a da última vez em qualquer ficha; senão, o tempo previsto; senão, nulo. É o número com que o teclado abre em "digitar o tempo"; o cartão não vem com tempo preenchido.
 - `validateRoutine`: um `seconds` presente fora de 1 a 5999 é `{ field: 'variations', message: '${exercício}, na variação ${rótulo}, tem um tempo previsto fora do limite.' }`.
 - `summarizeChanges`: a previsão de uma série muda também quando muda `seconds`.
+- `lastTimeDiffs` (tarefa 14) passa a saber a medida: a carga é comparada sempre; as repetições só quando as duas séries são por repetições; os segundos só quando as duas são por tempo (`"5 s"`, falado `"5 segundos a mais"`, `"1 segundo"`). Medidas diferentes: nada para aquele valor.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -978,6 +1179,9 @@ it('fills the load of a timed set by the usual rules');
 it('marks the measure of each last-time value'); // lastTimeValues
 it('refuses a planned time out of the limits');
 it('says the prediction changed when only the planned seconds changed');
+expect(lastTimeDiffs({ measure: 'time', loadGrams: 0, reps: null, seconds: 50 }, { measure: 'time', loadGrams: 0, reps: null, seconds: 45 }))
+  .toEqual([{ field: 'seconds', direction: 'up', text: '5 s', spoken: '5 segundos a mais' }]);
+it('compares no repetitions or seconds between sets of different measures');
 ```
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/domain`. Expected: FAIL.
@@ -993,7 +1197,7 @@ git add src
 git commit -m "feat: add measure types and the timed set rules"
 ```
 
-### Task 15: Repositório: exercício e ficha com medida
+### Task 18: Repositório: exercício e ficha com medida
 
 **Files:**
 
@@ -1002,7 +1206,7 @@ git commit -m "feat: add measure types and the timed set rules"
 
 **Interfaces:**
 
-- Consumes: `Measure` (tarefa 14); colunas da tarefa 13.
+- Consumes: `Measure` (tarefa 17); colunas da tarefa 16.
 - Produces:
   - `SaveExerciseInput.measure?: Measure` (ausente: `'reps'` num exercício novo; mantém a atual numa edição).
   - `ExerciseListItem.measure: Measure` (e portanto `ExerciseDetail.measure`).
@@ -1040,7 +1244,7 @@ git add src
 git commit -m "feat: store the measure of exercises and planned seconds in routines"
 ```
 
-### Task 16: Repositório: séries do treino com medida
+### Task 19: Repositório: séries do treino com medida
 
 **Files:**
 
@@ -1049,7 +1253,7 @@ git commit -m "feat: store the measure of exercises and planned seconds in routi
 
 **Interfaces:**
 
-- Consumes: `Measure`, `MIN_SET_SECONDS`, `MAX_SET_SECONDS` (tarefa 14); `exercises.measure` (tarefa 15).
+- Consumes: `Measure`, `MIN_SET_SECONDS`, `MAX_SET_SECONDS` (tarefa 17); `exercises.measure` (tarefa 18).
 - Produces:
 
 ```ts
@@ -1092,7 +1296,7 @@ git add src
 git commit -m "feat: record workout sets by time or by repetitions"
 ```
 
-### Task 17: Cadastro do exercício: "Como se mede"
+### Task 20: Cadastro do exercício: "Como se mede"
 
 Tela de referência: `21-exercicio-por-tempo`, quadro 1.
 
@@ -1103,7 +1307,7 @@ Tela de referência: `21-exercicio-por-tempo`, quadro 1.
 
 **Interfaces:**
 
-- Consumes: `SaveExerciseInput.measure`, `ExerciseDetail.measure` (tarefa 15); `Segmented` de `src/ui/Segmented.tsx`.
+- Consumes: `SaveExerciseInput.measure`, `ExerciseDetail.measure` (tarefa 18); `Segmented` de `src/ui/Segmented.tsx`.
 
 Regras:
 
@@ -1131,7 +1335,7 @@ git add src
 git commit -m "feat: choose how an exercise is measured"
 ```
 
-### Task 18: Séries previstas por tempo
+### Task 21: Séries previstas por tempo
 
 Tela de referência: `21-exercicio-por-tempo`, quadro 2.
 
@@ -1142,7 +1346,7 @@ Tela de referência: `21-exercicio-por-tempo`, quadro 2.
 
 **Interfaces:**
 
-- Consumes: `ExerciseDetail.measure` (tarefa 15); `RoutineExerciseDraft.measure`, `SetDraft.seconds` (tarefa 14).
+- Consumes: `ExerciseDetail.measure` (tarefa 18); `RoutineExerciseDraft.measure`, `SetDraft.seconds` (tarefa 17).
 - Produces:
 
 ```ts
@@ -1183,7 +1387,7 @@ git add src
 git commit -m "feat: plan seconds for timed exercises in the routine"
 ```
 
-### Task 19: A tabela sob os halteres com cabeçalho por série
+### Task 22: A tabela sob os halteres com cabeçalho por série
 
 Telas de referência: `21-exercicio-por-tempo`, quadros 3, 9 e 10.
 
@@ -1191,12 +1395,12 @@ O que a entrega 2 deixou: a tabela simples tem um cabeçalho igual em toda séri
 
 **Files:**
 
-- Modify: `src/features/workout/PlateBar.tsx`, `WorkoutExerciseBlock.tsx`, `useLogSet.ts` (só montar `measure` nos itens, com a medida gravada; a medida escolhida na tela vem na tarefa 21)
+- Modify: `src/features/workout/PlateBar.tsx`, `WorkoutExerciseBlock.tsx`, `useLogSet.ts` (só montar `measure` nos itens, com a medida gravada; a medida escolhida na tela vem na tarefa 24)
 - Test: `PlateBar.test.tsx`, `WorkoutExerciseBlock.test.tsx`
 
 **Interfaces:**
 
-- Consumes: `Measure`, `formatTableTime` (tarefa 14); `WorkoutSet.measure/seconds`, `LastValues` (tarefa 14).
+- Consumes: `Measure`, `formatTableTime` (tarefa 17); `WorkoutSet.measure/seconds`, `LastValues` (tarefa 17).
 - Produces:
 
 ```ts
@@ -1233,19 +1437,19 @@ git add src
 git commit -m "feat: head each set of the table with its own measure"
 ```
 
-### Task 20: Peças da série por tempo
+### Task 23: Peças da série por tempo
 
 Tela de referência: `21-exercicio-por-tempo`, quadros 3 a 8.
 
 **Files:**
 
-- Modify: `src/features/workout/ValueStepper.tsx`, `numberPadInput.ts`, `src/ui/OptionSheet.tsx`, `src/ui/Icon.tsx`
+- Modify: `src/features/workout/ValueStepper.tsx`, `numberPadInput.ts`, `src/ui/Icon.tsx`
 - Create: `src/features/workout/TimedSetSteps.tsx`
-- Test: `ValueStepper.test.tsx`, `numberPadInput.test.ts`, `NumberPad.test.tsx`, `src/ui/OptionSheet.test.tsx` (novo), `src/ui/Icon.test.tsx`, `TimedSetSteps.test.tsx` (novo)
+- Test: `ValueStepper.test.tsx`, `numberPadInput.test.ts`, `NumberPad.test.tsx`, `src/ui/Icon.test.tsx`, `TimedSetSteps.test.tsx` (novo)
 
 **Interfaces:**
 
-- Consumes: `MIN_SET_SECONDS`, `MAX_SET_SECONDS`, `TIME_STEP_SECONDS`, `formatSetTime` (tarefa 14); `formatClock` de `estimate.ts`.
+- Consumes: `MIN_SET_SECONDS`, `MAX_SET_SECONDS`, `TIME_STEP_SECONDS`, `formatSetTime` (tarefa 17); `formatClock` de `estimate.ts`; o `ValueStepper` alinhado da tarefa 13 e a `OptionSheet` genérica com ícones da tarefa 12.
 - Produces:
 
 ```ts
@@ -1253,12 +1457,6 @@ Tela de referência: `21-exercicio-por-tempo`, quadros 3 a 8.
 export type PadMode = 'load' | 'reps' | 'seconds'; // seconds: digits only, up to 4, value 1..5999
 // ValueStepper gains mode 'seconds' and an optional unit selector
 type Props = { /* as today */ mode: PadMode; onPressUnit?: () => void };
-// OptionSheet becomes generic, with optional icons
-export type Option<T extends string | number = number> = { value: T; label: string; icon?: IconName };
-export function OptionSheet<T extends string | number>(props: {
-  visible: boolean; title: string; options: Option<T>[]; value: T;
-  onSelect: (value: T) => void; onClose: () => void;
-}): JSX.Element;
 // Icon: new name
 'chevron-down': ChevronDown
 // TimedSetSteps.tsx
@@ -1268,12 +1466,12 @@ export function StopwatchRunning(props: { color: string; elapsedSeconds: number;
 
 Regras:
 
-- `ValueStepper` em `'seconds'`: passo 5, de 1 a 5999, número em segundos inteiros ("32"), unidade `"s"`, cor `colors.text`; rótulos `"Diminuir tempo"`, `"Aumentar tempo"` e `` `Tempo, ${formatSetTime(value)}, toque para digitar` `` (sem valor: `"Tempo, sem valor, toque para digitar"`).
+- `ValueStepper` em `'seconds'`, com o mesmo desenho alinhado da tarefa 13 (botões de 56 nas bordas, número até o eixo, unidade na coluna fixa logo depois), para a linha do tempo e a da carga ficarem no mesmo eixo: passo 5, de 1 a 5999, número em segundos inteiros ("32"), unidade `"s"`, cor `colors.text`; rótulos `"Diminuir tempo"`, `"Aumentar tempo"` e `` `Tempo, ${formatSetTime(value)}, toque para digitar` `` (sem valor: `"Tempo, sem valor, toque para digitar"`).
 - Com `onPressUnit`, a unidade ("reps" ou "s") vira um botão com o ícone `chevron-down` ao lado, `accessibilityLabel` `"Medida desta série: repetições"` ou `"Medida desta série: tempo"`; sem ele, é texto como hoje.
 - O teclado em `'seconds'` não tem a tecla de vírgula (o `NumberPad` já só a mostra em `'load'`).
 - `StopwatchStart` (quadro 3): `"0:00"` grande, com a unidade `"s"` e o `chevron-down` ao lado (botão `"Medida desta série: tempo"`); embaixo o botão contornado `"Iniciar cronômetro"` (ícone `play`, na cor do tipo) e o atalho sublinhado `"digitar o tempo"`. Sem carga, sem "Concluir série", sem frases de dica.
 - `StopwatchRunning` (quadro 4): o tempo correndo por `formatClock` ("0:32"), grande, na cor do tipo, `accessibilityLabel` `` `Cronômetro, ${formatSetTime(elapsedSeconds)}` ``, e o botão cheio `"Parar"` (ícone `stop`). Mais nada.
-- Folha "Como medir esta série" (quadro 8): é a `OptionSheet` com ícones, desenhados num quadrado arredondado à esquerda do rótulo; as telas de configurações continuam iguais.
+- Folha "Como medir esta série" (quadro 8): é a `OptionSheet` com ícones da tarefa 12, agora com `value` (a medida atual marcada).
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1287,7 +1485,6 @@ expect(parsePadValue('45', 'seconds')).toBe(45);
 it('steps the time by 5 seconds within 1 and 5999');
 it('opens the measure from the unit when it is a selector'); // "Medida desta série: repetições"
 it('shows no comma key for seconds'); // NumberPad
-it('lists string options with icons and reports the one picked'); // OptionSheet
 it('starts with "0:00", "Iniciar cronômetro" and "digitar o tempo", and nothing else');
 it('shows the running time and "Parar" only');
 ```
@@ -1305,7 +1502,7 @@ git add src
 git commit -m "feat: add the stopwatch, seconds stepper and measure selector pieces"
 ```
 
-### Task 21: Estado da série: medida, tempo e cronômetro
+### Task 24: Estado da série: medida, tempo e cronômetro
 
 **Files:**
 
@@ -1314,7 +1511,7 @@ git commit -m "feat: add the stopwatch, seconds stepper and measure selector pie
 
 **Interfaces:**
 
-- Consumes: `prefillSeconds`, `lastTimeValues` com medida, `elapsedSeconds`, `clampSetSeconds`, `MAX_SET_SECONDS` (tarefa 14); `SetValues` em união (tarefa 16); `PlateBarItem.measure` (tarefa 19).
+- Consumes: `prefillSeconds`, `lastTimeValues` com medida, `elapsedSeconds`, `clampSetSeconds`, `MAX_SET_SECONDS` (tarefa 17); `SetValues` em união (tarefa 19); `PlateBarItem.measure` (tarefa 22).
 - Produces — `LogSet` ganha:
 
 ```ts
@@ -1337,6 +1534,7 @@ Regras:
 - `canSave`: por repetições, como hoje; por tempo, carga não nula e segundos entre 1 e 5999. Em correção, conta também mudança de medida ou de segundos.
 - `confirm(override)` grava a série com a medida e o número que a tela mostra (o do teclado, se aberto), pelas mesmas três funções de hoje; nada é gravado com o cronômetro rodando.
 - Os itens da fileira levam `measure`: a série da vez com a medida escolhida na tela (quadro 9: o cabeçalho dela muda na hora), as outras com a gravada, a série a mais com a do exercício.
+- `diffs` e `diffsWith` (tarefa 14) passam a medida e os segundos do cartão a `lastTimeDiffs`; enquanto não há tempo marcado, a série por tempo compara só a carga, e o cartão não mostra a linha (tarefa 25).
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1352,6 +1550,7 @@ it('records one set for two quick taps on "Concluir série" by time'); // Review
 it('opens a done timed set with its stored time and load, ready to correct');
 it('offers the seconds of the last time, else the planned ones, to type');
 it('heads the selected set with the measure chosen on screen');
+it('compares the marked time with the last timed set: "▲ 5 s"');
 ```
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/features/workout/useLogSet.test.tsx`. Expected: FAIL.
@@ -1367,7 +1566,7 @@ git add src
 git commit -m "feat: keep the measure, the time and the stopwatch of the set on screen"
 ```
 
-### Task 22: Registrar série por tempo: o cartão em duas etapas
+### Task 25: Registrar série por tempo: o cartão em duas etapas
 
 Tela de referência: `21-exercicio-por-tempo`, quadros 3 a 9.
 
@@ -1378,7 +1577,7 @@ Tela de referência: `21-exercicio-por-tempo`, quadros 3 a 9.
 
 **Interfaces:**
 
-- Consumes: `LogSet` da tarefa 21; `StopwatchStart`, `StopwatchRunning`, `ValueStepper` em `'seconds'` com `onPressUnit`, `OptionSheet` genérica, `PadMode` `'seconds'` (tarefa 20).
+- Consumes: `LogSet` da tarefa 24; `StopwatchStart`, `StopwatchRunning`, `ValueStepper` em `'seconds'` com `onPressUnit` e `PadMode` `'seconds'` (tarefa 23); `OptionSheet` genérica (tarefa 12).
 - Produces: `SetCard` ganha a prop `onPressMeasure: () => void`; `Editing.field` aceita `'seconds'`.
 
 Regras (o cartão por tempo; o de repetições é o de hoje, com a unidade "reps" virando seletor):
@@ -1389,7 +1588,7 @@ Regras (o cartão por tempo; o de repetições é o de hoje, com a unidade "reps
 - **Tempo marcado** (ou correção de uma série por tempo): carga e tempo, cada um com os seus botões e o toque no número, e "Concluir série" (ou "Salvar correção"). Tocar no tempo abre o teclado em `'seconds'`, e a carga continua à vista.
 - O seletor da unidade (no "0:00" do começo e no tempo marcado; no "reps" do cartão de repetições) abre a `OptionSheet` `"Como medir esta série"` com `"Repetições"` (ícone `repeat`) e `"Tempo (segundos)"` (ícone `clock`), marcando a atual, e "Cancelar". Escolher chama `setMeasure`. Não aparece com o cronômetro rodando nem com o teclado aberto no tempo.
 - "Concluir série" com o teclado aberto grava o que está digitado (`PadOverride.seconds`), como já acontece com carga e repetições.
-- O cartão por tempo não traz a frase de origem da carga nem outra frase de dica.
+- Como nos quadros 3 a 6 da tela 21, o cartão por tempo não traz frase de dica. Com o tempo marcado, a linha de setas da tarefa 14 aparece como no cartão de repetições, comparando a carga e o tempo (`"▲ 5 s"`) com a série equivalente da última vez feita por tempo; no começo, com o cronômetro rodando e digitando o tempo do começo, não há linha.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1418,7 +1617,7 @@ git add src
 git commit -m "feat: record timed sets with a stopwatch or a typed time"
 ```
 
-### Task 23: Tela acesa enquanto o cronômetro roda (depende da escolha do usuário)
+### Task 26: Tela acesa enquanto o cronômetro roda (depende da escolha do usuário)
 
 **Depende de o usuário escolher a biblioteca, vendo a tabela de idade, uso e risco** (preferência registrada: decidir vendo a comparação, partindo da mais consolidada). A candidata é `expo-keep-awake`, pacote do próprio Expo SDK, que precisa ser instalado. **Se o usuário não tiver escolhido quando esta tarefa chegar, pule-a e registre "tela acesa com o cronômetro" como pendência no README e no fim deste plano.** Nada das outras tarefas depende desta.
 
@@ -1430,7 +1629,7 @@ git commit -m "feat: record timed sets with a stopwatch or a typed time"
 
 **Interfaces:**
 
-- Consumes: `LogSet.stopwatch.running` (tarefa 21).
+- Consumes: `LogSet.stopwatch.running` (tarefa 24).
 - Produces: `export function useKeepAwakeWhile(active: boolean): void` — com `activateKeepAwakeAsync('stopwatch')` ao ligar e `deactivateKeepAwake('stopwatch')` ao desligar e ao desmontar; uma falha passa por `reportError` com a tela `'Registrar série'` e a ação `'manter a tela acesa'`.
 
 - [ ] **Step 1: Escrever os testes que falham**
@@ -1453,7 +1652,7 @@ git add package.json pnpm-lock.yaml jest.setup.ts src
 git commit -m "feat: keep the screen on while the stopwatch runs"
 ```
 
-### Task 24: Versão 0.4.0 no celular (feita pelo orquestrador)
+### Task 27: Versão 0.4.0 no celular (feita pelo orquestrador)
 
 **Files:**
 
@@ -1463,11 +1662,11 @@ git commit -m "feat: keep the screen on while the stopwatch runs"
 
 - [ ] **Step 2: Provar a atualização no emulador** — instalar a `v0.3.0` num emulador limpo; criar uma ficha "Ficha A" com duas variações e uma "Ficha B", fazer dois treinos em dias diferentes (um concluído, um não concluído) e registrar uma falta; instalar esta versão com `adb install -r`. Expected: os dados continuam; as abas, os cards e os títulos dizem A1, A2, B1; os treinos antigos têm o mesmo título; todas as séries antigas mostram "carga | reps"; o histórico da ficha abre as versões antigas.
 
-- [ ] **Step 3: Percorrer à mão no emulador** — os três toasts (salvar uma ficha; "Nada mudou" e uma troca recusada como aviso azul; um erro forçado) fecham arrastando para os dois lados e voltam ao lugar com um arraste curto, e o de erro não tem "X"; nenhum toast de sucesso aparece durante o treino; dar o nome "Foco peito" a A1 (a linha nova no histórico; "Ficha A, Foco peito" na tela Hoje e no resumo; o nome vazio e o repetido dão erro no campo); arrastar exercícios na "Conferir o treino" e iniciar; no resumo, ligar o lápis, arrastar um exercício feito e o em andamento, trocar um, tirar outro, adicionar um, descartar pelo lápis (nada muda), repetir e tocar em "Salvar alterações", e conferir "Continuar" e "Anterior / Próximo"; terminar todas as séries e encerrar pelo "Encerrar treino" do resumo (confirmação, tela do treino concluído, voltar leva a Hoje) e, noutro treino, pelo "Encerrar treino" que toma o lugar de "Próximo ›" na tela de registrar série; encerrar pela pausa também abre o treino encerrado; cadastrar "Prancha" por tempo, pô-la numa ficha com 45 s previstos, fazer uma série com o cronômetro (bloquear a tela no meio e voltar), outra digitando o tempo, e uma série por tempo num exercício de repetições; sair da tela com o cronômetro rodando não grava nada; conferir a tabela no resumo, no treino encerrado e na visão de dia.
+- [ ] **Step 3: Percorrer à mão no emulador** — os três toasts (salvar uma ficha; "Nada mudou" e uma troca recusada como aviso azul; um erro forçado) fecham arrastando para os dois lados e voltam ao lugar com um arraste curto, e o de erro não tem "X"; nenhum toast de sucesso aparece durante o treino; na tela de registrar série, o lápis abre "Trocar exercício" e "Pular exercício", pular pergunta antes ("Cancelar" não pula, "Pular" pula), "Anterior / Próximo" ficam no fim da página e somem com o teclado aberto, e uma carga de três algarismos ("137,5 kg") fica alinhada com as repetições numa tela de 360 dp; as setas mudam a cada toque em − e + ("▲ 2,5 kg" verde, "▼ 1 rep" vermelho) e não aparecem num exercício feito pela primeira vez; dar o nome "Foco peito" a A1 (a linha nova no histórico; "Ficha A, Foco peito" na tela Hoje e no resumo; o nome vazio e o repetido dão erro no campo); arrastar exercícios na "Conferir o treino" e iniciar; no resumo, ligar o lápis, arrastar um exercício feito e o em andamento, trocar um, tirar outro, adicionar um, descartar pelo lápis (nada muda), repetir e tocar em "Salvar alterações", e conferir "Continuar" e "Anterior / Próximo"; terminar todas as séries e encerrar pelo "Encerrar treino" do resumo (confirmação, tela do treino concluído, voltar leva a Hoje) e, noutro treino, pelo "Encerrar treino" que toma o lugar de "Próximo ›" na tela de registrar série; encerrar pela pausa também abre o treino encerrado; cadastrar "Prancha" por tempo, pô-la numa ficha com 45 s previstos, fazer uma série com o cronômetro (bloquear a tela no meio e voltar), outra digitando o tempo, e uma série por tempo num exercício de repetições; sair da tela com o cronômetro rodando não grava nada; conferir a tabela no resumo, no treino encerrado e na visão de dia.
 
 - [ ] **Step 4: Compilar e instalar** — `bash scripts/build-apk.sh` (arm64, mesma assinatura das versões anteriores) e, com o usuário presente, `bash scripts/install-apk.sh <ip:porta>`. Nunca desinstalar.
 
-- [ ] **Step 5: Documentar e publicar** — README com a entrega 3b em `v0.4.0` (e, se a tarefa 23 foi pulada, a tela acesa como pendência). Juntar na `main`, etiquetar `v0.4.0` e enviar (o usuário autorizou ao fim de cada entrega).
+- [ ] **Step 5: Documentar e publicar** — README com a entrega 3b em `v0.4.0` (e, se a tarefa 26 foi pulada, a tela acesa como pendência). Juntar na `main`, etiquetar `v0.4.0` e enviar (o usuário autorizou ao fim de cada entrega).
 
 ---
 
@@ -1495,7 +1694,9 @@ Cada linha: o que este plano decidiu, e o que mudaria se a resposta fosse outra.
 - **"Salvar alterações" sem nada mudado:** só desliga o editar, com o aviso "Nada mudou" (o mesmo da edição de ficha), sem gravar.
 - **Limite do arraste do toast:** fecha a partir de 96 pontos para o lado, ou com um arraste rápido; menos que isso volta ao lugar. Se fechar cedo ou tarde demais no aparelho, muda uma constante.
 - **Sair do modo de edição com alterações** (lápis ou voltar do celular): descarta sem perguntar, como o usuário pediu para o lápis. Se o voltar devesse perguntar ("Sair sem salvar?", como na edição de ficha), entra um `ConfirmDialog`.
-- **Rótulo do lápis para leitor de tela:** "Editar exercícios". Troca de texto apenas.
+- **Rótulo do lápis para leitor de tela:** "Editar exercícios" no resumo e "Editar exercício" na tela de registrar série. Troca de texto apenas.
+- **"Trocar exercício" na folha do lápis com série feita:** a opção aparece sempre e a troca é recusada com o aviso "Este exercício já tem séries feitas e não pode ser trocado." (hoje o botão do rodapé fica desligado). Se preferir a opção apagada ou escondida, muda só a folha.
+- **Navegação com o teclado numérico aberto:** "Anterior / Próximo" somem enquanto o teclado está aberto, como o rodapé de hoje, e voltam com OK ou voltar. Se devessem ficar à vista acima do teclado, a tela perde a altura de uma fileira.
 
 ## Contradições e lacunas encontradas nos desenhos
 

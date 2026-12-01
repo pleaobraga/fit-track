@@ -63,7 +63,6 @@ O cartão não traz frases de dica nessas telas. (decidido)
 - Medida série a série na ficha.
 - Contagem regressiva, alarme sonoro ou vibração ao atingir um tempo.
 - Cronômetro de descanso entre séries (continua fora, como no desenho geral).
-- Rever a frase de origem da carga no cartão da série dos exercícios por repetições: está anotada à parte para o usuário revisitar.
 
 ## Caminhos considerados
 

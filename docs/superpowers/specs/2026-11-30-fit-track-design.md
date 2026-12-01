@@ -263,11 +263,12 @@ depois      Seg ✗   Ter ✗   Qua A   Qui B   Sex C   Sáb D   Dom E   | Seg F
   - Enquanto o treino está pausado, não é possível registrar séries, e o tempo parado não entra na duração. (proposta)
   - "Continuar" volta exatamente para onde o usuário estava.
   - "Encerrar": se todas as séries estão concluídas ou puladas, o treino fica *concluído*; se sobraram séries, fica *não concluído*. Não há outra tela de confirmação, porque pausar já foi o primeiro passo. (proposta)
-- **Setas de comparação no cartão da série.** No lugar da frase "última vez 65 kg, mais 2,5 de hoje", o cartão mostra só a diferença para a última vez, com triângulos: verde para cima quando subiu, vermelho para baixo quando caiu, com a unidade ("▲ 2,5 kg", "▼ 1 rep"). O valor da última vez não é escrito. (decidido em 01/12/2026, na tela `telas/27-ultima-vez-com-setas`; no mesmo dia ele tinha decidido manter a frase e, ao ver as opções com setas, ficou só com as setas)
+- **Setas de comparação no cartão da série.** No lugar da frase "última vez 65 kg, mais 2,5 de hoje", o cartão mostra numa linha a última vez e a diferença para ela: "última vez 65 kg × 10", seguida de triângulos com a unidade, verde para cima quando subiu e vermelho para baixo quando caiu ("▲ 2,5 kg", "▼ 1 rep"). (decidido em 01/12/2026: opção A da tela `telas/27-ultima-vez-com-setas`; ele chegou a pedir só as setas, sem o valor antigo, e voltou à opção A)
   - A linha fica centralizada no espaço entre o seletor de aquecimento e trabalho e os números. (decidido em 01/12/2026)
-  - A comparação é com a série equivalente da última vez que o exercício foi feito e acompanha os toques em menos e mais. Sem diferença num valor, ele não aparece; sem diferença nenhuma, ou na primeira vez do exercício, não há linha. (proposta)
-  - O verde aparece só aqui; o vermelho é o mesmo de encerrar e excluir. (proposta) Quem quiser ver os valores da última vez abre a comparação, pelo botão que já existe. 
-  - Na série por tempo, a seta compara o tempo, em segundos ("▲ 5 s"). (proposta)
+  - A comparação é com a mesma série do treino anterior daquele exercício. Se não houver, a linha mostra "última vez --". (decidido em 01/12/2026)
+  - A diferença acompanha os toques em menos e mais. Um valor sem diferença não ganha seta; com tudo igual, a linha mostra só a última vez. (proposta)
+  - O verde aparece só aqui; o vermelho é o mesmo de encerrar e excluir. (proposta)
+  - Na série por tempo, a linha mostra o tempo da última vez e a seta compara em segundos ("▲ 5 s"). (proposta)
 - **Editar na tela de registrar série.** Ao lado do botão de pausar há um botão de editar (o lápis). Ele abre uma folha com duas opções, "Trocar exercício" e "Pular exercício", que deixam de ser botões no rodapé da tela. (decidido em 01/12/2026)
   - "Pular exercício" pede confirmação antes de pular. (decidido em 01/12/2026) Textos: "Pular <exercício>?", com "Pular" e "Cancelar". (proposta)
   - "Anterior" e "Próximo" ficam sempre no fim da página, onde antes ficavam "Trocar exercício" e "Pular". (decidido em 01/12/2026)

@@ -39,7 +39,7 @@ Atualizado em 30/11/2026.
 | [24-encerrar-treino](24-encerrar-treino.html) | Quando todas as séries estão feitas, o botão de baixo do resumo vira "Encerrar treino" e, na tela de registrar série, o "Próximo" dá lugar a ele; pede confirmação e abre o treino concluído | Aprovada em 01/12/2026, na segunda versão; a construir antes da entrega 4 |
 | [25-editar-na-tela-do-exercicio](25-editar-na-tela-do-exercicio.html) | Tela de registrar série com um botão de editar ao lado do pausar, que guarda "Trocar exercício" e "Pular" (este pede confirmação), e com "Anterior" e "Próximo" sempre no fim da página | Aprovada em 01/12/2026; a construir antes da entrega 4 |
 | [26-cartao-da-serie-alinhado](26-cartao-da-serie-alinhado.html) | Cartão da série mais alto e alinhado: a forma de hoje e três opções | Escolhida a opção A sem os rótulos, em 01/12/2026; a construir antes da entrega 4 |
-| [27-ultima-vez-com-setas](27-ultima-vez-com-setas.html) | A linha "última vez" do cartão da série mais para baixo, com triângulos verde e vermelho comparando carga e repetições com a última vez: três opções | Escolhidas só as setas, sem o valor da última vez, em 01/12/2026; a construir antes da entrega 4 |
+| [27-ultima-vez-com-setas](27-ultima-vez-com-setas.html) | A linha "última vez" do cartão da série mais para baixo, com triângulos verde e vermelho comparando carga e repetições com a última vez: três opções | Escolhida a opção A em 01/12/2026 (última vez e setas na mesma linha; sem treino anterior, "última vez --"); a construir antes da entrega 4 |
 
 Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
 

@@ -93,7 +93,7 @@ src/features/workout/
   ValueStepper.tsx, numberPadInput.ts, TimedSetSteps.tsx              peças da série por tempo
   LogSetScreen.tsx, ExerciseNav.tsx                                   lápis, pular com confirmação, navegação fixa
   ValueStepper.tsx, SetCard.tsx                                       cartão mais alto e alinhado
-  LastTimeDiffLine.tsx (+ src/domain/workouts/lastTimeDiff.ts)        setas de comparação com a última vez
+  LastTimeLine.tsx (+ src/domain/workouts/lastTimeLine.ts)            a última vez e as setas no cartão
   useFinishWorkout.ts                                                 encerrar treino, um caminho só
   useLogSet.ts, SetCard.tsx, LogSetScreen.tsx                         a série por tempo
 src/ui/OptionSheet.tsx, ConfirmDialog.tsx, TextField.tsx, Icon.tsx    pequenas extensões
@@ -884,7 +884,7 @@ Regras:
 - Cada linha (`ValueStepper`): os botões de menos e de mais com 56 × 56, encostados nas bordas do cartão; entre eles, o número alinhado à direita até um eixo fixo e a unidade alinhada à esquerda logo depois dele, numa coluna de largura fixa (`UNIT_WIDTH`, o bastante para "reps"). Assim, nas duas linhas, os algarismos terminam no mesmo x e "kg" e "reps" começam no mesmo x. A linha pontilhada continua sob o número, e tocar no número continua abrindo o teclado.
 - Nenhum rótulo "carga" ou "repetições" sobre os números: a unidade diz.
 - O cartão fica mais alto: mais espaço entre as linhas e entre o cartão e "Concluir série", ocupando a altura que o rodapé deixou (tarefa 12). Seletor de tipo, número da série e "Concluir série" como hoje.
-- A frase de origem da carga ("última vez 65 kg, mais 2,5 de hoje") não é tocada aqui: a tarefa 14 a troca pelas setas de comparação.
+- A frase de origem da carga ("última vez 65 kg, mais 2,5 de hoje") não é tocada aqui: a tarefa 14 a troca pela linha "última vez 65 kg × 10" com as setas.
 - Tem de caber "137,5 kg" e "999 reps" numa tela de 360 dp de largura sem cortar nem quebrar linha: o número usa `numberOfLines={1}` e, só se faltar espaço, encolhe (`adjustsFontSizeToFit`, `minimumFontScale` 0,8).
 - O cartão da série por tempo (tarefas 23 e 25) usa este mesmo `ValueStepper`, então as linhas do tempo e da carga ficam no mesmo eixo.
 
@@ -910,15 +910,15 @@ git add src
 git commit -m "feat: align the load and reps rows of a taller set card"
 ```
 
-### Task 14: Setas de comparação no cartão da série
+### Task 14: A linha da última vez, com setas, no cartão da série
 
-Desenho geral, seção 5.5, item "**Setas de comparação no cartão da série.**"; tela de referência: `27-ultima-vez-com-setas`, a segunda fileira ("Escolhida: só as setas" e "Os outros casos"). O usuário trocou a frase de origem da carga por estas setas depois de ver a tela 27.
+Desenho geral, seção 5.5, item "**Setas de comparação no cartão da série.**" (forma final, decidida em 01/12/2026: opção A da tela `27-ultima-vez-com-setas`, a última vez e a diferença na mesma linha). A frase de origem da carga sai.
 
 **Files:**
 
-- Create: `src/domain/workouts/lastTimeDiff.ts`, `src/features/workout/LastTimeDiffLine.tsx`
+- Create: `src/domain/workouts/lastTimeLine.ts`, `src/features/workout/LastTimeLine.tsx`
 - Modify: `src/theme/tokens.ts`, `src/domain/workouts/prefill.ts`, `src/features/workout/useLogSet.ts`, `SetCard.tsx`
-- Test: `src/domain/workouts/lastTimeDiff.test.ts` (novo), `prefill.test.ts`, `src/theme/tokens.test.ts`, `useLogSet.test.tsx`, `LogSetScreen.test.tsx`
+- Test: `src/domain/workouts/lastTimeLine.test.ts` (novo), `prefill.test.ts`, `src/theme/tokens.test.ts`, `useLogSet.test.tsx`, `LogSetScreen.test.tsx`
 
 **Interfaces:**
 
@@ -929,57 +929,67 @@ Desenho geral, seção 5.5, item "**Setas de comparação no cartão da série.*
 // tokens.ts — the app's only green
 colors.up // '#5FD4A8'
 
-// lastTimeDiff.ts
+// lastTimeLine.ts
 export type ValueDiff = {
   field: 'load' | 'reps';
   direction: 'up' | 'down';
   text: string; // "2,5 kg", "2 reps", "1 rep"
   spoken: string; // "2,5 kg a mais", "1 repetição a menos"
 };
-export function lastTimeDiffs(
+export type LastTimeLine = {
+  lastText: string; // "última vez 65 kg × 10", or "última vez --" when there is no equivalent set
+  diffs: ValueDiff[]; // load first, then reps; a value with no difference, or null on either side, is left out
+  spoken: string; // "última vez 65 kg, 10 repetições; hoje 2,5 kg a mais, 1 repetição a menos" | "sem registro da última vez"
+};
+export function lastTimeLine(
   current: { loadGrams: number | null; reps: number | null },
   last: { loadGrams: number | null; reps: number | null } | null,
-): ValueDiff[]; // load first, then reps; a value with no difference, or null on either side, is left out
-export function describeDiffs(diffs: ValueDiff[]): string;
-// "2,5 kg a mais que na última vez, 1 repetição a menos"; "" when empty
+): LastTimeLine;
 
 // LogSet gains
-diffs: ValueDiff[]; // the values on the card now (edits included) against the equivalent set last time
-diffsWith(override: PadOverride): ValueDiff[]; // the same, with the number on the pad in place (like canConfirmWith)
+lastTime: LastTimeLine; // the values on the card now (edits included) against the equivalent set last time
+lastTimeWith(override: PadOverride): LastTimeLine; // the same, with the number on the pad in place (like canConfirmWith)
 ```
 
 Regras:
 
-- **Sai a frase de origem.** Hoje ela nasce em `applyTodaysDifference` (`prefill.ts`), que devolve `note`, passa por `Prefill.note` e `LogSet.note`, e é desenhada em `SetCard` (`mode === 'record' && logSet.note !== null`). A regra do pré-preenchimento não muda (a diferença de hoje continua aplicada à carga); somem só `note` de `Prefill` e de `LogSet`, o texto que `applyTodaysDifference` montava e o trecho de `SetCard` que o desenhava, e o `formatLoad` de `prefill.ts` se ficar sem uso.
-- **A linha:** no lugar da frase, centralizada na vertical no espaço entre o seletor de tipo e as linhas de valores, uma linha centralizada com cada `ValueDiff`: um triângulo cheio (para cima em `colors.up`, para baixo em `colors.danger`) desenhado por uma `View` (bordas transparentes, sem caractere de fonte) e o texto ao lado ("2,5 kg", "1 rep"), na mesma cor do triângulo, os dois valores separados por um espaço largo.
-- A comparação é com a série equivalente da última vez que o exercício foi feito: a mesma `last` da tabela de comparação de `useLogSet` (`sameVariation ?? anywhere`) e a mesma busca, `lastTimeValues`, no item da série da vez. Vale também para a série a mais (equivalente pelo tipo e pelo número dentro do tipo) e para a correção de uma série feita.
-- Acompanha ao vivo os toques em − e + e o número que está sendo digitado no teclado.
-- Sem diferença num valor, ele não aparece; sem diferença nenhuma, sem última vez (primeira vez do exercício) ou sem série equivalente, não há linha, e as linhas de valores sobem para o lugar dela, como o cartão "Primeira vez do exercício" da tela 27 (não se reserva a altura).
-- Leitor de tela: a linha é um texto só, `accessibilityLabel={describeDiffs(diffs)}`.
+- **Sai a frase de origem.** Hoje ela nasce em `applyTodaysDifference` (`prefill.ts`), que devolve `note`, passa por `Prefill.note` e `LogSet.note`, e é desenhada em `SetCard` (`mode === 'record' && logSet.note !== null`). A regra do pré-preenchimento não muda (a diferença de hoje continua aplicada à carga); somem só `note` de `Prefill` e de `LogSet`, o texto que `applyTodaysDifference` montava, o trecho de `SetCard` que o desenhava, e o `formatLoad` de `prefill.ts` se ficar sem uso.
+- **A linha está sempre lá**, centralizada na vertical no espaço entre o seletor de tipo e as linhas de valores, e centralizada na largura: `lastText` em `colors.textMuted`, seguido de cada `ValueDiff` com um triângulo cheio (para cima em `colors.up`, para baixo em `colors.danger`) desenhado por uma `View` (bordas transparentes, sem caractere de fonte) e o texto ao lado ("2,5 kg", "1 rep") na cor do triângulo. Como ela nunca some, o cartão não muda de altura.
+- A comparação é com a mesma série do treino anterior daquele exercício: a mesma `last` da tabela de comparação de `useLogSet` (`sameVariation ?? anywhere`) e a mesma busca, `lastTimeValues`, no item da série da vez. Vale também para a série a mais (equivalente pelo tipo e pelo número dentro do tipo) e para a correção de uma série feita. Sem treino anterior, ou sem aquela série nele: `"última vez --"`, sem setas.
+- Um valor sem diferença não ganha seta; tudo igual: só `"última vez 65 kg × 10"`.
+- A diferença acompanha ao vivo os toques em − e + e o número que está sendo digitado no teclado.
+- Leitor de tela: a linha é um texto só, `accessibilityLabel={lastTime.spoken}`. Com tudo igual: `"última vez 65 kg, 10 repetições"`.
 - Plural: "1 rep" e "2 reps"; falado, "1 repetição" e "2 repetições". A carga sempre com vírgula, por `formatLoad`.
 - As tarefas da série por tempo estendem isto aos segundos (tarefas 17 e 24).
 
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
-expect(lastTimeDiffs({ loadGrams: 67500, reps: 9 }, { loadGrams: 65000, reps: 10 })).toEqual([
-  { field: 'load', direction: 'up', text: '2,5 kg', spoken: '2,5 kg a mais' },
-  { field: 'reps', direction: 'down', text: '1 rep', spoken: '1 repetição a menos' },
-]);
-expect(lastTimeDiffs({ loadGrams: 65000, reps: 12 }, { loadGrams: 65000, reps: 10 })).toEqual([
+expect(lastTimeLine({ loadGrams: 67500, reps: 9 }, { loadGrams: 65000, reps: 10 })).toEqual({
+  lastText: 'última vez 65 kg × 10',
+  diffs: [
+    { field: 'load', direction: 'up', text: '2,5 kg', spoken: '2,5 kg a mais' },
+    { field: 'reps', direction: 'down', text: '1 rep', spoken: '1 repetição a menos' },
+  ],
+  spoken: 'última vez 65 kg, 10 repetições; hoje 2,5 kg a mais, 1 repetição a menos',
+});
+expect(lastTimeLine({ loadGrams: 65000, reps: 12 }, { loadGrams: 65000, reps: 10 }).diffs).toEqual([
   { field: 'reps', direction: 'up', text: '2 reps', spoken: '2 repetições a mais' },
 ]);
-expect(lastTimeDiffs({ loadGrams: 65000, reps: 10 }, { loadGrams: 65000, reps: 10 })).toEqual([]);
-expect(lastTimeDiffs({ loadGrams: 65000, reps: 10 }, null)).toEqual([]);
-expect(lastTimeDiffs({ loadGrams: null, reps: 10 }, { loadGrams: 60000, reps: 8 })).toHaveLength(1);
-expect(describeDiffs(lastTimeDiffs({ loadGrams: 67500, reps: 9 }, { loadGrams: 65000, reps: 10 })))
-  .toBe('2,5 kg a mais que na última vez, 1 repetição a menos');
+expect(lastTimeLine({ loadGrams: 65000, reps: 10 }, { loadGrams: 65000, reps: 10 })).toEqual({
+  lastText: 'última vez 65 kg × 10', diffs: [], spoken: 'última vez 65 kg, 10 repetições',
+});
+expect(lastTimeLine({ loadGrams: 65000, reps: 10 }, null)).toEqual({
+  lastText: 'última vez --', diffs: [], spoken: 'sem registro da última vez',
+});
+expect(lastTimeLine({ loadGrams: null, reps: 10 }, { loadGrams: 60000, reps: 8 }).diffs).toHaveLength(1);
+expect(lastTimeLine({ loadGrams: 62500, reps: 8 }, { loadGrams: 60000, reps: 8 }).diffs[0]?.text).toBe('2,5 kg');
 it('adds the up green token'); // colors.up === '#5FD4A8'
 it('keeps the pre-filled load with today\'s difference, without a note'); // prefill.test.ts
 it('compares the card with the equivalent set of the last time, and follows + and −'); // useLogSet
 it('follows the number being typed on the pad');
-it('shows "▲ 2,5 kg" in green and "▼ 1 rep" in red, read as one sentence'); // LogSetScreen
-it('shows no line on the first time of an exercise, nor when nothing changed');
+it('shows "última vez 65 kg × 10", "▲ 2,5 kg" in green and "▼ 1 rep" in red, read as one sentence'); // LogSetScreen
+it('shows "última vez --" on the first time of an exercise, and only the last time when nothing changed');
 it('no longer shows "última vez 65 kg, mais 2,5 de hoje"');
 ```
 
@@ -993,7 +1003,7 @@ it('no longer shows "última vez 65 kg, mais 2,5 de hoje"');
 
 ```bash
 git add src
-git commit -m "feat: replace the load origin line with arrows against the last time"
+git commit -m "feat: show the last time and the difference to it on the set card"
 ```
 
 ### Task 15: Encerrar treino quando tudo está feito
@@ -1146,12 +1156,12 @@ export function prefillSeconds(input: PrefillInput): number | null;
 export type LastValues = { measure: Measure; loadGrams: number | null; reps: number | null; seconds: number | null };
 export function lastTimeValues(slots: Pick<Slot, 'kind' | 'ordinal'>[], last: LastTime | null): (LastValues | null)[];
 
-// lastTimeDiff.ts (task 14), extended to the measure
+// lastTimeLine.ts (task 14), extended to the measure
 export type ValueDiff = { field: 'load' | 'reps' | 'seconds'; direction: 'up' | 'down'; text: string; spoken: string };
-export function lastTimeDiffs(
+export function lastTimeLine(
   current: { measure: Measure; loadGrams: number | null; reps: number | null; seconds: number | null },
   last: LastValues | null,
-): ValueDiff[];
+): LastTimeLine;
 ```
 
 Regras:
@@ -1160,7 +1170,7 @@ Regras:
 - `prefillSeconds`: os segundos da série equivalente (mesmo tipo e mesmo número dentro do tipo) da última vez na mesma ficha e variação, se ela foi feita por tempo; senão, a da última vez em qualquer ficha; senão, o tempo previsto; senão, nulo. É o número com que o teclado abre em "digitar o tempo"; o cartão não vem com tempo preenchido.
 - `validateRoutine`: um `seconds` presente fora de 1 a 5999 é `{ field: 'variations', message: '${exercício}, na variação ${rótulo}, tem um tempo previsto fora do limite.' }`.
 - `summarizeChanges`: a previsão de uma série muda também quando muda `seconds`.
-- `lastTimeDiffs` (tarefa 14) passa a saber a medida: a carga é comparada sempre; as repetições só quando as duas séries são por repetições; os segundos só quando as duas são por tempo (`"5 s"`, falado `"5 segundos a mais"`, `"1 segundo"`). Medidas diferentes: nada para aquele valor.
+- `lastTimeLine` (tarefa 14) passa a saber a medida. A última vez é escrita na medida em que foi feita: por repetições `"última vez 65 kg × 10"`; por tempo `"última vez 50 s"` com carga zero e `"última vez 10 kg × 50 s"` com carga (falado `"última vez 50 segundos"`, `"última vez 10 kg, 50 segundos"`). A carga é comparada sempre; as repetições só quando as duas séries são por repetições; os segundos só quando as duas são por tempo (`"5 s"`, falado `"5 segundos a mais"`, `"1 segundo"`). Medidas diferentes: a última vez aparece na medida dela, sem seta para aquele valor.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1179,9 +1189,9 @@ it('fills the load of a timed set by the usual rules');
 it('marks the measure of each last-time value'); // lastTimeValues
 it('refuses a planned time out of the limits');
 it('says the prediction changed when only the planned seconds changed');
-expect(lastTimeDiffs({ measure: 'time', loadGrams: 0, reps: null, seconds: 50 }, { measure: 'time', loadGrams: 0, reps: null, seconds: 45 }))
-  .toEqual([{ field: 'seconds', direction: 'up', text: '5 s', spoken: '5 segundos a mais' }]);
-it('compares no repetitions or seconds between sets of different measures');
+expect(lastTimeLine({ measure: 'time', loadGrams: 0, reps: null, seconds: 50 }, { measure: 'time', loadGrams: 0, reps: null, seconds: 45 }))
+  .toMatchObject({ lastText: 'última vez 45 s', diffs: [{ field: 'seconds', direction: 'up', text: '5 s', spoken: '5 segundos a mais' }] });
+it('writes the last time in its own measure and draws no arrow for a value measured differently'); // load still compared
 ```
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/domain`. Expected: FAIL.
@@ -1534,7 +1544,7 @@ Regras:
 - `canSave`: por repetições, como hoje; por tempo, carga não nula e segundos entre 1 e 5999. Em correção, conta também mudança de medida ou de segundos.
 - `confirm(override)` grava a série com a medida e o número que a tela mostra (o do teclado, se aberto), pelas mesmas três funções de hoje; nada é gravado com o cronômetro rodando.
 - Os itens da fileira levam `measure`: a série da vez com a medida escolhida na tela (quadro 9: o cabeçalho dela muda na hora), as outras com a gravada, a série a mais com a do exercício.
-- `diffs` e `diffsWith` (tarefa 14) passam a medida e os segundos do cartão a `lastTimeDiffs`; enquanto não há tempo marcado, a série por tempo compara só a carga, e o cartão não mostra a linha (tarefa 25).
+- `lastTime` e `lastTimeWith` (tarefa 14) passam a medida e os segundos do cartão a `lastTimeLine`; enquanto não há tempo marcado, a série por tempo compara só a carga.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1588,7 +1598,7 @@ Regras (o cartão por tempo; o de repetições é o de hoje, com a unidade "reps
 - **Tempo marcado** (ou correção de uma série por tempo): carga e tempo, cada um com os seus botões e o toque no número, e "Concluir série" (ou "Salvar correção"). Tocar no tempo abre o teclado em `'seconds'`, e a carga continua à vista.
 - O seletor da unidade (no "0:00" do começo e no tempo marcado; no "reps" do cartão de repetições) abre a `OptionSheet` `"Como medir esta série"` com `"Repetições"` (ícone `repeat`) e `"Tempo (segundos)"` (ícone `clock`), marcando a atual, e "Cancelar". Escolher chama `setMeasure`. Não aparece com o cronômetro rodando nem com o teclado aberto no tempo.
 - "Concluir série" com o teclado aberto grava o que está digitado (`PadOverride.seconds`), como já acontece com carga e repetições.
-- Como nos quadros 3 a 6 da tela 21, o cartão por tempo não traz frase de dica. Com o tempo marcado, a linha de setas da tarefa 14 aparece como no cartão de repetições, comparando a carga e o tempo (`"▲ 5 s"`) com a série equivalente da última vez feita por tempo; no começo, com o cronômetro rodando e digitando o tempo do começo, não há linha.
+- Com o tempo marcado (etapa 4, e na correção), a linha da última vez da tarefa 14 fica no mesmo lugar do cartão de repetições, sempre presente: `"última vez 50 s"` (ou `"última vez --"`) e `"▲ 5 s"`. No começo, com o cronômetro rodando e digitando o tempo do começo, o cartão é o dos quadros 3 a 5 da tela 21, sem linha e sem linhas de valores; nenhuma outra frase de dica.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1652,7 +1662,75 @@ git add package.json pnpm-lock.yaml jest.setup.ts src
 git commit -m "feat: keep the screen on while the stopwatch runs"
 ```
 
-### Task 27: Versão 0.4.0 no celular (feita pelo orquestrador)
+### Task 27: A fileira de halteres começa na borda esquerda
+
+Achado na conferência da 0.3.0 no emulador: com mais séries do que cabem, a fileira hoje fica centralizada entre duas margens iguais, e no começo sobra uma margem vazia à esquerda (cerca de 150 px na tela do treino concluído com 7 séries). As telas aprovadas (`19-esconder-comparacao`, `25-editar-na-tela-do-exercicio`) desenham a fileira começando na borda esquerda, cortada só na ponta direita, com a marca "N ›".
+
+**Files:**
+
+- Modify: `src/features/workout/plateBarLayout.ts`, `PlateBar.tsx`
+- Test: `plateBarLayout.test.ts`, `PlateBar.test.tsx`
+
+**Interfaces:**
+
+- Consumes: as tabelas por série da tarefa 22 (nada muda nelas).
+- Produces:
+
+```ts
+export const MIN_GUTTER = 28; // stays: the width of the strip where an edge mark sits
+export type BarLayout = {
+  gutter: number; // MIN_GUTTER when the row scrolls, 0 when every set fits
+  maxOffset: number; // count * itemWidth - viewportWidth, never below 0: the last set flush with the right edge
+};
+export function barLayout(measures: Measures): BarLayout;
+export function restingOffsets(measures: Measures): number[];
+export function hiddenCounts(input: Measures & { offsetX: number }): { left: number; right: number };
+export function offsetToCenter(input: Measures & { index: number }): number;
+```
+
+Regras:
+
+- O conteúdo da fileira não tem mais margem dos lados: no deslocamento 0 a primeira série encosta na borda esquerda, sem nada escondido à esquerda e sem marca "‹ N".
+- Pontos de parada (`restingOffsets`): `0`; depois, para cada índice de série `s` a partir de 1, `s * itemWidth - gutter` (a série `s` começa logo depois da faixa da esquerda, onde aparece a borda da anterior com a marca "‹ N"), enquanto for menor que `maxOffset`; por fim `maxOffset`, que mostra a última série inteira encostada na borda direita.
+- `hiddenCounts`: a borda útil da esquerda é `0` no deslocamento 0 e `offsetX + gutter` nos outros; a da direita é `offsetX + viewportWidth` no último ponto e `offsetX + viewportWidth - gutter` nos outros. Uma série cortada por uma borda útil conta como escondida (a mesma tolerância de meio ponto de hoje).
+- `offsetToCenter`: entre os pontos de parada em que a série `index` fica inteira dentro das bordas úteis, o que deixa o centro dela mais perto do centro da fileira.
+- `PlateBar`: tira o `paddingHorizontal` do conteúdo, usa `restingOffsets` em `snapToOffsets`, e só desenha a faixa da esquerda (com o véu e "‹ N") quando `hidden.left > 0`, e a da direita quando `hidden.right > 0`, cada uma com a largura `gutter`. Sem séries a mais que a largura, nada muda.
+
+- [ ] **Step 1: Escrever os testes que falham** (substituem os de hoje, que esperam as duas margens iguais)
+
+```ts
+const bar = { viewportWidth: 370, itemWidth: 78, count: 7 }; // 546 wide in all
+expect(barLayout({ viewportWidth: 300, itemWidth: 60, count: 5 })).toEqual({ gutter: 0, maxOffset: 0 });
+expect(barLayout(bar)).toEqual({ gutter: 28, maxOffset: 176 });
+expect(restingOffsets(bar)).toEqual([0, 50, 128, 176]);
+expect(restingOffsets({ viewportWidth: 300, itemWidth: 60, count: 4 })).toEqual([0]);
+expect(hiddenCounts({ ...bar, offsetX: 0 })).toEqual({ left: 0, right: 3 });
+expect(hiddenCounts({ ...bar, offsetX: 50 })).toEqual({ left: 1, right: 2 });
+expect(hiddenCounts({ ...bar, offsetX: 128 })).toEqual({ left: 2, right: 1 });
+expect(hiddenCounts({ ...bar, offsetX: 176 })).toEqual({ left: 3, right: 0 });
+expect(offsetToCenter({ ...bar, index: 0 })).toBe(0);
+expect(offsetToCenter({ ...bar, index: 3 })).toBe(50);
+expect(offsetToCenter({ ...bar, index: 4 })).toBe(128);
+expect(offsetToCenter({ ...bar, index: 6 })).toBe(176);
+it('keeps every resting offset increasing and within 0 and maxOffset, for any width'); // widths 250..500, items 64 and 78, 12 sets
+it('starts the row at the left edge with only the right mark'); // PlateBar: no edge-left testID at offset 0, edge-right "3 ›"
+it('shows the left mark once the row is scrolled'); // after a scroll event to 50: "‹ 1"
+```
+
+- [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/features/workout/plateBarLayout.test.ts src/features/workout/PlateBar.test.tsx`. Expected: FAIL.
+
+- [ ] **Step 3: Implementar**
+
+- [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck`. Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src
+git commit -m "fix: start the row of sets at the left edge"
+```
+
+### Task 28: Versão 0.4.0 no celular (feita pelo orquestrador)
 
 **Files:**
 
@@ -1662,7 +1740,7 @@ git commit -m "feat: keep the screen on while the stopwatch runs"
 
 - [ ] **Step 2: Provar a atualização no emulador** — instalar a `v0.3.0` num emulador limpo; criar uma ficha "Ficha A" com duas variações e uma "Ficha B", fazer dois treinos em dias diferentes (um concluído, um não concluído) e registrar uma falta; instalar esta versão com `adb install -r`. Expected: os dados continuam; as abas, os cards e os títulos dizem A1, A2, B1; os treinos antigos têm o mesmo título; todas as séries antigas mostram "carga | reps"; o histórico da ficha abre as versões antigas.
 
-- [ ] **Step 3: Percorrer à mão no emulador** — os três toasts (salvar uma ficha; "Nada mudou" e uma troca recusada como aviso azul; um erro forçado) fecham arrastando para os dois lados e voltam ao lugar com um arraste curto, e o de erro não tem "X"; nenhum toast de sucesso aparece durante o treino; na tela de registrar série, o lápis abre "Trocar exercício" e "Pular exercício", pular pergunta antes ("Cancelar" não pula, "Pular" pula), "Anterior / Próximo" ficam no fim da página e somem com o teclado aberto, e uma carga de três algarismos ("137,5 kg") fica alinhada com as repetições numa tela de 360 dp; as setas mudam a cada toque em − e + ("▲ 2,5 kg" verde, "▼ 1 rep" vermelho) e não aparecem num exercício feito pela primeira vez; dar o nome "Foco peito" a A1 (a linha nova no histórico; "Ficha A, Foco peito" na tela Hoje e no resumo; o nome vazio e o repetido dão erro no campo); arrastar exercícios na "Conferir o treino" e iniciar; no resumo, ligar o lápis, arrastar um exercício feito e o em andamento, trocar um, tirar outro, adicionar um, descartar pelo lápis (nada muda), repetir e tocar em "Salvar alterações", e conferir "Continuar" e "Anterior / Próximo"; terminar todas as séries e encerrar pelo "Encerrar treino" do resumo (confirmação, tela do treino concluído, voltar leva a Hoje) e, noutro treino, pelo "Encerrar treino" que toma o lugar de "Próximo ›" na tela de registrar série; encerrar pela pausa também abre o treino encerrado; cadastrar "Prancha" por tempo, pô-la numa ficha com 45 s previstos, fazer uma série com o cronômetro (bloquear a tela no meio e voltar), outra digitando o tempo, e uma série por tempo num exercício de repetições; sair da tela com o cronômetro rodando não grava nada; conferir a tabela no resumo, no treino encerrado e na visão de dia.
+- [ ] **Step 3: Percorrer à mão no emulador** — os três toasts (salvar uma ficha; "Nada mudou" e uma troca recusada como aviso azul; um erro forçado) fecham arrastando para os dois lados e voltam ao lugar com um arraste curto, e o de erro não tem "X"; nenhum toast de sucesso aparece durante o treino; na tela de registrar série, o lápis abre "Trocar exercício" e "Pular exercício", pular pergunta antes ("Cancelar" não pula, "Pular" pula), "Anterior / Próximo" ficam no fim da página e somem com o teclado aberto, e uma carga de três algarismos ("137,5 kg") fica alinhada com as repetições numa tela de 360 dp; a linha "última vez 65 kg × 10" mostra as setas que mudam a cada toque em − e + ("▲ 2,5 kg" verde, "▼ 1 rep" vermelho), e num exercício feito pela primeira vez diz "última vez --" sem o cartão mudar de altura; um exercício de 7 séries começa a fileira na borda esquerda, com só a marca "N ›" à direita, no resumo, no treino encerrado e na tela de registrar série, e a marca "‹ N" só aparece depois de rolar; dar o nome "Foco peito" a A1 (a linha nova no histórico; "Ficha A, Foco peito" na tela Hoje e no resumo; o nome vazio e o repetido dão erro no campo); arrastar exercícios na "Conferir o treino" e iniciar; no resumo, ligar o lápis, arrastar um exercício feito e o em andamento, trocar um, tirar outro, adicionar um, descartar pelo lápis (nada muda), repetir e tocar em "Salvar alterações", e conferir "Continuar" e "Anterior / Próximo"; terminar todas as séries e encerrar pelo "Encerrar treino" do resumo (confirmação, tela do treino concluído, voltar leva a Hoje) e, noutro treino, pelo "Encerrar treino" que toma o lugar de "Próximo ›" na tela de registrar série; encerrar pela pausa também abre o treino encerrado; cadastrar "Prancha" por tempo, pô-la numa ficha com 45 s previstos, fazer uma série com o cronômetro (bloquear a tela no meio e voltar), outra digitando o tempo, e uma série por tempo num exercício de repetições; sair da tela com o cronômetro rodando não grava nada; conferir a tabela no resumo, no treino encerrado e na visão de dia.
 
 - [ ] **Step 4: Compilar e instalar** — `bash scripts/build-apk.sh` (arm64, mesma assinatura das versões anteriores) e, com o usuário presente, `bash scripts/install-apk.sh <ip:porta>`. Nunca desinstalar.
 
@@ -1694,6 +1772,7 @@ Cada linha: o que este plano decidiu, e o que mudaria se a resposta fosse outra.
 - **"Salvar alterações" sem nada mudado:** só desliga o editar, com o aviso "Nada mudou" (o mesmo da edição de ficha), sem gravar.
 - **Limite do arraste do toast:** fecha a partir de 96 pontos para o lado, ou com um arraste rápido; menos que isso volta ao lugar. Se fechar cedo ou tarde demais no aparelho, muda uma constante.
 - **Sair do modo de edição com alterações** (lápis ou voltar do celular): descarta sem perguntar, como o usuário pediu para o lápis. Se o voltar devesse perguntar ("Sair sem salvar?", como na edição de ficha), entra um `ConfirmDialog`.
+- **Linha da última vez numa série por tempo:** "última vez 50 s" quando a carga foi zero e "última vez 10 kg × 50 s" quando houve carga; a carga é comparada mesmo entre medidas diferentes. Se preferir sempre só o tempo, muda uma linha de `lastTimeLine` (tarefa 17).
 - **Rótulo do lápis para leitor de tela:** "Editar exercícios" no resumo e "Editar exercício" na tela de registrar série. Troca de texto apenas.
 - **"Trocar exercício" na folha do lápis com série feita:** a opção aparece sempre e a troca é recusada com o aviso "Este exercício já tem séries feitas e não pode ser trocado." (hoje o botão do rodapé fica desligado). Se preferir a opção apagada ou escondida, muda só a folha.
 - **Navegação com o teclado numérico aberto:** "Anterior / Próximo" somem enquanto o teclado está aberto, como o rodapé de hoje, e voltam com OK ou voltar. Se devessem ficar à vista acima do teclado, a tela perde a altura de uma fileira.

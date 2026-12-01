@@ -799,9 +799,11 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 .v27-chip.v27-dn { background: rgba(240,138,123,.14); }
 .v27-cl { font-size: 11px; color: #6E7278; text-align: center; margin-bottom: 5px; }
 .v27-blk { display: flex; flex-direction: column; justify-content: center; height: 62px; }
-.v27-cases { width: 320px; height: 704px; border-radius: 34px; background: #000000; box-shadow: 0 0 0 6px #060606, 0 0 0 7px #4a4a4a; padding: 22px 20px; font-family: 'Barlow', sans-serif; color: #F2F0EA; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
-.v27-case h4 { font: 600 20px/1 'Barlow Condensed', sans-serif; margin: 0 0 6px; }
-.v27-case .v27-mini { zoom: .75; }
+.v27-cases { width: 320px; height: 704px; border-radius: 34px; background: #000000; box-shadow: 0 0 0 6px #060606, 0 0 0 7px #4a4a4a; padding: 22px 16px; font-family: 'Barlow', sans-serif; color: #F2F0EA; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.v27-case h4 { white-space: nowrap; font-size: 17px; }
+.v27-gap { font-variant-ligatures: none; }
+.v27-case h4 { font: 600 17px/1 'Barlow Condensed', sans-serif; margin: 0 0 6px; }
+.v27-case .v27-mini { zoom: .66; }
 .v27-only .v27-dl:first-of-type { margin-left: 0; }
 .v27-b { padding-top: 12px; padding-bottom: 14px; }
 .v27-b .v27-gap { height: 36px; }
@@ -1069,7 +1071,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
         </div>
         <div class="panel v27-card v26-a v26-a2">
           <div class="kind tr"><b>3ª série</b><div class="seg"><span>Aquecimento</span><span class="on">Trabalho</span></div></div>
-          <div class="v27-gap v27-only"><span class="v27-dl v27-up"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.5 9h-9z"/></svg>2,5 kg</span><span class="v27-dl v27-dn"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 8.5 .5 1h9z"/></svg>1 rep</span></div>
+          <div class="v27-gap">última vez <b>65 kg × 10</b><span class="v27-dl v27-up"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.5 9h-9z"/></svg>2,5 kg</span><span class="v27-dl v27-dn"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 8.5 .5 1h9z"/></svg>1 rep</span></div>
           <div class="v26-arow"><button class="v26-sq">−2,5</button><div class="v26-mid"><span class="v26-lab">carga</span><span class="v26-num"><u>67,5</u></span><span class="v26-unit">kg</span></div><button class="v26-sq">+2,5</button></div>
           <div class="v26-arow"><button class="v26-sq">−1</button><div class="v26-mid"><span class="v26-lab">repetições</span><span class="v26-num"><u>9</u></span><span class="v26-unit">reps</span></div><button class="v26-sq">+1</button></div>
           <button class="go">Concluir série</button>
@@ -1078,25 +1080,25 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       <div class="ft-foot v26-nav"><div class="navrow"><button class="prevbtn">‹ Anterior<span>Agachamento livre</span></button><button class="nextbtn2">Próximo ›<span>Puxada alta</span></button></div></div>
     </div>
     <div class="ft-cap">
-      <h3>Escolhida: só as setas</h3>
-      <p>Escolhida: só os triângulos, com kg e rep, comparando com a última vez; sem diferença, não aparece nada.</p>
+      <h3>Escolhida: opção A</h3>
+      <p>Escolhida: a última vez e a diferença para ela, na mesma linha. A comparação é com a mesma série do treino anterior.</p>
     </div>
   </div>
 
   <div class="ft-col">
     <div class="v27-cases">
-      <div class="v27-case"><h4>Um subiu, o outro igual</h4><div class="v27-mini"><div class="panel v27-card v26-a v26-a2" style="padding-top:6px;padding-bottom:12px"><div class="v27-gap v27-only"><span class="v27-dl v27-up"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.5 9h-9z"/></svg>2,5 kg</span></div><div class="v26-arow"><button class="v26-sq">−2,5</button><div class="v26-mid"><span class="v26-lab">carga</span><span class="v26-num"><u>67,5</u></span><span class="v26-unit">kg</span></div><button class="v26-sq">+2,5</button></div>
+      <div class="v27-case"><h4>Um subiu, o outro igual</h4><div class="v27-mini"><div class="panel v27-card v26-a v26-a2" style="padding-top:6px;padding-bottom:12px"><div class="v27-gap">última vez <b>65 kg × 10</b><span class="v27-dl v27-up"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.5 9h-9z"/></svg>2,5 kg</span></div><div class="v26-arow"><button class="v26-sq">−2,5</button><div class="v26-mid"><span class="v26-lab">carga</span><span class="v26-num"><u>67,5</u></span><span class="v26-unit">kg</span></div><button class="v26-sq">+2,5</button></div>
           <div class="v26-arow"><button class="v26-sq">−1</button><div class="v26-mid"><span class="v26-lab">repetições</span><span class="v26-num"><u>10</u></span><span class="v26-unit">reps</span></div><button class="v26-sq">+1</button></div></div></div></div>
-      <div class="v27-case"><h4>Tudo igual à última vez</h4><div class="v27-mini"><div class="panel v27-card v26-a v26-a2" style="padding-top:6px;padding-bottom:12px"><div style="height:6px"></div><div class="v26-arow"><button class="v26-sq">−2,5</button><div class="v26-mid"><span class="v26-lab">carga</span><span class="v26-num"><u>65</u></span><span class="v26-unit">kg</span></div><button class="v26-sq">+2,5</button></div>
+      <div class="v27-case"><h4>Tudo igual à última vez</h4><div class="v27-mini"><div class="panel v27-card v26-a v26-a2" style="padding-top:6px;padding-bottom:12px"><div class="v27-gap">última vez <b>65 kg × 10</b></div><div class="v26-arow"><button class="v26-sq">−2,5</button><div class="v26-mid"><span class="v26-lab">carga</span><span class="v26-num"><u>65</u></span><span class="v26-unit">kg</span></div><button class="v26-sq">+2,5</button></div>
           <div class="v26-arow"><button class="v26-sq">−1</button><div class="v26-mid"><span class="v26-lab">repetições</span><span class="v26-num"><u>10</u></span><span class="v26-unit">reps</span></div><button class="v26-sq">+1</button></div></div></div></div>
-      <div class="v27-case"><h4>Primeira vez do exercício</h4><div class="v27-mini"><div class="panel v27-card v26-a v26-a2" style="padding-top:6px;padding-bottom:12px"><div style="height:6px"></div><div class="v26-arow"><button class="v26-sq">−2,5</button><div class="v26-mid"><span class="v26-lab">carga</span><span class="v26-num"><u>20</u></span><span class="v26-unit">kg</span></div><button class="v26-sq">+2,5</button></div>
+      <div class="v27-case"><h4>Tudo subiu</h4><div class="v27-mini"><div class="panel v27-card v26-a v26-a2" style="padding-top:6px;padding-bottom:12px"><div class="v27-gap">última vez <b>65 kg × 10</b><span class="v27-dl v27-up"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.5 9h-9z"/></svg>2,5 kg</span><span class="v27-dl v27-up"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.5 9h-9z"/></svg>2 reps</span></div><div class="v26-arow"><button class="v26-sq">−2,5</button><div class="v26-mid"><span class="v26-lab">carga</span><span class="v26-num"><u>67,5</u></span><span class="v26-unit">kg</span></div><button class="v26-sq">+2,5</button></div>
           <div class="v26-arow"><button class="v26-sq">−1</button><div class="v26-mid"><span class="v26-lab">repetições</span><span class="v26-num"><u>12</u></span><span class="v26-unit">reps</span></div><button class="v26-sq">+1</button></div></div></div></div>
-      <div class="v27-case"><h4>Tudo subiu</h4><div class="v27-mini"><div class="panel v27-card v26-a v26-a2" style="padding-top:6px;padding-bottom:12px"><div class="v27-gap v27-only"><span class="v27-dl v27-up"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.5 9h-9z"/></svg>2,5 kg</span><span class="v27-dl v27-up"><svg class="v27-tri" viewBox="0 0 10 10"><path d="M5 1.5 9.5 9h-9z"/></svg>2 reps</span></div><div class="v26-arow"><button class="v26-sq">−2,5</button><div class="v26-mid"><span class="v26-lab">carga</span><span class="v26-num"><u>67,5</u></span><span class="v26-unit">kg</span></div><button class="v26-sq">+2,5</button></div>
+      <div class="v27-case"><h4>Sem treino anterior (ou sem essa série nele)</h4><div class="v27-mini"><div class="panel v27-card v26-a v26-a2" style="padding-top:6px;padding-bottom:12px"><div class="v27-gap">última vez <span style="letter-spacing:1.5px">--</span></div><div class="v26-arow"><button class="v26-sq">−2,5</button><div class="v26-mid"><span class="v26-lab">carga</span><span class="v26-num"><u>20</u></span><span class="v26-unit">kg</span></div><button class="v26-sq">+2,5</button></div>
           <div class="v26-arow"><button class="v26-sq">−1</button><div class="v26-mid"><span class="v26-lab">repetições</span><span class="v26-num"><u>12</u></span><span class="v26-unit">reps</span></div><button class="v26-sq">+1</button></div></div></div></div>
     </div>
     <div class="ft-cap">
       <h3>Os outros casos</h3>
-      <p>Na forma escolhida: só aparece o que mudou, e na primeira vez do exercício ou quando tudo é igual não há linha.</p>
+      <p>Sem diferença num valor, ele não ganha seta; sem treino anterior, a linha diz "última vez --".</p>
     </div>
   </div>
 

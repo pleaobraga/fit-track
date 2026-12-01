@@ -162,3 +162,92 @@ export const appliedSeeds = sqliteTable('applied_seeds', {
   seedKey: text('seed_key').primaryKey(),
   ...timestampColumns,
 });
+
+/** One performed (or in-progress) workout. Routine data is copied in, so history survives edits. */
+export const workouts = sqliteTable(
+  'workouts',
+  {
+    ...entityColumns,
+    routineId: text('routine_id')
+      .notNull()
+      .references(() => routines.id),
+    routineName: text('routine_name').notNull(),
+    routineVersion: integer('routine_version').notNull(),
+    /** Zero-based index of the routine variation being done. */
+    variationIndex: integer('variation_index').notNull(),
+    variationLabel: text('variation_label').notNull(),
+    variationCount: integer('variation_count').notNull(),
+    /** The routine's rest time, or the default from the settings, when the workout started. */
+    restSeconds: integer('rest_seconds').notNull(),
+    estimatedSeconds: integer('estimated_seconds').notNull(),
+    status: text('status', { enum: ['in_progress', 'completed', 'incomplete'] }).notNull(),
+    /** Local calendar day the workout started, as yyyy-mm-dd. */
+    date: text('date').notNull(),
+    startedAt: integer('started_at').notNull(),
+    /** Null while in progress. */
+    endedAt: integer('ended_at'),
+    /** Null when the workout is not paused. */
+    pausedAt: integer('paused_at'),
+    /** When the running segment of the clock started. */
+    segmentStartedAt: integer('segment_started_at').notNull(),
+    /** Time accumulated in the finished segments, in milliseconds. */
+    elapsedMs: integer('elapsed_ms').notNull().default(0),
+    lastSetAt: integer('last_set_at'),
+    elapsedAtLastSetMs: integer('elapsed_at_last_set_ms').notNull().default(0),
+    currentPosition: integer('current_position').notNull().default(0),
+  },
+  (table) => [
+    index('workouts_routine_id_idx').on(table.routineId),
+    index('workouts_status_idx').on(table.status),
+    index('workouts_date_idx').on(table.date),
+    check(
+      'workouts_status_check',
+      sql`${table.status} in ('in_progress', 'completed', 'incomplete')`,
+    ),
+  ],
+);
+
+export const workoutExercises = sqliteTable(
+  'workout_exercises',
+  {
+    ...entityColumns,
+    workoutId: text('workout_id')
+      .notNull()
+      .references(() => workouts.id),
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => exercises.id),
+    /** The exercise that was replaced by `exerciseId`; null when it was not swapped. */
+    originalExerciseId: text('original_exercise_id').references(() => exercises.id),
+    position: integer('position').notNull(),
+    skipped: integer('skipped', { mode: 'boolean' }).notNull().default(false),
+  },
+  (table) => [
+    index('workout_exercises_workout_id_idx').on(table.workoutId),
+    index('workout_exercises_exercise_id_idx').on(table.exerciseId),
+  ],
+);
+
+export const workoutSets = sqliteTable(
+  'workout_sets',
+  {
+    ...entityColumns,
+    workoutExerciseId: text('workout_exercise_id')
+      .notNull()
+      .references(() => workoutExercises.id),
+    kind: text('kind', { enum: ['warmup', 'work'] }).notNull(),
+    position: integer('position').notNull(),
+    /** True when the set came from the routine at the start of the workout. */
+    planned: integer('planned', { mode: 'boolean' }).notNull(),
+    plannedLoadGrams: integer('planned_load_grams'),
+    plannedReps: integer('planned_reps'),
+    loadGrams: integer('load_grams'),
+    reps: integer('reps'),
+    /** Null until the set is done: a done set is one that has `completedAt`. */
+    completedAt: integer('completed_at'),
+  },
+  (table) => [
+    index('workout_sets_workout_exercise_id_idx').on(table.workoutExerciseId),
+    check('workout_sets_kind_check', sql`${table.kind} in ('warmup', 'work')`),
+  ],
+);

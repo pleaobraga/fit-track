@@ -98,7 +98,8 @@ export default function TodayScreen() {
         key={option.routineId}
         option={option}
         nextDate={nextDates[option.routineId]}
-        onStart={() => startRoutine(option.routineId)}
+        // Only one workout a day: once today has one, the rows only show what comes next.
+        onStart={dayOpen ? () => startRoutine(option.routineId) : undefined}
       />
     ));
   const others = planned ? options.filter((item) => item.routineId !== planned.routineId) : options;

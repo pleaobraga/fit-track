@@ -3,7 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { getCalendarDays, registerAbsence } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { listStartOptions } from '@/db/repositories/workoutQueries';
-import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { deleteWorkout, finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getActiveWorkout, getWorkout } from '@/db/repositories/workouts';
 import { workouts } from '@/db/schema';
 import { todayIsoDate } from '@/domain/dates';
@@ -12,7 +12,7 @@ import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
-import { startTestWorkout } from '@/testing/workoutFixtures';
+import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
 
 import * as workoutHook from './useWorkout';
 import ReviewWorkoutScreen from './ReviewWorkoutScreen';
@@ -386,6 +386,28 @@ describe('ReviewWorkoutScreen', () => {
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses a second workout on the same day with its message, and lets the user try again', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const first = startTestWorkout(db, { routineId });
+    const [set] = getWorkout(db, first)?.exercises.flatMap((item) => item.sets) ?? [];
+    completeSet(db, set?.id ?? '', { kind: 'warmup', loadGrams: 20_000, reps: 12 });
+    finishWorkout(db, first);
+    await renderReview(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    expect(await screen.findByText('Você já fez um treino hoje.')).toBeOnTheScreen();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(listErrors(db)).toHaveLength(0);
+    expect(workoutCount(db)).toBe(1);
+
+    deleteWorkout(db, first);
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(workoutCount(db)).toBe(1);
+  });
+
   it('reports an unexpected error at the start', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const db = seededDb();
@@ -590,6 +612,25 @@ describe('ReviewWorkoutScreen launching a workout for a past day', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
     expect(screen.getAllByText('Escolha um dia que já passou.').length).toBeGreaterThan(0);
     expect(workoutCount(db)).toBe(0);
+  });
+
+  it('refuses a day that already has a workout with its message, and lets the user try again', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const existing = launchTestPastWorkout(db, { routineId, date: DAY, today: todayIsoDate() });
+    await renderReview(db, routineId, DAY);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+
+    expect(await screen.findByText('Já existe um treino neste dia.')).toBeOnTheScreen();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(listErrors(db)).toHaveLength(0);
+    expect(workoutCount(db)).toBe(1);
+
+    deleteWorkout(db, existing);
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(workoutCount(db)).toBe(1);
   });
 
   it('reports an unexpected error at the launch', async () => {

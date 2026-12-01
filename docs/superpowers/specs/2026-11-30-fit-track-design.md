@@ -195,6 +195,7 @@ depois      Seg ✗   Ter ✗   Qua A   Qui B   Sex C   Sáb D   Dom E   | Seg F
 #### Mudar o treino do dia
 
 - Em qualquer dia o usuário pode fazer outra ficha no lugar da planejada, ou treinar num dia sem nada planejado. (decidido)
+- Só pode haver um treino por dia. (decidido em 01/12/2026: "só pode fazer um treino por dia") Depois que existe um treino no dia, em andamento, concluído ou não concluído, o app não deixa iniciar outro nem lançar outro naquela data; continuar o treino não concluído do próprio dia continua possível, e excluir o treino libera o dia. (proposta nos detalhes)
 - Vale a mesma regra: o descanso da ficha feita conta a partir de hoje, e a que ficou para trás continua vencida e vira a planejada do dia seguinte. (proposta)
 
 #### Calendário

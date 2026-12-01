@@ -12,6 +12,10 @@ import {
   unarchiveExercise,
 } from './exercises';
 import { listMuscleGroups } from './muscleGroups';
+import { finishWorkout } from './workoutLifecycle';
+import { completeSet, getWorkout } from './workouts';
+import { exerciseId as seededExerciseId, seededDb } from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
 
 function setup(): Db {
   const db = createTestDb();
@@ -336,6 +340,7 @@ describe('exercise repository', () => {
       group: { id: groupId(db, 'Peito'), name: 'Peito', isBuiltin: true },
       lastDoneOn: null,
       archivedAt: null,
+      workoutCount: 0,
       usedIn: [],
     });
     expect(getExercise(db, 'missing')).toBeNull();
@@ -345,5 +350,32 @@ describe('exercise repository', () => {
     const db = setup();
     expect(() => archiveExercise(db, 'missing')).toThrow('Exercise not found: missing');
     expect(() => unarchiveExercise(db, 'missing')).toThrow('Exercise not found: missing');
+  });
+
+  it('reports the day an exercise was last done and in how many workouts', () => {
+    const db = seededDb();
+    const legPress = seededExerciseId(db, 'Leg press 45°');
+    const rowing = seededExerciseId(db, 'Remada curvada com barra');
+    expect(getExercise(db, legPress)).toMatchObject({ lastDoneOn: null, workoutCount: 0 });
+
+    function workoutDone(startedAt: number, setsDone: number): void {
+      const id = startTestWorkout(db, { now: startedAt });
+      const sets = (getWorkout(db, id)?.exercises[0]?.sets ?? []).slice(0, setsDone);
+      sets.forEach((set, index) => {
+        const at = startedAt + (index + 1) * 60_000;
+        completeSet(db, set.id, { kind: set.kind, loadGrams: 50_000, reps: 10 }, at);
+      });
+      finishWorkout(db, id);
+    }
+    // two workouts with the leg press done (several sets each), one where it was not
+    workoutDone(new Date(2026, 10, 10, 18, 0).getTime(), 3);
+    workoutDone(new Date(2026, 10, 12, 23, 50).getTime(), 1);
+    const untouched = startTestWorkout(db, { now: new Date(2026, 10, 14, 18, 0).getTime() });
+    finishWorkout(db, untouched);
+
+    expect(getExercise(db, legPress)).toMatchObject({ lastDoneOn: '2026-11-12', workoutCount: 2 });
+    expect(listExercises(db).find((e) => e.id === legPress)?.lastDoneOn).toBe('2026-11-12');
+    expect(listExercises(db).find((e) => e.id === rowing)?.lastDoneOn).toBeNull();
+    expect(getExercise(db, rowing)).toMatchObject({ lastDoneOn: null, workoutCount: 0 });
   });
 });

@@ -1,5 +1,7 @@
-import { listExercises } from '@/db/repositories/exercises';
+import { and, eq, isNull } from 'drizzle-orm';
+
 import { saveRoutine } from '@/db/repositories/routines';
+import { exercises, muscleGroups } from '@/db/schema';
 import { seedDatabase } from '@/db/seed';
 import { createTestDb } from '@/db/testing/createTestDb';
 import type { Db } from '@/db/types';
@@ -15,10 +17,23 @@ export function seededDb(): Db {
   return db;
 }
 
-export function exerciseId(db: Db, name: string): string {
-  const found = listExercises(db).find((item) => item.name === name);
+/**
+ * An active exercise by name. Reads the tables directly, not through the exercise repository,
+ * so it also works on a database that is not fully migrated yet.
+ */
+function findExercise(db: Db, name: string): { id: string; name: string; groupName: string } {
+  const found = db
+    .select({ id: exercises.id, name: exercises.name, groupName: muscleGroups.name })
+    .from(exercises)
+    .innerJoin(muscleGroups, eq(exercises.muscleGroupId, muscleGroups.id))
+    .where(and(eq(exercises.name, name), isNull(exercises.archivedAt)))
+    .get();
   if (!found) throw new Error(`Exercise not found: ${name}`);
-  return found.id;
+  return found;
+}
+
+export function exerciseId(db: Db, name: string): string {
+  return findExercise(db, name).id;
 }
 
 /** A seeded exercise as a routine exercise, by name; three sets unless `sets` says otherwise. */
@@ -27,9 +42,8 @@ export function exerciseDraft(
   name: string,
   sets: SetDraft[] = [warmupSet, workSet, workSet],
 ): RoutineExerciseDraft {
-  const found = listExercises(db).find((item) => item.name === name);
-  if (!found) throw new Error(`Exercise not found: ${name}`);
-  return { exerciseId: found.id, exerciseName: found.name, groupName: found.group.name, sets };
+  const found = findExercise(db, name);
+  return { exerciseId: found.id, exerciseName: found.name, groupName: found.groupName, sets };
 }
 
 export const A1_EXERCISES = [

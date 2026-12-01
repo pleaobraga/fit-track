@@ -7,9 +7,13 @@ export type ToastInput = {
   action?: { label: string; onPress: () => void };
 };
 
+export type WarningInput = { message: string };
+
 export type ToastApi = {
   /** Shows a confirmation toast. It goes away by itself after 4 seconds. */
   show: (input: ToastInput) => void;
+  /** Shows the aviso toast (blue, no button). It goes away by itself after 6 seconds. */
+  warn: (input: WarningInput) => void;
   /** Shows the error toast. It stays until dismissed. Screens use `reportError` instead. */
   showError: (entry: ErrorEntry) => void;
 };

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DbProvider } from '@/db/DbProvider';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
@@ -52,12 +53,14 @@ jest.mock('expo-router', () => {
 function wrapperFor(db: Db) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <DbProvider db={db}>
-        <ToastProvider>
-          <ErrorSinkRegistration />
-          {children}
-        </ToastProvider>
-      </DbProvider>
+      <GestureHandlerRootView>
+        <DbProvider db={db}>
+          <ToastProvider>
+            <ErrorSinkRegistration />
+            {children}
+          </ToastProvider>
+        </DbProvider>
+      </GestureHandlerRootView>
     );
   };
 }

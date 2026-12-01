@@ -15,9 +15,16 @@ export const colors = {
   // The search match in a row that cannot be chosen (mockup 12).
   accentDim: '#8C7A3A',
   warmup: '#5B9BF0',
+  // The same blue under its semantic name: the aviso toast and its tinted surface (mockup 23).
+  info: '#5B9BF0',
+  infoSurface: '#101827',
+  infoLine: '#3D5F92',
   // Repetitions are written in the text colour; the name stays so the choice lives in one place.
   reps: '#F2F0EA',
   danger: '#F08A7B',
+  // The error toast is tinted like the aviso (mockup 23).
+  dangerSurface: '#1F1413',
+  dangerLine: '#6A3F3A',
 } as const;
 
 // Gaps and paddings used by the approved mockups (4, 8, 12, 16, 20, 28).

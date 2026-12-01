@@ -16,6 +16,7 @@ import {
   EllipsisVertical,
   GripVertical,
   History,
+  Info,
   Minus,
   Pause,
   Pencil,
@@ -55,6 +56,8 @@ const icons = {
   'chevron-right': ChevronRight,
   edit: Pencil,
   alert: TriangleAlert,
+  // The aviso toast.
+  info: Info,
   upload: Upload,
   // "Trocar exercício": the two opposite arrows of the mockup.
   swap: ArrowLeftRight,

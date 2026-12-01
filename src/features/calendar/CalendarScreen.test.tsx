@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DbProvider } from '@/db/DbProvider';
 import * as planning from '@/db/repositories/planning';
@@ -220,12 +221,14 @@ describe('CalendarScreen', () => {
     // The same provider tree on both renders (a fresh element, so React renders again), so the
     // screen stays mounted and keeps its state.
     const tree = () => (
-      <DbProvider db={db}>
-        <ToastProvider>
-          <ErrorSinkRegistration />
-          <CalendarScreen />
-        </ToastProvider>
-      </DbProvider>
+      <GestureHandlerRootView>
+        <DbProvider db={db}>
+          <ToastProvider>
+            <ErrorSinkRegistration />
+            <CalendarScreen />
+          </ToastProvider>
+        </DbProvider>
+      </GestureHandlerRootView>
     );
     const { rerender } = await render(tree());
     expect(screen.getByText('30 de nov. a 6 de dez.')).toBeOnTheScreen();

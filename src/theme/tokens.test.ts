@@ -20,6 +20,14 @@ it('uses the approved palette', () => {
   expect(colors.danger).toBe('#F08A7B');
 });
 
+it('names the aviso blue after the warm-up blue, with the tinted toast colours', () => {
+  expect(colors.info).toBe(colors.warmup);
+  expect(colors.infoSurface).toBe('#101827');
+  expect(colors.infoLine).toBe('#3D5F92');
+  expect(colors.dangerSurface).toBe('#1F1413');
+  expect(colors.dangerLine).toBe('#6A3F3A');
+});
+
 it('uses the condensed family only for title and number', () => {
   expect(typography.title.fontFamily).toContain('BarlowCondensed');
   expect(typography.number.fontFamily).toContain('BarlowCondensed');

@@ -1,7 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import type { ReactNode } from 'react';
 import { StyleSheet, type Insets, type ViewStyle } from 'react-native';
+import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { formatErrorLog, type ErrorEntry } from '@/errors/errorLog';
 import { colors } from '@/theme/tokens';
@@ -48,13 +50,22 @@ function Triggers({ onUndo = () => {} }: { onUndo?: () => void }) {
           })
         }
       />
+      <Button
+        label="mostrar aviso"
+        variant="tonal"
+        onPress={() => toast.warn({ message: 'Nada mudou' })}
+      />
       <Button label="mostrar erro" variant="tonal" onPress={() => toast.showError(entry)} />
     </>
   );
 }
 
 async function renderToasts(children: ReactNode = <Triggers />) {
-  return render(<ToastProvider>{children}</ToastProvider>);
+  return render(
+    <GestureHandlerRootView>
+      <ToastProvider>{children}</ToastProvider>
+    </GestureHandlerRootView>,
+  );
 }
 
 /** The height a finger can hit: the button's own height plus its vertical hit slop. */
@@ -67,9 +78,24 @@ function touchHeight(button: { props: { style?: unknown; hitSlop?: number | Inse
   return own + slop;
 }
 
+function toastStyle(): ViewStyle {
+  return StyleSheet.flatten(screen.getByTestId('toast').props.style as ViewStyle) ?? {};
+}
+
 async function advance(ms: number) {
   await act(async () => {
     jest.advanceTimersByTime(ms);
+  });
+}
+
+/** Drags the toast the way a finger would and lets go. */
+async function swipe(translationX: number, velocityX = 0) {
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId('toast-swipe'), [
+      { state: State.BEGAN },
+      { state: State.ACTIVE, translationX: translationX / 3 },
+      { state: State.END, translationX, velocityX },
+    ]);
   });
 }
 
@@ -139,6 +165,122 @@ describe('confirmation toast', () => {
   });
 });
 
+describe('warning toast', () => {
+  it('shows the info icon and no button, and is gone after 6 seconds and not before', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar aviso'));
+    expect(screen.getByText('Nada mudou')).toBeOnTheScreen();
+    const icon = screen.getByTestId('toast-icon', { includeHiddenElements: true });
+    expect(icon.props.className).toBe('lucide lucide-info');
+    expect(icon.props.stroke).toBe(colors.info);
+    const style = toastStyle();
+    expect(style.backgroundColor).toBe(colors.infoSurface);
+    expect(style.borderWidth).toBe(1);
+    expect(style.borderColor).toBe(colors.infoLine);
+    expect(within(screen.getByTestId('toast')).queryByRole('button')).not.toBeOnTheScreen();
+    await advance(5900);
+    expect(screen.getByText('Nada mudou')).toBeOnTheScreen();
+    await advance(100);
+    expect(screen.queryByText('Nada mudou')).not.toBeOnTheScreen();
+  });
+
+  it('announces itself politely to screen readers', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar aviso'));
+    expect(screen.getByTestId('toast').props.accessibilityLiveRegion).toBe('polite');
+  });
+
+  it('is replaced by a new toast, which cancels its timer', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar aviso'));
+    await advance(5000);
+    await fireEvent.press(screen.getByText('mostrar'));
+    expect(screen.queryByText('Nada mudou')).not.toBeOnTheScreen();
+    // The aviso's timer would have fired at 6 s and taken the new toast with it only if it survived.
+    await advance(1500);
+    expect(screen.getByText('Ficha C arquivada')).toBeOnTheScreen();
+    await advance(2500);
+    expect(screen.queryByText('Ficha C arquivada')).not.toBeOnTheScreen();
+  });
+
+  it('replaces a confirmation and cancels its timer too', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar'));
+    await advance(3000);
+    await fireEvent.press(screen.getByText('mostrar aviso'));
+    expect(screen.queryByText('Ficha C arquivada')).not.toBeOnTheScreen();
+    await advance(3000);
+    expect(screen.getByText('Nada mudou')).toBeOnTheScreen();
+  });
+});
+
+describe('swiping a toast', () => {
+  const cases = [
+    ['confirmation', 'mostrar', 'Ficha C arquivada'],
+    ['warning', 'mostrar aviso', 'Nada mudou'],
+    ['error', 'mostrar erro', 'Aconteceu um erro'],
+  ] as const;
+
+  it.each(cases)('dismisses the %s toast swiped to the left', async (_kind, trigger, text) => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText(trigger));
+    await swipe(-140);
+    await advance(200);
+    expect(screen.queryByText(text)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('toast')).not.toBeOnTheScreen();
+  });
+
+  it.each(cases)('dismisses the %s toast swiped to the right', async (_kind, trigger, text) => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText(trigger));
+    await swipe(140);
+    await advance(200);
+    expect(screen.queryByText(text)).not.toBeOnTheScreen();
+  });
+
+  it('dismisses a short but fast flick', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar'));
+    await swipe(-30, -900);
+    await advance(200);
+    expect(screen.queryByTestId('toast')).not.toBeOnTheScreen();
+  });
+
+  it('slides the toast out before removing it', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar'));
+    await swipe(140);
+    expect(screen.getByTestId('toast')).toBeOnTheScreen();
+    await advance(200);
+    expect(screen.queryByTestId('toast')).not.toBeOnTheScreen();
+  });
+
+  it('springs a short drag back and keeps the toast', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar'));
+    await swipe(-60, -300);
+    await advance(2000);
+    expect(screen.getByText('Ficha C arquivada')).toBeOnTheScreen();
+  });
+
+  it('still goes away by itself after a drag that was let go short of the threshold', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar'));
+    await swipe(-60);
+    await advance(4000);
+    expect(screen.queryByText('Ficha C arquivada')).not.toBeOnTheScreen();
+  });
+
+  it('dismisses from the "Fechar" accessibility action', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar erro'));
+    const toast = screen.getByTestId('toast');
+    expect(toast.props.accessibilityActions).toEqual([{ name: 'dismiss', label: 'Fechar' }]);
+    await fireEvent(toast, 'accessibilityAction', { nativeEvent: { actionName: 'dismiss' } });
+    expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+  });
+});
+
 describe('error toast', () => {
   it('gives "Copiar log" a touch target at least 44 pt high', async () => {
     await renderToasts();
@@ -156,8 +298,26 @@ describe('error toast', () => {
     await advance(10_000);
     expect(screen.getByText('Aconteceu um erro')).toBeOnTheScreen();
     expect(screen.getByText('Copiar log')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByLabelText('Fechar'));
+    expect(screen.queryByLabelText('Fechar')).not.toBeOnTheScreen();
+    await swipe(-140);
+    await advance(200);
     expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+  });
+
+  it('is tinted red, like the aviso is tinted blue', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar erro'));
+    const style = toastStyle();
+    expect(style.backgroundColor).toBe(colors.dangerSurface);
+    expect(style.borderWidth).toBe(1);
+    expect(style.borderColor).toBe(colors.dangerLine);
+  });
+
+  it('has no "Fechar" button', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar erro'));
+    expect(screen.queryByRole('button', { name: 'Fechar' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Copiar log' })).toBeOnTheScreen();
   });
 
   it('copies the log to the clipboard', async () => {

@@ -1,6 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+// The scroll view of gesture handler: the list this row sits in is a gesture-handler one, and a
+// core scroll view in its header does not get the sideways drags.
+import { ScrollView } from 'react-native-gesture-handler';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import { useDb } from '@/db/DbProvider';
@@ -18,6 +21,7 @@ import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
+import { useRevealSelectedTab } from '@/ui/useRevealSelectedTab';
 import { TopBar } from '@/ui/TopBar';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
@@ -84,6 +88,11 @@ export default function ReviewWorkoutScreen() {
   });
 
   // The routine could not be opened (the error was reported): there is nothing to review.
+  const {
+    scrollRef,
+    onLayout: onScrollLayout,
+    tabOnLayout,
+  } = useRevealSelectedTab(review?.variationIndex ?? 0);
   const missing = review === null;
   useEffect(() => {
     if (missing) router.back();
@@ -185,6 +194,8 @@ export default function ReviewWorkoutScreen() {
 
             {review.variationCount > 1 ? (
               <ScrollView
+                ref={scrollRef}
+                onLayout={onScrollLayout}
                 testID="review-tabs"
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -203,6 +214,7 @@ export default function ReviewWorkoutScreen() {
                   return (
                     <Pressable
                       key={index}
+                      onLayout={tabOnLayout(index)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
                       onPress={() => draft.selectVariation(index)}

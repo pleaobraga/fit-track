@@ -4,7 +4,7 @@ Desenho curto de uma mudança pequena, para construir depois das quatro entregas
 
 Cada item está marcado como "decidido" (dito pelo usuário) ou "proposta" (preenchido pelo Claude, para o usuário confirmar).
 
-Situação: desenho aprovado pelo usuário em 01/12/2026. Falta só o plano de construção, a escrever depois da entrega 4.
+Situação: desenho aprovado pelo usuário em 01/12/2026. Ele pediu no mesmo dia que seja construído ANTES da entrega 4 (análises), logo depois da entrega 3.
 
 ## Por quê
 
@@ -46,4 +46,4 @@ Hoje cada variação de uma ficha recebe um rótulo automático: "A1" e "A2" num
 - A variação ganha um campo de nome opcional no banco, por uma migração nova que só acrescenta a coluna. Variações existentes ficam sem nome, isto é, com o rótulo automático. Nunca editar migração já aplicada: o celular do usuário tem dados reais.
 - O rótulo de uma variação passa a ser "o nome dado, ou então o automático", calculado num único lugar, o mesmo que hoje calcula o automático.
 - O retrato de cada versão da ficha e a cópia que cada treino recebe ao iniciar passam a carregar o nome.
-- O plano de construção só deve ser escrito depois da entrega 4, porque a tela Hoje e os títulos mudam nas entregas 3 e 4 e o plano precisa dos nomes finais do código.
+- O plano de construção é escrito quando a entrega 3 estiver fechada, porque a tela Hoje e os títulos mudam nela e o plano precisa dos nomes finais do código. A entrega 4 (análises) vem depois e já nasce usando o nome da variação.

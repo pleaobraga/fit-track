@@ -4,7 +4,7 @@ Desenho de uma mudança para construir depois das quatro entregas. Tela de refer
 
 Cada item está marcado como "decidido" (dito pelo usuário) ou "proposta" (preenchido pelo Claude, para o usuário confirmar).
 
-Situação: telas aprovadas. Antes de escrever o plano de construção, depois da entrega 4, este documento passa por uma leitura de quem vai construir, porque o código das telas de treino e das análises ainda muda até lá.
+Situação: telas aprovadas. O usuário pediu em 01/12/2026 que esta mudança seja construída ANTES da entrega 4 (análises), logo depois da entrega 3. As regras ainda marcadas como "proposta" serão construídas como estão, salvo aviso dele. Antes de escrever o plano, este documento passa por uma leitura de quem vai construir.
 
 ## Por quê
 
@@ -49,8 +49,8 @@ O cartão não traz frases de dica nessas telas. (decidido)
 
 - **Como o tempo é escrito:** "45 s" abaixo de um minuto; "1 min 10 s" a partir de um minuto; o cronômetro correndo como "0:32". (proposta, como está na tela 21)
 - **Limites:** de 1 segundo a 99 min 59 s. (proposta)
-- **O cronômetro conta pelo relógio, não pela tela:** se o celular bloquear ou o app for para o fundo, ao voltar o tempo está certo. Enquanto ele roda, a tela não apaga sozinha. (proposta; manter a tela acesa pode exigir uma biblioteca nova, a escolher com o usuário pela tabela de costume)
-- **Sair da tela com o cronômetro rodando** (ir a outro exercício, ao resumo, pausar o treino) cancela a contagem, sem gravar nada. (proposta)
+- **O cronômetro conta pelo relógio, não pela tela:** se o celular bloquear ou o app for para o fundo, ao voltar o tempo está certo. Enquanto ele roda, a tela não apaga sozinha. (decidido em 01/12/2026: o usuário aprovou a regra; manter a tela acesa pode exigir uma biblioteca nova, a escolher com ele pela tabela de costume, e se ele não estiver por perto o cronômetro é entregue sem isso, com a tela acesa como pendência)
+- **Sair da tela com o cronômetro rodando** (ir a outro exercício, ao resumo, pausar o treino) cancela a contagem, sem gravar nada. (decidido em 01/12/2026)
 - **Trocar de volta para repetições** descarta um tempo já marcado e ainda não concluído naquela série. (proposta, dita ao usuário em 01/12/2026)
 - **O que vem preenchido:** a carga segue as regras de hoje. O tempo não vem preenchido, porque é medido na hora; ao abrir "digitar o tempo", o teclado começa com o tempo da última vez ou o previsto na ficha, e o primeiro dígito substitui. (proposta)
 - **Comparação com a última vez:** a coluna da última vez mostra o tempo da série equivalente se ela também foi por tempo; se foi por repetições, um traço. (proposta)

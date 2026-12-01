@@ -1,9 +1,13 @@
-import { and, desc, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, countDistinct, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 
+import type { ExerciseSession, SessionSet } from '@/domain/analysis/evolution';
+import { exercisePositions, firstDoneAt } from '@/domain/analysis/position';
 import { workoutBreakdown, type WorkoutBreakdown } from '@/domain/analysis/workoutBreakdown';
+import { isPastEntry } from '@/domain/workouts/pastEntry';
+import { workoutTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 
-import { workouts } from '../schema';
+import { exercises, muscleGroups, workoutExercises, workouts, workoutSets } from '../schema';
 import type { Db } from '../types';
 import { placedBefore, workOfWorkouts } from './workoutQueries';
 import { getWorkout } from './workouts';
@@ -45,4 +49,154 @@ export function getWorkoutAnalysis(db: Db, id: string): WorkoutAnalysis | null {
     previousWork:
       previousId === null ? null : (workOfWorkouts(db, [previousId]).get(previousId) ?? 0),
   };
+}
+
+const ENDED = ['completed', 'incomplete'] as const;
+
+/**
+ * The ids of the ended workouts with a done set of the exercise, as a subquery: the other reads
+ * filter on it instead of binding a list of ids, which has no limit to reach however many
+ * workouts there are over the years.
+ */
+function workoutsWithDoneSetOf(db: Db, exerciseId: string) {
+  return db
+    .select({ id: workoutExercises.workoutId })
+    .from(workoutExercises)
+    .innerJoin(workoutSets, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .where(
+      and(
+        eq(workoutExercises.exerciseId, exerciseId),
+        isNotNull(workoutSets.completedAt),
+        inArray(workouts.status, ENDED),
+      ),
+    );
+}
+
+/** Oldest first: every ended workout with at least one done set of the exercise. */
+export function listExerciseSessions(db: Db, exerciseId: string): ExerciseSession[] {
+  const matching = workoutsWithDoneSetOf(db, exerciseId);
+  const workoutRows = db
+    .select()
+    .from(workouts)
+    .where(inArray(workouts.id, matching))
+    .orderBy(asc(workouts.date), asc(workouts.startedAt))
+    .all();
+  if (workoutRows.length === 0) return [];
+
+  // Every row of those workouts: the position depends on the other exercises done.
+  const rows = db
+    .select({
+      id: workoutExercises.id,
+      workoutId: workoutExercises.workoutId,
+      exerciseId: workoutExercises.exerciseId,
+      position: workoutExercises.position,
+    })
+    .from(workoutExercises)
+    .where(inArray(workoutExercises.workoutId, matching))
+    .orderBy(asc(workoutExercises.position))
+    .all();
+
+  const doneSets = db
+    .select({
+      workoutExerciseId: workoutSets.workoutExerciseId,
+      kind: workoutSets.kind,
+      measure: workoutSets.measure,
+      loadGrams: workoutSets.loadGrams,
+      reps: workoutSets.reps,
+      seconds: workoutSets.seconds,
+      completedAt: workoutSets.completedAt,
+    })
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .where(and(inArray(workoutExercises.workoutId, matching), isNotNull(workoutSets.completedAt)))
+    .orderBy(asc(workoutSets.position))
+    .all();
+
+  const setsByRow = new Map<string, SessionSet[]>();
+  for (const { workoutExerciseId, completedAt, loadGrams, ...set } of doneSets) {
+    if (completedAt === null) continue;
+    const sets = setsByRow.get(workoutExerciseId) ?? [];
+    sets.push({ ...set, loadGrams: loadGrams ?? 0, completedAt });
+    setsByRow.set(workoutExerciseId, sets);
+  }
+  const rowsByWorkout = new Map<string, typeof rows>();
+  for (const row of rows) {
+    rowsByWorkout.set(row.workoutId, [...(rowsByWorkout.get(row.workoutId) ?? []), row]);
+  }
+
+  const sessions: ExerciseSession[] = [];
+  for (const workout of workoutRows) {
+    const workoutRowsOf = rowsByWorkout.get(workout.id) ?? [];
+    const positions = exercisePositions(
+      workoutRowsOf.map((row) => ({
+        key: row.id,
+        listPosition: row.position,
+        firstDoneAt: firstDoneAt(setsByRow.get(row.id) ?? []),
+      })),
+      isPastEntry(workout),
+    );
+    // The same exercise twice in a workout is one session, at the first of its positions.
+    const own = workoutRowsOf.filter((row) => row.exerciseId === exerciseId);
+    const position = Math.min(...own.map((row) => positions.get(row.id) ?? Infinity));
+    if (!Number.isFinite(position)) continue;
+    sessions.push({
+      workoutId: workout.id,
+      date: workout.date,
+      startedAt: workout.startedAt,
+      title: workoutTitle(workout),
+      routineName: workout.routineName,
+      variationLabel: workout.variationLabel,
+      position,
+      sets: own.flatMap((row) => setsByRow.get(row.id) ?? []),
+    });
+  }
+  return sessions;
+}
+
+export type AnalysisExerciseItem = {
+  id: string;
+  name: string;
+  groupName: string;
+  workoutCount: number; // ended workouts with a done set of it
+  lastDate: string; // yyyy-mm-dd of the latest of them
+};
+
+/** Exercises with at least one such workout, archived ones too, by normalized name. */
+export function listAnalysisExercises(db: Db): AnalysisExerciseItem[] {
+  return db
+    .select({
+      id: exercises.id,
+      name: exercises.name,
+      groupName: muscleGroups.name,
+      workoutCount: countDistinct(workouts.id),
+      lastDate: sql<string>`max(${workouts.date})`,
+    })
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .innerJoin(muscleGroups, eq(exercises.muscleGroupId, muscleGroups.id))
+    .where(and(isNotNull(workoutSets.completedAt), inArray(workouts.status, ENDED)))
+    .groupBy(exercises.id)
+    .orderBy(asc(exercises.nameNormalized))
+    .all();
+}
+
+/** The done work sets by reps of the latest session that has any; null when there is none. */
+export function getLastRepsSession(
+  db: Db,
+  exerciseId: string,
+): { date: string; sets: { loadGrams: number; reps: number }[] } | null {
+  const sessions = listExerciseSessions(db, exerciseId);
+  for (let index = sessions.length - 1; index >= 0; index -= 1) {
+    const session = sessions[index];
+    const sets = (session?.sets ?? []).flatMap((set) =>
+      set.kind === 'work' && set.measure === 'reps' && set.reps !== null
+        ? [{ loadGrams: set.loadGrams, reps: set.reps }]
+        : [],
+    );
+    if (session && sets.length > 0) return { date: session.date, sets };
+  }
+  return null;
 }

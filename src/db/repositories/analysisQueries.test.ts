@@ -1,12 +1,26 @@
 import { eq } from 'drizzle-orm';
 
-import { workoutSets } from '@/db/schema';
-import { finishTestWorkout } from '@/testing/analysisFixtures';
-import { seededDb, saveTestRoutine } from '@/testing/routineFixtures';
+import { exercises, workoutSets } from '@/db/schema';
+import type { Db } from '@/db/types';
+import { finishTestWorkout, type DoneExercise } from '@/testing/analysisFixtures';
+import { exerciseId, seededDb, saveTestRoutine } from '@/testing/routineFixtures';
 import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
 
-import { getWorkoutAnalysis } from './analysisQueries';
-import { completeSet, getWorkout } from './workouts';
+import {
+  getLastRepsSession,
+  getWorkoutAnalysis,
+  listAnalysisExercises,
+  listExerciseSessions,
+} from './analysisQueries';
+import { archiveExercise, saveExercise } from './exercises';
+import { finishWorkout } from './workoutLifecycle';
+import {
+  addCompletedSet,
+  addWorkoutExercises,
+  completeSet,
+  getWorkout,
+  replaceWorkoutExercise,
+} from './workouts';
 
 const LEG_PRESS = 'Leg press 45°';
 const ROSCA = 'Rosca direta com barra';
@@ -162,5 +176,345 @@ describe('getWorkoutAnalysis', () => {
 
     expect(getWorkoutAnalysis(db, 'missing')).toBeNull();
     expect(getWorkoutAnalysis(db, running)).toBeNull();
+  });
+});
+
+const MINUTE = 60_000;
+const work = (loadGrams: number, reps: number) => ({ kind: 'work' as const, loadGrams, reps });
+
+/** The statements a call prepares on the test database, counted on the better-sqlite3 client. */
+function statementsOf(db: Db, call: () => unknown): number {
+  const client = (db as unknown as { $client: { prepare: (sql: string) => unknown } }).$client;
+  const prepare = jest.spyOn(client, 'prepare');
+  call();
+  const used = prepare.mock.calls.length;
+  prepare.mockRestore();
+  return used;
+}
+
+/**
+ * Starts a workout of the routine at `start`, adds the exercise at the end of it, does its sets
+ * (the n-th values go to the n-th set) and ends the workout. For an exercise not in the routine.
+ */
+function finishWithAdded(
+  db: Db,
+  opts: { routineId: string; start: Date; exerciseId: string; sets: DoneExercise['sets'] },
+): string {
+  const id = startTestWorkout(db, { routineId: opts.routineId, now: opts.start.getTime() });
+  addWorkoutExercises(db, id, [opts.exerciseId]);
+  const added = getWorkout(db, id)?.exercises.find((item) => item.exerciseId === opts.exerciseId);
+  if (!added) throw new Error('The added exercise is missing');
+  opts.sets.forEach((values, index) => {
+    const clock = opts.start.getTime() + index * MINUTE;
+    const planned = added.sets[index];
+    if (planned) completeSet(db, planned.id, values, clock);
+    else addCompletedSet(db, added.id, { ...values, index }, clock);
+  });
+  finishWorkout(db, id);
+  return id;
+}
+
+describe('listExerciseSessions', () => {
+  it('gives one session per ended workout, oldest first, with the position it was done in', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const rosca = exerciseId(db, ROSCA);
+    const newer = finishTestWorkout(db, {
+      routineId,
+      start: at(24),
+      done: [
+        {
+          exercise: ROSCA,
+          sets: [{ kind: 'warmup', loadGrams: 20_000, reps: 12 }, work(30_000, 10)],
+        },
+        { exercise: LEG_PRESS, sets: [work(100_000, 10)] },
+      ],
+    });
+    const older = finishTestWorkout(db, {
+      routineId,
+      start: at(20),
+      done: [
+        { exercise: LEG_PRESS, sets: [work(90_000, 10)] },
+        { exercise: ROSCA, sets: [work(25_000, 12)] },
+      ],
+    });
+
+    const sessions = listExerciseSessions(db, rosca);
+
+    expect(sessions.map((session) => [session.workoutId, session.date, session.position])).toEqual([
+      [older, '2026-11-20', 2],
+      [newer, '2026-11-24', 1],
+    ]);
+    expect(sessions[1]).toEqual({
+      workoutId: newer,
+      date: '2026-11-24',
+      startedAt: at(24).getTime(),
+      title: 'Ficha A, variação A1',
+      routineName: 'Ficha A',
+      variationLabel: 'A1',
+      position: 1,
+      sets: [
+        {
+          kind: 'warmup',
+          measure: 'reps',
+          loadGrams: 20_000,
+          reps: 12,
+          seconds: null,
+          completedAt: at(24).getTime(),
+        },
+        {
+          kind: 'work',
+          measure: 'reps',
+          loadGrams: 30_000,
+          reps: 10,
+          seconds: null,
+          completedAt: at(24).getTime() + MINUTE,
+        },
+      ],
+    });
+  });
+
+  it('reads in three statements, however many workouts there are', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const rosca = exerciseId(db, ROSCA);
+    const done = [{ exercise: ROSCA, sets: [work(30_000, 10)] }];
+    finishTestWorkout(db, { routineId, start: at(20), done });
+    const withOne = statementsOf(db, () => listExerciseSessions(db, rosca));
+    finishTestWorkout(db, { routineId, start: at(21), done });
+    finishTestWorkout(db, { routineId, start: at(22), done });
+
+    expect(withOne).toBe(3);
+    expect(statementsOf(db, () => listExerciseSessions(db, rosca))).toBe(3);
+  });
+
+  it('binds no id per workout, so the limit of bound parameters cannot be reached', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const rosca = exerciseId(db, ROSCA);
+    const done = [{ exercise: ROSCA, sets: [work(30_000, 10)] }];
+    for (let day = 0; day < 40; day += 1) {
+      finishTestWorkout(db, { routineId, start: new Date(2026, 0, 1 + day, 18), done });
+    }
+    const client = (db as unknown as { $client: { prepare: (sql: string) => unknown } }).$client;
+    const prepare = jest.spyOn(client, 'prepare');
+    const sessions = listExerciseSessions(db, rosca);
+    const marks = prepare.mock.calls.map(([text]) => String(text).split('?').length - 1);
+    prepare.mockRestore();
+
+    expect(sessions).toHaveLength(40);
+    expect(Math.max(...marks)).toBeLessThan(10);
+  });
+
+  it('counts a replaced exercise for the exercise that was really done', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const squat = exerciseId(db, 'Agachamento livre');
+    const id = startTestWorkout(db, { routineId, now: at(24).getTime() });
+    const row = getWorkout(db, id)?.exercises.find((item) => item.exerciseName === LEG_PRESS);
+    if (!row) throw new Error('Leg press is missing');
+    replaceWorkoutExercise(db, row.id, squat);
+    const swapped = getWorkout(db, id)?.exercises.find((item) => item.id === row.id);
+    swapped?.sets.forEach((set, index) =>
+      completeSet(
+        db,
+        set.id,
+        { kind: set.kind, loadGrams: 60_000, reps: 8 },
+        at(24).getTime() + index,
+      ),
+    );
+    finishWorkout(db, id);
+
+    expect(listExerciseSessions(db, squat).map((session) => session.workoutId)).toEqual([id]);
+    expect(listExerciseSessions(db, exerciseId(db, LEG_PRESS))).toEqual([]);
+    expect(listAnalysisExercises(db).map((item) => item.name)).toEqual(['Agachamento livre']);
+  });
+
+  it('keeps the sessions of an archived exercise, under its current name', () => {
+    const db = seededDb();
+    const rosca = exerciseId(db, ROSCA);
+    const id = finishTestWorkout(db, {
+      start: at(24),
+      done: [{ exercise: ROSCA, sets: [work(30_000, 10)] }],
+    });
+    const group = db.select().from(exercises).where(eq(exercises.id, rosca)).get();
+    saveExercise(db, {
+      id: rosca,
+      name: 'Rosca com barra',
+      group: { id: group?.muscleGroupId ?? '' },
+    });
+    archiveExercise(db, rosca);
+
+    expect(listExerciseSessions(db, rosca).map((session) => session.workoutId)).toEqual([id]);
+    expect(listAnalysisExercises(db).map((item) => item.name)).toEqual(['Rosca com barra']);
+  });
+
+  it('takes the list order as the position in a past-day workout', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = launchPast(db, routineId, '2026-11-24');
+    const rows = getWorkout(db, id)?.exercises ?? [];
+    const tick = (name: string, time: number) =>
+      rows
+        .find((item) => item.exerciseName === name)
+        ?.sets.forEach((set) =>
+          completeSet(db, set.id, { kind: set.kind, loadGrams: 10_000, reps: 10 }, time),
+        );
+    // The rosca is ticked first, but the leg press comes first in the list.
+    tick(ROSCA, at(1).getTime());
+    tick(LEG_PRESS, at(2).getTime());
+
+    expect(listExerciseSessions(db, exerciseId(db, ROSCA)).map((item) => item.position)).toEqual([
+      2,
+    ]);
+    expect(
+      listExerciseSessions(db, exerciseId(db, LEG_PRESS)).map((item) => item.position),
+    ).toEqual([1]);
+  });
+
+  it('merges the same exercise added twice to a workout, at its first position', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const rosca = exerciseId(db, ROSCA);
+    const start = at(24).getTime();
+    const id = startTestWorkout(db, { routineId, now: start });
+    addWorkoutExercises(db, id, [rosca]);
+    const rows = getWorkout(db, id)?.exercises ?? [];
+    const legPress = rows.find((item) => item.exerciseName === LEG_PRESS);
+    const [listed, added] = rows.filter((item) => item.exerciseId === rosca);
+    const tick = (row: typeof legPress, load: number, time: number) =>
+      row?.sets.forEach((set, index) =>
+        completeSet(db, set.id, { kind: 'work', loadGrams: load, reps: 10 }, time + index),
+      );
+    // Done: leg press, then the row added at the end, then the one the list had first.
+    tick(legPress, 100_000, start);
+    tick(added, 20_000, start + MINUTE);
+    tick(listed, 10_000, start + 2 * MINUTE);
+    finishWorkout(db, id);
+
+    const sessions = listExerciseSessions(db, rosca);
+
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]?.position).toBe(2);
+    expect(sessions[0]?.sets.map((set) => set.loadGrams)).toEqual([
+      10_000, 10_000, 10_000, 20_000, 20_000,
+    ]);
+    expect(listAnalysisExercises(db).find((item) => item.id === rosca)?.workoutCount).toBe(1);
+  });
+
+  it('leaves the workout in progress and exercises with nothing done out', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const rosca = exerciseId(db, ROSCA);
+    finishTestWorkout(db, {
+      routineId,
+      start: at(20),
+      done: [{ exercise: LEG_PRESS, sets: [work(100_000, 10)] }],
+    });
+    const running = startTestWorkout(db, { routineId, now: at(26).getTime() });
+    getWorkout(db, running)
+      ?.exercises.find((item) => item.exerciseName === ROSCA)
+      ?.sets.forEach((set) =>
+        completeSet(db, set.id, { kind: set.kind, loadGrams: 30_000, reps: 10 }, at(26).getTime()),
+      );
+
+    expect(listExerciseSessions(db, rosca)).toEqual([]);
+    expect(getLastRepsSession(db, rosca)).toBeNull();
+    expect(listAnalysisExercises(db).map((item) => item.name)).toEqual([LEG_PRESS]);
+  });
+});
+
+describe('listAnalysisExercises', () => {
+  it('lists the exercises with workouts, with the count and the last date, archived ones included', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const rosca = exerciseId(db, ROSCA);
+    const archived = exerciseId(db, 'Remada curvada com barra');
+    finishTestWorkout(db, {
+      routineId,
+      start: at(20),
+      done: [
+        { exercise: ROSCA, sets: [work(30_000, 10)] },
+        { exercise: 'Remada curvada com barra', sets: [work(40_000, 10)] },
+      ],
+    });
+    finishTestWorkout(db, {
+      routineId,
+      start: at(22),
+      done: [{ exercise: LEG_PRESS, sets: [work(100_000, 10)] }],
+    });
+    finishWithAdded(db, {
+      routineId,
+      start: at(26),
+      exerciseId: rosca,
+      sets: [work(32_000, 10)],
+    });
+    archiveExercise(db, archived);
+
+    const items = listAnalysisExercises(db);
+
+    expect(items).toEqual([
+      {
+        id: exerciseId(db, LEG_PRESS),
+        name: LEG_PRESS,
+        groupName: 'Quadríceps',
+        workoutCount: 1,
+        lastDate: '2026-11-22',
+      },
+      {
+        id: archived,
+        name: 'Remada curvada com barra',
+        groupName: 'Costas',
+        workoutCount: 1,
+        lastDate: '2026-11-20',
+      },
+      { id: rosca, name: ROSCA, groupName: 'Bíceps', workoutCount: 2, lastDate: '2026-11-26' },
+    ]);
+    // An exercise never done is absent.
+    expect(items.find((item) => item.name === 'Agachamento livre')).toBeUndefined();
+  });
+
+  it('reads in one statement, however many workouts there are', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const done = [{ exercise: ROSCA, sets: [work(30_000, 10)] }];
+    finishTestWorkout(db, { routineId, start: at(20), done });
+    const withOne = statementsOf(db, () => listAnalysisExercises(db));
+    finishTestWorkout(db, { routineId, start: at(21), done });
+    finishTestWorkout(db, { routineId, start: at(22), done });
+
+    expect(withOne).toBe(1);
+    expect(statementsOf(db, () => listAnalysisExercises(db))).toBe(1);
+  });
+});
+
+describe('getLastRepsSession', () => {
+  it('gives the work sets of the last session by reps, skipping a timed-only one, or null', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const group = { newName: 'Abdômen' };
+    const prancha = saveExercise(db, { name: 'Prancha', group }).id;
+    finishWithAdded(db, {
+      routineId,
+      start: at(20),
+      exerciseId: prancha,
+      sets: [{ kind: 'warmup', loadGrams: 0, reps: 5 }, work(0, 15), work(0, 12)],
+    });
+    saveExercise(db, { id: prancha, name: 'Prancha', group, measure: 'time' });
+    finishWithAdded(db, {
+      routineId,
+      start: at(24),
+      exerciseId: prancha,
+      sets: [{ kind: 'work', measure: 'time', loadGrams: 0, seconds: 45 }],
+    });
+
+    expect(getLastRepsSession(db, prancha)).toEqual({
+      date: '2026-11-20',
+      sets: [
+        { loadGrams: 0, reps: 15 },
+        { loadGrams: 0, reps: 12 },
+      ],
+    });
+    expect(getLastRepsSession(db, exerciseId(db, 'Agachamento livre'))).toBeNull();
   });
 });

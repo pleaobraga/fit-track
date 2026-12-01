@@ -1,5 +1,5 @@
 import { alias } from 'drizzle-orm/sqlite-core';
-import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
 
 import { todayIsoDate } from '@/domain/dates';
 import { variationLabel } from '@/domain/routines/recurrence';
@@ -51,6 +51,28 @@ export function nextVariationIndex(db: Db, routineId: string, variationCount: nu
     .select({ variationIndex: workouts.variationIndex })
     .from(workouts)
     .where(and(eq(workouts.routineId, routineId), ne(workouts.status, 'in_progress')))
+    .orderBy(desc(workouts.startedAt))
+    .limit(1)
+    .get();
+  if (!last || variationCount <= 0) return 0;
+  return (last.variationIndex + 1) % variationCount;
+}
+
+/**
+ * The variation that was due on the `yyyy-mm-dd` day: the one after the routine's last workout
+ * (any status, by start time) dated before it, wrapping to the first; 0 when there is none. The
+ * rule the planning follows, for a workout launched afterwards for a past day.
+ */
+export function variationDueOn(
+  db: Db,
+  routineId: string,
+  variationCount: number,
+  date: string,
+): number {
+  const last = db
+    .select({ variationIndex: workouts.variationIndex })
+    .from(workouts)
+    .where(and(eq(workouts.routineId, routineId), lt(workouts.date, date)))
     .orderBy(desc(workouts.startedAt))
     .limit(1)
     .get();

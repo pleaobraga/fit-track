@@ -13,6 +13,7 @@ import {
 } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
+import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
 import { estimateSeconds } from '@/domain/workouts/estimate';
 import { reportError } from '@/errors/reportError';
@@ -120,6 +121,8 @@ export type Review = {
   routineId: string;
   routineName: string;
   variationCount: number;
+  /** The label of each variation, in order: its custom name, or the automatic one. */
+  variationLabels: string[];
   variationIndex: number;
   /** The variation that comes next in the routine's rotation. */
   nextIndex: number;
@@ -149,6 +152,7 @@ function openRoutine(db: Db, routineId: string, date: string | null): Opened | n
     routineId,
     routineName: draft.name,
     variationCount,
+    variationLabels: draftVariationLabels(draft),
     variationIndex: nextIndex,
     nextIndex,
     restSeconds: draft.restSeconds ?? settings.defaultRestSeconds,

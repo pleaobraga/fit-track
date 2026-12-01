@@ -2,8 +2,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { variationLabel } from '@/domain/routines/recurrence';
+import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { SetDraft } from '@/domain/routines/types';
+import { workoutTitle } from '@/domain/workouts/titles';
 import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
@@ -73,9 +74,12 @@ export default function PlannedSetsScreen() {
   const title =
     draft.name.trim() === ''
       ? 'Nova ficha'
-      : total > 1
-        ? `${draft.name}, variação ${variationLabel(draft.name, selectedVariation, total, draft.variations[selectedVariation]?.name ?? null)}`
-        : draft.name;
+      : workoutTitle({
+          routineName: draft.name,
+          variationIndex: selectedVariation,
+          variationLabel: draftVariationLabels(draft)[selectedVariation] ?? '',
+          variationCount: total,
+        });
   const labels = setLabels(exercise.sets);
 
   const takeOff = () => {

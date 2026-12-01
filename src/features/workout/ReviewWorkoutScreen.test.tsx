@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { getCalendarDays, registerAbsence } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
@@ -11,7 +12,13 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import {
+  exerciseDraft,
+  exerciseId,
+  routineDraft,
+  saveTestRoutine,
+  seededDb,
+} from '@/testing/routineFixtures';
 import { expectWarning } from '@/testing/toastAssertions';
 import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
 
@@ -50,6 +57,22 @@ function saveRoutineC(db: TestDb): string {
   return saveTestRoutine(db, {
     name: 'Ficha C',
     variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+  });
+}
+
+/** "Ficha A" with A1 named "Foco peito" (four exercises) and A2 named "Foco costas" (one). */
+function saveNamedRoutineA(db: TestDb, recurrence?: { weekdays: number[] }): string {
+  const base = routineDraft(db);
+  const [a1, a2] = base.variations;
+  if (!a1 || !a2) throw new Error('fixture without variations');
+  return saveTestRoutine(db, {
+    ...(recurrence
+      ? { recurrence: { type: 'weekdays' as const, weekdays: recurrence.weekdays } }
+      : {}),
+    variations: [
+      { ...a1, name: 'Foco peito' },
+      { ...a2, name: 'Foco costas' },
+    ],
   });
 }
 
@@ -220,6 +243,127 @@ describe('ReviewWorkoutScreen', () => {
       expect(within(sheet(/Ficha C/)).getByText('programada para quinta')).toBeOnTheScreen();
       // No known day: only the variation, as before.
       expect(within(sheet(/Ficha D/)).getByText('variação D1')).toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows the variation names on the review tabs, with "a da vez" and "próxima"', async () => {
+    const db = seededDb();
+    const routineId = saveNamedRoutineA(db);
+    await renderReview(db, routineId);
+
+    const peito = screen.getByRole('button', { name: /Foco peito/ });
+    expect(peito).toBeSelected();
+    expect(within(peito).getByText('a da vez')).toBeOnTheScreen();
+    const costas = screen.getByRole('button', { name: /Foco costas/ });
+    expect(costas).not.toBeSelected();
+    expect(within(costas).getByText('próxima')).toBeOnTheScreen();
+    expect(screen.queryByText('A1')).not.toBeOnTheScreen();
+    expect(screen.queryByText('A2')).not.toBeOnTheScreen();
+
+    await fireEvent.press(costas);
+    expect(costas).toBeSelected();
+    expect(screen.getByText('1 exercício')).toBeOnTheScreen();
+  });
+
+  it('lays the tabs out in a row that scrolls sideways, each tab with a minimum width', async () => {
+    const db = seededDb();
+    const routineId = saveNamedRoutineA(db);
+    await renderReview(db, routineId);
+
+    const row = screen.getByTestId('review-tabs');
+    expect(row.props.horizontal).toBe(true);
+    expect(StyleSheet.flatten(row.props.contentContainerStyle)).toMatchObject({ flexGrow: 1 });
+    const tab = StyleSheet.flatten(screen.getByRole('button', { name: /Foco peito/ }).props.style);
+    expect(tab).toMatchObject({ flexGrow: 1, minWidth: 140 });
+    // One line each: a long name scrolls instead of wrapping.
+    expect(screen.getByText('Foco peito').props.numberOfLines).toBe(1);
+  });
+
+  it('shows the names on the tabs in launch mode too, without the hints', async () => {
+    const db = seededDb();
+    const routineId = saveNamedRoutineA(db);
+    await renderReview(db, routineId, '2026-11-25');
+
+    expect(screen.getByRole('button', { name: 'Foco peito' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Foco costas' })).not.toBeSelected();
+    expect(screen.queryByText('a da vez')).not.toBeOnTheScreen();
+    expect(screen.queryByText('próxima')).not.toBeOnTheScreen();
+  });
+
+  it('keeps the names of the new routine on the tabs after switching routine in the sheet', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    saveTestRoutine(db, {
+      name: 'Ficha B',
+      variations: [
+        { name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] },
+        { exercises: [exerciseDraft(db, 'Supino reto com halteres')] },
+      ],
+    });
+    await renderReview(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+    await fireEvent.press(screen.getByRole('radio', { name: /Ficha B/ }));
+
+    expect(screen.getByRole('button', { name: /Foco peito/ })).toBeSelected();
+    expect(screen.getByRole('button', { name: /B2/ })).not.toBeSelected();
+  });
+
+  it('says the name in the routine sheet: "programada para hoje, Foco peito"', async () => {
+    // Monday, 30/11/2026. Only the clock is faked: timers and microtasks stay real.
+    jest.useFakeTimers({
+      now: new Date(2026, 10, 30, 18, 52),
+      doNotFake: [
+        'nextTick',
+        'setImmediate',
+        'clearImmediate',
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'performance',
+      ],
+    });
+    try {
+      const db = seededDb();
+      const routineId = saveNamedRoutineA(db, { weekdays: [1] });
+      saveTestRoutine(db, {
+        name: 'Ficha B',
+        recurrence: { type: 'weekdays', weekdays: [2] },
+        variations: [
+          { exercises: [exerciseDraft(db, 'Voador')] },
+          { exercises: [exerciseDraft(db, 'Supino reto com halteres')] },
+        ],
+      });
+      saveTestRoutine(db, {
+        name: 'Ficha D',
+        recurrence: { type: 'weekdays', weekdays: [2] },
+        startDate: '2027-06-07',
+        variations: [
+          { name: 'Pernas', exercises: [exerciseDraft(db, 'Voador')] },
+          { exercises: [exerciseDraft(db, 'Supino reto com halteres')] },
+        ],
+      });
+      await renderReview(db, routineId);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+
+      const sheet = (name: RegExp) => screen.getByRole('radio', { name });
+      expect(
+        within(sheet(/Ficha A/)).getByText('programada para hoje, Foco peito'),
+      ).toBeOnTheScreen();
+      expect(
+        within(sheet(/Ficha B/)).getByText('programada para amanhã, variação B1'),
+      ).toBeOnTheScreen();
+      // No known day: only the name, with no "variação".
+      expect(within(sheet(/Ficha D/)).getByText('Pernas')).toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
     }

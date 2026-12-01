@@ -17,7 +17,7 @@ import type { Db } from '@/db/types';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { resetScreenFocus, setScreenFocused } from '@/testing/screenFocus';
-import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { exerciseDraft, routineDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { expectWarning } from '@/testing/toastAssertions';
 import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 
@@ -121,6 +121,28 @@ describe('TodayScreen', () => {
     expect(screen.getByText(formatMinutes(second?.estimatedSeconds ?? 0))).toBeOnTheScreen();
     expect(screen.queryByText('Em andamento')).not.toBeOnTheScreen();
     expect(screen.queryByText('Feito hoje')).not.toBeOnTheScreen();
+  });
+
+  it('titles the Today rows "Ficha A, Foco peito" and "Ficha B, variação B1"', async () => {
+    const db = seededDb();
+    const base = routineDraft(db);
+    const [a1, a2] = base.variations;
+    if (!a1 || !a2) throw new Error('fixture without variations');
+    saveTestRoutine(db, { variations: [{ ...a1, name: 'Foco peito' }, a2] });
+    saveTestRoutine(db, {
+      name: 'Ficha B',
+      // Planned later than "Ficha A", which is today's and so has a card of its own.
+      startDate: '2026-12-02',
+      variations: [
+        { exercises: [exerciseDraft(db, 'Voador')] },
+        { exercises: [exerciseDraft(db, 'Supino reto com halteres')] },
+      ],
+    });
+    await renderWithProviders(<TodayScreen />, { db });
+
+    expect(screen.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha B, variação B1')).toBeOnTheScreen();
+    expect(screen.queryByText(/variação Foco peito/)).not.toBeOnTheScreen();
   });
 
   it('shows the variation that comes next after a workout was done', async () => {

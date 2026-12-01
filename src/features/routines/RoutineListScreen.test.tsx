@@ -3,7 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { archiveRoutine } from '@/db/repositories/routines';
 import { todayIsoDate } from '@/domain/dates';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { exerciseDraft, routineDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import RoutineListScreen from './RoutineListScreen';
 import { notifyRoutinesChanged } from './useRoutines';
@@ -33,6 +33,35 @@ describe('RoutineListScreen', () => {
     expect(card.getByText('Costas')).toBeOnTheScreen();
     expect(card.getByText('Bíceps')).toBeOnTheScreen();
     expect(card.getByText('a cada 4 dias')).toBeOnTheScreen();
+  });
+
+  it('shows the names as chips on the routine card, and B1 B2 for a routine without names', async () => {
+    const db = seededDb();
+    const base = routineDraft(db);
+    const [a1, a2] = base.variations;
+    if (!a1 || !a2) throw new Error('fixture without variations');
+    const named = saveTestRoutine(db, {
+      variations: [
+        { ...a1, name: 'Foco peito' },
+        { ...a2, name: 'Foco costas' },
+      ],
+    });
+    const plain = saveTestRoutine(db, {
+      name: 'Ficha B',
+      variations: [
+        { exercises: [exerciseDraft(db, 'Voador')] },
+        { exercises: [exerciseDraft(db, 'Supino reto com halteres')] },
+      ],
+    });
+    await renderWithProviders(<RoutineListScreen />, { db });
+
+    const first = within(screen.getByTestId(`routine-card-${named}`));
+    expect(first.getByText('Foco peito')).toBeOnTheScreen();
+    expect(first.getByText('Foco costas')).toBeOnTheScreen();
+    expect(first.queryByText('A1')).not.toBeOnTheScreen();
+    const second = within(screen.getByTestId(`routine-card-${plain}`));
+    expect(second.getByText('B1')).toBeOnTheScreen();
+    expect(second.getByText('B2')).toBeOnTheScreen();
   });
 
   it('shows a routine with a single variation without variation chips', async () => {

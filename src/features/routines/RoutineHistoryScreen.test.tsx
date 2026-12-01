@@ -104,6 +104,32 @@ describe('RoutineHistoryScreen', () => {
     expect(screen.queryByDisplayValue('Ficha A')).not.toBeOnTheScreen();
   });
 
+  it('shows the rename line in the routine history and the name in the version snapshot', async () => {
+    const db = seededDb();
+    const first = routineDraft(db);
+    const { id } = saveRoutine(db, { draft: first }, FIRST_SAVE);
+    const [a1, a2] = first.variations;
+    if (!a1 || !a2) throw new Error('fixture without variations');
+    saveRoutine(
+      db,
+      { id, draft: { ...first, variations: [{ ...a1, name: 'Foco peito' }, a2] } },
+      SECOND_SAVE,
+    );
+    await renderHistory(db, id);
+
+    expect(screen.getByText('Variação A1 passou a se chamar Foco peito.')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Versão 2'));
+    expect(screen.getByText('Foco peito')).toBeOnTheScreen();
+    expect(screen.getByText('A2')).toBeOnTheScreen();
+    expect(screen.queryByText('A1')).not.toBeOnTheScreen();
+
+    // The version before the rename still reads A1.
+    await fireEvent.press(screen.getByText('Versão 1'));
+    expect(screen.getByText('A1')).toBeOnTheScreen();
+    expect(screen.queryByText('Foco peito')).not.toBeOnTheScreen();
+  });
+
   it('shows the version tapped, not the current routine', async () => {
     const db = seededDb();
     await renderHistory(db, twoVersions(db));

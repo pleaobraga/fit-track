@@ -9,7 +9,6 @@ import {
   setCurrentPosition,
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
-import { ValidationError } from '@/db/types';
 import { formatLoad } from '@/domain/load';
 import { describeSetCount, isDone } from '@/domain/workouts/progress';
 import { reportError } from '@/errors/reportError';
@@ -19,7 +18,6 @@ import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
-import { useToast } from '@/ui/toast/useToast';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { ExerciseNav } from './ExerciseNav';
@@ -28,6 +26,7 @@ import { NumberPad } from './NumberPad';
 import { parsePadValue, pressKey, type PadKey, type PadMode } from './numberPadInput';
 import { PlateBar } from './PlateBar';
 import { SetCard, type Editing } from './SetCard';
+import { useAttempt } from './useAttempt';
 import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
@@ -74,7 +73,6 @@ function SetCount({ sets }: { sets: { kind: 'warmup' | 'work' }[] }) {
 export default function LogSetScreen() {
   const db = useDb();
   const router = useRouter();
-  const toast = useToast();
   const params = useLocalSearchParams<{ id?: string | string[]; position?: string | string[] }>();
   const workoutId = firstParam(params.id);
   const position = Number(firstParam(params.position));
@@ -83,20 +81,7 @@ export default function LogSetScreen() {
   const stepGrams = useMemo(() => getSettings(db).loadStepGrams, [db]);
   const [pad, setPad] = useState<Pad | null>(null);
 
-  // Runs a write; a refused one is told to the user, any other failure is reported.
-  function attempt(action: string, work: () => void): boolean {
-    try {
-      work();
-      return true;
-    } catch (error) {
-      if (error instanceof ValidationError) {
-        toast.show({ message: error.message });
-      } else {
-        reportError(error, { screen: SCREEN, action });
-      }
-      return false;
-    }
-  }
+  const attempt = useAttempt(SCREEN);
 
   // The exercise the user is on is the one a workout opened later continues from.
   const missing = exercise === null;

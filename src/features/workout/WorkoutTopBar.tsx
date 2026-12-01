@@ -4,11 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { finishWorkout, pauseWorkout, resumeWorkout } from '@/db/repositories/workoutLifecycle';
-import { ValidationError } from '@/db/types';
 import { formatTime } from '@/domain/dates';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
-import { reportError } from '@/errors/reportError';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -16,6 +14,7 @@ import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/toast/useToast';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
+import { useAttempt } from './useAttempt';
 import { notifyWorkoutsChanged } from './useWorkout';
 
 const SCREEN = 'Treino';
@@ -35,22 +34,9 @@ export function WorkoutTopBar({ workout, left }: Props) {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
+  const attempt = useAttempt(SCREEN);
   // Set at the first press and kept: the workout ends once, and the screens close after it.
   const ending = useRef(false);
-
-  const attempt = (action: string, work: () => void): boolean => {
-    try {
-      work();
-      return true;
-    } catch (error) {
-      if (error instanceof ValidationError) {
-        toast.show({ message: error.message });
-      } else {
-        reportError(error, { screen: SCREEN, action });
-      }
-      return false;
-    }
-  };
 
   const pause = () => {
     if (attempt('pausar treino', () => pauseWorkout(db, workout.id))) notifyWorkoutsChanged();

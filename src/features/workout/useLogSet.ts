@@ -168,7 +168,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     workout && Number.isInteger(position) ? (workout.exercises[position] ?? null) : null;
   const sets = useMemo(() => exercise?.sets ?? [], [exercise]);
 
-  const scope = `${workoutId}:${position}`;
+  // The exercise is part of the scope: a swap rewrites the same set rows, and the card of the old
+  // exercise (what was adjusted, the measure chosen, the time, the stopwatch) must not carry over.
+  const scope = `${workoutId}:${position}:${exercise?.exerciseId ?? ''}`;
   const [stored, setStored] = useState<View>(() => freshView(scope));
   // Another exercise (or workout) starts from nothing, and coming back to the first one does not
   // bring back what it had on.

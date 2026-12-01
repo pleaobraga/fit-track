@@ -284,7 +284,11 @@ export default function LogSetScreen() {
             <TopBarIconButton
               icon="edit"
               label="Editar exercício"
-              onPress={() => setEditOpen(true)}
+              onPress={() => {
+                // What is typed on the pad belongs to this exercise, which the sheet may replace.
+                setPad(null);
+                setEditOpen(true);
+              }}
             />
           }
         />

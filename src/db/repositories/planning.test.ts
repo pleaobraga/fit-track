@@ -1,0 +1,439 @@
+import { eq } from 'drizzle-orm';
+
+import { addDays } from '@/domain/planning/calendar';
+import { absences, workouts } from '@/db/schema';
+import type { Db } from '@/db/types';
+import { ValidationError } from '@/db/types';
+import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
+
+import {
+  ensurePlanningSince,
+  getCalendarDays,
+  getNextPlannedDates,
+  getPlannedToday,
+  recordMissedDays,
+  registerAbsence,
+  undoAbsence,
+} from './planning';
+import { archiveRoutine } from './routines';
+import { nextVariationIndex } from './workouts';
+
+// 2026-11-30 is a Monday: 11-30 Mon, 12-01 Tue, 12-02 Wed, 12-03 Thu, 12-04 Fri, 12-05 Sat,
+// 12-06 Sun. "Ficha A" (the fixture) rests 3 days and has the variations A1 (4 exercises) and A2.
+
+const HOUR = 60 * 60 * 1000;
+
+function atDay(iso: string, hour = 18): number {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1, hour, 0).getTime();
+}
+
+/** A workout that started on `iso`, in progress unless `status` says otherwise. */
+function workoutOn(
+  db: Db,
+  routineId: string,
+  iso: string,
+  opts: {
+    hour?: number;
+    variationIndex?: number;
+    status?: 'completed' | 'incomplete' | 'in_progress';
+  } = {},
+): string {
+  const now = atDay(iso, opts.hour);
+  const id = startTestWorkout(db, { routineId, variationIndex: opts.variationIndex, now });
+  const status = opts.status ?? 'completed';
+  if (status !== 'in_progress') {
+    db.update(workouts)
+      .set({ status, endedAt: now + HOUR })
+      .where(eq(workouts.id, id))
+      .run();
+  }
+  return id;
+}
+
+function fixedWeekday(db: Db, name: string, weekday: number): string {
+  return saveTestRoutine(db, {
+    name,
+    recurrence: { type: 'weekdays', weekdays: [weekday] },
+    startDate: '2026-10-01',
+  });
+}
+
+describe('ensurePlanningSince', () => {
+  it('stores the first day of planning once', () => {
+    const db = seededDb();
+
+    expect(ensurePlanningSince(db, '2026-12-01')).toBe('2026-12-01');
+    expect(ensurePlanningSince(db, '2026-12-08')).toBe('2026-12-01');
+  });
+});
+
+describe('recordMissedDays', () => {
+  it('records nothing as missed before planning started', () => {
+    const db = seededDb();
+    // Due since 11-23, but this is the first time the app opens.
+    saveTestRoutine(db, { startDate: '2026-11-23' });
+
+    expect(recordMissedDays(db, '2026-12-01')).toBe(0);
+    expect(db.select().from(absences).all()).toEqual([]);
+    expect(
+      getCalendarDays(db, '2026-11-23', '2026-11-30', '2026-12-01').flatMap((d) => d.entries),
+    ).toEqual([]);
+  });
+
+  it('records one automatic absence per missed planned day, and nothing the second time', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    ensurePlanningSince(db, '2026-11-30');
+
+    expect(recordMissedDays(db, '2026-12-02')).toBe(2);
+    const rows = db.select().from(absences).all();
+    expect(rows.map((row) => [row.date, row.routineId, row.automatic, row.dismissedAt])).toEqual([
+      ['2026-11-30', routineId, true, null],
+      ['2026-12-01', routineId, true, null],
+    ]);
+
+    expect(recordMissedDays(db, '2026-12-02')).toBe(0);
+    expect(db.select().from(absences).all()).toHaveLength(2);
+  });
+
+  it('does not bring back an absence that was undone', () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    ensurePlanningSince(db, '2026-11-30');
+    recordMissedDays(db, '2026-12-02');
+
+    undoAbsence(db, '2026-12-01');
+
+    expect(recordMissedDays(db, '2026-12-02')).toBe(0);
+    const rows = db.select().from(absences).all();
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.date === '2026-12-01')?.dismissedAt).not.toBeNull();
+    const days = getCalendarDays(db, '2026-11-30', '2026-12-01', '2026-12-02');
+    expect(days.map((day) => [day.date, day.entries.map((entry) => entry.kind)])).toEqual([
+      ['2026-11-30', ['absence']],
+      ['2026-12-01', []],
+    ]);
+  });
+
+  it('does not create a backlog after a month without opening the app', () => {
+    const db = seededDb();
+    const today = '2026-12-02';
+    const names = ['A', 'B', 'C', 'D', 'E', 'F'];
+    names.forEach((letter, index) => fixedWeekday(db, `Ficha ${letter}`, index + 1));
+    ensurePlanningSince(db, addDays(today, -35));
+
+    const created = recordMissedDays(db, today);
+
+    // At most one absence per past day, never more than the days that went by.
+    expect(created).toBeGreaterThan(0);
+    expect(created).toBeLessThanOrEqual(35);
+    const dates = db
+      .select()
+      .from(absences)
+      .all()
+      .map((row) => row.date);
+    expect(new Set(dates).size).toBe(dates.length);
+    expect(recordMissedDays(db, today)).toBe(0);
+
+    // This week (Monday to Sunday) shows no routine twice, and no day shows two entries. (Six
+    // routines left over from the past weeks push the whole week back by six days, so only one
+    // of them falls on this week: the weekly delay of the engine, not a repository matter.)
+    const week = getCalendarDays(db, '2026-11-30', '2026-12-06', today);
+    const letters = week.flatMap((day) => day.entries.map((entry) => entry.letter));
+    expect(new Set(letters).size).toBe(letters.length);
+    expect(week.every((day) => day.entries.length <= 1)).toBe(true);
+  });
+});
+
+describe('registerAbsence', () => {
+  it('registers an absence for today and refuses a day with a workout or a future day', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    workoutOn(db, routineId, '2026-11-30');
+
+    registerAbsence(db, '2026-12-01', routineId, '2026-12-01');
+
+    const row = db.select().from(absences).get();
+    expect(row).toMatchObject({
+      date: '2026-12-01',
+      routineId,
+      automatic: false,
+      dismissedAt: null,
+    });
+    const [today] = getCalendarDays(db, '2026-12-01', '2026-12-01', '2026-12-01');
+    expect(today?.entries).toEqual([
+      { kind: 'absence', routineId, title: 'Ficha A, variação A2', letter: 'A' },
+    ]);
+
+    expect(() => registerAbsence(db, '2026-11-30', routineId, '2026-12-01')).toThrow(
+      new ValidationError('date', 'Já existe um treino neste dia.'),
+    );
+    expect(() => registerAbsence(db, '2026-12-02', routineId, '2026-12-01')).toThrow(
+      ValidationError,
+    );
+    expect(db.select().from(absences).all()).toHaveLength(1);
+  });
+
+  it('refuses a day with a workout in progress', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    workoutOn(db, routineId, '2026-12-01', { status: 'in_progress' });
+
+    expect(() => registerAbsence(db, '2026-12-01', routineId, '2026-12-01')).toThrow(
+      'Já existe um treino neste dia.',
+    );
+  });
+
+  it('refuses a routine that is archived', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    archiveRoutine(db, routineId);
+
+    expect(() => registerAbsence(db, '2026-12-01', routineId, '2026-12-01')).toThrow(
+      ValidationError,
+    );
+  });
+
+  it('reactivates an undone absence when it is registered again', () => {
+    const db = seededDb();
+    const routineA = saveTestRoutine(db);
+    const routineB = saveTestRoutine(db, { name: 'Ficha B' });
+
+    registerAbsence(db, '2026-12-01', routineA, '2026-12-01');
+    undoAbsence(db, '2026-12-01');
+    expect(getCalendarDays(db, '2026-12-01', '2026-12-01', '2026-12-02')[0]?.entries).toEqual([]);
+
+    registerAbsence(db, '2026-12-01', routineB, '2026-12-02');
+
+    const rows = db.select().from(absences).all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      date: '2026-12-01',
+      routineId: routineB,
+      automatic: false,
+      dismissedAt: null,
+    });
+    expect(getCalendarDays(db, '2026-12-01', '2026-12-01', '2026-12-02')[0]?.entries).toMatchObject(
+      [{ kind: 'absence', routineId: routineB, letter: 'B' }],
+    );
+  });
+});
+
+describe('getCalendarDays', () => {
+  it('shows past days with facts only, and the projection from today on', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db, { startDate: '2026-11-23' });
+    const workoutId = workoutOn(db, routineId, '2026-11-24');
+
+    const days = getCalendarDays(db, '2026-11-23', '2026-12-06', '2026-12-01');
+
+    expect(days.map((day) => day.date)).toEqual([
+      '2026-11-23',
+      '2026-11-24',
+      '2026-11-25',
+      '2026-11-26',
+      '2026-11-27',
+      '2026-11-28',
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+    ]);
+    const summary = days
+      .filter((day) => day.entries.length > 0)
+      .map((day) => [
+        day.date,
+        day.entries.map((entry) => [
+          entry.kind,
+          entry.kind === 'workout' ? entry.workoutId : entry.title,
+        ]),
+      ]);
+    // The routine was due on the days in between, but they are past and have no record.
+    expect(summary).toEqual([
+      ['2026-11-24', [['workout', workoutId]]],
+      ['2026-12-01', [['planned', 'Ficha A, variação A2']]],
+      ['2026-12-05', [['planned', 'Ficha A, variação A1']]],
+    ]);
+  });
+
+  it('shows the workout, not the absence, on a day that has both', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, '2026-11-30', routineId, '2026-12-01');
+    const workoutId = workoutOn(db, routineId, '2026-11-30');
+
+    const [day] = getCalendarDays(db, '2026-11-30', '2026-11-30', '2026-12-01');
+
+    expect(day?.entries).toHaveLength(1);
+    expect(day?.entries[0]).toMatchObject({ kind: 'workout', workoutId, letter: 'A' });
+  });
+
+  it('shows two workouts on the same day, in the order they started', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const evening = workoutOn(db, routineId, '2026-11-30', { hour: 19, variationIndex: 1 });
+    const morning = workoutOn(db, routineId, '2026-11-30', { hour: 7 });
+
+    const [day] = getCalendarDays(db, '2026-11-30', '2026-11-30', '2026-12-01');
+
+    expect(day?.entries.map((entry) => entry.kind === 'workout' && entry.workoutId)).toEqual([
+      morning,
+      evening,
+    ]);
+  });
+
+  it('describes a workout with its status, times and estimate', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = workoutOn(db, routineId, '2026-11-30', { status: 'incomplete' });
+    db.update(workouts)
+      .set({ timesKnown: false, elapsedMs: 1_800_000 })
+      .where(eq(workouts.id, id))
+      .run();
+
+    const [day] = getCalendarDays(db, '2026-11-30', '2026-11-30', '2026-12-01');
+
+    expect(day?.entries).toEqual([
+      {
+        kind: 'workout',
+        workoutId: id,
+        title: 'Ficha A, variação A1',
+        letter: 'A',
+        status: 'incomplete',
+        timesKnown: false,
+        startedAt: atDay('2026-11-30'),
+        endedAt: atDay('2026-11-30') + HOUR,
+        durationMs: 1_800_000,
+        estimatedSeconds: 12 * 60 + 11 * 60,
+      },
+    ]);
+  });
+
+  it('leaves archived routines out of the plan and counts a workout in progress as done', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const archivedId = saveTestRoutine(db, { name: 'Ficha B' });
+    archiveRoutine(db, archivedId);
+    workoutOn(db, routineId, '2026-12-01', { status: 'in_progress' });
+
+    const days = getCalendarDays(db, '2026-12-01', '2026-12-06', '2026-12-01');
+
+    expect(
+      days.flatMap((day) => day.entries.map((entry) => [day.date, entry.kind, entry.letter])),
+    ).toEqual([
+      ['2026-12-01', 'workout', 'A'],
+      // Rested 3 days after the workout in progress; nothing planned for Ficha B (archived).
+      ['2026-12-05', 'planned', 'A'],
+    ]);
+  });
+
+  it('projects at most 400 days after today', () => {
+    const db = seededDb();
+    saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 0 } });
+    const today = '2026-12-01';
+
+    const days = getCalendarDays(db, addDays(today, 399), addDays(today, 402), today);
+
+    expect(days.map((day) => day.entries.length)).toEqual([1, 1, 0, 0]);
+  });
+
+  it('shows the absence of an archived routine', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, '2026-11-30', routineId, '2026-12-01');
+    archiveRoutine(db, routineId);
+
+    const [day] = getCalendarDays(db, '2026-11-30', '2026-11-30', '2026-12-01');
+
+    expect(day?.entries).toEqual([
+      { kind: 'absence', routineId, title: 'Ficha A, variação A1', letter: 'A' },
+    ]);
+  });
+});
+
+describe('planned entries', () => {
+  it('gives the title, letter, groups and estimate of a planned day', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+
+    expect(getPlannedToday(db, '2026-12-01')).toEqual({
+      kind: 'planned',
+      routineId,
+      variationIndex: 0,
+      title: 'Ficha A, variação A1',
+      letter: 'A',
+      groups: ['Quadríceps', 'Costas', 'Bíceps'],
+      exerciseCount: 4,
+      // 4 exercises of 3 sets: 12 sets of 60 s with 60 s of rest between them.
+      estimatedSeconds: 12 * 60 + 11 * 60,
+    });
+  });
+
+  it('uses the default rest time from the settings when the routine has none', () => {
+    const db = seededDb();
+    saveTestRoutine(db, {
+      restSeconds: null,
+      variations: [{ exercises: [exerciseDraft(db, 'Agachamento livre')] }],
+    });
+
+    // 3 sets of 60 s and the default rest of 120 s between them.
+    expect(getPlannedToday(db, '2026-12-01')).toMatchObject({
+      title: 'Ficha A',
+      estimatedSeconds: 3 * 60 + 2 * 120,
+    });
+  });
+
+  it('tells what is planned today, or nothing after a workout or an absence today', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const other = saveTestRoutine(db, { name: 'Ficha B', startDate: '2026-12-10' });
+
+    expect(getPlannedToday(db, '2026-12-01')?.routineId).toBe(routineId);
+    // Nothing is due on a day before every routine starts.
+    expect(getPlannedToday(db, '2026-11-29')).toBeNull();
+
+    workoutOn(db, routineId, '2026-12-01');
+    expect(getPlannedToday(db, '2026-12-01')).toBeNull();
+
+    registerAbsence(db, '2026-12-05', other, '2026-12-05');
+    expect(getPlannedToday(db, '2026-12-05')).toBeNull();
+  });
+
+  it('tells the next planned day of each routine', () => {
+    const db = seededDb();
+    const routineA = saveTestRoutine(db);
+    const routineB = saveTestRoutine(db, { name: 'Ficha B' });
+    const routineC = saveTestRoutine(db, { name: 'Ficha C', startDate: '2027-06-01' });
+    workoutOn(db, routineA, '2026-12-01');
+
+    const next = getNextPlannedDates(db, '2026-12-01');
+
+    // Today has A's workout, so B (due since the 30th) is planned tomorrow; A rests until 12-05.
+    expect(next[routineB]).toBe('2026-12-02');
+    expect(next[routineA]).toBe('2026-12-05');
+    expect(next).not.toHaveProperty(routineC);
+  });
+});
+
+describe('the variation of a planned day', () => {
+  it('is the one the review screen opens', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+
+    workoutOn(db, routineId, '2026-11-30', { variationIndex: 0 });
+    expect(getPlannedToday(db, '2026-12-04')?.variationIndex).toBe(
+      nextVariationIndex(db, routineId, 2),
+    );
+
+    workoutOn(db, routineId, '2026-12-04', { variationIndex: 1, status: 'incomplete' });
+    expect(getPlannedToday(db, '2026-12-08')?.variationIndex).toBe(
+      nextVariationIndex(db, routineId, 2),
+    );
+  });
+});

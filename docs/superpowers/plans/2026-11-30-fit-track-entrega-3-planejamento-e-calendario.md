@@ -535,7 +535,7 @@ Telas de referência: `04-calendario`, quadro "Semana"; `14-planejamento-estados
 **Files:**
 
 - Create: `src/features/calendar/useCalendar.ts`, `CalendarHeader.tsx`, `DayMark.tsx`, `WeekView.tsx`
-- Modify: `src/features/calendar/CalendarScreen.tsx` (deixa de ser a tela provisória), `src/ui/Icon.tsx` (`rest` → o ícone de descanso que o usuário escolher na tela `17-icone-de-descanso`; a sugestão é `BatteryCharging`, opção B. Não construir antes da escolha dele; trocar depois é mudar esta linha)
+- Modify: `src/features/calendar/CalendarScreen.tsx` (deixa de ser a tela provisória), `src/ui/Icon.tsx` (`rest` → `BatteryCharging`: o ícone de descanso que o usuário escolheu em 30/11/2026, opção B da tela `17-icone-de-descanso`)
 - Test: `CalendarScreen.test.tsx`, `WeekView.test.tsx`, `DayMark.test.tsx`
 
 **Interfaces:**

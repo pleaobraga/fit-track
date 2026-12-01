@@ -564,7 +564,12 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 .sb { position: relative; display: flow-root; }
 .sb .rbar { padding-left: 38px; }
 .sb .rset span { height: 15px; line-height: 15px; margin-top: 1px; }
-.sbl { position: absolute; left: 0; top: 47px; width: 38px; display: grid; grid-template-rows: 16px 16px; align-items: center; font-size: 10.5px; color: #6E7278; background: #000000; z-index: 1; }
+.sb .rbar { gap: 0; }
+.sb .rset { width: 52px; }
+.sb .rset span { display: block; width: 100%; box-sizing: border-box; text-align: center; height: 18px; line-height: 18px; margin-top: 0; border-left: 1px solid #1F2123; }
+.sb .rset .rslot + span { margin-top: 3px; border-bottom: 1px solid #1F2123; }
+.sb .rset:last-child span { border-right: 1px solid #1F2123; }
+.sbl { position: absolute; left: 0; top: 49px; width: 38px; display: grid; grid-template-rows: 18px 18px; align-items: center; font-size: 10.5px; color: #6E7278; background: #000000; z-index: 1; }
 .listfade { height: 26px; margin-top: -26px; position: relative; background: linear-gradient(180deg, rgba(0,0,0,0), #000000); }
 /* alternativa: quatro linhas rotuladas */
 .qb { position: relative; display: flex; width: max-content; padding-left: 82px; }
@@ -758,7 +763,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
             <div class="rbar">
               <div class="rset"><div class="rslot"><div class="rp aq"></div></div><span class="c">30</span><span class="r">10</span></div>
               <div class="rset"><div class="rslot"><div class="rp tr"></div></div><span class="c">62,5</span><span class="r">10</span></div>
-              <div class="rset"><div class="rslot"><div class="rp tr now"></div></div><span class="now">agora</span><span>&nbsp;</span></div>
+              <div class="rset"><div class="rslot"><div class="rp tr now"></div></div><span>&nbsp;</span><span>&nbsp;</span></div>
               <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><span>&nbsp;</span><span>&nbsp;</span></div>
             </div>
           </div>
@@ -782,8 +787,8 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       <div class="ft-foot col" style="border-top:1px solid #1F2123;padding-top:10px;margin-top:auto;padding-bottom:14px"><button class="go withic" style="margin-top:0"><svg class="ic"><use href="#i-play"/></svg>Continuar: Remada curvada</button></div>
     </div>
     <div class="ft-cap">
-      <h3>3. No resumo, e sem treino anterior</h3>
-      <p>O resumo nunca mostrou a última vez, então aqui não há coluna de data nem cabeçalho: embaixo de cada anilha pequena ficam a carga, na primeira linha, e as repetições, na segunda, com os rótulos "carga" e "reps" à esquerda.</p>
+      <h3>3. No resumo do treino</h3>
+      <p>A mesma tabelinha, só com os dados de hoje: uma coluna por série, a carga na primeira linha e as repetições na segunda, com os rótulos "carga" e "reps" à esquerda. Não há comparação com a última vez nem a linha de cabeçalho "hoje". Ajustado como você pediu em 30/11.</p>
       <p>O resumo, a tela do treino encerrado e a visão de dia do calendário usam esta versão pequena. Na tela de registro, um exercício que nunca foi feito mostra só a coluna "hoje".</p>
     </div>
   </div>

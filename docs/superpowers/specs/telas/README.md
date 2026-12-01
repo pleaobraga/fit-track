@@ -28,8 +28,8 @@ Atualizado em 30/11/2026.
 | [13-treino-estados-complementares](13-treino-estados-complementares.html) | Seis estados do treino que as telas anteriores não mostravam: Hoje antes do calendário, treino em andamento, corrigir série feita, lista de não concluídos, treino concluído e ficha arquivada para consulta | Aprovada |
 | [14-planejamento-estados-complementares](14-planejamento-estados-complementares.html) | Oito estados do planejamento e do calendário que as telas 01 e 04 não mostravam: Hoje depois de "Não fui", dia de descanso, semana com dias passados, dia futuro, dia com falta, dia sem treino, lançar treino em data passada e ajustar o horário | Proposta, aguardando aprovação |
 | [15-analises-estados-complementares](15-analises-estados-complementares.html) | Cinco estados das análises que as telas 07 e 09 não mostravam: simulador partindo de um exercício, três combinações, histórico vazio, exercício nunca feito e análise de um treino não concluído | Proposta, aguardando aprovação |
-| [16-series-em-tabela](16-series-em-tabela.html) | O que vai escrito sob as anilhas: uma tabelinha por série, com as colunas da última vez e de hoje e as linhas de carga e repetições. Pedido do usuário em 30/11/2026 | Aprovada (quadros 1 a 3; o quadro 4 é a alternativa que ficou de fora) |
-| [17-icone-de-descanso](17-icone-de-descanso.html) | Sete opções de ícone para o dia de descanso, no lugar da lua | Aguardando a escolha do usuário |
+| [16-series-em-tabela](16-series-em-tabela.html) | O que vai escrito sob as anilhas: uma tabelinha por série, com as colunas da última vez e de hoje e as linhas de carga e repetições. Pedido do usuário em 30/11/2026 | Aprovada (quadros 1 a 3, o 3 já com a tabela no resumo; o quadro 4 é a alternativa que ficou de fora) |
+| [17-icone-de-descanso](17-icone-de-descanso.html) | Sete opções de ícone para o dia de descanso, no lugar da lua | Escolhida a opção B, bateria carregando |
 
 Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
 
@@ -48,7 +48,7 @@ Algumas telas foram aprovadas antes de decisões posteriores e ainda mostram o d
 - Em `02`, a tela de registro ainda traz "Exercício 2 de 4, costas" em texto. O formato atual, com a tag do grupo muscular, está em `10`.
 - Em `06`, o menu da ficha não mostra "Excluir ficha", porque a ficha do exemplo já foi usada em treinos. A opção só aparece para fichas nunca usadas.
 - As telas `02`, `03`, `04`, `10` e `13` mostram, sob as anilhas, as duas linhas "hoje" e data com "carga × repetições". Vale a tabelinha da tela `16`, pedida e aprovada pelo usuário em 30/11/2026.
-- As telas `04` e `14` mostram uma lua nos dias de descanso. O usuário pediu outras opções, que estão na tela `17`.
+- As telas `04` e `14` mostram uma lua nos dias de descanso. Vale a bateria carregando, opção B da tela `17`, escolhida pelo usuário em 30/11/2026.
 - Nas telas `03` e `04`, as barras de anilhas por exercício ainda não mostram o comportamento de deslizar quando há muitas séries. Ele está desenhado no resumo do treino, em `10`.
 
 ## Rascunhos

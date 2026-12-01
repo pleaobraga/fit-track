@@ -173,7 +173,10 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
       toast.warn({ message: 'Nada mudou' });
       return;
     }
-    if (!attempt('salvar alterações', () => applyWorkoutEdits(db, workout.id, draft.toEdits()))) {
+    const saved = attempt('salvar alterações', () =>
+      applyWorkoutEdits(db, workout.id, draft.toEdits(), draft.inProgressWorkoutExerciseId()),
+    );
+    if (!saved) {
       saving.current = false;
       return;
     }

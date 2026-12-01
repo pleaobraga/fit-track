@@ -1,3 +1,6 @@
+import { eq } from 'drizzle-orm';
+
+import { workoutExercises } from '@/db/schema';
 import { A1_EXERCISES, exerciseId, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
@@ -110,6 +113,60 @@ describe('applyWorkoutEdits', () => {
     workout = workoutOf(db, workoutId);
     expect(workout.currentPosition).toBe(0);
     expect(at(workout.exercises, workout.currentPosition).id).toBe(b.workoutExerciseId);
+  });
+
+  it('follows the exercise shown as in progress when the stored current one is skipped and moved', () => {
+    const { db, workoutId } = setup();
+    // The workout stopped on the first exercise, which was skipped: the screen shows the second.
+    setExerciseSkipped(db, at(workoutOf(db, workoutId).exercises, 0).id, true);
+    const [a, b, c, d] = fourRows(db, workoutId);
+
+    applyWorkoutEdits(db, workoutId, [c, a, d, b], b.workoutExerciseId);
+
+    const workout = workoutOf(db, workoutId);
+    expect(workout.currentPosition).toBe(3);
+    expect(at(workout.exercises, workout.currentPosition).id).toBe(b.workoutExerciseId);
+  });
+
+  it('moves from the stored row when no exercise in progress is given', () => {
+    const { db, workoutId } = setup();
+    setCurrentPosition(db, workoutId, 1);
+    const [a, b, c, d] = fourRows(db, workoutId);
+
+    applyWorkoutEdits(db, workoutId, [a, c, d, b]);
+
+    expect(workoutOf(db, workoutId).currentPosition).toBe(3);
+  });
+
+  it('finds the current exercise by its index in the list, as the app reads it, not by the stored position number', () => {
+    const { db, workoutId } = setup();
+    const [a, b, c, d] = fourRows(db, workoutId);
+    // Positions with a gap: 0, 1, 3, 4. The app reads exercises[2], the third one.
+    for (const [row, position] of [
+      [c, 3],
+      [d, 4],
+    ] as const) {
+      db.update(workoutExercises)
+        .set({ position })
+        .where(eq(workoutExercises.id, row.workoutExerciseId ?? ''))
+        .run();
+    }
+    setCurrentPosition(db, workoutId, 2);
+
+    applyWorkoutEdits(db, workoutId, [a, c, b, d]);
+
+    const workout = workoutOf(db, workoutId);
+    expect(at(workout.exercises, workout.currentPosition).id).toBe(c.workoutExerciseId);
+  });
+
+  it('falls back to the neighbours when the exercise in progress given was removed', () => {
+    const { db, workoutId } = setup();
+    const [a, b, c, d] = fourRows(db, workoutId);
+
+    applyWorkoutEdits(db, workoutId, [a, c, d], b.workoutExerciseId);
+
+    const workout = workoutOf(db, workoutId);
+    expect(at(workout.exercises, workout.currentPosition).id).toBe(c.workoutExerciseId);
   });
 
   it('swaps, removes and adds in one save', () => {

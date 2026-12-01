@@ -36,15 +36,24 @@ export default function IncompleteWorkoutsScreen() {
     }
   }, [db]);
 
-  useFocusEffect(reload);
+  // Whether this is the screen in front: the list stays mounted under the workout it opened, and
+  // going back from there would close that workout's screens instead.
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      reload();
+      return () => setFocused(false);
+    }, [reload]),
+  );
   useReloadOnWorkoutsChanged(reload);
 
   const isEmpty = items !== null && items.length === 0;
   useEffect(() => {
-    if (isEmpty) router.back();
-    // `router` may be a new object on every render; only the list becoming empty matters.
+    if (isEmpty && focused) router.back();
+    // `router` may be a new object on every render; only the list being empty in front matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEmpty]);
+  }, [isEmpty, focused]);
 
   return (
     <Screen>

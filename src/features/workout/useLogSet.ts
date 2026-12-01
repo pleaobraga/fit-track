@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getLastTimes } from '@/db/repositories/workoutQueries';
@@ -9,10 +9,24 @@ import {
   correctSet,
   removeSet,
   uncompleteSet,
+  type SetValues,
 } from '@/db/repositories/workouts';
 import { formatDayMonth } from '@/domain/dates';
+import {
+  clampSetSeconds,
+  elapsedSeconds,
+  MAX_SET_SECONDS,
+  MIN_SET_SECONDS,
+  type Measure,
+} from '@/domain/measure';
 import { lastTimeLine, type LastTimeLine } from '@/domain/workouts/lastTimeLine';
-import { lastTimeValues, prefillSet, type LastTime } from '@/domain/workouts/prefill';
+import {
+  lastTimeValues,
+  prefillSeconds,
+  prefillSet,
+  type LastTime,
+  type PrefillInput,
+} from '@/domain/workouts/prefill';
 import { isDone } from '@/domain/workouts/progress';
 import {
   buildSlots,
@@ -34,9 +48,17 @@ import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
 const SCREEN = 'Registrar série';
 /** The key of the dashed plate that offers one more set. */
 const ADD_KEY = 'add';
+/** How often the screen draws again while the stopwatch runs. The time itself comes from the clock. */
+const STOPWATCH_REDRAW_MS = 250;
+
+/**
+ * The wall clock in ms. A running stopwatch reads it on every draw on purpose: the time is the
+ * clock's, so any draw after a locked phone shows the right number, whatever the draws counted.
+ */
+const readClock = (): number => Date.now();
 
 /** Numbers that are on the number pad and not yet on the card, to use in place of the card's. */
-export type PadOverride = { loadGrams?: number; reps?: number };
+export type PadOverride = { loadGrams?: number; reps?: number; seconds?: number };
 
 export type LogSet = {
   workout: Workout | null;
@@ -50,7 +72,11 @@ export type LogSet = {
   ordinal: number;
   mode: 'record' | 'correct'; // 'correct' when the selected set is already done
   loadGrams: number | null;
-  reps: number | null;
+  reps: number | null; // null when the set is measured by time
+  measure: Measure; // of the selected set: as chosen on screen, else as stored, else the exercise's defaultMeasure
+  seconds: number | null; // marked time; null until the stopwatch stops or a time is typed (a done set: as stored)
+  prefillSeconds: number | null; // what "digitar o tempo" opens with: the last time's, else the planned
+  stopwatch: { running: boolean; elapsedSeconds: number };
   lastTime: LastTimeLine; // the values on the card now (edits included) against the equivalent set last time
   lastTimeWith(override: PadOverride): LastTimeLine; // the same, as if the override were on the card
   canConfirm: boolean;
@@ -60,13 +86,24 @@ export type LogSet = {
   setKind(kind: SetKind): void;
   setLoad(grams: number): void;
   setReps(reps: number): void;
+  setMeasure(measure: Measure): void; // for the selected set only; drops a time marked and not saved
+  setSeconds(seconds: number): void;
+  startStopwatch(): void;
+  stopStopwatch(): void; // marks clampSetSeconds(elapsed) as the time
   confirm(override?: PadOverride): void; // the override is what the number pad had open
   uncomplete(): void;
   remove(): void;
 };
 
 /** What the user changed in the card of one selection and has not saved yet. */
-type Edits = { selectionKey: string; kind?: SetKind; loadGrams?: number; reps?: number };
+type Edits = {
+  selectionKey: string;
+  kind?: SetKind;
+  loadGrams?: number;
+  reps?: number;
+  measure?: Measure;
+  seconds?: number;
+};
 
 /**
  * Everything that lives only on the screen, for one exercise of one workout. `selection` null
@@ -78,6 +115,8 @@ type View = {
   preferKind: SetKind | undefined;
   showLast: boolean;
   edits: Edits | null;
+  /** When the stopwatch was started, in ms; null when it is not running. The time is worked out from it. */
+  stopwatchStartedAt: number | null;
 };
 
 const freshView = (scope: string): View => ({
@@ -86,6 +125,7 @@ const freshView = (scope: string): View => ({
   preferKind: undefined,
   showLast: false,
   edits: null,
+  stopwatchStartedAt: null,
 });
 
 function selectionKeyOf(selection: Selection): string {
@@ -134,21 +174,45 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // bring back what it had on.
   if (stored.scope !== scope) setStored(freshView(scope));
   const view = stored.scope === scope ? stored : freshView(scope);
-  // Choosing another set drops what was adjusted on the previous one: it comes back as the prefill.
+  // Choosing another set drops what was adjusted on the previous one: it comes back as the prefill,
+  // and a stopwatch that was running is cancelled with nothing written.
   const update = (patch: Partial<View>) =>
     setStored((previous) => ({
       ...(previous.scope === scope ? previous : freshView(scope)),
-      ...('selection' in patch ? { edits: null } : null),
+      ...('selection' in patch ? { edits: null, stopwatchStartedAt: null } : null),
       ...patch,
     }));
 
+  // A paused workout has no stopwatch: the count is cancelled, and resuming does not bring it back.
+  const paused = workout !== null && workout.pausedAt !== null;
+  if (paused && stored.stopwatchStartedAt !== null) {
+    setStored({ ...stored, stopwatchStartedAt: null });
+  }
+  const stopwatchStartedAt = paused ? null : view.stopwatchStartedAt;
+  const stopwatchRunning = stopwatchStartedAt !== null;
+  // The time shown is worked out from the clock on every draw (now minus the start), never counted
+  // by draws: these only make the screen draw again, four times a second while it runs.
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    if (!stopwatchRunning) return undefined;
+    const timer = setInterval(redraw, STOPWATCH_REDRAW_MS);
+    return () => clearInterval(timer);
+  }, [stopwatchRunning]);
+
   // The comparison is hidden on every exercise, however the screen is reached again: opening
-  // another exercise on top of this one and coming back does not bring it back on.
+  // another exercise on top of this one and coming back does not bring it back on. Leaving the
+  // screen with the stopwatch running cancels the count and writes nothing.
   useFocusEffect(
     useCallback(() => {
       setStored((previous) =>
         previous.scope === scope && previous.showLast ? { ...previous, showLast: false } : previous,
       );
+      return () =>
+        setStored((previous) =>
+          previous.scope === scope && previous.stopwatchStartedAt !== null
+            ? { ...previous, stopwatchStartedAt: null }
+            : previous,
+        );
     }, [scope]),
   );
 
@@ -212,42 +276,82 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const kind = mode === 'correct' ? (edits?.kind ?? storedKind) : storedKind;
   const ordinal = current?.ordinal ?? 1;
 
+  // The measure the set is stored with, or the exercise's for a set not stored yet; the one chosen
+  // on screen replaces it for this set only.
+  const storedMeasure: Measure = selectedSet?.measure ?? exercise?.defaultMeasure ?? 'reps';
+  const measure = edits?.measure ?? storedMeasure;
+
   // A set to do starts from what the plan and the last time say; a done one from what is stored.
+  const prefillInput: PrefillInput = {
+    sets,
+    kind: storedKind,
+    ordinal,
+    planned: {
+      loadGrams: selectedSet?.plannedLoadGrams ?? null,
+      reps: selectedSet?.plannedReps ?? null,
+      seconds: selectedSet?.plannedSeconds ?? null,
+    },
+    lastSameVariation: lastRead.sameVariation,
+    lastAnywhere: lastRead.anywhere,
+  };
+  const prefilled = prefillSet(prefillInput);
   const base =
     mode === 'correct' && selectedSet
-      ? { loadGrams: selectedSet.loadGrams, reps: selectedSet.reps }
-      : prefillSet({
-          sets,
-          kind: storedKind,
-          ordinal,
-          planned: {
-            loadGrams: selectedSet?.plannedLoadGrams ?? null,
-            reps: selectedSet?.plannedReps ?? null,
-            seconds: selectedSet?.plannedSeconds ?? null,
-          },
-          lastSameVariation: lastRead.sameVariation,
-          lastAnywhere: lastRead.anywhere,
-        });
+      ? {
+          loadGrams: selectedSet.loadGrams,
+          // A done timed set corrected to repetitions has none stored: it offers the prefilled ones.
+          reps: selectedSet.measure === 'reps' ? selectedSet.reps : prefilled.reps,
+        }
+      : prefilled;
   const loadGrams = edits?.loadGrams ?? base.loadGrams;
-  const reps = edits?.reps ?? base.reps;
+  const reps = measure === 'reps' ? (edits?.reps ?? base.reps) : null;
+  // The time is never prefilled: it is measured on the spot. A done timed set shows what it was.
+  const storedSeconds = mode === 'correct' ? (selectedSet?.seconds ?? null) : null;
+  const seconds = measure === 'time' ? (edits?.seconds ?? storedSeconds) : null;
+  const secondsToType = prefillSeconds(prefillInput);
 
-  const canSave = (load: number | null, repetitions: number | null): boolean =>
-    load !== null &&
-    repetitions !== null &&
-    repetitions >= 1 &&
-    (mode === 'record' ||
-      (selectedSet !== null &&
-        (kind !== selectedSet.kind ||
-          load !== selectedSet.loadGrams ||
-          repetitions !== selectedSet.reps)));
-  const canConfirm = canSave(loadGrams, reps);
+  // Nothing is saved while the stopwatch runs: the time is not marked yet.
+  const canSave = (
+    load: number | null,
+    repetitions: number | null,
+    markedSeconds: number | null,
+  ): boolean => {
+    if (load === null || stopwatchRunning) return false;
+    const number = measure === 'time' ? markedSeconds : repetitions;
+    const valid =
+      number !== null &&
+      (measure === 'time' ? number >= MIN_SET_SECONDS && number <= MAX_SET_SECONDS : number >= 1);
+    if (!valid) return false;
+    if (mode === 'record') return true;
+    return (
+      selectedSet !== null &&
+      (kind !== selectedSet.kind ||
+        measure !== selectedSet.measure ||
+        load !== selectedSet.loadGrams ||
+        (measure === 'time'
+          ? markedSeconds !== selectedSet.seconds
+          : repetitions !== selectedSet.reps))
+    );
+  };
+  const canConfirm = canSave(loadGrams, reps, seconds);
+  const canSaveWith = (override: PadOverride): boolean =>
+    canSave(override.loadGrams ?? loadGrams, override.reps ?? reps, override.seconds ?? seconds);
 
   const lastValues = lastTimeValues(slots, last);
   // The set of the turn against the same set of the last time, whatever the card shows now.
   const currentLast = current ? (lastValues[slots.indexOf(current)] ?? null) : null;
-  const lastTimeFor = (load: number | null, repetitions: number | null) =>
+  const lastTimeFor = (
+    load: number | null,
+    repetitions: number | null,
+    markedSeconds: number | null,
+  ) =>
     lastTimeLine(
-      { measure: 'reps', loadGrams: load, reps: repetitions, seconds: null },
+      {
+        measure,
+        loadGrams: load,
+        reps: measure === 'reps' ? repetitions : null,
+        seconds: measure === 'time' ? markedSeconds : null,
+      },
       currentLast,
     );
   const items: PlateBarItem[] = slots.map((slot, index) => {
@@ -258,8 +362,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       kind: slot.kind,
       state: slot.state,
       current: slot.current,
-      // The measure the set was stored with; a set not yet stored comes with the exercise's own.
-      measure: set?.measure ?? exercise?.defaultMeasure ?? 'reps',
+      // The set of the turn is headed by the measure chosen on screen; the others by the one they
+      // were stored with, and a set not stored yet by the exercise's own.
+      measure: slot.current ? measure : (set?.measure ?? exercise?.defaultMeasure ?? 'reps'),
       label: slot.label,
       today: doneSet
         ? { loadGrams: doneSet.loadGrams, reps: doneSet.reps, seconds: doneSet.seconds }
@@ -324,10 +429,23 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     mode,
     loadGrams,
     reps,
-    lastTime: lastTimeFor(loadGrams, reps),
-    lastTimeWith: (override) => lastTimeFor(override.loadGrams ?? loadGrams, override.reps ?? reps),
+    measure,
+    seconds,
+    prefillSeconds: secondsToType,
+    stopwatch: {
+      running: stopwatchRunning,
+      elapsedSeconds:
+        stopwatchStartedAt === null ? 0 : elapsedSeconds(stopwatchStartedAt, readClock()),
+    },
+    lastTime: lastTimeFor(loadGrams, reps, seconds),
+    lastTimeWith: (override) =>
+      lastTimeFor(
+        override.loadGrams ?? loadGrams,
+        override.reps ?? reps,
+        override.seconds ?? seconds,
+      ),
     canConfirm,
-    canConfirmWith: (override) => canSave(override.loadGrams ?? loadGrams, override.reps ?? reps),
+    canConfirmWith: canSaveWith,
     menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',
     pressItem: (key) => {
       if (key === ADD_KEY) {
@@ -346,15 +464,54 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     },
     setLoad: (grams) => edit({ loadGrams: grams }),
     setReps: (next) => edit({ reps: next }),
+    // The choice is for this set only. Going to time opens at the stopwatch, and going back to
+    // repetitions gives back the number that came filled in: a time marked is dropped either way.
+    setMeasure: (next) => {
+      if (next === measure) return;
+      update({
+        edits: {
+          ...edits,
+          selectionKey,
+          measure: next === storedMeasure ? undefined : next,
+          seconds: undefined,
+        },
+        stopwatchStartedAt: null,
+      });
+    },
+    setSeconds: (next) => edit({ seconds: next }),
+    startStopwatch: () => {
+      // The card only offers the stopwatch before a time is marked.
+      if (measure !== 'time' || stopwatchRunning || seconds !== null) return;
+      update({ stopwatchStartedAt: readClock() });
+    },
+    stopStopwatch: () => {
+      if (stopwatchStartedAt === null) return;
+      update({
+        stopwatchStartedAt: null,
+        edits: {
+          ...edits,
+          selectionKey,
+          seconds: clampSetSeconds(elapsedSeconds(stopwatchStartedAt, readClock())),
+        },
+      });
+    },
     confirm: (override = {}) => {
       const confirmedLoad = override.loadGrams ?? loadGrams;
       const confirmedReps = override.reps ?? reps;
-      if (!canSave(confirmedLoad, confirmedReps) || !exercise) return;
-      if (confirmedLoad === null || confirmedReps === null) return;
+      const confirmedSeconds = override.seconds ?? seconds;
+      if (!canSave(confirmedLoad, confirmedReps, confirmedSeconds) || !exercise) return;
+      if (confirmedLoad === null) return;
+      let values: SetValues;
+      if (measure === 'time') {
+        if (confirmedSeconds === null) return;
+        values = { kind, measure: 'time', loadGrams: confirmedLoad, seconds: confirmedSeconds };
+      } else {
+        if (confirmedReps === null) return;
+        values = { kind, measure: 'reps', loadGrams: confirmedLoad, reps: confirmedReps };
+      }
       run(
         mode === 'correct' ? 'corrigir série' : 'concluir série',
         () => {
-          const values = { kind, loadGrams: confirmedLoad, reps: confirmedReps };
           if (selection.type === 'tentative') {
             addCompletedSet(db, exercise.id, { ...values, index: selection.index });
           } else if (mode === 'correct') {

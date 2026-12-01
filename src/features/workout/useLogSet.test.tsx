@@ -1,12 +1,14 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { eq } from 'drizzle-orm';
 import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DbProvider } from '@/db/DbProvider';
-import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { finishWorkout, pauseWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout, removeSet } from '@/db/repositories/workouts';
-import { settings } from '@/db/schema';
+import { exercises, settings } from '@/db/schema';
 import type { Db } from '@/db/types';
+import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
 import { listErrors } from '@/errors/errorLog';
 import {
@@ -35,17 +37,22 @@ beforeEach(() => {
 });
 afterEach(() => clock.mockRestore());
 
-// Every focus effect that is mounted, so a test can take the screen out of focus and back.
+// Every focus effect that is mounted, so a test can take the screen out of focus and back: the
+// cleanup of an effect is what runs when the screen loses focus.
 const mockFocusEffects = new Set<() => void>();
+const mockBlurCleanups = new Set<() => void>();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    useFocusEffect: (effect: () => void) =>
+    useFocusEffect: (effect: () => void | (() => void)) =>
       useEffect(() => {
         mockFocusEffects.add(effect);
-        effect();
+        const cleanup = effect();
+        if (cleanup) mockBlurCleanups.add(cleanup);
         return () => {
           mockFocusEffects.delete(effect);
+          if (cleanup) mockBlurCleanups.delete(cleanup);
+          if (cleanup) cleanup();
         };
       }, [effect]),
   };
@@ -553,5 +560,470 @@ describe('useLogSet', () => {
     await act(async () => result.current.setLoad(50_000));
     await act(async () => result.current.setKind('work'));
     expect(result.current.loadGrams).toBe(50_000);
+  });
+});
+
+describe('useLogSet: the measure, the time and the stopwatch of the set on screen', () => {
+  const NOW = new Date(2026, 11, 1, 18, 42).getTime();
+  const plank: SetDraft = { kind: 'work', loadGrams: 5_000, reps: null, seconds: 45 };
+
+  beforeEach(() => jest.useFakeTimers({ now: NOW }));
+  afterEach(() => jest.useRealTimers());
+
+  /** A seeded exercise turned into a timed one, as a routine exercise. */
+  function timedExercise(db: Db, name: string, sets: SetDraft[]): RoutineExerciseDraft {
+    const draft = exerciseDraft(db, name, sets);
+    db.update(exercises).set({ measure: 'time' }).where(eq(exercises.id, draft.exerciseId)).run();
+    return { ...draft, measure: 'time' };
+  }
+
+  /**
+   * A workout whose first exercise is timed (two sets of 5 kg, 45 s planned) and whose second is
+   * by repetitions (two sets). With `afterEarlier`, the first was done on 26/11 as 6 kg for 50 s
+   * and 6 kg for 55 s.
+   */
+  function startTimedWorkout(db: Db, opts: { afterEarlier?: boolean } = {}): string {
+    const routineId = saveTestRoutine(db, {
+      variations: [
+        {
+          exercises: [
+            timedExercise(db, 'Abdominal infra', [plank, plank]),
+            exerciseDraft(db, 'Voador', [workSet, workSet]),
+          ],
+        },
+      ],
+    });
+    if (opts.afterEarlier) {
+      const startedAt = new Date(2026, 10, 26, 18).getTime();
+      const earlier = startTestWorkout(db, { routineId, now: startedAt });
+      setsOf(db, earlier).forEach((set, index) =>
+        completeSet(
+          db,
+          set.id,
+          { kind: set.kind, measure: 'time', loadGrams: 6_000, seconds: 50 + index * 5 },
+          startedAt + (index + 1) * 60_000,
+        ),
+      );
+      finishWorkout(db, earlier);
+    }
+    return startTestWorkout(db, { routineId });
+  }
+
+  /** A workout of one exercise by repetitions: a warm-up and a work set. */
+  function startRepsWorkout(db: Db): string {
+    return startTestWorkout(db, {
+      routineId: saveTestRoutine(db, {
+        variations: [{ exercises: [exerciseDraft(db, 'Voador', [warmupSet, workSet])] }],
+      }),
+    });
+  }
+
+  const doneCount = (db: Db, workoutId: string, position = 0) =>
+    setsOf(db, workoutId, position).filter((set) => set.completedAt !== null).length;
+
+  it('opens a set of a timed exercise without a time and with the load prefilled', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startTimedWorkout(db));
+
+    expect(result.current.measure).toBe('time');
+    expect(result.current.seconds).toBeNull();
+    expect(result.current.loadGrams).toBe(5_000);
+    expect(result.current.prefillSeconds).toBe(45);
+    expect(result.current.stopwatch).toEqual({ running: false, elapsedSeconds: 0 });
+    expect(result.current.mode).toBe('record');
+    expect(result.current.canConfirm).toBe(false);
+  });
+
+  it('switches only the selected set to time and back to repetitions with its number', async () => {
+    const db = seededDb();
+    const workoutId = startRepsWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    const [, work] = setsOf(db, workoutId);
+    expect(result.current.measure).toBe('reps');
+    expect(result.current.reps).toBe(12);
+
+    // Quadro 9: the card opens at the stopwatch and the head of its table changes at once.
+    await act(async () => result.current.setMeasure('time'));
+    expect(result.current.measure).toBe('time');
+    expect(result.current.seconds).toBeNull();
+    expect(result.current.stopwatch).toEqual({ running: false, elapsedSeconds: 0 });
+    expect(result.current.canConfirm).toBe(false);
+    expect(result.current.items.map((item) => item.measure)).toEqual(['time', 'reps', 'reps']);
+
+    // Back to repetitions: the number that came filled in.
+    await act(async () => result.current.setMeasure('reps'));
+    expect(result.current.measure).toBe('reps');
+    expect(result.current.reps).toBe(12);
+    expect(result.current.items.map((item) => item.measure)).toEqual(['reps', 'reps', 'reps']);
+
+    // The choice is for that set only: the next one is by repetitions again, and so is the
+    // set when it comes back.
+    await act(async () => result.current.setMeasure('time'));
+    await act(async () => result.current.pressItem(work?.id ?? ''));
+    expect(result.current.measure).toBe('reps');
+    await act(async () => result.current.pressItem(setsOf(db, workoutId)[0]?.id ?? ''));
+    expect(result.current.measure).toBe('reps');
+  });
+
+  it('drops the marked time when switching back to repetitions', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startRepsWorkout(db));
+
+    await act(async () => result.current.setMeasure('time'));
+    await act(async () => result.current.setSeconds(40));
+    expect(result.current.seconds).toBe(40);
+    expect(result.current.canConfirm).toBe(true);
+
+    await act(async () => result.current.setMeasure('reps'));
+    expect(result.current.seconds).toBeNull();
+    await act(async () => result.current.setMeasure('time'));
+    expect(result.current.seconds).toBeNull();
+    expect(result.current.canConfirm).toBe(false);
+  });
+
+  it('counts the stopwatch by the clock, not by redraws', async () => {
+    const db = seededDb();
+    const { result, rerender } = await renderLogSet(db, startTimedWorkout(db));
+
+    await act(async () => result.current.startStopwatch());
+    expect(result.current.stopwatch).toEqual({ running: true, elapsedSeconds: 0 });
+
+    // The phone was locked for 50 s: no redraw happened meanwhile, one is enough to be right.
+    jest.setSystemTime(NOW + 50_000);
+    await act(async () => jest.advanceTimersByTime(250));
+    expect(result.current.stopwatch).toEqual({ running: true, elapsedSeconds: 50 });
+
+    // Any draw is enough, with no timer firing: the number is the clock's, not a count of draws.
+    jest.setSystemTime(NOW + 90_000);
+    await rerender({ at: 0 });
+    expect(result.current.stopwatch.elapsedSeconds).toBe(90);
+
+    // It redraws by itself while it runs, four times a second.
+    await act(async () => jest.advanceTimersByTime(1_000));
+    expect(result.current.stopwatch.elapsedSeconds).toBe(91);
+  });
+
+  it('marks the stopped time, clamped to at least 1 second', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startTimedWorkout(db));
+
+    await act(async () => result.current.startStopwatch());
+    await act(async () => result.current.stopStopwatch());
+    expect(result.current.seconds).toBe(1);
+    expect(result.current.stopwatch).toEqual({ running: false, elapsedSeconds: 0 });
+    expect(result.current.canConfirm).toBe(true);
+
+    await act(async () => result.current.setMeasure('reps'));
+    await act(async () => result.current.setMeasure('time'));
+    await act(async () => result.current.startStopwatch());
+    jest.setSystemTime(NOW + 50_900);
+    await act(async () => result.current.stopStopwatch());
+    expect(result.current.seconds).toBe(50);
+
+    // And at most 99 min 59 s.
+    await act(async () => result.current.setMeasure('reps'));
+    await act(async () => result.current.setMeasure('time'));
+    await act(async () => result.current.startStopwatch());
+    jest.setSystemTime(NOW + 50_900 + 7_000_000);
+    await act(async () => result.current.stopStopwatch());
+    expect(result.current.seconds).toBe(5_999);
+  });
+
+  describe('drops the stopwatch, writing nothing', () => {
+    it('on another set', async () => {
+      const db = seededDb();
+      const workoutId = startTimedWorkout(db);
+      const { result } = await renderLogSet(db, workoutId);
+
+      await act(async () => result.current.startStopwatch());
+      await act(async () => result.current.pressItem(setsOf(db, workoutId)[1]?.id ?? ''));
+
+      expect(result.current.stopwatch).toEqual({ running: false, elapsedSeconds: 0 });
+      expect(doneCount(db, workoutId)).toBe(0);
+    });
+
+    it('on another exercise', async () => {
+      const db = seededDb();
+      const workoutId = startTimedWorkout(db);
+      const { result, rerender } = await renderLogSet(db, workoutId);
+
+      await act(async () => result.current.startStopwatch());
+      await rerender({ at: 1 });
+      await rerender({ at: 0 });
+
+      expect(result.current.stopwatch.running).toBe(false);
+      expect(doneCount(db, workoutId)).toBe(0);
+    });
+
+    it('when the screen loses focus, and it stays dropped when the focus comes back', async () => {
+      const db = seededDb();
+      const workoutId = startTimedWorkout(db);
+      const { result } = await renderLogSet(db, workoutId);
+
+      await act(async () => result.current.startStopwatch());
+      await act(async () => mockBlurCleanups.forEach((cleanup) => cleanup()));
+      expect(result.current.stopwatch).toEqual({ running: false, elapsedSeconds: 0 });
+      await act(async () => mockFocusEffects.forEach((effect) => effect()));
+
+      expect(result.current.stopwatch.running).toBe(false);
+      expect(result.current.seconds).toBeNull();
+      expect(doneCount(db, workoutId)).toBe(0);
+    });
+
+    it('when the workout is paused', async () => {
+      const db = seededDb();
+      const workoutId = startTimedWorkout(db);
+      const { result } = await renderLogSet(db, workoutId);
+
+      await act(async () => result.current.startStopwatch());
+      pauseWorkout(db, workoutId);
+      await act(async () => notifyWorkoutsChanged());
+
+      expect(result.current.workout?.pausedAt).not.toBeNull();
+      expect(result.current.stopwatch).toEqual({ running: false, elapsedSeconds: 0 });
+      expect(doneCount(db, workoutId)).toBe(0);
+    });
+
+    it('keeps the time already marked when the screen loses focus: only the count is cancelled', async () => {
+      const db = seededDb();
+      const { result } = await renderLogSet(db, startTimedWorkout(db));
+
+      await act(async () => result.current.setSeconds(40));
+      await act(async () => mockBlurCleanups.forEach((cleanup) => cleanup()));
+
+      expect(result.current.seconds).toBe(40);
+    });
+  });
+
+  it('writes nothing while the stopwatch runs', async () => {
+    const db = seededDb();
+    const workoutId = startTimedWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    await act(async () => result.current.startStopwatch());
+    expect(result.current.canConfirm).toBe(false);
+    expect(result.current.canConfirmWith({ seconds: 45 })).toBe(false);
+    await act(async () => result.current.confirm({ seconds: 45 }));
+
+    expect(doneCount(db, workoutId)).toBe(0);
+    expect(result.current.stopwatch.running).toBe(true);
+  });
+
+  it('saves a timed set with the seconds on the pad', async () => {
+    const db = seededDb();
+    const workoutId = startTimedWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    expect(result.current.canConfirmWith({ seconds: 0 })).toBe(false);
+    expect(result.current.canConfirmWith({ seconds: 6_000 })).toBe(false);
+    expect(result.current.canConfirmWith({ seconds: 45 })).toBe(true);
+    await act(async () => result.current.confirm({ seconds: 45 }));
+
+    expect(setsOf(db, workoutId)[0]).toMatchObject({
+      measure: 'time',
+      seconds: 45,
+      reps: null,
+      loadGrams: 5_000,
+    });
+    // The next set opens by time again, at the start.
+    expect(result.current.ordinal).toBe(2);
+    expect(result.current.measure).toBe('time');
+    expect(result.current.seconds).toBeNull();
+  });
+
+  it('saves the time marked by the stopwatch with the load adjusted on the card', async () => {
+    const db = seededDb();
+    const workoutId = startTimedWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    await act(async () => result.current.startStopwatch());
+    jest.setSystemTime(NOW + 32_000);
+    await act(async () => result.current.stopStopwatch());
+    await act(async () => result.current.setLoad(7_500));
+    await act(async () => result.current.confirm());
+
+    expect(setsOf(db, workoutId)[0]).toMatchObject({
+      measure: 'time',
+      seconds: 32,
+      loadGrams: 7_500,
+    });
+  });
+
+  it('saves a set switched to time on a repetitions exercise, and the others stay by repetitions', async () => {
+    const db = seededDb();
+    const workoutId = startRepsWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    await act(async () => result.current.setMeasure('time'));
+    await act(async () => result.current.confirm({ seconds: 30 }));
+
+    const [first, second] = setsOf(db, workoutId);
+    expect(first).toMatchObject({ measure: 'time', seconds: 30, reps: null, loadGrams: 20_000 });
+    expect(second).toMatchObject({ measure: 'reps', seconds: null });
+    expect(result.current.measure).toBe('reps');
+  });
+
+  it('records one set for two quick taps on "Concluir série" by time', async () => {
+    const db = seededDb();
+    const workoutId = startTimedWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    await act(async () => result.current.setSeconds(45));
+    await act(async () => {
+      result.current.confirm();
+      result.current.confirm();
+    });
+
+    expect(doneCount(db, workoutId)).toBe(1);
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ measure: 'time', seconds: 45 });
+  });
+
+  it('opens a done timed set with its stored time and load, ready to correct', async () => {
+    const db = seededDb();
+    const workoutId = startTimedWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.confirm({ seconds: 30 }));
+    const [first] = setsOf(db, workoutId);
+
+    await act(async () => result.current.pressItem(first?.id ?? ''));
+    expect(result.current.mode).toBe('correct');
+    expect(result.current.measure).toBe('time');
+    expect(result.current.seconds).toBe(30);
+    expect(result.current.loadGrams).toBe(5_000);
+    expect(result.current.canConfirm).toBe(false);
+
+    await act(async () => result.current.setSeconds(35));
+    expect(result.current.canConfirm).toBe(true);
+    await act(async () => result.current.setSeconds(30));
+    expect(result.current.canConfirm).toBe(false);
+
+    await act(async () => result.current.setSeconds(35));
+    await act(async () => result.current.confirm());
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ measure: 'time', seconds: 35 });
+  });
+
+  it('corrects a done timed set to repetitions, which counts as a change of its own', async () => {
+    const db = seededDb();
+    const workoutId = startTimedWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.confirm({ seconds: 30 }));
+    await act(async () => result.current.pressItem(setsOf(db, workoutId)[0]?.id ?? ''));
+
+    await act(async () => result.current.setMeasure('reps'));
+    expect(result.current.measure).toBe('reps');
+    expect(result.current.seconds).toBeNull();
+    await act(async () => result.current.setReps(12));
+    expect(result.current.canConfirm).toBe(true);
+    await act(async () => result.current.confirm());
+
+    expect(setsOf(db, workoutId)[0]).toMatchObject({
+      measure: 'reps',
+      reps: 12,
+      seconds: null,
+      loadGrams: 5_000,
+    });
+  });
+
+  it('offers the seconds of the last time, else the planned ones, to type', async () => {
+    const db = seededDb();
+    const withLast = startTimedWorkout(db, { afterEarlier: true });
+    const { result } = await renderLogSet(db, withLast);
+
+    expect(result.current.prefillSeconds).toBe(50);
+    expect(result.current.seconds).toBeNull();
+    await act(async () => result.current.confirm({ seconds: 48 }));
+    expect(result.current.prefillSeconds).toBe(55);
+
+    const other = seededDb();
+    const { result: fresh } = await renderLogSet(other, startTimedWorkout(other));
+    expect(fresh.current.prefillSeconds).toBe(45);
+  });
+
+  it('heads the selected set with the measure chosen on screen', async () => {
+    const db = seededDb();
+    const workoutId = startTimedWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    expect(result.current.items.map((item) => item.measure)).toEqual(['time', 'time', 'time']);
+
+    await act(async () => result.current.setMeasure('reps'));
+    expect(result.current.items.map((item) => item.measure)).toEqual(['reps', 'time', 'time']);
+
+    // The tentative set takes the measure chosen for it too.
+    await act(async () => result.current.pressItem('add'));
+    expect(result.current.items.map((item) => item.measure)).toEqual(['time', 'time', 'time']);
+    await act(async () => result.current.setMeasure('reps'));
+    expect(result.current.items.map((item) => item.measure)).toEqual(['time', 'time', 'reps']);
+    expect(result.current.items.at(-1)?.state).not.toBe('add');
+  });
+
+  it('gives each plate the measure and the seconds of its own set', async () => {
+    const db = seededDb();
+    const workoutId = startTimedWorkout(db, { afterEarlier: true });
+    const { result } = await renderLogSet(db, workoutId);
+    const [first, second] = setsOf(db, workoutId);
+
+    // A timed exercise with one set done by time, one done by repetitions and one to do.
+    await act(async () => result.current.confirm({ seconds: 48 }));
+    await act(async () => result.current.setMeasure('reps'));
+    await act(async () => result.current.confirm({ reps: 9 }));
+    expect(first?.id).toBeDefined();
+    expect(second?.id).toBeDefined();
+    const items = result.current.items;
+
+    // Done sets keep what they were stored with, and so does the "last time" of each.
+    expect(items[0]).toMatchObject({
+      measure: 'time',
+      today: { loadGrams: 6_000, reps: null, seconds: 48 },
+      last: { measure: 'time', loadGrams: 6_000, reps: null, seconds: 50 },
+    });
+    expect(items[1]).toMatchObject({
+      measure: 'reps',
+      today: { loadGrams: 6_000, reps: 9, seconds: null },
+      last: { measure: 'time', loadGrams: 6_000, reps: null, seconds: 55 },
+    });
+    // Both are done, so the set of the turn is a new one at the end (no dashed plate), which
+    // takes the exercise's own measure.
+    expect(items.map((item) => item.state)).toEqual(['done', 'done', 'pending']);
+    expect(items[2]?.current).toBe(true);
+    expect(items[2]?.measure).toBe('time');
+  });
+
+  it('gives the dashed plate the measure of the exercise, not the one chosen for the set on screen', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startTimedWorkout(db));
+
+    await act(async () => result.current.setMeasure('reps'));
+    expect(result.current.items.at(-1)).toMatchObject({ state: 'add', measure: 'time' });
+  });
+
+  it('compares the marked time with the last timed set: an up diff of "5 s"', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startTimedWorkout(db, { afterEarlier: true }));
+
+    // The load comes from the last time (6 kg). Before a time is marked only it is compared.
+    expect(result.current.loadGrams).toBe(6_000);
+    expect(result.current.lastTime.lastText).toBe('última vez 6 kg × 50 s');
+    expect(result.current.lastTime.diffs).toEqual([]);
+    await act(async () => result.current.setLoad(7_000));
+    expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual(['load']);
+
+    await act(async () => result.current.setLoad(6_000));
+    await act(async () => result.current.setSeconds(55));
+    expect(result.current.lastTime.diffs).toEqual([
+      { field: 'seconds', direction: 'up', text: '5 s', spoken: '5 segundos a mais' },
+    ]);
+    expect(result.current.lastTimeWith({ seconds: 45 }).diffs).toEqual([
+      { field: 'seconds', direction: 'down', text: '5 s', spoken: '5 segundos a menos' },
+    ]);
+  });
+
+  it('compares a set switched to repetitions with a last time by time on the load only', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startTimedWorkout(db, { afterEarlier: true }));
+
+    await act(async () => result.current.setMeasure('reps'));
+    await act(async () => result.current.setReps(10));
+    await act(async () => result.current.setLoad(7_000));
+    expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual(['load']);
   });
 });

@@ -11,6 +11,7 @@ import {
   type WorkoutEntry,
 } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
+import { listStartOptions } from '@/db/repositories/workoutQueries';
 import { getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { formatTime } from '@/domain/dates';
@@ -44,12 +45,22 @@ type DayData = {
   workouts: Map<string, Workout>;
   /** The exercises of the planned workout of a future day. */
   plannedExercises: RoutineExerciseDraft[];
+  /** The first active routine, for a past day with nothing to launch a workout of; `null` without one. */
+  firstRoutineId: string | null;
   error: unknown;
 };
 
 function readDayData(db: Db, day: CalendarDay, today: string): DayData {
-  const data: DayData = { workouts: new Map(), plannedExercises: [], error: null };
+  const data: DayData = {
+    workouts: new Map(),
+    plannedExercises: [],
+    firstRoutineId: null,
+    error: null,
+  };
   try {
+    if (day.date < today && day.entries.length === 0) {
+      data.firstRoutineId = listStartOptions(db)[0]?.routineId ?? null;
+    }
     for (const entry of day.entries) {
       if (entry.kind === 'workout') {
         const workout = getWorkout(db, entry.workoutId);
@@ -200,7 +211,20 @@ function PlannedBlock({
   );
 }
 
-function AbsenceBlock({ entry, date }: { entry: AbsenceEntry; date: string }) {
+/** "Lançar treino neste dia": opens the review of a workout done on that day without the phone at hand. */
+function LaunchButton({ date, routineId }: { date: string; routineId: string }) {
+  const router = useRouter();
+  return (
+    <Button
+      label="Lançar treino neste dia"
+      icon="plus"
+      variant="outline"
+      onPress={() => router.push({ pathname: '/workout/review', params: { date, routineId } })}
+    />
+  );
+}
+
+function AbsenceBlock({ entry, date, past }: { entry: AbsenceEntry; date: string; past: boolean }) {
   const db = useDb();
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
@@ -233,23 +257,43 @@ function AbsenceBlock({ entry, date }: { entry: AbsenceEntry; date: string }) {
       <View style={styles.action}>
         <Button label="Desfazer falta" icon="undo" variant="outline" onPress={undo} />
       </View>
+      {past ? (
+        <View style={styles.launch}>
+          <LaunchButton date={date} routineId={entry.routineId} />
+        </View>
+      ) : null}
     </View>
   );
 }
 
-function Rest({ past }: { past: boolean }) {
+function Rest({
+  date,
+  past,
+  routineId,
+}: {
+  date: string;
+  past: boolean;
+  routineId: string | null;
+}) {
   return (
-    <View style={styles.rest}>
-      <View testID="rest-icon">
-        <Icon name="rest" size={40} color={colors.textFaint} />
-      </View>
-      <AppText variant="heading" color={colors.textSecondary}>
-        descanso
-      </AppText>
-      {past ? (
-        <AppText variant="label" color={colors.textMuted}>
-          Nada foi registrado neste dia.
+    <View>
+      <View style={styles.rest}>
+        <View testID="rest-icon">
+          <Icon name="rest" size={40} color={colors.textFaint} />
+        </View>
+        <AppText variant="heading" color={colors.textSecondary}>
+          descanso
         </AppText>
+        {past ? (
+          <AppText variant="label" color={colors.textMuted}>
+            Nada foi registrado neste dia.
+          </AppText>
+        ) : null}
+      </View>
+      {past && routineId !== null ? (
+        <View style={styles.launch}>
+          <LaunchButton date={date} routineId={routineId} />
+        </View>
       ) : null}
     </View>
   );
@@ -258,7 +302,8 @@ function Rest({ past }: { past: boolean }) {
 /**
  * One day of the calendar: each workout of the day with its times, status and exercises; the
  * planned workout (a card to start it today, the exercises of the variation on a future day); an
- * absence, with the way to undo it; or rest. A past day shows only what happened.
+ * absence, with the way to undo it; or rest. A past day shows only what happened, and offers to
+ * launch a workout on it when it has an absence or nothing at all.
  */
 export function DayView({ day, today }: Props) {
   const db = useDb();
@@ -270,7 +315,9 @@ export function DayView({ day, today }: Props) {
     if (data.error !== null) reportError(data.error, { screen: SCREEN, action: 'carregar dia' });
   }, [data]);
 
-  if (day.entries.length === 0) return <Rest past={day.date < today} />;
+  if (day.entries.length === 0) {
+    return <Rest date={day.date} past={day.date < today} routineId={data.firstRoutineId} />;
+  }
 
   return (
     <View>
@@ -285,7 +332,14 @@ export function DayView({ day, today }: Props) {
           );
         }
         if (entry.kind === 'absence') {
-          return <AbsenceBlock key={`absence-${index}`} entry={entry} date={day.date} />;
+          return (
+            <AbsenceBlock
+              key={`absence-${index}`}
+              entry={entry}
+              date={day.date}
+              past={day.date < today}
+            />
+          );
         }
         if (day.date === today) {
           return (
@@ -330,6 +384,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   action: { marginTop: spacing.lg },
+  launch: { marginTop: spacing.sm },
   exercises: { marginTop: spacing.md },
   estimate: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
   planned: {

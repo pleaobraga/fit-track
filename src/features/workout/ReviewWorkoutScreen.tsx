@@ -3,8 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
+import { createPastWorkout } from '@/db/repositories/pastWorkouts';
 import { startWorkout } from '@/db/repositories/workouts';
 import { ValidationError } from '@/db/types';
+import { todayIsoDate } from '@/domain/dates';
+import { formatDayTitle } from '@/domain/planning/calendar';
 import { variationLabel } from '@/domain/routines/recurrence';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { reportError } from '@/errors/reportError';
@@ -20,6 +23,7 @@ import { TopBar } from '@/ui/TopBar';
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { ReviewExerciseRow } from './ReviewExerciseRow';
 import { RoutineSwitchSheet } from './RoutineSwitchSheet';
+import { useAttempt } from './useAttempt';
 import { toStartInput, useReviewDraft } from './useReviewDraft';
 import { notifyWorkoutsChanged } from './useWorkout';
 
@@ -33,21 +37,32 @@ function exerciseCount(count: number): string {
  * Review before the workout starts: the routine and variation of the day, with the exercises
  * that can be swapped, dropped or added for today only. Nothing is written until "Iniciar
  * treino"; going back leaves no trace.
+ *
+ * With a `date` parameter (a day that passed) it is the launch mode: the same review, to create
+ * the workout of that day afterwards, with no estimate, and "Lançar treino" opens the workout
+ * created, from where its sets are filled.
  */
 export default function ReviewWorkoutScreen() {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
-  const params = useLocalSearchParams<{ routineId?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    routineId?: string | string[];
+    date?: string | string[];
+  }>();
   const routineId =
     (Array.isArray(params.routineId) ? params.routineId[0] : params.routineId) ?? '';
+  const date = (Array.isArray(params.date) ? params.date[0] : params.date) || null;
+  const launching = date !== null;
+  const attempt = useAttempt(SCREEN);
   const draft = useReviewDraft(routineId);
   const { review } = draft;
 
   const [switching, setSwitching] = useState(false);
   // The row whose exercise the picker is going to replace.
   const swapping = useRef<string | null>(null);
-  // Set at the first press and kept: the workout starts once, and the screen is then replaced.
+  // Set at the first press and kept: the workout starts (or is launched) once, and the screen is
+  // then replaced.
   const starting = useRef(false);
 
   const swapPicker = usePickerResult((ids) => {
@@ -89,6 +104,25 @@ export default function ReviewWorkoutScreen() {
   // The rotation continues from the variation of the day: the one after it comes next.
   const upcomingIndex = (review.nextIndex + 1) % review.variationCount;
 
+  const launch = (day: string) => {
+    if (starting.current) return;
+    starting.current = true;
+    let id = '';
+    const created = attempt('lançar treino', () => {
+      id = createPastWorkout(
+        db,
+        { ...toStartInput(review.routineId, review.variationIndex, review.list), date: day },
+        todayIsoDate(),
+      ).id;
+    });
+    if (!created) {
+      starting.current = false;
+      return;
+    }
+    notifyWorkoutsChanged();
+    router.replace(`/workout/${id}`);
+  };
+
   const start = () => {
     if (starting.current) return;
     starting.current = true;
@@ -111,8 +145,19 @@ export default function ReviewWorkoutScreen() {
 
   return (
     <Screen>
-      <TopBar title="Conferir o treino" onBack={() => router.back()} />
+      <TopBar
+        title={launching ? 'Lançar treino' : 'Conferir o treino'}
+        onBack={() => router.back()}
+      />
       <ScrollView style={styles.fill} keyboardShouldPersistTaps="handled">
+        {launching ? (
+          <View style={styles.date}>
+            <Icon name="calendar" size={15} color={colors.textMuted} />
+            <AppText variant="label" color={colors.textSecondary}>
+              {formatDayTitle(date)}
+            </AppText>
+          </View>
+        ) : null}
         <View style={styles.heading}>
           <View style={styles.name}>
             <AppText variant="title" numberOfLines={1}>
@@ -126,8 +171,9 @@ export default function ReviewWorkoutScreen() {
           <View style={styles.tabs}>
             {Array.from({ length: review.variationCount }, (_, index) => {
               const on = index === review.variationIndex;
-              const hint =
-                index === review.nextIndex
+              const hint = launching
+                ? null
+                : index === review.nextIndex
                   ? 'a da vez'
                   : index === upcomingIndex
                     ? 'próxima'
@@ -162,12 +208,14 @@ export default function ReviewWorkoutScreen() {
               {exerciseCount(review.list.length)}
             </AppText>
           </View>
-          <View style={styles.fact}>
-            <Icon name="clock" size={15} color={colors.textMuted} />
-            <AppText variant="label" color={colors.textSecondary}>
-              {`cerca de ${formatMinutes(draft.estimatedSeconds)}`}
-            </AppText>
-          </View>
+          {launching ? null : (
+            <View style={styles.fact}>
+              <Icon name="clock" size={15} color={colors.textMuted} />
+              <AppText variant="label" color={colors.textSecondary}>
+                {`cerca de ${formatMinutes(draft.estimatedSeconds)}`}
+              </AppText>
+            </View>
+          )}
         </View>
 
         <View>
@@ -196,14 +244,16 @@ export default function ReviewWorkoutScreen() {
 
       <View style={styles.footer}>
         <AppText variant="caption" color={colors.textMuted} style={styles.note}>
-          O que você mudar aqui vale só para hoje. A ficha não é alterada.
+          {launching
+            ? 'O treino é criado sem horário. Depois você preenche as séries e, se quiser, o início e o fim.'
+            : 'O que você mudar aqui vale só para hoje. A ficha não é alterada.'}
         </AppText>
         <Button
-          label="Iniciar treino"
-          icon="play"
+          label={launching ? 'Lançar treino' : 'Iniciar treino'}
+          icon={launching ? 'plus' : 'play'}
           variant="primary"
           disabled={review.list.length === 0}
-          onPress={start}
+          onPress={launching ? () => launch(date) : start}
         />
       </View>
 
@@ -224,6 +274,7 @@ export default function ReviewWorkoutScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  date: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
   heading: {
     flexDirection: 'row',
     alignItems: 'center',

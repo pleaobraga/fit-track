@@ -1,6 +1,9 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 
-import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { createPastWorkout } from '@/db/repositories/pastWorkouts';
+import { getRoutineDraft } from '@/db/repositories/routines';
+import { finishWorkout, markWorkoutCompleted } from '@/db/repositories/workoutLifecycle';
 import {
   completeSet,
   getWorkout,
@@ -9,7 +12,7 @@ import {
 } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { seededDb } from '@/testing/routineFixtures';
+import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import WorkoutScreen from './WorkoutScreen';
@@ -32,7 +35,10 @@ jest.mock('expo-router', () => {
   };
 });
 
+const mockOpen = jest.mocked(DateTimePickerAndroid.open);
+
 beforeEach(() => {
+  mockOpen.mockReset();
   mockPush.mockReset();
   mockBack.mockReset();
   mockDismissTo.mockReset();
@@ -231,5 +237,142 @@ describe('WorkoutDetailScreen', () => {
     await fireEvent.press(screen.getByTestId('workout-exercise-Puxada alta pela frente'));
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.queryByText('toque para desfazer')).not.toBeOnTheScreen();
+  });
+
+  describe('a workout launched for a past day', () => {
+    /** A Wednesday, long past: the workout is created now, for that day, without times. */
+    const DAY = '2026-11-25';
+
+    /** "Ficha A1" launched for the day: not concluded, every set pending, times unknown. */
+    function launchedWorkout(db: Db): string {
+      const routineId = saveTestRoutine(db);
+      const variation = getRoutineDraft(db, routineId)?.draft.variations[0];
+      return createPastWorkout(
+        db,
+        {
+          routineId,
+          variationIndex: 0,
+          date: DAY,
+          exercises: (variation?.exercises ?? []).map((exercise) => ({
+            exerciseId: exercise.exerciseId,
+            originalExerciseId: null,
+            sets: exercise.sets,
+          })),
+        },
+        '2026-12-01',
+      ).id;
+    }
+
+    /** Answers the clock that the last press opened with a time (on another day, on purpose). */
+    async function answerClock(hour: number, minute: number) {
+      const options = mockOpen.mock.calls.at(-1)?.[0];
+      await act(async () => {
+        options?.onChange?.(
+          { type: 'set', nativeEvent: {} } as never,
+          new Date(2031, 2, 3, hour, minute),
+        );
+      });
+    }
+
+    async function setTimes(start: [number, number], end: [number, number]) {
+      await fireEvent.press(screen.getByRole('button', { name: /^Início/ }));
+      await answerClock(...start);
+      await fireEvent.press(screen.getByRole('button', { name: /^Fim/ }));
+      await answerClock(...end);
+      await press('Salvar');
+    }
+
+    it('shows "não informado" for the time, no duration, and never the stored placeholder times', async () => {
+      await renderDetail(launchedWorkout);
+
+      expect(screen.getByText('Treino não concluído')).toBeOnTheScreen();
+      expect(screen.getByText('quarta, 25/11')).toBeOnTheScreen();
+      expect(screen.getByText('Horário')).toBeOnTheScreen();
+      expect(screen.getByText('não informado')).toBeOnTheScreen();
+      expect(screen.queryByText('12:00 a 12:00')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+    });
+
+    it('shows no duration for a concluded workout whose times were never informed', async () => {
+      await renderDetail((db) => {
+        const id = launchedWorkout(db);
+        markWorkoutCompleted(db, id);
+        return id;
+      });
+
+      expect(screen.getByText('Treino concluído')).toBeOnTheScreen();
+      expect(screen.getByText('não informado')).toBeOnTheScreen();
+      expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+    });
+
+    it('never offers "Continuar treino", but keeps the other ways out', async () => {
+      await renderDetail(launchedWorkout);
+
+      expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Marcar como concluído' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Excluir treino' })).toBeOnTheScreen();
+    });
+
+    it('still offers no "Continuar treino" once the times are set', async () => {
+      await renderDetail(launchedWorkout);
+
+      await fireEvent.press(screen.getByRole('button', { name: /^Horário/ }));
+      await setTimes([18, 18], [18, 52]);
+
+      expect(screen.getByText('18:18 a 18:52')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Marcar como concluído' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Excluir treino' })).toBeOnTheScreen();
+    });
+
+    it('opens the sheet from "Horário", with nothing chosen and "Salvar" off', async () => {
+      await renderDetail(launchedWorkout);
+      expect(screen.queryByText('Horário do treino')).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: /^Horário/ }));
+
+      expect(screen.getByText('Horário do treino')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(screen.queryByText('Horário do treino')).not.toBeOnTheScreen();
+      expect(screen.getByText('não informado')).toBeOnTheScreen();
+    });
+
+    it('saves the times and shows the new time range and duration', async () => {
+      const { db, id } = await renderDetail((database) => {
+        const workoutId = launchedWorkout(database);
+        markWorkoutCompleted(database, workoutId);
+        return workoutId;
+      });
+      const estimate = Math.round((getWorkout(db, id)?.estimatedSeconds ?? 0) / 60);
+
+      await fireEvent.press(screen.getByRole('button', { name: /^Horário/ }));
+      await setTimes([18, 18], [18, 52]);
+
+      const saved = getWorkout(db, id);
+      expect(saved).toMatchObject({
+        timesKnown: true,
+        startedAt: new Date(2026, 10, 25, 18, 18).getTime(),
+        endedAt: new Date(2026, 10, 25, 18, 52).getTime(),
+      });
+      expect(screen.getByText('Horário salvo')).toBeOnTheScreen();
+      expect(screen.queryByText('Horário do treino')).not.toBeOnTheScreen();
+      expect(screen.getByText('18:18 a 18:52')).toBeOnTheScreen();
+      expect(screen.queryByText('não informado')).not.toBeOnTheScreen();
+      expect(screen.getByText('Duração')).toBeOnTheScreen();
+      expect(screen.getByText(`34 min de ${estimate}`)).toBeOnTheScreen();
+    });
+
+    it('adjusts the times of a normal workout too, starting from its own times', async () => {
+      const { db, id } = await renderDetail(completedWorkout);
+
+      await fireEvent.press(screen.getByRole('button', { name: /^Horário/ }));
+      expect(screen.getByRole('button', { name: /^Início/ })).toHaveTextContent(/18:05/);
+      expect(screen.getByRole('button', { name: /^Fim/ })).toHaveTextContent(/18:39/);
+      await setTimes([18, 0], [18, 40]);
+
+      expect(getWorkout(db, id)?.elapsedMs).toBe(40 * MINUTE);
+      expect(screen.getByText('18:00 a 18:40')).toBeOnTheScreen();
+    });
   });
 });

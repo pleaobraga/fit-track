@@ -284,6 +284,83 @@ describe('DayView', () => {
     },
   );
 
+  it('offers "Lançar treino neste dia" on a past day with an absence, for the routine that was missed', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    registerAbsence(db, '2026-11-26', routineId, TODAY);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    // Under "Desfazer falta", not instead of it.
+    expect(screen.getByRole('button', { name: 'Desfazer falta' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino neste dia' }));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout/review',
+      params: { date: '2026-11-26', routineId },
+    });
+  });
+
+  it('offers "Lançar treino neste dia" on a past day with nothing, for the first active routine', async () => {
+    const db = seededDb();
+    const first = saveTestRoutine(db);
+    saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderDay(db, { date: '2026-11-28', entries: [] });
+
+    expect(screen.getByText('Nada foi registrado neste dia.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino neste dia' }));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout/review',
+      params: { date: '2026-11-28', routineId: first },
+    });
+  });
+
+  it('offers no "Lançar treino neste dia" on an absence of today', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, TODAY, routineId, TODAY);
+    await renderDay(db, dayOf(db, TODAY));
+
+    expect(screen.getByRole('button', { name: 'Desfazer falta' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Lançar treino neste dia' })).not.toBeOnTheScreen();
+  });
+
+  it('offers no "Lançar treino neste dia" on a past day with nothing and no active routine', async () => {
+    const db = seededDb();
+    await renderDay(db, { date: '2026-11-28', entries: [] });
+
+    expect(screen.getByText('Nada foi registrado neste dia.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Lançar treino neste dia' })).not.toBeOnTheScreen();
+  });
+
+  it('offers no "Lançar treino neste dia" on a past day that has a workout', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.queryByRole('button', { name: 'Lançar treino neste dia' })).not.toBeOnTheScreen();
+  });
+
+  it.each([
+    ['today', TODAY],
+    ['a future day', '2026-12-02'],
+  ])('offers no "Lançar treino neste dia" on %s, with a routine at hand', async (_name, date) => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderDay(db, { date, entries: [] });
+
+    expect(screen.queryByRole('button', { name: 'Lançar treino neste dia' })).not.toBeOnTheScreen();
+  });
+
   it('shows both workouts of a day with two', async () => {
     const db = seededDb();
     const routineA = saveTestRoutine(db);

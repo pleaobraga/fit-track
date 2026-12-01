@@ -19,11 +19,18 @@ function bannerParts(items: WorkoutListItem[], today: Date): { lead: string; res
   const day = parseIsoDate(only.date);
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const daysAgo = Math.round((todayStart.getTime() - day.getTime()) / DAY_MS);
-  const when = daysAgo >= WEEKDAY_LIMIT_DAYS ? formatDayMonth(day.getTime()) : weekdayName(day);
+  const when =
+    daysAgo <= 0
+      ? 'hoje'
+      : daysAgo === 1
+        ? 'ontem'
+        : daysAgo >= WEEKDAY_LIMIT_DAYS
+          ? formatDayMonth(day.getTime())
+          : weekdayName(day);
   return { lead: '1 treino não concluído', rest: `, de ${when}` };
 }
 
-/** "1 treino não concluído, de sexta", or "N treinos não concluídos" for several. */
+/** "1 treino não concluído, de sexta" ("de hoje", "de ontem"), or "N treinos não concluídos" for several. */
 export function incompleteBannerText(items: WorkoutListItem[], today: Date): string {
   const { lead, rest } = bannerParts(items, today);
   return lead + rest;

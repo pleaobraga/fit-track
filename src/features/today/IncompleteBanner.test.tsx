@@ -33,6 +33,18 @@ describe('incompleteBannerText', () => {
     expect(incompleteBannerText([friday], monday)).toBe('1 treino não concluído, de sexta');
   });
 
+  it('says "hoje" for a workout of today and "ontem" for one of yesterday', () => {
+    const today = item('f', new Date(2026, 10, 30, 8, 0));
+    const yesterday = item('g', new Date(2026, 10, 29, 20, 0));
+
+    expect(incompleteBannerText([today], monday)).toBe('1 treino não concluído, de hoje');
+    expect(incompleteBannerText([yesterday], monday)).toBe('1 treino não concluído, de ontem');
+    // The day before yesterday is still a weekday.
+    expect(incompleteBannerText([item('h', new Date(2026, 10, 28, 9, 0))], monday)).toBe(
+      '1 treino não concluído, de sábado',
+    );
+  });
+
   it('keeps the weekday up to six days back and switches to the date at seven', () => {
     expect(incompleteBannerText([sixDaysAgo], monday)).toBe('1 treino não concluído, de terça');
     expect(incompleteBannerText([sevenDaysAgo], monday)).toBe('1 treino não concluído, de 23/11');

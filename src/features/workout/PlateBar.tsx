@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -16,7 +16,7 @@ import { colors, fontFamilies, radius } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { Plate } from './Plate';
-import { hiddenCounts, offsetToCenter } from './plateBarLayout';
+import { barLayout, hiddenCounts, offsetToCenter, restingOffsets } from './plateBarLayout';
 
 export type PlateValues = { loadGrams: number | null; reps: number | null };
 
@@ -239,14 +239,31 @@ function RowLabels({ size, testID }: { size: Size; testID: string }) {
   );
 }
 
-type EdgeMarkProps = { text: string; side: 'left' | 'right'; top: number };
+type EdgeMarkProps = {
+  text: string;
+  side: 'left' | 'right';
+  width: number;
+  markTop: number;
+  testID: string;
+};
 
-function EdgeMark({ text, side, top }: EdgeMarkProps) {
+/**
+ * The strip at one end of a scrolling row, where the next set shows faded: it says how many sets
+ * are beyond. It covers only that strip, so the sets in view stay clear to see and to press.
+ */
+function EdgeMark({ text, side, width, markTop, testID }: EdgeMarkProps) {
   return (
-    <View pointerEvents="none" style={[styles.mark, { top, [side]: 4 }]}>
-      <AppText variant="caption" color={colors.textSecondary} style={styles.markText}>
-        {text}
-      </AppText>
+    <View
+      testID={testID}
+      pointerEvents="none"
+      style={[styles.edge, { width, [side]: 0, paddingTop: markTop }]}
+    >
+      <View style={styles.fade} />
+      <View style={styles.mark}>
+        <AppText variant="caption" color={colors.textSecondary} style={styles.markText}>
+          {text}
+        </AppText>
+      </View>
     </View>
   );
 }
@@ -267,14 +284,21 @@ export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-
   const currentIndex = items.findIndex((item) => item.current);
   const comparison = lastLabel !== undefined;
 
+  const measures = useMemo(
+    () => ({ viewportWidth, itemWidth, count }),
+    [viewportWidth, itemWidth, count],
+  );
+  // The row rests only with a set's edge at the gutter, so the left edge never cuts a set.
+  const { gutter, maxStep } = barLayout(measures);
+  const snapOffsets = useMemo(() => restingOffsets(measures), [measures]);
   const centeredOffset =
     viewportWidth > 0 && currentIndex >= 0
-      ? offsetToCenter({ index: currentIndex, viewportWidth, itemWidth, count })
+      ? offsetToCenter({ index: currentIndex, ...measures })
       : 0;
   const hidden: Hidden =
     viewportWidth <= 0
       ? NOTHING_HIDDEN
-      : hiddenCounts({ offsetX: scrolledTo ?? centeredOffset, viewportWidth, itemWidth, count });
+      : hiddenCounts({ offsetX: scrolledTo ?? centeredOffset, ...measures });
 
   const onLayout = (event: LayoutChangeEvent) => setViewportWidth(event.nativeEvent.layout.width);
 
@@ -304,6 +328,9 @@ export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-
           testID={`${testID}-scroll`}
           horizontal
           showsHorizontalScrollIndicator={false}
+          contentContainerStyle={maxStep > 0 ? { paddingHorizontal: gutter } : undefined}
+          snapToOffsets={snapOffsets}
+          decelerationRate="fast"
           scrollEventThrottle={16}
           onLayout={onLayout}
           onScroll={onScroll}
@@ -320,9 +347,23 @@ export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-
             />
           ))}
         </ScrollView>
-        {hidden.left > 0 ? <EdgeMark text={`‹ ${hidden.left}`} side="left" top={markTop} /> : null}
+        {hidden.left > 0 ? (
+          <EdgeMark
+            testID={`${testID}-edge-left`}
+            text={`‹ ${hidden.left}`}
+            side="left"
+            width={gutter}
+            markTop={markTop}
+          />
+        ) : null}
         {hidden.right > 0 ? (
-          <EdgeMark text={`${hidden.right} ›`} side="right" top={markTop} />
+          <EdgeMark
+            testID={`${testID}-edge-right`}
+            text={`${hidden.right} ›`}
+            side="right"
+            width={gutter}
+            markTop={markTop}
+          />
         ) : null}
       </View>
     </View>
@@ -352,11 +393,13 @@ const styles = StyleSheet.create({
   rowLabels: { width: ROW_LABELS_WIDTH },
   rowLabel: { justifyContent: 'center' },
   rowLabelText: { fontSize: 10.5, lineHeight: 16 },
+  edge: { position: 'absolute', top: 0, bottom: 0, alignItems: 'center' },
+  // The next set seen through a veil of the screen's own colour.
+  fade: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
   mark: {
-    position: 'absolute',
     height: MARK_HEIGHT,
     minWidth: MARK_HEIGHT,
-    paddingHorizontal: 7,
+    paddingHorizontal: 5,
     borderRadius: radius.full,
     backgroundColor: colors.surface3,
     alignItems: 'center',

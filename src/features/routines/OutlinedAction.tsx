@@ -13,6 +13,8 @@ type Props = {
   borderColor?: string;
   /** Share the row's width equally with the other buttons of the row. */
   fill?: boolean;
+  /** Dimmed and without action. */
+  disabled?: boolean;
 };
 
 /** A 44 pt button with an outline, an icon and a label: the secondary actions of a screen. */
@@ -23,16 +25,20 @@ export function OutlinedAction({
   color = colors.text,
   borderColor = color,
   fill = false,
+  disabled = false,
 }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         { borderColor },
         fill && styles.fill,
         pressed && styles.pressed,
+        disabled && styles.disabled,
       ]}
     >
       <Icon name={icon} size={17} color={color} />
@@ -56,5 +62,6 @@ const styles = StyleSheet.create({
   },
   fill: { flex: 1 },
   pressed: { opacity: 0.8 },
+  disabled: { opacity: 0.4 },
   label: { fontFamily: fontFamilies.medium },
 });

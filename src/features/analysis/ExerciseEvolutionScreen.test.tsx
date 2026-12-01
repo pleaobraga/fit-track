@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import * as analysisQueries from '@/db/repositories/analysisQueries';
 import type { Db } from '@/db/types';
@@ -277,6 +278,56 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getAllByTestId('evolution-gap')[0]).toHaveStyle({ height: 10 });
   });
 
+  describe('horizontal geometry of the list', () => {
+    const flat = (style: unknown) => StyleSheet.flatten(style as never) as Record<string, number>;
+
+    /** How far from the screen's margin the content of the list starts: list, content, then the block. */
+    function offsets(rowId: string) {
+      const list = screen.getByTestId('evolution-list');
+      const listStyle = flat(list.props.style);
+      const contentStyle = flat(list.props.contentContainerStyle);
+      const row = flat(screen.getByTestId(rowId).props.style);
+      const toText =
+        (listStyle.marginLeft ?? listStyle.marginHorizontal ?? 0) +
+        (contentStyle.paddingLeft ?? contentStyle.paddingHorizontal ?? 0);
+      return {
+        header: toText,
+        text:
+          toText +
+          (row.marginLeft ?? row.marginHorizontal ?? 0) +
+          (row.paddingLeft ?? row.paddingHorizontal ?? 0),
+        tint: toText + (row.marginLeft ?? row.marginHorizontal ?? 0),
+      };
+    }
+
+    it('lines the text of a row up with the screen margin and reaches the tint 8 past it', async () => {
+      const { db, exerciseId, nov26 } = benchWorkouts();
+      await renderEvolution(db, exerciseId);
+
+      const { header, text, tint } = offsets(`evolution-row-${nov26}`);
+
+      // The name, the tag and the charts start at the margin, and so does the text of the row.
+      expect(header).toBe(0);
+      expect(text).toBe(0);
+      // The tinted block is 8 wider than the text on each side (mockup 29, ".v29-row.chg").
+      expect(tint).toBe(-8);
+      const row = flat(screen.getByTestId(`evolution-row-${nov26}`).props.style);
+      expect(row.paddingHorizontal).toBe(8);
+      expect(row.marginHorizontal).toBe(-8);
+    });
+
+    it('is the rule of the blocks of the numbers view too', async () => {
+      const { db, exerciseId, nov26 } = benchWorkouts();
+      await renderEvolution(db, exerciseId);
+      await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+      const { text, tint } = offsets(`number-block-${nov26}`);
+
+      expect(text).toBe(0);
+      expect(tint).toBe(-8);
+    });
+  });
+
   it('opens the analysis of a workout from the list', async () => {
     const { db, exerciseId, nov18 } = benchWorkouts();
     await renderEvolution(db, exerciseId);
@@ -402,6 +453,22 @@ describe('ExerciseEvolutionScreen', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
     expect(screen.queryByText('Nenhum treino neste período')).not.toBeOnTheScreen();
     expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(1);
+  });
+
+  it('keeps saying there is no workout when the only ones have just a warm-up, even for everything', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb();
+    doExercise(db, routineId, name, new Date(2026, 10, 26, 18), [
+      { kind: 'warmup', loadGrams: 20_000, reps: 12 },
+    ]);
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('Nenhum treino neste período')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
+
+    expect(screen.getByText('Nenhum treino neste período')).toBeOnTheScreen();
+    expect(screen.queryByText('Este exercício ainda não foi feito')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Maior carga por treino')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Exportar dados' })).toBeEnabled();
   });
 
   it('shows the empty state and a disabled export for an exercise never done', async () => {

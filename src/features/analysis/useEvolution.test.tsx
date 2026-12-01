@@ -204,6 +204,33 @@ describe('useEvolution', () => {
       expect(latest().measure).toBe('reps');
     });
 
+    it('remembers the measure chosen while the screen lives, also across a period without it', async () => {
+      const bench = evolutionDb('reps');
+      doExercise(bench.db, bench.routineId, bench.name, new Date(2026, 10, 11, 18), timeSets(45));
+      doExercise(
+        bench.db,
+        bench.routineId,
+        bench.name,
+        new Date(2026, 10, 26, 18),
+        repSets([70, 10]),
+      );
+      await renderWithProviders(<Probe id={bench.exerciseId} today="2026-12-20" />, {
+        db: bench.db,
+      });
+      await act(async () => latest().setMeasure('time'));
+      expect(latest().measure).toBe('time');
+
+      // A month back from 20/12 is 20/11: only the repetitions are left.
+      await act(async () => latest().setPeriod('1m'));
+      expect(latest().measures).toEqual(['reps']);
+      expect(latest().measure).toBe('reps');
+
+      // Back where both have points, the choice is still the person's.
+      await act(async () => latest().setPeriod('3m'));
+      expect(latest().measures).toEqual(['reps', 'time']);
+      expect(latest().measure).toBe('time');
+    });
+
     it('opens on the time of an exercise registered by time', async () => {
       const bench = evolutionDb('time');
       doExercise(bench.db, bench.routineId, bench.name, new Date(2026, 10, 26, 18), timeSets(45));

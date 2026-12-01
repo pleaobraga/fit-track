@@ -21,6 +21,7 @@ import {
   saveTestRoutine,
   seededDb,
 } from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { RoutineEditorProvider } from './RoutineEditorContext';
 import RoutineEditorScreen from './RoutineEditorScreen';
@@ -564,6 +565,22 @@ describe('RoutineEditorScreen: menu', () => {
       'Arquivar ficha',
       'Excluir ficha',
     ]);
+  });
+
+  it('does not offer "Excluir ficha" for a routine with a workout', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    startTestWorkout(db, { routineId: id });
+    await renderEditor(db, id);
+
+    await openMenu();
+
+    expect(menuItems().map((item) => item.props.children)).toEqual([
+      'Histórico de alterações',
+      'Duplicar ficha',
+      'Arquivar ficha',
+    ]);
+    expect(screen.queryByRole('menuitem', { name: 'Excluir ficha' })).not.toBeOnTheScreen();
   });
 
   it('leaves out "Excluir ficha" for a routine already used', async () => {

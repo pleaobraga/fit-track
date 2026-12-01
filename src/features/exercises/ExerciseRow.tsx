@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ExerciseListItem } from '@/db/repositories/exercises';
+import { formatDayMonth, parseIsoDate } from '@/domain/dates';
 import { colors, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 
@@ -9,7 +11,10 @@ import { HighlightedName } from './HighlightedName';
 
 type Props = { item: ExerciseListItem; query: string; onPress: () => void };
 
-/** One exercise of the list: its name (with the search matches marked), group tag and a chevron. */
+/**
+ * One exercise of the list: its name (with the search matches marked), group tag, the day it was
+ * last done (nothing when it never was) and a chevron.
+ */
 export function ExerciseRow({ item, query, onPress }: Props) {
   return (
     <Pressable
@@ -19,8 +24,15 @@ export function ExerciseRow({ item, query, onPress }: Props) {
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.text}>
-        <HighlightedName name={item.name} query={query} />
-        <Tag label={item.group.name} />
+        <View style={styles.title}>
+          <HighlightedName name={item.name} query={query} />
+          <Tag label={item.group.name} />
+        </View>
+        {item.lastDoneOn ? (
+          <AppText variant="caption" color={colors.textMuted}>
+            {`última vez em ${formatDayMonth(parseIsoDate(item.lastDoneOn).getTime())}`}
+          </AppText>
+        ) : null}
       </View>
       <Icon name="chevron-right" size={17} color={colors.textMuted} />
     </Pressable>
@@ -38,5 +50,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line1,
   },
   pressed: { backgroundColor: colors.surface0 },
-  text: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  text: { flex: 1, gap: 4 },
+  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
 });

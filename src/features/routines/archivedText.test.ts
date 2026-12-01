@@ -1,4 +1,4 @@
-import { describeArchival } from './archivedText';
+import { describeArchival, describeReactivation } from './archivedText';
 
 const archivedAt = new Date(2026, 10, 30, 18, 42).getTime();
 
@@ -19,5 +19,11 @@ describe('describeArchival', () => {
     expect(describeArchival(archivedAt, 12)).toBe(
       'Arquivada em 30/11/2026. 12 treinos feitos com ela.',
     );
+  });
+});
+
+describe('describeReactivation', () => {
+  it('names the routine that came back', () => {
+    expect(describeReactivation('Ficha C')).toBe('Ficha C reativada');
   });
 });

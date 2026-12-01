@@ -189,7 +189,7 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
       </View>
       {exercise ? (
         <>
-          <UsedInNote usages={exercise.usedIn} />
+          <UsedInNote usages={exercise.usedIn} workoutCount={exercise.workoutCount} />
           <AppText variant="caption" color={colors.textMuted} style={styles.hint}>
             Mudar o nome ou o grupo vale para todo o histórico deste exercício. Para tirá-lo das
             listas sem perder o histórico, use &quot;Arquivar&quot; no menu de três pontos.

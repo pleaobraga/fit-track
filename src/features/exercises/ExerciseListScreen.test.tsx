@@ -2,10 +2,13 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { archiveExercise, listExercises } from '@/db/repositories/exercises';
+import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import { seedDatabase } from '@/db/seed';
 import { createTestDb } from '@/db/testing/createTestDb';
 import type { Db } from '@/db/types';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import ExerciseListScreen from './ExerciseListScreen';
 
@@ -32,7 +35,34 @@ function idOf(db: Db, name: string): string {
   return found.id;
 }
 
+/** A finished workout from "Ficha A" with the first set of its first exercise done. */
+function finishedWorkoutOn(db: Db, startedAt: number): void {
+  const id = startTestWorkout(db, { now: startedAt });
+  const set = getWorkout(db, id)?.exercises[0]?.sets[0];
+  if (!set) throw new Error('The workout has no set');
+  completeSet(db, set.id, { kind: set.kind, loadGrams: 50_000, reps: 10 }, startedAt + 60_000);
+  finishWorkout(db, id);
+}
+
 describe('ExerciseListScreen', () => {
+  it('shows when each exercise was last done, and nothing for one never done', async () => {
+    const db = seededDb();
+    finishedWorkoutOn(db, new Date(2026, 10, 10, 18, 0).getTime());
+    finishedWorkoutOn(db, new Date(2026, 10, 26, 23, 50).getTime());
+    await renderWithProviders(<ExerciseListScreen />, { db });
+
+    // The list is long, so each exercise is reached through its group.
+    await fireEvent.press(screen.getByRole('button', { name: 'Quadríceps' }));
+    const done = within(screen.getByTestId(`exercise-row-${idOf(db, 'Leg press 45°')}`));
+    expect(done.getByText('última vez em 26/11')).toBeOnTheScreen();
+    expect(screen.getAllByText(/última vez em/)).toHaveLength(1);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Peito' }));
+    const never = within(screen.getByTestId(`exercise-row-${idOf(db, 'Voador')}`));
+    expect(never.getByText('Voador')).toBeOnTheScreen();
+    expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
+  });
+
   it('shows every exercise with its group tag', async () => {
     const db = seededDb();
     await renderWithProviders(<ExerciseListScreen />, { db });

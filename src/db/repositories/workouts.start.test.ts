@@ -2,12 +2,14 @@ import { count, eq } from 'drizzle-orm';
 
 import {
   A1_EXERCISES,
+  exerciseDraft,
   exerciseId,
   saveTestRoutine,
   seededDb,
   workSet,
 } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
+import { workoutTitle } from '@/domain/workouts/titles';
 
 import { exercises, workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
@@ -37,6 +39,32 @@ function rowCount(db: Db, table: typeof workouts | typeof workoutExercises | typ
 }
 
 describe('startWorkout', () => {
+  it('stores the number alone as the label of a routine that is not "Ficha X", which old workouts do not have', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db, {
+      name: 'Peito e costas',
+      variations: [
+        { exercises: [exerciseDraft(db, 'Voador')] },
+        { exercises: [exerciseDraft(db, 'Voador')] },
+      ],
+    });
+    const id = startTestWorkout(db, { routineId, now: at });
+
+    const workout = getWorkout(db, id);
+    expect(workout?.variationLabel).toBe('1');
+    expect(workoutTitle(workout as NonNullable<typeof workout>)).toBe('Peito e costas, variação 1');
+
+    // A workout stored before the label was shortened keeps its title.
+    db.update(workouts)
+      .set({ variationLabel: 'Peito e costas 1' })
+      .where(eq(workouts.id, id))
+      .run();
+    const old = getWorkout(db, id);
+    expect(workoutTitle(old as NonNullable<typeof old>)).toBe(
+      'Peito e costas, variação Peito e costas 1',
+    );
+  });
+
   it('copies the variation into the workout: exercises in order, sets with planned values', () => {
     const db = seededDb();
     const id = startTestWorkout(db, { now: at });

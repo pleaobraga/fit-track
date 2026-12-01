@@ -28,11 +28,25 @@ export const SHORT_LABEL_PATTERN = /^Ficha (.{1,3})$/;
 export const VARIATION_NAME_MAX_LENGTH = 20;
 
 /**
- * The label a variation has without a custom name: "A1" for "Ficha A", or the whole
- * routine name plus the number for other names. With a single variation the number
- * is left out.
+ * The label a variation has without a custom name: "A1" for "Ficha A" (just "A" with a single
+ * variation), or only the number ("1", "2") for any other routine name.
  */
 export function automaticVariationLabel(routineName: string, index: number, total: number): string {
+  const short = SHORT_LABEL_PATTERN.exec(routineName.trim())?.[1];
+  if (short === undefined) return String(index + 1);
+  return total === 1 ? short : `${short}${index + 1}`;
+}
+
+/**
+ * The automatic label of other routine names before it was shortened: the whole name and the
+ * number ("Peito e costas 1"), the name alone with a single variation. Workouts stored then keep
+ * it, so a stored label equal to this one is still an automatic label, not a name the user chose.
+ */
+export function legacyAutomaticVariationLabel(
+  routineName: string,
+  index: number,
+  total: number,
+): string {
   const name = routineName.trim();
   const short = SHORT_LABEL_PATTERN.exec(name)?.[1];
   if (total === 1) return short ?? name;

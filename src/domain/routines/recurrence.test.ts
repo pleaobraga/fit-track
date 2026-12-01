@@ -2,6 +2,7 @@ import {
   automaticVariationLabel,
   describeRecurrence,
   draftVariationLabels,
+  legacyAutomaticVariationLabel,
   normalizeVariationName,
   variationLabel,
 } from '@/domain/routines/recurrence';
@@ -61,40 +62,55 @@ describe('variationLabel', () => {
     expect(variationLabel('Ficha A', 1, 2, null)).toBe('A2');
   });
 
-  it('uses the whole name followed by a space and the number otherwise', () => {
-    expect(variationLabel('Peito e ombro', 1, 2, null)).toBe('Peito e ombro 2');
+  it('is only the number for a name that is not "Ficha X"', () => {
+    expect(variationLabel('Peito e ombro', 0, 2, null)).toBe('1');
+    expect(variationLabel('Peito e ombro', 1, 2, null)).toBe('2');
   });
 
-  it('omits the number with a single variation', () => {
+  it('is "1" for a single variation of another name, and the letter alone for "Ficha X"', () => {
     expect(variationLabel('Ficha C', 0, 1, null)).toBe('C');
-    expect(variationLabel('Peito e ombro', 0, 1, null)).toBe('Peito e ombro');
+    expect(variationLabel('Peito e ombro', 0, 1, null)).toBe('1');
   });
 
   it('accepts up to three characters after "Ficha "', () => {
     expect(variationLabel('Ficha ABC', 0, 2, null)).toBe('ABC1');
   });
 
-  it('uses the whole name when the text after "Ficha " is longer than three characters', () => {
-    expect(variationLabel('Ficha pesada', 0, 2, null)).toBe('Ficha pesada 1');
-    expect(variationLabel('Ficha pesada', 0, 1, null)).toBe('Ficha pesada');
+  it('is only the number when the text after "Ficha " is longer than three characters', () => {
+    expect(variationLabel('Ficha pesada', 0, 2, null)).toBe('1');
+    expect(variationLabel('Ficha pesada', 0, 1, null)).toBe('1');
   });
 
   it('ignores whitespace around the name', () => {
     expect(variationLabel('Ficha A ', 0, 2, null)).toBe('A1');
     expect(variationLabel('  Ficha B', 1, 2, null)).toBe('B2');
     expect(variationLabel(' Ficha C ', 0, 1, null)).toBe('C');
-    expect(variationLabel(' Peito e ombro ', 1, 2, null)).toBe('Peito e ombro 2');
-    expect(variationLabel('Peito e ombro  ', 0, 1, null)).toBe('Peito e ombro');
+    expect(variationLabel(' Peito e ombro ', 1, 2, null)).toBe('2');
+    expect(variationLabel('Peito e ombro  ', 0, 1, null)).toBe('1');
   });
 });
 
 describe('automaticVariationLabel', () => {
-  it('numbers the variations of other routine names', () => {
-    expect(automaticVariationLabel('Ficha Teste', 1, 2)).toBe('Ficha Teste 2');
+  it('numbers the variations of other routine names, with the number alone', () => {
+    expect(automaticVariationLabel('Ficha Teste', 1, 2)).toBe('2');
   });
 
   it('uses the short label of "Ficha X" names', () => {
     expect(automaticVariationLabel('Ficha A', 0, 2)).toBe('A1');
+  });
+});
+
+describe('legacyAutomaticVariationLabel', () => {
+  it('is the label old workouts stored: the whole name and the number for other names', () => {
+    expect(legacyAutomaticVariationLabel('Peito e ombro', 0, 2)).toBe('Peito e ombro 1');
+    expect(legacyAutomaticVariationLabel(' Peito e ombro ', 1, 2)).toBe('Peito e ombro 2');
+    expect(legacyAutomaticVariationLabel('Peito e ombro', 0, 1)).toBe('Peito e ombro');
+    expect(legacyAutomaticVariationLabel('Ficha pesada', 0, 2)).toBe('Ficha pesada 1');
+  });
+
+  it('is the label of today for "Ficha X" names', () => {
+    expect(legacyAutomaticVariationLabel('Ficha A', 1, 2)).toBe('A2');
+    expect(legacyAutomaticVariationLabel('Ficha C', 0, 1)).toBe('C');
   });
 });
 
@@ -136,6 +152,17 @@ describe('normalizeVariationName', () => {
   it('gives no name when nothing was typed', () => {
     expect(normalizeVariationName(undefined, 'Ficha A', 0, 2)).toBeNull();
     expect(normalizeVariationName(null, 'Ficha A', 0, 2)).toBeNull();
+  });
+
+  it('gives no name for the number alone of a routine that is not "Ficha X"', () => {
+    expect(normalizeVariationName('1', 'Peito e ombro', 0, 2)).toBeNull();
+    expect(normalizeVariationName('2', 'Peito e ombro', 0, 2)).toBe('2');
+  });
+
+  it('keeps the old automatic label as an ordinary custom name now', () => {
+    expect(normalizeVariationName('Peito e ombro 1', 'Peito e ombro', 0, 2)).toBe(
+      'Peito e ombro 1',
+    );
   });
 
   it('keeps the automatic label of another variation as a name', () => {

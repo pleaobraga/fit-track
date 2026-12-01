@@ -388,7 +388,7 @@ describe('RoutineEditorScreen: saving', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A variação Treino está sem exercícios.');
+    expect(screen.getByRole('alert')).toHaveTextContent('A variação 1 está sem exercícios.');
     // Not in the list's header, which scrolls away: the line stays where it is seen.
     expect(within(screen.getByTestId('exercise-list')).queryByRole('alert')).not.toBeOnTheScreen();
     expect(scroll).not.toHaveBeenCalled();
@@ -977,6 +977,16 @@ describe('RoutineEditorScreen: variation names', () => {
     expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('A2');
     await fireEvent.press(screen.getByRole('button', { name: 'Foco peito' }));
     expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('Foco peito');
+  });
+
+  it('fills the name field and the tabs with the number alone for a routine that is not "Ficha X"', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db, { name: 'Peito e ombro' }));
+
+    expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('1');
+    expect(screen.getByRole('button', { name: '1' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '2' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Peito e ombro/ })).not.toBeOnTheScreen();
   });
 
   it('lays the tabs in a single row that scrolls sideways', async () => {

@@ -2,6 +2,8 @@
 
 Desenho da última entrega, as análises, como ficou depois da conversa de 01/12/2026. Completa a seção 5.7 do [desenho geral](2026-11-30-fit-track-design.md) e substitui o que ela dizia sobre onde fica a evolução de cada exercício.
 
+Situação: telas 29 a 32 aprovadas pelo usuário em 01/12/2026 ("as telas estão aprovadas"), com a evolução na forma da proposta B da tela 32. As regras marcadas como "proposta" são construídas como estão escritas, salvo aviso dele.
+
 Cada item está marcado como "decidido" (dito pelo usuário) ou "proposta" (preenchido pelo Claude, para o usuário confirmar; é construído como está escrito, salvo aviso dele).
 
 Telas de referência: [29-evolucao-pela-ordem](telas/29-evolucao-pela-ordem.html), [30-evolucao-em-numeros](telas/30-evolucao-em-numeros.html), [31-exportar-csv](telas/31-exportar-csv.html) e [32-onde-ficam-as-analises](telas/32-onde-ficam-as-analises.html). Continuam valendo, para o que não mudou, [09-analises-e-configuracoes](telas/09-analises-e-configuracoes.html) e [15-analises-estados-complementares](telas/15-analises-estados-complementares.html).
@@ -16,6 +18,7 @@ O usuário quer ver se está evoluindo: carga, repetições e trabalho de cada e
 - A aba Análises tem um seletor de três opções no topo: **Treinos**, **Exercícios** e **Simulador**. (decidido, tela 32 quadro 2)
   - **Treinos:** o histórico de treinos, como já desenhado (tela 09), e a análise de um treino ao tocar num deles.
   - **Exercícios:** busca e lista dos exercícios que têm pelo menos um treino, cada linha com o nome, o grupo muscular e "N treinos · última vez em dd/mm". Tocar num abre a evolução dele. (decidido, tela 32 quadro 2)
+    - Na linha, a etiqueta do grupo muscular fica ao lado do nome, como na aba Exercícios, e só desce quando não cabe. Quando desce, vai para a linha de baixo, a de "N treinos · última vez em dd/mm", à esquerda desse texto, como estava no desenho. O nome quebra em até duas linhas. (decidido em 01/12/2026: "a tag do exercício só desce se não couber" e "continua na mesma linha do treino e data como você colocou", sobre o quadro 4 da terceira fileira da tela 32)
   - **Simulador:** o simulador de trabalho, como já desenhado.
 - O seletor abre em "Treinos". (proposta)
 

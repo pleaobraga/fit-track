@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import fs from 'node:fs';
 import path from 'node:path';
 
 import { migrateWithForeignKeysOff, migrateWithForeignKeysOffAsync } from './migrate';
@@ -69,7 +70,12 @@ describe('migrateWithForeignKeysOff', () => {
     migrateWithForeignKeysOff(db, applyMigrations(db));
 
     expect(db.select().from(muscleGroups).all()).toEqual(groupsBefore);
-    expect(db.all(sql`SELECT hash FROM __drizzle_migrations`)).toHaveLength(1);
+    const migrationFolders = fs
+      .readdirSync(MIGRATIONS_FOLDER, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory());
+    expect(db.all(sql`SELECT hash FROM __drizzle_migrations`)).toHaveLength(
+      migrationFolders.length,
+    );
     expect(foreignKeysEnabled(db)).toBe(1);
   });
 

@@ -11,7 +11,7 @@ import { useAttempt } from '@/errors/useAttempt';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { Icon } from '@/ui/Icon';
+import { Icon, type IconName } from '@/ui/Icon';
 import { useToast } from '@/ui/toast/useToast';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
@@ -23,14 +23,48 @@ type Props = {
   workout: Workout;
   /** What sits on the left while the workout runs: the way back to the summary. */
   left: ReactNode;
+  /** Buttons drawn left of the pause button, only while the workout runs. */
+  actions?: ReactNode;
 };
+
+/**
+ * A square button of the top bar. Active, the outline and the icon take the accent colour and the
+ * button says it is selected.
+ */
+export function TopBarIconButton({
+  icon,
+  label,
+  active = false,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.iconButton,
+        active && styles.iconButtonOn,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Icon name={icon} size={18} color={active ? colors.accent : undefined} />
+    </Pressable>
+  );
+}
 
 /**
  * The top of the workout screens. Running, it holds `left` and the button that pauses. Paused,
  * it holds the workout's name and the two ways out, "Encerrar" and "Continuar", with a note of
  * when it was paused.
  */
-export function WorkoutTopBar({ workout, left }: Props) {
+export function WorkoutTopBar({ workout, left, actions }: Props) {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
@@ -65,14 +99,8 @@ export function WorkoutTopBar({ workout, left }: Props) {
     return (
       <View style={styles.row}>
         <View style={styles.left}>{left}</View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Pausar treino"
-          onPress={pause}
-          style={({ pressed }) => [styles.pause, pressed && styles.pressed]}
-        >
-          <Icon name="pause" size={18} />
-        </Pressable>
+        {actions}
+        <TopBarIconButton icon="pause" label="Pausar treino" onPress={pause} />
       </View>
     );
   }
@@ -127,7 +155,7 @@ const styles = StyleSheet.create({
   column: { gap: spacing.md },
   left: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   title: { flex: 1 },
-  pause: {
+  iconButton: {
     width: 44,
     height: 44,
     borderRadius: radius.md,
@@ -136,6 +164,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconButtonOn: { borderColor: colors.accent },
   pressed: { backgroundColor: colors.surface2 },
   notice: {
     flexDirection: 'row',

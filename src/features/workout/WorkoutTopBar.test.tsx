@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
@@ -7,7 +8,9 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
-import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
+import { colors } from '@/theme/tokens';
+
+import { PausedDim, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 import { useReloadOnWorkoutsChanged, useWorkout } from './useWorkout';
 
 const mockDismissAll = jest.fn();
@@ -32,13 +35,13 @@ function Reader() {
   return null;
 }
 
-function Bar({ workoutId }: { workoutId: string }) {
+function Bar({ workoutId, actions }: { workoutId: string; actions?: ReactNode }) {
   const { workout } = useWorkout(workoutId);
   if (workout === null) return null;
   return (
     <>
       <Reader />
-      <WorkoutTopBar workout={workout} left={<Text>Resumo do treino</Text>} />
+      <WorkoutTopBar workout={workout} left={<Text>Resumo do treino</Text>} actions={actions} />
       <PausedDim paused={workout.pausedAt !== null}>
         <Text>Conteúdo</Text>
       </PausedDim>
@@ -46,10 +49,10 @@ function Bar({ workoutId }: { workoutId: string }) {
   );
 }
 
-async function renderBar() {
+async function renderBar(actions?: ReactNode) {
   const db = seededDb();
   const workoutId = startTestWorkout(db);
-  await renderWithProviders(<Bar workoutId={workoutId} />, { db });
+  await renderWithProviders(<Bar workoutId={workoutId} actions={actions} />, { db });
   return { db, workoutId };
 }
 
@@ -164,5 +167,51 @@ describe('WorkoutTopBar', () => {
 
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+  });
+
+  it('renders the actions only while the workout runs, left of the pause button', async () => {
+    await renderBar(<Text>Ação</Text>);
+    const labels = screen
+      .getAllByText(/^(Ação|Resumo do treino)$/)
+      .map((node) => node.props.children);
+    expect(labels).toEqual(['Resumo do treino', 'Ação']);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(1);
+
+    await press('Pausar treino');
+
+    expect(screen.queryByText('Ação')).not.toBeOnTheScreen();
+    expect(screen.getByText(/Treino pausado às/)).toBeOnTheScreen();
+  });
+
+  describe('TopBarIconButton', () => {
+    const onPress = jest.fn();
+    beforeEach(() => onPress.mockReset());
+
+    // lucide gives its svg the colour as `stroke`.
+    const strokes = () => JSON.stringify(screen.toJSON()).match(/"stroke":"[^"]+"/g);
+
+    it('is a 44 × 44 outlined button that presses', async () => {
+      await renderWithProviders(<TopBarIconButton icon="edit" label="Editar" onPress={onPress} />);
+
+      const button = screen.getByRole('button', { name: 'Editar' });
+      expect(button).toHaveStyle({ width: 44, height: 44, borderColor: colors.line2 });
+      expect(button).toHaveProp('accessibilityState', expect.objectContaining({ selected: false }));
+      expect(strokes()).toEqual([`"stroke":"${colors.text}"`]);
+      await fireEvent.press(button);
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws the accent outline and the selected state when active', async () => {
+      await renderWithProviders(
+        <TopBarIconButton icon="edit" label="Editar" active onPress={onPress} />,
+      );
+
+      const button = screen.getByRole('button', { name: 'Editar' });
+      expect(button).toHaveStyle({ borderColor: colors.accent });
+      expect(button).toBeSelected();
+      expect(strokes()).toEqual([`"stroke":"${colors.accent}"`]);
+      expect(button).toHaveStyle({ width: 44, height: 44 });
+    });
   });
 });

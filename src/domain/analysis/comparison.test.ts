@@ -83,6 +83,24 @@ describe('numberRows', () => {
     expect(rows[7]).toMatchObject({ diffs: null, note: 'primeiro treino do período' });
   });
 
+  it('skips a workout of another position when comparing with the same position', () => {
+    // 03/11 against 13/10: the 20/10 workout in between was done in the 3rd position
+    const rows = numberRows(points, 'reps', 'samePosition');
+    expect(rows[3]?.date).toBe('2026-11-03');
+    expect(rows[3]?.diffs?.map((d) => [d.direction, d.text])).toEqual([
+      ['same', '='],
+      ['up', '2 reps'],
+      ['up', '145 kg'],
+    ]);
+  });
+
+  it('gives each equal difference its own object', () => {
+    const diffs = numberRows(points, 'reps', 'previous')[4]?.diffs;
+    const other = numberRows(points, 'reps', 'samePosition')[0]?.diffs;
+    expect(diffs?.[1]).toEqual({ direction: 'same', text: '=', spoken: 'igual' });
+    expect(diffs?.[1]).not.toBe(other?.[0]);
+  });
+
   it('gives a single workout its note and no differences in both modes', () => {
     for (const mode of ['previous', 'samePosition'] as const) {
       const rows = numberRows(points.slice(0, 1), 'reps', mode);
@@ -185,12 +203,12 @@ describe('positionSummary', () => {
     ]);
     expect(summary?.cards[0]?.diffs).toBeNull();
     expect(summary?.cards[1]?.diffs?.map((d) => [d.direction, d.text])).toEqual([
-      ['down', '3,8 kg'],
+      ['down', '3,7 kg'],
       ['down', '1,7 reps'],
       ['down', '188 kg'],
     ]);
     expect(summary?.cards[1]?.diffs?.map((d) => d.spoken)).toEqual([
-      '3,8 kg a menos',
+      '3,7 kg a menos',
       '1,7 repetições a menos',
       '188 kg a menos',
     ]);
@@ -226,7 +244,65 @@ describe('positionSummary', () => {
       ['down', '2 reps'],
       ['up', '67 kg'],
     ]);
+    expect(summary?.cards[2]?.diffs?.map((d) => [d.direction, d.text])).toEqual([
+      ['same', '='],
+      ['same', '='],
+      ['down', '13 kg'],
+    ]);
     expect(summary?.caption).toBe('Diferenças em relação ao 2º, a posição de sempre.');
+  });
+
+  it('takes the differences between the averages as shown, for repetitions', () => {
+    // averages 7,25 and 5,33 are shown as 7,3 and 5,3: the difference is 2, not 1,9
+    const summary = positionSummary(
+      [
+        point(1, 1, 70_000, 7, 100_000),
+        point(2, 1, 70_000, 7, 100_000),
+        point(3, 1, 70_000, 7, 100_000),
+        point(4, 1, 70_000, 8, 100_000),
+        point(5, 2, 70_000, 5, 100_000),
+        point(6, 2, 70_000, 5, 100_000),
+        point(7, 2, 70_000, 6, 100_000),
+      ],
+      'reps',
+    );
+    expect(summary?.cards.map((c) => c.values[1]?.text)).toEqual(['7,3', '5,3']);
+    expect(summary?.cards[1]?.diffs?.[1]).toMatchObject({ direction: 'down', text: '2 reps' });
+  });
+
+  it('takes the differences between the averages as shown, for time', () => {
+    // averages 10,5 s and 5,33 s are shown as 11 s and 5 s: the difference is 6 s, not 5 s
+    const summary = positionSummary(
+      [
+        point(1, 1, 10, 0, 100),
+        point(2, 1, 10, 0, 100),
+        point(3, 1, 11, 0, 100),
+        point(4, 1, 11, 0, 100),
+        point(5, 2, 5, 0, 100),
+        point(6, 2, 5, 0, 100),
+        point(7, 2, 6, 0, 100),
+      ],
+      'time',
+    );
+    expect(summary?.cards.map((c) => c.values[0]?.text)).toEqual(['11 s', '5 s']);
+    expect(summary?.cards[1]?.diffs?.[0]).toMatchObject({ direction: 'down', text: '6 s' });
+    expect(summary?.cards[1]?.diffs?.[0]?.spoken).toBe('6 segundos a menos');
+  });
+
+  it('shows equal when the shown averages are equal but the unrounded ones are not', () => {
+    const summary = positionSummary(
+      [
+        point(1, 1, 70_040, 8, 1_000_400),
+        point(2, 1, 70_040, 8, 1_000_400),
+        point(3, 2, 69_960, 8, 999_600),
+      ],
+      'reps',
+    );
+    expect(summary?.cards.map((c) => c.values.map((v) => v.text))).toEqual([
+      ['70', '8', '1.000'],
+      ['70', '8', '1.000'],
+    ]);
+    expect(summary?.cards[1]?.diffs?.map((d) => d.direction)).toEqual(['same', 'same', 'same']);
   });
 
   it('averages zero loads without NaN', () => {

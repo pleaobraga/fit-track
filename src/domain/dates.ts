@@ -32,7 +32,8 @@ export function parseIsoDate(iso: string): Date {
 }
 
 const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-const MONTH_NAMES = [
+/** Lowercase month names in Portuguese, January first. */
+export const MONTH_NAMES = [
   'janeiro',
   'fevereiro',
   'março',

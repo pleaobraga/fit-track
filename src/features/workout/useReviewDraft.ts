@@ -13,6 +13,7 @@ import {
 } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
+import { moveItem } from '@/domain/list';
 import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
 import { estimateSeconds } from '@/domain/workouts/estimate';
@@ -73,6 +74,11 @@ export function replaceInReview(
 
 export function removeFromReview(list: ReviewExercise[], key: string): ReviewExercise[] {
   return list.filter((item) => item.key !== key);
+}
+
+/** The list after the row at `from` is dragged to `to`; every row keeps its key and its changes. */
+export function moveInReview(list: ReviewExercise[], from: number, to: number): ReviewExercise[] {
+  return moveItem(list, from, to);
 }
 
 /** Puts the exercises at the end, each with two work sets and nothing planned. */
@@ -175,6 +181,8 @@ export type ReviewDraftApi = {
   selectRoutine(routineId: string): void;
   replace(key: string, exerciseId: string): void;
   remove(key: string): void;
+  /** Drags the exercise at position `from` to position `to`. */
+  move(from: number, to: number): void;
   add(exerciseIds: string[]): void;
 };
 
@@ -283,6 +291,11 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     [changeList],
   );
 
+  const move = useCallback(
+    (from: number, to: number) => changeList((list) => moveInReview(list, from, to)),
+    [changeList],
+  );
+
   const add = useCallback(
     (exerciseIds: string[]) => {
       const exercises = exerciseIds.map((id) => lookUp(db, id));
@@ -305,6 +318,7 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     selectRoutine,
     replace,
     remove,
+    move,
     add,
   };
 }

@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import { useDb } from '@/db/DbProvider';
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
@@ -145,108 +146,118 @@ export default function ReviewWorkoutScreen() {
         title={launching ? 'Lançar treino' : 'Conferir o treino'}
         onBack={() => router.back()}
       />
-      <ScrollView style={styles.fill} keyboardShouldPersistTaps="handled">
-        {launching ? (
-          <View style={styles.date}>
-            <Icon name="calendar" size={15} color={colors.textMuted} />
-            <AppText variant="label" color={colors.textSecondary}>
-              {formatDayTitle(date)}
-            </AppText>
-          </View>
-        ) : null}
-        <View style={styles.heading}>
-          <View style={styles.name}>
-            <AppText variant="title" numberOfLines={1}>
-              {review.routineName}
-            </AppText>
-          </View>
-          <OutlinedAction label="Trocar ficha" icon="swap" onPress={() => setSwitching(true)} />
-        </View>
-
-        {review.variationCount > 1 ? (
-          <ScrollView
-            testID="review-tabs"
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.tabsScroll}
-            contentContainerStyle={styles.tabs}
-          >
-            {review.variationLabels.map((label, index) => {
-              const on = index === review.variationIndex;
-              const hint = launching
-                ? null
-                : index === review.nextIndex
-                  ? 'a da vez'
-                  : index === upcomingIndex
-                    ? 'próxima'
-                    : null;
-              return (
-                <Pressable
-                  key={index}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => draft.selectVariation(index)}
-                  style={[styles.tab, on && styles.tabOn]}
-                >
-                  <AppText
-                    variant="heading"
-                    numberOfLines={1}
-                    color={on ? colors.background : colors.textSecondary}
-                  >
-                    {label}
-                  </AppText>
-                  {hint ? (
-                    <AppText variant="caption" color={on ? colors.background : colors.textMuted}>
-                      {hint}
-                    </AppText>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        ) : null}
-
-        <View style={styles.facts}>
-          <View style={styles.fact}>
-            <Icon name="dumbbell" size={15} color={colors.textMuted} />
-            <AppText variant="label" color={colors.textSecondary}>
-              {exerciseCount(review.list.length)}
-            </AppText>
-          </View>
-          {launching ? null : (
-            <View style={styles.fact}>
-              <Icon name="clock" size={15} color={colors.textMuted} />
-              <AppText variant="label" color={colors.textSecondary}>
-                {`cerca de ${formatMinutes(draft.estimatedSeconds)}`}
-              </AppText>
-            </View>
-          )}
-        </View>
-
-        <View>
-          {review.list.map((item) => (
-            <ReviewExerciseRow
-              key={item.key}
-              exercise={item}
-              launching={launching}
-              onSwap={() => {
-                swapping.current = item.key;
-                swapPicker.open({ mode: 'single', exclude: listedIds });
-              }}
-              onRemove={() => draft.remove(item.key)}
-            />
-          ))}
-        </View>
-
-        <View style={styles.add}>
-          <OutlinedAction
-            label="Adicionar exercício"
-            icon="plus"
-            color={colors.accent}
-            onPress={() => addPicker.open({ mode: 'multiple', exclude: listedIds })}
+      <ReorderableList
+        testID="review-exercise-list"
+        style={styles.fill}
+        keyboardShouldPersistTaps="handled"
+        data={review.list}
+        keyExtractor={(item) => item.key}
+        onReorder={({ from, to }: ReorderableListReorderEvent) => draft.move(from, to)}
+        renderItem={({ item }) => (
+          <ReviewExerciseRow
+            exercise={item}
+            launching={launching}
+            onSwap={() => {
+              swapping.current = item.key;
+              swapPicker.open({ mode: 'single', exclude: listedIds });
+            }}
+            onRemove={() => draft.remove(item.key)}
           />
-        </View>
-      </ScrollView>
+        )}
+        ListHeaderComponent={
+          <View>
+            {launching ? (
+              <View style={styles.date}>
+                <Icon name="calendar" size={15} color={colors.textMuted} />
+                <AppText variant="label" color={colors.textSecondary}>
+                  {formatDayTitle(date)}
+                </AppText>
+              </View>
+            ) : null}
+            <View style={styles.heading}>
+              <View style={styles.name}>
+                <AppText variant="title" numberOfLines={1}>
+                  {review.routineName}
+                </AppText>
+              </View>
+              <OutlinedAction label="Trocar ficha" icon="swap" onPress={() => setSwitching(true)} />
+            </View>
+
+            {review.variationCount > 1 ? (
+              <ScrollView
+                testID="review-tabs"
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.tabsScroll}
+                contentContainerStyle={styles.tabs}
+              >
+                {review.variationLabels.map((label, index) => {
+                  const on = index === review.variationIndex;
+                  const hint = launching
+                    ? null
+                    : index === review.nextIndex
+                      ? 'a da vez'
+                      : index === upcomingIndex
+                        ? 'próxima'
+                        : null;
+                  return (
+                    <Pressable
+                      key={index}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => draft.selectVariation(index)}
+                      style={[styles.tab, on && styles.tabOn]}
+                    >
+                      <AppText
+                        variant="heading"
+                        numberOfLines={1}
+                        color={on ? colors.background : colors.textSecondary}
+                      >
+                        {label}
+                      </AppText>
+                      {hint ? (
+                        <AppText
+                          variant="caption"
+                          color={on ? colors.background : colors.textMuted}
+                        >
+                          {hint}
+                        </AppText>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+
+            <View style={styles.facts}>
+              <View style={styles.fact}>
+                <Icon name="dumbbell" size={15} color={colors.textMuted} />
+                <AppText variant="label" color={colors.textSecondary}>
+                  {exerciseCount(review.list.length)}
+                </AppText>
+              </View>
+              {launching ? null : (
+                <View style={styles.fact}>
+                  <Icon name="clock" size={15} color={colors.textMuted} />
+                  <AppText variant="label" color={colors.textSecondary}>
+                    {`cerca de ${formatMinutes(draft.estimatedSeconds)}`}
+                  </AppText>
+                </View>
+              )}
+            </View>
+          </View>
+        }
+        ListFooterComponent={
+          <View style={styles.add}>
+            <OutlinedAction
+              label="Adicionar exercício"
+              icon="plus"
+              color={colors.accent}
+              onPress={() => addPicker.open({ mode: 'multiple', exclude: listedIds })}
+            />
+          </View>
+        }
+      />
 
       <View style={styles.footer}>
         <AppText variant="caption" color={colors.textMuted} style={styles.note}>

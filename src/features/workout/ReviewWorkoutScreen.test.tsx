@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { getCalendarDays, registerAbsence } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
@@ -12,6 +13,7 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { reorder } from '@/testing/reorder';
 import {
   exerciseDraft,
   exerciseId,
@@ -49,7 +51,12 @@ type TestDb = ReturnType<typeof seededDb>;
 
 async function renderReview(db: TestDb, routineId: string, date?: string) {
   mockParams = date === undefined ? { routineId } : { routineId, date };
-  return renderWithProviders(<ReviewWorkoutScreen />, { db });
+  return renderWithProviders(
+    <GestureHandlerRootView>
+      <ReviewWorkoutScreen />
+    </GestureHandlerRootView>,
+    { db },
+  );
 }
 
 /** "Ficha C": one variation with one exercise of three sets. */
@@ -78,6 +85,15 @@ function saveNamedRoutineA(db: TestDb, recurrence?: { weekdays: number[] }): str
 
 function rowOf(name: string) {
   return within(screen.getByTestId(`review-row-${name}`));
+}
+
+const LIST = 'review-exercise-list';
+
+/** The exercises on the screen, from the first row to the last. */
+function listedNames(): string[] {
+  return screen
+    .getAllByTestId(/^review-row-/)
+    .map((row) => row.props.testID.replace('review-row-', ''));
 }
 
 function workoutCount(db: TestDb): number {
@@ -660,6 +676,130 @@ describe('ReviewWorkoutScreen', () => {
     expect(listErrors(db)[0]).toMatchObject({ screen: 'Conferir o treino' });
     expect(mockBack).toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+});
+
+describe('ReviewWorkoutScreen dragging the exercises', () => {
+  const MOVED = [
+    'Remada curvada com barra',
+    'Puxada alta pela frente',
+    'Leg press 45°',
+    'Rosca direta com barra',
+  ];
+
+  it('shows a drag handle on each row: "Arrastar Leg press 45°"', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+
+    expect(
+      rowOf('Leg press 45°').getByRole('button', { name: 'Arrastar Leg press 45°' }),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: /^Arrastar / })).toHaveLength(4);
+  });
+
+  it('reorders the rows on the screen when the list reports a drop', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+
+    await reorder(LIST, 0, 2);
+
+    expect(listedNames()).toEqual(MOVED);
+    expect(workoutCount(db)).toBe(0);
+  });
+
+  it('starts the workout in the order the exercises were dragged to', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+    await reorder(LIST, 0, 2);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    const started = getActiveWorkout(db);
+    expect(started?.exercises.map((item) => item.exerciseName)).toEqual(MOVED);
+    expect(started?.exercises[2]?.sets).toHaveLength(3);
+  });
+
+  it('launches a past workout in the dragged order', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db), '2026-11-20');
+    await reorder(LIST, 3, 0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+
+    const [row] = db.select().from(workouts).all();
+    expect(getWorkout(db, row?.id ?? '')?.exercises.map((item) => item.exerciseName)).toEqual([
+      'Rosca direta com barra',
+      'Leg press 45°',
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+    ]);
+  });
+
+  it('swaps the right exercise after a move', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+    await reorder(LIST, 0, 2);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar Leg press 45°' }));
+    await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
+
+    expect(listedNames()).toEqual([
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+      'Voador',
+      'Rosca direta com barra',
+    ]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+    const started = getActiveWorkout(db);
+    expect(started?.exercises.map((item) => item.exerciseName)).toEqual([
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+      'Voador',
+      'Rosca direta com barra',
+    ]);
+    expect(started?.exercises[2]?.originalExerciseName).toBe('Leg press 45°');
+  });
+
+  it('takes out the right exercise after a move', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+    await reorder(LIST, 0, 2);
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar Leg press 45° do treino de hoje' }),
+    );
+
+    expect(listedNames()).toEqual([
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+      'Rosca direta com barra',
+    ]);
+  });
+
+  it('starts the list over in the ficha order when the variation is changed', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+    await reorder(LIST, 0, 2);
+
+    await fireEvent.press(screen.getByRole('button', { name: /A2/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /A1/ }));
+
+    expect(listedNames()).toEqual([
+      'Leg press 45°',
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+      'Rosca direta com barra',
+    ]);
+  });
+
+  it('keeps the header and the add button around the list', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+
+    expect(screen.getByTestId(LIST)).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Adicionar exercício' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Iniciar treino' })).toBeOnTheScreen();
   });
 });
 

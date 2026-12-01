@@ -41,6 +41,7 @@ Atualizado em 30/11/2026.
 | [26-cartao-da-serie-alinhado](26-cartao-da-serie-alinhado.html) | Cartão da série mais alto e alinhado: a forma de hoje e três opções | Escolhida a opção A sem os rótulos, em 01/12/2026; a construir antes da entrega 4 |
 | [27-ultima-vez-com-setas](27-ultima-vez-com-setas.html) | A linha "última vez" do cartão da série mais para baixo, com triângulos verde e vermelho comparando carga e repetições com a última vez: três opções | Escolhida a opção A em 01/12/2026 (última vez e setas na mesma linha; sem treino anterior, "última vez --"); a construir antes da entrega 4 |
 | [28-icone-de-parar](28-icone-de-parar.html) | Opções de ícone para "Encerrar treino", "Encerrar" e "Parar", no lugar do quadrado | Escolhidas em 01/12/2026: E (círculo com visto) para "Encerrar treino"; B (quadrado no círculo) para "Parar" e para o "Encerrar" depois de pausar |
+| [29-evolucao-pela-ordem](29-evolucao-pela-ordem.html) | Evolução de um exercício levando em conta a ordem em que ele foi feito no treino: a tela de hoje e três opções | Aguardando o usuário ver |
 
 Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
 

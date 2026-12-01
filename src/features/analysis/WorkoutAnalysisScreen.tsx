@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { WorkoutAnalysis } from '@/db/repositories/analysisQueries';
 import { formatTime } from '@/domain/dates';
-import { compareWorkText, formatWork } from '@/domain/analysis/work';
+import { compareWorkText, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { workoutTitle } from '@/domain/workouts/titles';
@@ -19,9 +19,6 @@ import { useWorkoutAnalysis } from './useWorkoutAnalysis';
 import { WorkBarRow } from './WorkBarRow';
 
 const SECOND_MS = 1000;
-
-/** The sentence every screen uses to say timed sets are not part of the work. */
-const TIMED_SETS_NOTE = 'Séries por tempo não entram no trabalho (carga × repetições).';
 
 function firstParam(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? '';

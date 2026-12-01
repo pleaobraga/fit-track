@@ -6,12 +6,13 @@ An Android app for logging weight-training workouts: routines with variations, w
 
 ## Project status
 
-Under construction, on delivery 3 of 4:
+Under construction. Three of the four deliveries are done; a round of changes to the workout screens comes before the last one:
 
 1. App foundation, exercises and routines (done, released as `v0.1.0`)
 2. Workout logging (done, released as `v0.2.0`)
-3. Scheduling and calendar
-4. Analysis
+3. Scheduling and calendar (done, released as `v0.3.0`)
+4. Changes to the workout screens: custom variation names, editing the exercises of a workout in progress, sets measured by time, toasts (next, to be released as `v0.4.0`)
+5. Analysis (to be released as `v1.0.0`)
 
 ## Requirements
 

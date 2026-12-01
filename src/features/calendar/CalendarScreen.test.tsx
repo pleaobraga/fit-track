@@ -77,6 +77,10 @@ function finishedWorkout(db: Db, routineId: string, at: number, sets: number): s
 const day = (month: number, date: number, hour = 18) =>
   new Date(2026, month - 1, date, hour).getTime();
 
+function month(date: string) {
+  return screen.getByTestId(`month-day-${date}`);
+}
+
 function row(date: string) {
   return screen.getByTestId(`week-day-${date}`);
 }
@@ -237,6 +241,47 @@ describe('CalendarScreen', () => {
     expect(screen.getByText('março de 2026')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
     expect(screen.getByText('fevereiro de 2026')).toBeOnTheScreen();
+  });
+
+  it('shows the month in full weeks and moves to the next and the previous month', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    finishedWorkout(db, routineId, day(11, 24), 12);
+    await renderWithProviders(<CalendarScreen />, { db });
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mês' }));
+    expect(screen.getByRole('radio', { name: 'Mês', checked: true })).toBeOnTheScreen();
+    expect(screen.getByText('novembro de 2026')).toBeOnTheScreen();
+    // November 2026 runs from Monday 26/10 to Sunday 6/12.
+    expect(screen.getAllByTestId(/^month-day-\d{4}-/)).toHaveLength(42);
+    expect(screen.getByTestId('month-day-2026-10-26')).toBeOnTheScreen();
+    expect(screen.getByTestId('month-day-2026-12-06')).toBeOnTheScreen();
+    expect(within(month('2026-11-24')).getByTestId('day-mark-done')).toHaveTextContent('A');
+    expect(within(month('2026-11-30')).getByTestId('day-mark-planned')).toBeOnTheScreen();
+    expect(screen.getByTestId('month-legend')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }));
+    expect(screen.getByText('dezembro de 2026')).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^month-day-\d{4}-/)).toHaveLength(35);
+    expect(screen.getByTestId('month-day-2027-01-03')).toBeOnTheScreen();
+    // The days of the neighbouring month come with their own entries.
+    expect(within(month('2026-11-30')).getByTestId('day-mark-planned')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(screen.getByText('outubro de 2026')).toBeOnTheScreen();
+  });
+
+  it('opens the day view of the day pressed in the month, even from another month', async () => {
+    mockParams = { view: 'month', date: '2026-12-15' };
+    await renderWithProviders(<CalendarScreen />, { db: seededDb() });
+    expect(screen.getByText('dezembro de 2026')).toBeOnTheScreen();
+
+    await fireEvent.press(month('2026-11-30'));
+
+    expect(screen.getByRole('radio', { name: 'Dia', checked: true })).toBeOnTheScreen();
+    expect(screen.getByText('segunda, 30 de novembro')).toBeOnTheScreen();
+    expect(screen.queryByTestId('month-day-2026-11-30')).not.toBeOnTheScreen();
   });
 
   it('reads again when a workout changes', async () => {

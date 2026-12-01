@@ -3,6 +3,7 @@ import {
   formatDateTime,
   formatDayMonth,
   formatIsoDate,
+  formatIsoDayMonth,
   formatLongDate,
   formatTime,
   parseIsoDate,
@@ -80,5 +81,12 @@ describe('weekdayName', () => {
       weekdayName(new Date(2026, 10, 30 + offset)),
     );
     expect(names).toEqual(['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']);
+  });
+});
+
+describe('formatIsoDayMonth', () => {
+  it('writes dd/mm from a yyyy-mm-dd day', () => {
+    expect(formatIsoDayMonth('2026-11-26')).toBe('26/11');
+    expect(formatIsoDayMonth('2026-01-05')).toBe('05/01');
   });
 });

@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { getCalendarDays, recordMissedDays, type CalendarDay } from '@/db/repositories/planning';
 import { parseIsoDate, todayIsoDate } from '@/domain/dates';
-import { addDays, monthGrid, weekDays } from '@/domain/planning/calendar';
+import { addDays, addMonths, monthGrid, weekDays } from '@/domain/planning/calendar';
 import { reportError } from '@/errors/reportError';
 
 import { useReloadOnWorkoutsChanged } from '../workout/useWorkout';
@@ -39,15 +39,6 @@ function dateFrom(value: string | undefined): string | null {
   if (value === undefined || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   // A day that does not exist (2026-02-31) rolls over to another one; only a round trip is valid.
   return todayIsoDate(parseIsoDate(value)) === value ? value : null;
-}
-
-/** The same day of the month `delta` months away, or the last day of that month when it is shorter. */
-function addMonths(iso: string, delta: number): string {
-  const date = parseIsoDate(iso);
-  const lastDay = new Date(date.getFullYear(), date.getMonth() + delta + 1, 0).getDate();
-  return todayIsoDate(
-    new Date(date.getFullYear(), date.getMonth() + delta, Math.min(date.getDate(), lastDay)),
-  );
 }
 
 function rangeOf(view: CalendarView, date: string): { from: string; to: string } {

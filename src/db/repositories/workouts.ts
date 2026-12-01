@@ -2,6 +2,7 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
 
 import { todayIsoDate } from '@/domain/dates';
+import { MAX_SET_SECONDS, MIN_SET_SECONDS, type Measure } from '@/domain/measure';
 import { variationLabel } from '@/domain/routines/recurrence';
 import type { SetDraft } from '@/domain/routines/types';
 import { estimateSeconds } from '@/domain/workouts/estimate';
@@ -165,6 +166,10 @@ export function insertWorkoutCopy(
       )
       .get()?.name ?? null;
   const settings = getSettings(tx);
+  const measures = exerciseMeasures(
+    tx,
+    input.exercises.map((item) => item.exerciseId),
+  );
 
   const restSeconds = routine.restSeconds ?? settings.defaultRestSeconds;
   const setCount = input.exercises.reduce((total, item) => total + item.sets.length, 0);
@@ -208,16 +213,19 @@ export function insertWorkoutCopy(
         updatedAt: now,
       })
       .run();
+    const measure = measures.get(item.exerciseId) ?? 'reps';
     item.sets.forEach((set, setPosition) => {
       tx.insert(workoutSets)
         .values({
           id: newId(),
           workoutExerciseId,
           kind: set.kind,
+          measure,
           position: setPosition,
           planned: true,
           plannedLoadGrams: set.loadGrams,
-          plannedReps: set.reps,
+          plannedReps: measure === 'time' ? null : set.reps,
+          plannedSeconds: measure === 'time' ? (set.seconds ?? null) : null,
           createdAt: now,
           updatedAt: now,
         })
@@ -225,6 +233,17 @@ export function insertWorkoutCopy(
     });
   });
   return id;
+}
+
+/** The measure each of these exercises has in the register now, by exercise id. */
+function exerciseMeasures(tx: Db, exerciseIds: string[]): Map<string, Measure> {
+  if (exerciseIds.length === 0) return new Map();
+  const rows = tx
+    .select({ id: exercises.id, measure: exercises.measure })
+    .from(exercises)
+    .where(inArray(exercises.id, [...new Set(exerciseIds)]))
+    .all();
+  return new Map(rows.map((row) => [row.id, row.measure]));
 }
 
 /** The whole workout, exercises and sets in order, with the exercises' current names. */
@@ -325,23 +344,56 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
   };
 }
 
-export type SetValues = { kind: SetKind; loadGrams: number; reps: number };
+/**
+ * What a done set records: repetitions (`measure` left out or 'reps') or seconds. A stored set
+ * has one of the two, never both.
+ */
+export type SetValues =
+  | { kind: SetKind; measure?: 'reps'; loadGrams: number; reps: number }
+  | { kind: SetKind; measure: 'time'; loadGrams: number; seconds: number };
 
 const MAX_LOAD_GRAMS = 999_900;
 const MAX_REPS = 999;
 
 function assertValidValues(values: SetValues): void {
-  const { loadGrams, reps } = values;
-  if (
-    !Number.isInteger(loadGrams) ||
-    loadGrams < 0 ||
-    loadGrams > MAX_LOAD_GRAMS ||
-    !Number.isInteger(reps) ||
-    reps < 1 ||
-    reps > MAX_REPS
-  ) {
+  const { loadGrams } = values;
+  const validLoad = Number.isInteger(loadGrams) && loadGrams >= 0 && loadGrams <= MAX_LOAD_GRAMS;
+  if (values.measure === 'time') {
+    const { seconds } = values;
+    if (
+      !validLoad ||
+      !Number.isInteger(seconds) ||
+      seconds < MIN_SET_SECONDS ||
+      seconds > MAX_SET_SECONDS
+    ) {
+      throw new ValidationError('values', 'Carga ou tempo inválidos.');
+    }
+    return;
+  }
+  const { reps } = values;
+  if (!validLoad || !Number.isInteger(reps) || reps < 1 || reps > MAX_REPS) {
     throw new ValidationError('values', 'Carga ou repetições inválidas.');
   }
+}
+
+/** The columns of a done set: its measure and number, with the other number cleared. */
+function recordedColumns(values: SetValues) {
+  if (values.measure === 'time') {
+    return {
+      kind: values.kind,
+      measure: 'time' as const,
+      loadGrams: values.loadGrams,
+      reps: null,
+      seconds: values.seconds,
+    };
+  }
+  return {
+    kind: values.kind,
+    measure: 'reps' as const,
+    loadGrams: values.loadGrams,
+    reps: values.reps,
+    seconds: null,
+  };
 }
 
 type WorkoutRow = typeof workouts.$inferSelect;
@@ -417,7 +469,7 @@ export function completeSet(
     const workout = getWorkoutRow(tx, exercise.workoutId);
     const { completedAt, clock } = stampSetDone(workout, now);
     tx.update(workoutSets)
-      .set({ ...values, completedAt, updatedAt: now })
+      .set({ ...recordedColumns(values), completedAt, updatedAt: now })
       .where(eq(workoutSets.id, setId))
       .run();
     saveClock(tx, workout.id, clock, now);
@@ -462,11 +514,9 @@ export function addCompletedSet(
       .values({
         id,
         workoutExerciseId,
-        kind: input.kind,
+        ...recordedColumns(input),
         position: input.index,
         planned: false,
-        loadGrams: input.loadGrams,
-        reps: input.reps,
         completedAt,
         createdAt: now,
         updatedAt: now,
@@ -477,7 +527,10 @@ export function addCompletedSet(
   });
 }
 
-/** Changes the kind, load and reps of a done set; when it was done and the clock stay as they were. */
+/**
+ * Changes the kind, load and measure (repetitions or seconds) of a done set; when it was done
+ * and the clock stay as they were.
+ */
 export function correctSet(db: Db, setId: string, values: SetValues): void {
   assertValidValues(values);
   db.transaction((tx) => {
@@ -486,18 +539,18 @@ export function correctSet(db: Db, setId: string, values: SetValues): void {
       throw new ValidationError('set', 'Só é possível corrigir uma série feita.');
     }
     tx.update(workoutSets)
-      .set({ ...values, updatedAt: Date.now() })
+      .set({ ...recordedColumns(values), updatedAt: Date.now() })
       .where(eq(workoutSets.id, setId))
       .run();
   });
 }
 
-/** Returns a done set to pending. The workout clock is not changed. */
+/** Returns a done set to pending, with the measure it had. The workout clock is not changed. */
 export function uncompleteSet(db: Db, setId: string): void {
   db.transaction((tx) => {
     getSetRow(tx, setId);
     tx.update(workoutSets)
-      .set({ loadGrams: null, reps: null, completedAt: null, updatedAt: Date.now() })
+      .set({ loadGrams: null, reps: null, seconds: null, completedAt: null, updatedAt: Date.now() })
       .where(eq(workoutSets.id, setId))
       .run();
   });
@@ -544,7 +597,7 @@ export function setExerciseSkipped(db: Db, workoutExerciseId: string, skipped: b
 
 /**
  * Swaps the exercise for another, keeping the set kinds but clearing the planned values (they
- * belonged to the old exercise). The first original is kept across later swaps. Refused once
+ * belonged to the old exercise) and giving the sets the measure of the new exercise. The first original is kept across later swaps. Refused once
  * the exercise has a done set.
  */
 export function replaceWorkoutExercise(
@@ -589,9 +642,22 @@ function swapExercise(tx: Db, workoutExerciseId: string, exerciseId: string): vo
     .where(eq(workoutExercises.id, workoutExerciseId))
     .run();
   tx.update(workoutSets)
-    .set({ plannedLoadGrams: null, plannedReps: null, updatedAt: now })
+    .set({
+      measure: exerciseMeasure(tx, exerciseId),
+      plannedLoadGrams: null,
+      plannedReps: null,
+      plannedSeconds: null,
+      updatedAt: now,
+    })
     .where(eq(workoutSets.workoutExerciseId, workoutExerciseId))
     .run();
+}
+
+/** The measure of one exercise in the register now. */
+function exerciseMeasure(tx: Db, exerciseId: string): Measure {
+  const measure = exerciseMeasures(tx, [exerciseId]).get(exerciseId);
+  if (!measure) throw new Error(`Exercise not found: ${exerciseId}`);
+  return measure;
 }
 
 /** Appends exercises at the end, in the given order, each with two pending work sets. */
@@ -618,6 +684,7 @@ function insertAddedExercise(
   position: number,
 ): void {
   const now = Date.now();
+  const measure = exerciseMeasure(tx, exerciseId);
   const workoutExerciseId = newId();
   tx.insert(workoutExercises)
     .values({
@@ -635,6 +702,7 @@ function insertAddedExercise(
         id: newId(),
         workoutExerciseId,
         kind: 'work',
+        measure,
         position: setPosition,
         planned: false,
         createdAt: now,

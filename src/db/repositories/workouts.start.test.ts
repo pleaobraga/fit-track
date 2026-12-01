@@ -137,6 +137,102 @@ describe('startWorkout', () => {
     expect(getActiveWorkout(db)?.id).toBe(id);
   });
 
+  describe('measure of each exercise', () => {
+    function makeTimed(db: Db, name: string): string {
+      const id = exerciseId(db, name);
+      db.update(exercises).set({ measure: 'time' }).where(eq(exercises.id, id)).run();
+      return id;
+    }
+
+    it('copies the measure of each exercise and the planned seconds into a started workout', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const plank = makeTimed(db, 'Rosca direta com barra');
+      const id = startWorkout(
+        db,
+        {
+          routineId,
+          variationIndex: 0,
+          exercises: [
+            {
+              exerciseId: exerciseId(db, 'Leg press 45°'),
+              originalExerciseId: null,
+              // a stray `seconds` on a repetitions exercise is not copied
+              sets: [{ kind: 'work', loadGrams: 80000, reps: 10, seconds: 30 }],
+            },
+            {
+              exerciseId: plank,
+              originalExerciseId: null,
+              // a stray `reps` on a timed exercise is not copied either
+              sets: [
+                { kind: 'work', loadGrams: 5000, reps: 12, seconds: 45 },
+                { kind: 'work', loadGrams: null, reps: null, seconds: null },
+                { kind: 'work', loadGrams: null, reps: null },
+              ],
+            },
+          ],
+        },
+        at,
+      ).id;
+
+      const [reps, timed] = getWorkout(db, id)?.exercises ?? [];
+      expect(reps?.sets[0]).toMatchObject({
+        measure: 'reps',
+        plannedReps: 10,
+        plannedSeconds: null,
+        seconds: null,
+      });
+      expect(timed?.defaultMeasure).toBe('time');
+      expect(
+        timed?.sets.map((s) => [s.measure, s.plannedLoadGrams, s.plannedReps, s.plannedSeconds]),
+      ).toEqual([
+        ['time', 5000, null, 45],
+        ['time', null, null, null],
+        ['time', null, null, null],
+      ]);
+      expect(timed?.sets.every((s) => s.reps === null && s.seconds === null)).toBe(true);
+    });
+
+    it('takes the measure of the exercise swapped in on the review screen', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const swapped = makeTimed(db, 'Voador');
+      const id = startWorkout(
+        db,
+        {
+          routineId,
+          variationIndex: 0,
+          exercises: [
+            {
+              exerciseId: swapped,
+              originalExerciseId: exerciseId(db, 'Leg press 45°'),
+              sets: [{ kind: 'work', loadGrams: 80000, reps: 10, seconds: 40 }],
+            },
+          ],
+        },
+        at,
+      ).id;
+
+      const [first] = getWorkout(db, id)?.exercises ?? [];
+      expect(first?.sets[0]).toMatchObject({
+        measure: 'time',
+        plannedReps: null,
+        plannedSeconds: 40,
+      });
+    });
+
+    it('starts a routine of repetitions exactly as before: reps measure, no seconds', () => {
+      const db = seededDb();
+      const id = startTestWorkout(db, { now: at });
+      const sets = getWorkout(db, id)?.exercises.flatMap((e) => e.sets) ?? [];
+      expect(sets.length).toBeGreaterThan(0);
+      expect(
+        sets.every((s) => s.measure === 'reps' && s.plannedSeconds === null && s.seconds === null),
+      ).toBe(true);
+      expect(sets.every((s) => s.plannedReps !== null)).toBe(true);
+    });
+  });
+
   it('refuses an empty exercise list, a second workout in progress, and an archived routine', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);

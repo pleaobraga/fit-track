@@ -3,10 +3,11 @@ import { count, eq } from 'drizzle-orm';
 import { A1_EXERCISES, exerciseId, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
-import { workoutExercises, workouts, workoutSets } from '../schema';
+import { exercises, workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
 import {
   addCompletedSet,
+  applyWorkoutEdits,
   addWorkoutExercises,
   completeSet,
   correctSet,
@@ -445,5 +446,233 @@ describe('changing the exercises', () => {
     setCurrentPosition(db, workoutId, 2);
 
     expect(getWorkout(db, workoutId)?.currentPosition).toBe(2);
+  });
+});
+
+describe('sets measured by time', () => {
+  const timed = (seconds: number, loadGrams = 0): SetValues => ({
+    kind: 'work',
+    measure: 'time',
+    loadGrams,
+    seconds,
+  });
+
+  function makeTimed(db: Db, name: string): string {
+    const id = exerciseId(db, name);
+    db.update(exercises).set({ measure: 'time' }).where(eq(exercises.id, id)).run();
+    return id;
+  }
+
+  it('keeps storing repetitions for a call without a measure', () => {
+    const { db, workoutId } = setup();
+    const [warmup, first, second] = setIds(db, workoutId);
+
+    completeSet(db, warmup!, work, start + minute);
+    completeSet(db, first!, { ...work, measure: 'reps' }, start + 2 * minute);
+    const added = addCompletedSet(
+      db,
+      firstExercise(db, workoutId).id,
+      { ...work, index: 3 },
+      start + 3 * minute,
+    );
+    completeSet(db, second!, timed(30), start + 4 * minute);
+    correctSet(db, second!, work);
+
+    const sets = firstExercise(db, workoutId).sets;
+    expect(sets).toHaveLength(4);
+    for (const set of sets) {
+      expect(set).toMatchObject({ measure: 'reps', loadGrams: 82_500, reps: 8, seconds: null });
+    }
+    expect(sets[3]?.id).toBe(added.id);
+    const row = db.select().from(workoutSets).where(eq(workoutSets.id, warmup!)).get();
+    expect(row).toMatchObject({ measure: 'reps', plannedSeconds: null, seconds: null, reps: 8 });
+  });
+
+  it('completes a timed set with its seconds and no repetitions', () => {
+    const { db, workoutId } = setup();
+    const [warmup] = setIds(db, workoutId);
+
+    completeSet(db, warmup!, timed(45, 5_000), start + 5 * minute);
+
+    expect(firstExercise(db, workoutId).sets[0]).toMatchObject({
+      kind: 'work',
+      measure: 'time',
+      loadGrams: 5_000,
+      seconds: 45,
+      reps: null,
+      completedAt: start + 5 * minute,
+      plannedReps: 12,
+    });
+    const workout = getWorkout(db, workoutId);
+    expect(workout?.lastSetAt).toBe(start + 5 * minute);
+  });
+
+  it('completes one set by time in an exercise by repetitions, leaving the others as they were', () => {
+    const { db, workoutId } = setup();
+    const [warmup, first, second] = setIds(db, workoutId);
+    completeSet(db, warmup!, work, start + minute);
+
+    completeSet(db, first!, timed(60), start + 2 * minute);
+
+    const sets = firstExercise(db, workoutId).sets;
+    expect(sets[0]).toMatchObject({ measure: 'reps', reps: 8, seconds: null });
+    expect(sets[1]).toMatchObject({ measure: 'time', reps: null, seconds: 60, loadGrams: 0 });
+    expect(sets[2]).toMatchObject({
+      measure: 'reps',
+      reps: null,
+      seconds: null,
+      completedAt: null,
+      plannedReps: 10,
+    });
+    expect(sets[2]?.id).toBe(second);
+  });
+
+  it('adds an extra timed set and corrects a set from time to repetitions', () => {
+    const { db, workoutId } = setup();
+    const [warmup, first] = setIds(db, workoutId);
+    completeSet(db, warmup!, work, start + minute);
+
+    const added = addCompletedSet(
+      db,
+      firstExercise(db, workoutId).id,
+      { ...timed(90, 2_000), index: 1 },
+      start + 2 * minute,
+    );
+
+    let sets = firstExercise(db, workoutId).sets;
+    expect(sets.map((s) => s.id)).toEqual([warmup, added.id, first, sets[3]?.id]);
+    expect(sets[1]).toMatchObject({
+      measure: 'time',
+      loadGrams: 2_000,
+      seconds: 90,
+      reps: null,
+      planned: false,
+      completedAt: start + 2 * minute,
+    });
+
+    correctSet(db, added.id, { kind: 'work', loadGrams: 10_000, reps: 12 });
+    sets = firstExercise(db, workoutId).sets;
+    expect(sets[1]).toMatchObject({
+      measure: 'reps',
+      loadGrams: 10_000,
+      reps: 12,
+      seconds: null,
+      completedAt: start + 2 * minute,
+    });
+
+    correctSet(db, added.id, timed(30, 10_000));
+    expect(firstExercise(db, workoutId).sets[1]).toMatchObject({
+      measure: 'time',
+      reps: null,
+      seconds: 30,
+    });
+  });
+
+  it('refuses seconds out of the limits: "Carga ou tempo inválidos."', () => {
+    const { db, workoutId } = setup();
+    const [warmup, first] = setIds(db, workoutId);
+    const message = 'Carga ou tempo inválidos.';
+
+    for (const values of [
+      timed(0),
+      timed(6000),
+      timed(-5),
+      timed(45.5),
+      timed(Number.NaN),
+      timed(45, -1),
+      timed(45, 999_901),
+      timed(45, 1000.5),
+    ]) {
+      expectValidation(() => completeSet(db, warmup!, values, start + minute), message);
+    }
+    expect(firstExercise(db, workoutId).sets[0]?.completedAt).toBeNull();
+    expectValidation(
+      () =>
+        addCompletedSet(
+          db,
+          firstExercise(db, workoutId).id,
+          { ...timed(6000), index: 0 },
+          start + minute,
+        ),
+      message,
+    );
+    completeSet(db, first!, work, start + minute);
+    expectValidation(() => correctSet(db, first!, timed(0)), message);
+    expect(firstExercise(db, workoutId).sets[1]).toMatchObject({ measure: 'reps', reps: 8 });
+
+    completeSet(db, warmup!, timed(1), start + 2 * minute);
+    correctSet(db, warmup!, timed(5999));
+    expect(firstExercise(db, workoutId).sets[0]).toMatchObject({ measure: 'time', seconds: 5999 });
+  });
+
+  it('clears the seconds when a timed set is undone, keeping its measure', () => {
+    const { db, workoutId } = setup();
+    const [warmup] = setIds(db, workoutId);
+    completeSet(db, warmup!, timed(45, 5_000), start + minute);
+
+    uncompleteSet(db, warmup!);
+
+    expect(firstExercise(db, workoutId).sets[0]).toMatchObject({
+      measure: 'time',
+      seconds: null,
+      reps: null,
+      loadGrams: null,
+      completedAt: null,
+      planned: true,
+      plannedReps: 12,
+    });
+  });
+
+  it('gives swapped and added exercises the measure of their exercise, also through applyWorkoutEdits', () => {
+    const { db, workoutId } = setup();
+    const plank = makeTimed(db, 'Voador');
+    const crunch = makeTimed(db, 'Supino reto com halteres');
+    const squat = exerciseId(db, 'Agachamento livre');
+    const [a, b, c, d] = getWorkout(db, workoutId)?.exercises ?? [];
+
+    // Swap and add by the single-exercise calls.
+    replaceWorkoutExercise(db, a!.id, plank);
+    addWorkoutExercises(db, workoutId, [crunch, squat]);
+    let after = getWorkout(db, workoutId)?.exercises ?? [];
+    expect(after[0]?.sets.map((s) => [s.measure, s.plannedReps, s.plannedSeconds])).toEqual([
+      ['time', null, null],
+      ['time', null, null],
+      ['time', null, null],
+    ]);
+    expect(after[4]?.sets.map((s) => s.measure)).toEqual(['time', 'time']);
+    expect(after[5]?.sets.map((s) => s.measure)).toEqual(['reps', 'reps']);
+
+    // A swap back to repetitions: the sets follow the new exercise and lose planned seconds.
+    db.update(workoutSets)
+      .set({ plannedSeconds: 40 })
+      .where(eq(workoutSets.workoutExerciseId, a!.id))
+      .run();
+    replaceWorkoutExercise(db, a!.id, squat);
+    after = getWorkout(db, workoutId)?.exercises ?? [];
+    expect(after[0]?.sets.every((s) => s.measure === 'reps' && s.plannedSeconds === null)).toBe(
+      true,
+    );
+
+    // The same rule through the single transaction of the review screen.
+    db.update(workoutSets)
+      .set({ plannedSeconds: 30 })
+      .where(eq(workoutSets.workoutExerciseId, b!.id))
+      .run();
+    applyWorkoutEdits(db, workoutId, [
+      { workoutExerciseId: null, exerciseId: crunch },
+      { workoutExerciseId: b!.id, exerciseId: plank },
+      { workoutExerciseId: c!.id, exerciseId: c!.exerciseId },
+      { workoutExerciseId: d!.id, exerciseId: squat },
+      { workoutExerciseId: null, exerciseId: squat },
+    ]);
+    after = getWorkout(db, workoutId)?.exercises ?? [];
+    expect(after.map((e) => e.sets.map((s) => s.measure))).toEqual([
+      ['time', 'time'],
+      ['time', 'time', 'time'],
+      ['reps', 'reps', 'reps'],
+      ['reps', 'reps', 'reps'],
+      ['reps', 'reps'],
+    ]);
+    expect(after[1]?.sets.every((s) => s.plannedSeconds === null)).toBe(true);
   });
 });

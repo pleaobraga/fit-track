@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import { getCalendarDays, registerAbsence, type CalendarDay } from '@/db/repositories/planning';
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
-import { getRoutineDraft } from '@/db/repositories/routines';
+import { archiveRoutine, getRoutineDraft } from '@/db/repositories/routines';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
@@ -302,6 +302,48 @@ describe('DayView', () => {
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/workout/review',
       params: { date: '2026-11-26', routineId },
+    });
+  });
+
+  it('launches for the first active routine when the routine of the absence was archived', async () => {
+    const db = seededDb();
+    const archived = saveTestRoutine(db);
+    const active = saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    registerAbsence(db, '2026-11-26', archived, TODAY);
+    archiveRoutine(db, archived);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.getByRole('button', { name: 'Desfazer falta' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino neste dia' }));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/workout/review',
+      params: { date: '2026-11-26', routineId: active },
+    });
+  });
+
+  it('offers no launch on an absence whose routine was archived when no routine is active', async () => {
+    const db = seededDb();
+    const archived = saveTestRoutine(db);
+    registerAbsence(db, '2026-11-26', archived, TODAY);
+    archiveRoutine(db, archived);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.getByRole('button', { name: 'Desfazer falta' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Lançar treino neste dia' })).not.toBeOnTheScreen();
+  });
+
+  it('keeps the title of a workout a touch target of at least 44', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.getByRole('button', { name: 'Ficha A, variação A1' })).toHaveStyle({
+      minHeight: 44,
     });
   });
 

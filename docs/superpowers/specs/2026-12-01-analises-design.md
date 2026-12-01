@@ -51,13 +51,13 @@ Pedida pelo usuário: "uma tela pra analisar isso quantitativamente, sem gráfic
 ### A posição
 
 - A posição de um exercício num treino é a ordem em que os exercícios foram de fato feitos. (decidido)
-- Ela é tirada da hora da primeira série concluída de cada exercício; num treino lançado em data passada, sem horários reais, vale a ordem da lista. Exercício pulado ou sem série feita não conta. (proposta)
+- Ela é tirada da hora da primeira série concluída de cada exercício; num treino lançado em data passada, sem horários reais, vale a ordem da lista. Exercício sem nenhuma série feita não conta; um exercício pulado que chegou a ter série feita conta, pela hora dessa série. (proposta)
 - "A posição de sempre" é a mais frequente no período mostrado; em caso de empate, a mais recente. (proposta)
 - Não é um campo novo no banco: é calculada na leitura. (proposta)
 
 ### Exercício por tempo
 
-- Na evolução de um exercício medido por tempo, a "maior carga" dá lugar ao maior tempo por treino e o "trabalho" ao tempo total por treino. Séries por tempo não entram no trabalho (carga × repetições), e as telas dizem isso. O simulador não é oferecido para exercício por tempo. Quando o mesmo exercício tem séries das duas medidas, a evolução mostra as duas separadas. (proposta, do desenho do exercício por tempo; tela 21 quadro 11)
+- Na evolução de um exercício medido por tempo, a "maior carga" dá lugar ao maior tempo por treino e o "trabalho" ao tempo total por treino. Séries por tempo não entram no trabalho (carga × repetições), e as telas dizem isso com a frase "Séries por tempo não entram no trabalho (carga × repetições).". O simulador não é oferecido para exercício por tempo. Quando o mesmo exercício tem séries das duas medidas, a evolução mostra uma de cada vez: um seletor "Repetições | Tempo" sob o período escolhe, abrindo na medida do cadastro. (proposta, do desenho do exercício por tempo; tela 21 quadro 11)
 - Na visão dos números, as colunas de um exercício por tempo são maior tempo, carga e tempo total. (proposta)
 
 ## Exportar em CSV

@@ -19,9 +19,9 @@ Cada tarefa de interface cita a tela e o quadro: abra o `.html` para tirar medid
 
 - Plataforma: só Android (Samsung Galaxy S23). Tudo local: nenhuma chamada de rede. O exportar entrega o arquivo ao painel de compartilhar do Android; quem escolhe o destino é o usuário.
 - **O celular tem dados reais e esta entrega não mexe no banco.** Nenhum arquivo novo ou alterado em `drizzle/`, nenhuma mudança em `src/db/schema.ts`, nenhuma migração. `git diff --stat v0.4.0 -- drizzle src/db/schema.ts` sai vazio no fim de cada tarefa. O APK é assinado com a mesma chave e instalado com `adb install -r`, nunca desinstalando.
-- As análises só leem: nenhuma tela desta entrega grava nada, e nada do simulador é gravado. Leitura que falha passa por `reportError` com a tela (`'Análises'`, `'Análise do treino'`, `'Evolução'`) e a ação (`'carregar histórico'`, `'carregar análise'`, `'carregar evolução'`, `'exportar CSV'`).
+- As análises só leem: nenhuma tela desta entrega grava nada, e nada do simulador é gravado. Leitura que falha passa por `reportError` com a tela (`'Análises'`, `'Análise do treino'`, `'Evolução'`) e a ação (`'carregar histórico'`, `'carregar exercícios'` e `'carregar última sessão'` na aba; `'carregar análise'`; `'carregar evolução'`, `'exportar CSV'`).
 - Só treinos encerrados (`completed` e `incomplete`) entram nas análises; o treino em andamento nunca. O histórico de um exercício pertence ao exercício que foi feito de verdade (`workout_exercises.exercise_id`, que já é o trocado), aparece com o nome atual, e continua aparecendo depois de arquivado.
-- **Trabalho** = carga × repetições, somando só as séries de **trabalho**, **feitas** e medidas por **repetições**. Aquecimento, séries pendentes e séries por tempo nunca entram. Carga 0 vale 0. A conta é feita em gramas × repetições e só arredondada ao mostrar: quilos inteiros com ponto de milhar, `"5.634 kg"`. O trabalho não aparece nas telas de registro do treino nem no resumo do treino em andamento.
+- **Trabalho** = carga × repetições, somando só as séries de **trabalho**, **feitas** e medidas por **repetições**. Aquecimento, séries pendentes e séries por tempo nunca entram. Carga 0 vale 0. A conta é feita em gramas × repetições e só arredondada ao mostrar: quilos inteiros com ponto de milhar, `"5.634 kg"`. O trabalho não aparece nas telas de registro do treino nem no resumo do treino em andamento. Toda tela que avisa que as séries por tempo ficam de fora usa esta frase, sem variação: `"Séries por tempo não entram no trabalho (carga × repetições)."`
 - **Posição** de um exercício num treino = a ordem em que ele foi de fato feito: pela hora (`completedAt`) da primeira série feita de cada exercício, empate pela ordem da lista; num treino lançado em data passada (`Workout.pastEntry`), a ordem da lista. Exercício sem série feita não tem posição. Calculada na leitura, por `exercisePositions` (tarefa 2); nenhuma tela calcula por conta própria. **Posição de sempre** = a mais frequente no período mostrado; empate, a do treino mais recente entre as empatadas (`usualPosition`).
 - Gráficos: dois, nunca a maior carga e o trabalho no mesmo desenho; **linha** para a maior carga (ou o maior tempo) e **barras** para o trabalho (ou o tempo total), sem troca de formato. Desenhados com `react-native-svg`; nenhuma biblioteca de gráficos.
 - Tema escuro único; nenhuma cor escrita à mão fora de `src/theme/tokens.ts`. Barras em `colors.accent`, linha e pontos em `colors.text`, grades em `colors.line1`, base das barras em `colors.line2`, textos de eixo em `colors.textMuted`. O verde (`colors.up`) aparece só nos triângulos de comparação: o do cartão da série e, a partir desta entrega, os da visão dos números e do resumo por posição. Os nomes `Plate`, `PlateBar` e `MiniPlates` ficam, embora desenhem halteres deitados.
@@ -34,7 +34,8 @@ Cada tarefa de interface cita a tela e o quadro: abra o `.html` para tirar medid
 - TypeScript estrito, sem `any`. `pnpm format:check`, `pnpm lint`, `pnpm typecheck` e `pnpm test` passam antes de cada commit; nunca `--no-verify`.
 - Telas em `src/features/<área>/`; arquivos em `app/` são reexportações de uma linha, sem testes; testes ao lado do arquivo testado; repositórios recebem `db` como primeiro parâmetro; telas usam `useDb()` e releem no foco (`useFocusEffect`) e a cada `notifyWorkoutsChanged` (`useReloadOnWorkoutsChanged`).
 - Datas em testes por componentes locais (`new Date(2026, 10, 26, 18, 20)`), nunca por texto ISO em UTC. Um treino por dia: testes que fazem vários treinos usam dias diferentes.
-- Os trechos de teste são esboços: cada teste listado precisa de asserções reais que correspondam ao nome (`await render(...)` / `await renderWithProviders(...)` no `@testing-library/react-native` 14).
+- Os trechos de teste são esboços: cada teste listado precisa de asserções reais que correspondam ao nome (`await render(...)` / `await renderWithProviders(...)` no `@testing-library/react-native` 14). O `tsconfig` liga `noUncheckedIndexedAccess`: num teste, `points[7]` é `EvolutionPoint | undefined` e precisa de `?.` ou de uma checagem antes de ler um campo.
+- Exercícios dos testes: os de `seededDb()` (`src/testing/routineFixtures.ts`) têm os nomes de `src/db/seedData.ts`; "Supino reto" e "Prancha" não estão lá e são criados no teste com `saveExercise` (a "Prancha" com `measure: 'time'`). Uma tela que depende do dia de hoje (período, nome do arquivo) é testada com o relógio fixo, `jest.useFakeTimers()` e `jest.setSystemTime(new Date(2026, 11, 1, 12, 0))`, como em `useCalendar.test.tsx`.
 
 ## Review Focus
 
@@ -64,7 +65,12 @@ src/domain/dates.ts               + formatIsoDayMonth
 src/domain/planning/calendar.ts   + addMonths (sai de useCalendar.ts), MONTH_ABBREVIATIONS exportado
 src/db/repositories/workoutQueries.ts   + listWorkoutHistory
 src/db/repositories/analysisQueries.ts  getWorkoutAnalysis, listExerciseSessions, listAnalysisExercises, getLastRepsSession
+src/domain/analysis/testing/benchSessions.ts   `bench`: as oito sessões de Supino reto da tela 30 (só testes)
 src/testing/analysisFixtures.ts   finishTestWorkout: um treino feito e encerrado, série a série
+src/features/workout/WorkoutTopBar.tsx   TopBarIconButton + disabled
+src/features/exercises/HighlightedName.tsx   + numberOfLines
+src/features/exercises/pickerResult.ts, ExercisePickerScreen.tsx   + title opcional do seletor
+src/ui/PlaceholderScreen.tsx (+ teste)   apagado: a aba Análises era o último uso
 src/theme/tokens.ts       + accentSurface
 src/ui/Icon.tsx           + chart-line, list, download
 src/ui/DiffTriangle.tsx   o triângulo de LastTimeRow, compartilhado
@@ -383,7 +389,8 @@ expect(setsLine(points[7].workSets)).toBe('70 × 10, 75 × 8');
 it('leaves a warm-up-only session out of the points');
 // Review Focus 4: a session with reps sets and timed sets appears in both measures
 it('gives the time points of a plank: longest set, its load and the total time');
-// 50 s, 45 s and 10 kg × 40 s → maxValue 50, companion 0, total 135; describeChange → '5 s a mais em 3 meses'
+// 50 s, 45 s and 10 kg × 40 s → maxValue 50, companion 0, total 135; after an earlier plank session
+// whose longest set was 45 s, describeChange of the two points → '5 s a mais em 3 meses'
 expect(measuresIn(mixed)).toEqual(['reps', 'time']);
 it('keeps a bodyweight session at 0 kg and 0 work'); // Review Focus 4
 expect(chartMarks(points, 'reps', 'max', 1)[6]).toEqual({
@@ -451,7 +458,7 @@ Regras:
 - Comparação: `'previous'`, o ponto anterior do período; `'samePosition'`, o último ponto anterior do período com a mesma posição. O ponto mais antigo do período: `diffs: null`, `note: "primeiro treino do período"` nos dois modos. Sem anterior na mesma posição: `diffs: null`, `note: "primeira vez nesta posição"`.
 - Diferenças: carga `"5 kg"` (por `formatLoad`), repetições `"1 rep"` / `"2 reps"`, trabalho `"230 kg"` (por `formatWork`), tempo `"5 s"` (por `formatSetTime`); iguais (depois de arredondar ao que se mostra), `{ direction: 'same', text: '=', spoken: 'igual' }`. `spoken`: `"5 kg a mais"`, `"1 repetição a menos"`, `"230 kg a mais"`, `"5 segundos a mais"`.
 - `values` por repetições: `{ formatLoad(max), 'kg' }`, `{ String(reps), null }`, `{ formatWorkNumber(total), 'kg' }`; por tempo: `{ formatSetTime(max), null }`, `{ formatLoad(carga), 'kg' }`, `{ formatSetTime(total), null }`.
-- Resumo: um cartão por posição do período, a de sempre primeiro e as outras em ordem crescente. Médias: carga em gramas arredondada a 100 g; repetições com uma casa, sem ",0" (`"7,7"`, `"6"`); trabalho por `formatWork`; tempos em segundos inteiros. Diferenças dos cartões que não são a de sempre: entre as médias sem arredondar, arredondadas só ao mostrar (repetições com uma casa: `"1,7 reps"`). Legenda: com uma outra posição, `"Diferenças do 3º em relação ao 1º, a posição de sempre."`; com mais, `"Diferenças em relação ao 1º, a posição de sempre."`.
+- Resumo: um cartão por posição do período, a de sempre primeiro e as outras em ordem crescente. Médias: carga em gramas arredondada a 100 g; repetições com uma casa, sem ",0" (`"7,7"`, `"6"`); trabalho por `formatWorkNumber`, com a unidade à parte como em `values` (`{ "1.238", "kg" }`); tempos em segundos inteiros. Diferenças dos cartões que não são a de sempre: entre as médias sem arredondar, arredondadas só ao mostrar (repetições com uma casa: `"1,7 reps"`). Legenda: com uma outra posição, `"Diferenças do 3º em relação ao 1º, a posição de sempre."`; com mais, `"Diferenças em relação ao 1º, a posição de sempre."`.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -526,8 +533,8 @@ export function monthLabels(dates: readonly string[]): (string | null)[];
 
 Regras:
 
-- Linha (`loadTicks`, `secondsTicks`): o menor passo da lista (`[2500, 5000, 10000, 20000, 50000, 100000, 200000, 500000]` g; `[5, 10, 15, 30, 60, 120, 300, 600, 1800]` s) em que, com `base` = o maior múltiplo do passo **abaixo** do menor valor (0 quando o menor valor é 0 ou menor que o passo), o topo `base + 2 × passo` fica **acima** do maior valor; devolve `[base, base + passo, base + 2 × passo]`. Assim o ponto mais alto nunca encosta na linha de cima, onde fica a etiqueta. Nenhum passo serve: o último. Sem valores, `[]`.
-- Barras (`workTicks`, `totalSecondsTicks`): o topo é o maior valor arredondado para cima num múltiplo de `2 × 10^(algarismos − 2)` da unidade (quilos para o trabalho, segundos para o tempo), com mínimo de 2 kg ou 10 s; devolve `[0, topo / 2, topo]` na unidade de entrada. Todos zero: `[0]`. Sem valores, `[]`.
+- Linha (`loadTicks`, `secondsTicks`): o menor passo da lista (`[2500, 5000, 10000, 20000, 50000, 100000, 200000, 500000]` g; `[5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600]` s) em que, com `base` = o maior múltiplo do passo **abaixo** do menor valor, estritamente menor que ele (0 quando o menor valor é 0 ou não passa do passo; 60 kg com passo de 2,5 kg dá 57,5), o topo `base + 2 × passo` fica **acima** do maior valor, estritamente maior; devolve `[base, base + passo, base + 2 × passo]`. Assim o ponto mais alto nunca encosta na linha de cima, onde fica a etiqueta. Nenhum passo serve: o último. Sem valores, `[]`.
+- Barras (`workTicks`, `totalSecondsTicks`): o topo é o maior valor arredondado para cima num múltiplo de `max(2 × 10^(algarismos − 2), mínimo)` da unidade (quilos para o trabalho, segundos para o tempo; "algarismos" da parte inteira), com o múltiplo mínimo de 2 kg ou 10 s (5 kg → topo 6 kg; 25 s → topo 30 s); devolve `[0, topo / 2, topo]` na unidade de entrada. Todos zero: `[0]`. Sem valores, `[]`.
 - `xPositions`: espaçados por igual de `left` a `right`; um só, no meio; nenhum, `[]`.
 - `yPosition`: proporcional entre a primeira marca (`bottom`) e a última (`top`); com uma marca só, `bottom`.
 - `monthLabels`: a abreviação sem ponto (`"set"`) no primeiro ponto de cada mês, `null` nos outros; com mais de 6 rótulos, fica um a cada `Math.ceil(n / 6)`, a partir do primeiro.
@@ -553,7 +560,8 @@ expect(yPosition(75000, [60000, 70000, 80000], 10, 88)).toBe(29.5); // mockup 32
 expect(yPosition(0, [0], 10, 76)).toBe(76);
 expect(monthLabels(['2026-09-29', '2026-10-06', '2026-10-13', '2026-11-03', '2026-11-26'])).toEqual(['set', 'out', null, 'nov', null]);
 it('keeps at most six month labels'); // one date per month from Jan to Dec → 'jan', null, 'mar', null, 'mai', …
-it('keeps every point inside the ticks, for any set of values'); // loop over 200 generated loads and seconds
+it('keeps every point inside the ticks, for any set of values');
+// loop over 200 generated lists: loads from 0 to 999,9 kg, set times from 1 to 5999 s, totals and work
 ```
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/domain/analysis/chartScale.test.ts`. Expected: FAIL.
@@ -596,7 +604,7 @@ export function csvFileName(exerciseName: string, today: string): string; // "su
 Regras:
 
 - Cada linha: `data` `"26/11/2026"`; `ficha` = `routineName`; `variacao` = `variationLabel` gravado no treino (`"Foco peito"`, `"A1"`, `"C"`); `posicao_no_treino` = `position`; `exercicio` = o nome atual; `serie` = 1, 2, 3… entre as séries feitas daquele exercício naquele treino, na ordem da lista; `tipo` `"aquecimento"` ou `"trabalho"`; `carga_kg` por `formatLoad` (`"72,5"`); `repeticoes` e `tempo_s` com o número da medida da série e vazio na outra. Séries não feitas não entram.
-- `toCsv`: um campo vai entre aspas quando tem `;`, `"`, `\r` ou `\n`, com as aspas de dentro dobradas. Começa com `﻿` (as planilhas em português abrem os acentos certo) e termina cada linha com `\r\n`.
+- `toCsv`: um campo vai entre aspas quando tem `;`, `"`, `\r` ou `\n`, com as aspas de dentro dobradas. Começa com o BOM, `'\uFEFF'` (as planilhas em português abrem os acentos certo) e termina cada linha com `\r\n`.
 - `csvFileName`: `normalizeText` do nome, cada sequência de caracteres fora de `[a-z0-9]` vira um hífen, sem hífen nas pontas; vazio, `"exercicio"`; mais `-<today>.csv`.
 
 - [ ] **Step 1: Escrever os testes que falham**
@@ -614,7 +622,7 @@ it('writes a timed set with its seconds and no reps'); // ['…', '1', 'trabalho
 it('writes 72,5 with a decimal comma');
 // Review Focus 5
 expect(toCsv([['a;b', 'diz "oi"', 'x'], ['linha\nnova', 'Ação', '']])).toBe(
-  '﻿"a;b";"diz ""oi""";x\r\n"linha\nnova";Ação;\r\n',
+  '\uFEFF"a;b";"diz ""oi""";x\r\n"linha\nnova";Ação;\r\n',
 );
 expect(csvFileName('Supino reto', '2026-12-01')).toBe('supino-reto-2026-12-01.csv');
 expect(csvFileName('Elevação lateral (máquina) 45°', '2026-12-01')).toBe('elevacao-lateral-maquina-45-2026-12-01.csv');
@@ -712,7 +720,7 @@ git commit -m "feat: add the work simulator rules"
 
 **Interfaces:**
 
-- Consumes: `setsWork` (tarefa 1); `workoutBreakdown`, `WorkoutBreakdown` (tarefa 2); `getWorkout`, `completeSet`, `addCompletedSet`, `SetValues` de `workouts.ts`; `finishWorkout` de `workoutLifecycle.ts`; `WorkoutPlace` de `workoutQueries.ts`; `startTestWorkout`, `launchTestPastWorkout`, `saveTestRoutine`, `seededDb`.
+- Consumes: `setsWork` (tarefa 1); `workoutBreakdown`, `WorkoutBreakdown` (tarefa 2); `getWorkout`, `completeSet`, `addCompletedSet`, `SetValues` de `workouts.ts`; `finishWorkout` de `workoutLifecycle.ts`; `WorkoutPlace` de `workoutQueries.ts`; `startTestWorkout`, `launchTestPastWorkout` de `src/testing/workoutFixtures.ts`; `saveTestRoutine`, `seededDb` de `src/testing/routineFixtures.ts`.
 - Produces:
 
 ```ts
@@ -731,8 +739,10 @@ export function getWorkoutAnalysis(db: Db, id: string): WorkoutAnalysis | null;
 export type DoneExercise = { exercise: string; sets: SetValues[] };
 /**
  * Starts a workout of the variation at `start`, does the listed exercises in the listed order
- * (the n-th values go to the n-th set of that exercise, extra values become extra sets), one
- * minute apart, and ends it. Gives its id.
+ * (the n-th values go to the n-th set of that exercise, extra values become extra sets), the
+ * first set at `start` and each next one a minute after the previous, and ends it. Gives its id.
+ * Without `routineId` it saves "Ficha A" first, like `startTestWorkout`: a test with several
+ * workouts of one routine passes the same `routineId` to every call.
  */
 export function finishTestWorkout(
   db: Db,
@@ -929,7 +939,7 @@ export const EDGE = 12; // first and last point from the plot edges
 export const LINE_FRAME = { height: 112, top: 10, bottom: 88, monthsY: 106 };
 export const BAR_FRAME = { height: 94, top: 10, bottom: 76, monthsY: 90 };
 export const DEFAULT_CHART_WIDTH = 320; // until onLayout gives the real one
-type ChartProps = {
+export type ChartProps = {
   marks: ChartMark[];
   ticks: number[];
   formatTick: (value: number) => string;
@@ -937,7 +947,9 @@ type ChartProps = {
   selected: number | null;
   onSelect: (index: number | null) => void;
 };
+// LineChart.tsx
 export function LineChart(props: ChartProps): JSX.Element | null;
+// BarChart.tsx
 export function BarChart(props: ChartProps): JSX.Element | null;
 ```
 
@@ -985,7 +997,8 @@ Tela `32`, primeira fileira, quadro 4 (o histórico com o seletor de três opç�
 **Files:**
 
 - Create: `src/features/analysis/HistorySection.tsx`, `HistoryRow.tsx`, `useHistory.ts`
-- Modify: `src/features/analysis/AnalysisScreen.tsx` (deixa de ser a tela provisória)
+- Modify: `src/features/analysis/AnalysisScreen.tsx` (deixa de ser a tela provisória), `src/ui/Screen.test.tsx` (sai o caso `'is what the placeholder tab screens use'`, que renderiza `PlaceholderScreen`; o que ele provava passa para `AnalysisScreen.test.tsx`)
+- Delete: `src/ui/PlaceholderScreen.tsx`, `src/ui/PlaceholderScreen.test.tsx` (a aba Análises era o último uso; conferir com `grep -rn PlaceholderScreen src app` antes de apagar)
 - Test: `src/features/analysis/AnalysisScreen.test.tsx` (substitui o de hoje), `HistorySection.test.tsx`
 
 **Interfaces:**
@@ -1001,16 +1014,18 @@ export function HistorySection(): JSX.Element;
 
 Regras:
 
-- Topo: `"Análises"` (variante `title`, como as outras abas) e o `Segmented` `"Treinos" | "Exercícios" | "Simulador"`, abrindo em `"Treinos"`. A escolha fica enquanto a aba vive. As seções `exercises` e `simulator` chegam nas tarefas 14 e 18; até lá, mostram só o nome.
+- `Screen` com `inTab`, como as outras abas. Topo: `"Análises"` (variante `title`) e o `Segmented` `"Treinos" | "Exercícios" | "Simulador"`, abrindo em `"Treinos"`. A escolha fica enquanto a aba vive. As seções `exercises` e `simulator` chegam nas tarefas 14 e 18; até lá, mostram só o nome, e nenhum teste desta tarefa depende desse texto provisório (as tarefas 14 e 18 o trocam sem mexer em `AnalysisScreen.test.tsx`).
 - Histórico: os `Chip` `"Todos"`, `"Concluídos"`, `"Não concluídos"`; os treinos agrupados por mês com o título do mês; cada linha (`HistoryRow`): o dia do mês (`number`) e o dia da semana abreviado embaixo; o título (`workoutTitle`, até duas linhas); o relógio com `formatMinutes(durationMs / 1000)`, nada quando `timesKnown` é falso; o aviso `"não concluído"` com o ícone `alert` em `colors.accent` quando for o caso; à direita, o trabalho e a palavra `"trabalho"` embaixo.
 - Tocar numa linha abre `/analysis/workout/<id>`.
 - Sem treinos: `EmptyState` com o ícone `chart`, `"Nenhum treino por aqui ainda"` e `"Os treinos aparecem aqui depois de encerrados."`. Filtro sem resultado: `"Nenhum treino concluído"` ou `"Nenhum treino não concluído"`, sem a segunda linha.
 - Relê no foco e a cada `notifyWorkoutsChanged`; erro de leitura vai para `reportError` (`'Análises'`, `'carregar histórico'`) e a lista fica vazia.
+- Com a aba pronta, nenhuma tela usa mais `PlaceholderScreen`: apagar o componente e o seu teste, e tirar de `Screen.test.tsx` o caso que o renderiza (o `inTab` continua coberto pelos casos `'leaves the bottom to the tab bar for a tab screen'` de lá e pelo caso novo de `AnalysisScreen.test.tsx`).
 
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
 it('opens on the workouts, with the selector of three options');
+it('is a tab screen and leaves the bottom to the tab bar'); // screen-safe-area edges bottom 'off', the case moved from Screen.test.tsx
 it('groups the workouts by month, newest first, with day, title, duration and work');
 it('marks an incomplete workout and shows no duration for one without times'); // Review Focus 2
 it('filters completed and incomplete workouts');
@@ -1028,7 +1043,7 @@ it('reads again when a workout changes');
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/features/analysis
+git add src
 git commit -m "feat: add the analysis tab with the workout history"
 ```
 
@@ -1044,7 +1059,7 @@ Tela `09`, quadro 2; `15`, quadro 5; `04`, visão de dia ("O ícone de gráfico,
 
 **Interfaces:**
 
-- Consumes: `getWorkoutAnalysis` (tarefa 8); `formatWork`, `compareWorkText` (tarefa 1); `WorkBarRow`, `StatusMark` (tarefa 10); `workoutTitle`; `formatDayTitle`; `formatTime`; `formatMinutes`; `TopBar`, `IconButton`; `TopBarIconButton` de `WorkoutTopBar.tsx`.
+- Consumes: `getWorkoutAnalysis` (tarefa 8); `formatWork`, `compareWorkText` (tarefa 1); `WorkBarRow`, `StatusMark` (tarefa 10); `workoutTitle`; `formatDayTitle`; `formatTime`; `formatMinutes`; `TopBar`, `IconButton`; `TopBarIconButton` de `WorkoutTopBar.tsx`; `reportError`; `useReloadOnWorkoutsChanged`.
 - Produces: rota `/analysis/workout/[id]`.
 
 Regras:
@@ -1052,17 +1067,19 @@ Regras:
 - Barra com voltar e `"Análise do treino"`. Título por `workoutTitle` (até duas linhas); `StatusMark` `done` `"concluído"` ou `incomplete` `"não concluído"`; a data por `formatDayTitle(workout.date)` (`"quinta, 26 de novembro"`).
 - Cartão "Duração": com `timesKnown`, `formatMinutes(elapsedMs / 1000)` e embaixo `"18:20 a 19:02, previsto 44 min"`; sem, `"–"` e `"horário não informado, previsto 44 min"`.
 - Cartão "Trabalho total": `formatWork(work)` e embaixo `compareWorkText(work, previousWork, workout)`.
-- "Trabalho por exercício": uma `WorkBarRow` por item de `byExercise` (já na ordem feita), `fraction` = trabalho / maior trabalho da lista (0 quando o maior é 0), `timedSeconds` do item. Com `hasTimedSets`, uma linha embaixo: `"Séries por tempo ficam fora do trabalho (carga × repetições)."`
+- "Trabalho por exercício": uma `WorkBarRow` por item de `byExercise` (já na ordem feita), `fraction` = trabalho / maior trabalho da lista (0 quando o maior é 0), `timedSeconds` do item. Com `hasTimedSets`, uma linha embaixo com a frase das Global Constraints: `"Séries por tempo não entram no trabalho (carga × repetições)."`
 - "Trabalho por grupo muscular": uma `WorkBarRow` por item de `byGroup`.
 - No fim, `"Ver as séries deste treino"`, que abre `router.push({ pathname: '/calendar', params: { view: 'day', date: workout.date } })`.
-- Treino inexistente ou em andamento (`getWorkoutAnalysis` devolve `null`): `router.back()`.
+- Treino inexistente ou em andamento (`getWorkoutAnalysis` devolve `null`): `router.back()`. Erro de leitura: `reportError` (`'Análise do treino'`, `'carregar análise'`). Relê no foco e a cada `notifyWorkoutsChanged`.
 - Visão de dia: num treino encerrado, à direita do título, um `IconButton` com o ícone `chart` e o rótulo `"Ver análise deste treino"`, que abre `/analysis/workout/<id>`. O treino em andamento não tem o botão. Treino encerrado (`WorkoutDetailScreen`): o mesmo destino por um `TopBarIconButton` `chart` na barra de cima.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
 it('shows the duration against the estimate and the total work against the previous time');
-// "42 min", "18:20 a 19:02, previsto 44 min", "214 kg a mais que na A1 anterior"
+// the numbers follow from the fixture: Ficha A's A1 done whole by finishTestWorkout from 18:20 (12 sets,
+// one a minute; estimate 12 × 60 s + 11 × 60 s of rest) → "11 min", "18:20 a 18:31, previsto 23 min";
+// after an earlier A1 with less work → "<n> kg a mais que na A1 anterior"
 it('says "primeira vez da B2" with no earlier workout of the variation');
 it('lists the work per exercise in the order done and per group, with proportional bars');
 it('shows an exercise with nothing done as "0 kg" without a bar');
@@ -1100,7 +1117,7 @@ Tela `32`, primeira fileira, quadro 2, e terceira fileira, quadro 4 (nomes compr
 
 **Interfaces:**
 
-- Consumes: `listAnalysisExercises`, `AnalysisExerciseItem` (tarefa 9); `matchesQuery`; `formatIsoDayMonth` (tarefa 3); `SearchField`, `Tag`; `HighlightedName`; `AppText.onTextLayout` (tarefa 10); `EmptyState`.
+- Consumes: `listAnalysisExercises`, `AnalysisExerciseItem` (tarefa 9); `matchesQuery`; `formatIsoDayMonth` (tarefa 3); `SearchField`, `Tag`; `HighlightedName`; `AppText.onTextLayout` (tarefa 10); `EmptyState` (tarefa 10); `reportError`; `useReloadOnWorkoutsChanged`; nos testes, `layoutEvent` de `src/testing/scrollViewProbe.ts`.
 - Produces:
 
 ```ts
@@ -1108,8 +1125,10 @@ Tela `32`, primeira fileira, quadro 2, e terceira fileira, quadro 4 (nomes compr
 export const TAG_GAP = 8; // spacing.sm
 /** The tag goes beside the name when the name fits on one line with the gap and the tag after it. */
 export function tagFitsBeside(m: { rowWidth: number; nameLineWidths: readonly number[]; tagWidth: number }): boolean;
+// AnalysisExerciseRow.tsx
 export function AnalysisExerciseRow(props: { item: AnalysisExerciseItem; query: string; onPress: () => void }): JSX.Element;
 export function metaText(item: AnalysisExerciseItem): string; // "14 treinos · última vez em 28/11"
+// ExercisesSection.tsx
 export function ExercisesSection(): JSX.Element;
 ```
 
@@ -1118,7 +1137,7 @@ Regras:
 - `tagFitsBeside`: `nameLineWidths.length === 1 && nameLineWidths[0] + TAG_GAP + tagWidth <= rowWidth`.
 - A decisão é por medida, não por contagem de letras. A linha tem três medidas, todas independentes de onde a etiqueta está: a largura da coluna de texto (`onLayout` do `View` com `testID` `analysis-exercise-text-<id>`), a largura da etiqueta (`onLayout` do `View` em volta da `Tag`, `analysis-exercise-tag-<id>`) e as linhas do nome numa cópia invisível do nome com a largura toda da coluna (`AppText` com `onTextLayout`, posição absoluta, `opacity: 0`, `importantForAccessibility="no-hide-descendants"`, `testID` `analysis-exercise-measure-<id>`). Como a cópia nunca divide a linha com a etiqueta, a medida não muda com a decisão, e a etiqueta não fica pulando. Até as três medidas chegarem, a etiqueta fica ao lado do nome.
 - O nome visível: `HighlightedName` com `numberOfLines={2}` (reticências depois disso), na linha `analysis-exercise-title-<id>`; a etiqueta ao lado dele ou no começo da linha `analysis-exercise-meta-<id>`, antes de `metaText` (`"1 treino · última vez em 28/11"` no singular). Seta à direita centralizada; linhas separadas por `colors.line1`, como `ExerciseRow`.
-- `ExercisesSection`: `SearchField` `"Buscar exercício"` e a lista filtrada por `matchesQuery([name, groupName], query)`. Tocar abre `/analysis/exercise/<id>`. Sem exercício feito: `EmptyState` `chart`, `"Nenhum exercício feito ainda"` e `"Os exercícios aparecem aqui depois do primeiro treino."`; busca sem resultado: `"Nenhum exercício encontrado"`. Relê no foco e a cada `notifyWorkoutsChanged`.
+- `ExercisesSection`: `SearchField` `"Buscar exercício"` e a lista filtrada por `matchesQuery([name, groupName], query)`. Tocar abre `/analysis/exercise/<id>`. Sem exercício feito: `EmptyState` `chart`, `"Nenhum exercício feito ainda"` e `"Os exercícios aparecem aqui depois do primeiro treino."`; busca sem resultado: `"Nenhum exercício encontrado"`. Relê no foco e a cada `notifyWorkoutsChanged`; erro de leitura vai para `reportError` (`'Análises'`, `'carregar exercícios'`) e a lista fica vazia.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1157,17 +1176,19 @@ Tela `32`, terceira fileira, quadro 3 ("Proposta B": barra de cima com a chave d
 **Files:**
 
 - Create: `src/features/analysis/ExerciseEvolutionScreen.tsx`, `useEvolution.ts`, `ChartsView.tsx`, `app/analysis/exercise/[id].tsx`
+- Modify: `src/features/workout/WorkoutTopBar.tsx` (`TopBarIconButton` ganha `disabled?: boolean`: sem toque, ícone em `colors.textFaint`, `accessibilityState={{ selected: active, disabled }}`; os usos de hoje não passam o campo e ficam como estão)
 - Test: `src/features/analysis/useEvolution.test.tsx`, `ExerciseEvolutionScreen.test.tsx`
 
 **Interfaces:**
 
-- Consumes: `listExerciseSessions` (tarefa 9); `getExercise` de `exercises.ts`; `Period`, `PERIOD_OPTIONS`, `inPeriod` (tarefa 3); `evolutionPoints`, `measuresIn`, `positionChanges`, `describeChange`, `formatMax`, `formatTotal`, `setsLine`, `chartMarks`, `CHART_TITLES` (tarefa 3); `usualPosition`, `outsideLegend`, `positionChangeText` (tarefa 2); `loadTicks`, `secondsTicks`, `workTicks`, `totalSecondsTicks`, `monthLabels` (tarefa 5); `LineChart`, `BarChart` (tarefa 11); `ViewSwitch`, `PositionChip`, `EmptyState` (tarefa 10); `TopBar`, `TopBarIconButton`, `Segmented`, `Tag`; `formatLoad`, `formatWorkNumber`, `formatTableTime`, `todayIsoDate`.
+- Consumes: `listExerciseSessions` (tarefa 9); `getExercise` de `exercises.ts`; `Period`, `PERIOD_OPTIONS`, `inPeriod` (tarefa 3); `evolutionPoints`, `measuresIn`, `positionChanges`, `describeChange`, `formatMax`, `formatTotal`, `setsLine`, `chartMarks`, `CHART_TITLES` (tarefa 3); `usualPosition`, `outsideLegend`, `positionChangeText` (tarefa 2); `loadTicks`, `secondsTicks`, `workTicks`, `totalSecondsTicks`, `monthLabels` (tarefa 5); `LineChart`, `BarChart` (tarefa 11); `ViewSwitch`, `EvolutionView`, `PositionChip`, `EmptyState` (tarefa 10); `formatIsoDayMonth` (tarefa 3); `TopBar`, `TopBarIconButton`, `Segmented`, `Tag`; `formatLoad`, `formatWorkNumber`, `formatTableTime`, `todayIsoDate`; `reportError`; `useReloadOnWorkoutsChanged`.
 - Produces:
 
 ```ts
 export type Evolution = {
   exercise: { id: string; name: string; groupName: string; measure: Measure } | null; // null: missing
   sessions: ExerciseSession[]; // all of them, oldest first
+  today: string; // yyyy-mm-dd the period counts back from (the `today` argument, else todayIsoDate())
   period: Period; setPeriod(period: Period): void;
   measures: Measure[]; // with work sets in the period; two shows the measure choice
   measure: Measure; setMeasure(measure: Measure): void;
@@ -1185,7 +1206,7 @@ Regras:
 - Barra de cima: voltar, `"Evolução"` e, à direita, `ViewSwitch` e o botão de exportar (`TopBarIconButton` `download`, rótulo `"Exportar dados"`; a tarefa 17 liga o toque). Sem lápis.
 - O nome na largura toda (`title`, `numberOfLines={2}`, reticências depois); embaixo, a `Tag` do grupo.
 - Período (`Segmented` com `PERIOD_OPTIONS`), abrindo em `'3m'`; vale para as duas visões e para o exportar. Logo abaixo, só quando `measures` tem as duas, o `Segmented` `"Repetições" | "Tempo"`. A medida abre na do cadastro (`exercise.measure`) e, se ela não tem pontos no período, na outra.
-- Abre na visão dos gráficos (`view` `'charts'`). A seleção começa no treino mais recente do período e volta a ele quando o período ou a medida mudam; selecionar num gráfico seleciona o mesmo treino no outro.
+- Abre na visão dos gráficos (`view` `'charts'`). Até a tarefa 16, a visão `'numbers'` não desenha nada abaixo do período. A seleção começa no treino mais recente do período e volta a ele quando o período ou a medida mudam; selecionar num gráfico seleciona o mesmo treino no outro.
 - `ChartsView`, para cada gráfico: o título de `CHART_TITLES` à esquerda e, à direita, o valor do treino mais recente (`formatMax` / `formatTotal`, 24 pt condensado); sob o da linha, `describeChange`; o gráfico com as marcas de `chartMarks(points, measure, 'max' | 'total', usual)` e as escalas (`loadTicks` + `formatLoad`, ou `secondsTicks` + `formatTableTime`; `workTicks` + `formatWorkNumber`, ou `totalSecondsTicks` + `formatTableTime`); embaixo de cada gráfico, só quando há marca vazada, a legenda de `outsideLegend(usual)` com o ponto vazado (linha) ou a barra contornada (barras). Por tempo, embaixo dos gráficos: `"Séries por tempo não entram no trabalho (carga × repetições)."`
 - "Treinos com este exercício", do mais novo para o mais antigo, cada um num bloco próprio com 10 de folga para o seguinte: `PositionChip` à esquerda; a data (`formatIsoDayMonth`), o título e, se a posição mudou, `positionChangeText` em `colors.accent`; à direita, `setsLine(workSets)` e `"trabalho 1.300 kg"` (ou `"total 1 min 35 s"`). Bloco com posição mudada: fundo `colors.accentSurface`, raio 10, chip em `changed`. Tocar abre `/analysis/workout/<id>`.
 - Exercício sem sessão: período apagado (sem toque), sem gráficos nem lista, `EmptyState` `chart` com `"Este exercício ainda não foi feito"` e `"Os gráficos aparecem depois do primeiro treino com ele."`; o exportar fica desligado. Período sem pontos, com sessões fora dele: `EmptyState` com `"Nenhum treino neste período"`.
@@ -1198,7 +1219,8 @@ Regras:
 it('opens on three months, the charts view, the measure of the register and the latest workout selected');
 it('changes the period and selects the latest workout again');
 it('offers both measures for an exercise with reps and timed sets, and falls back to the one with points'); // Review Focus 4
-// ExerciseEvolutionScreen.test.tsx — data from finishTestWorkout on days in November 2026
+// ExerciseEvolutionScreen.test.tsx — data from finishTestWorkout on days in November 2026, the clock fixed
+// on 2026-12-01 (Global Constraints); "Supino reto" and "Prancha" created with saveExercise
 it('shows the name, the group tag, the view switch and the export button, and no pencil');
 it('shows the heaviest load and the work of the latest workout, and how the load changed');
 it('draws a hollow mark and the legend for a workout outside the usual position'); // "fora do 1º, a posição de sempre"
@@ -1236,11 +1258,11 @@ Tela `30`, quadros 2, 3 e 4 (sem a chave larga "Gráfico | Números", que virou 
 
 - Create: `src/features/analysis/NumbersView.tsx`, `NumberBlock.tsx`, `PositionSummary.tsx`
 - Modify: `src/features/analysis/ExerciseEvolutionScreen.tsx`
-- Test: `src/features/analysis/NumbersView.test.tsx`
+- Test: `src/features/analysis/NumbersView.test.tsx`, `ExerciseEvolutionScreen.test.tsx` (a troca de visão)
 
 **Interfaces:**
 
-- Consumes: `numberRows`, `positionSummary`, `NUMBER_HEADERS`, `SUMMARY_HEADERS`, `CompareMode`, `NumberRow`, `PositionCard` (tarefa 4); `Evolution` (tarefa 15); `DiffValue`, `PositionChip` (tarefa 10); `Segmented` (`compact`); `positionChangeText`.
+- Consumes: `numberRows`, `positionSummary`, `NUMBER_HEADERS`, `SUMMARY_HEADERS`, `CompareMode`, `NumberRow`, `PositionCard` (tarefa 4); `Evolution` (tarefa 15); `DiffValue`, `PositionChip` (tarefa 10); `Segmented` (`compact`, tarefa 10); `positionChangeText` (tarefa 2); `formatIsoDayMonth` (tarefa 3).
 - Produces:
 
 ```ts
@@ -1315,7 +1337,7 @@ Regras:
 
 - `shareCsv`: grava `content` num arquivo `fileName` no cache (sobrescrevendo), confere `isAvailableAsync()` (falso: lança `Error('Sharing is not available')`) e chama `shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Exportar dados' })`. Fechar o painel sem escolher destino não é erro.
 - `ExportSheet` (um `Modal` como `ConfirmDialog`, folha de baixo): título `"Exportar <exercício>"`; duas escolhas de rádio (`accessibilityRole="radio"`, ponto amarelo na escolhida, como `.v31-radio`): `"O período da tela (3 meses)"` (o rótulo de `PERIOD_OPTIONS`: `"1 mês"`, `"6 meses"`) e `"Todo o histórico"`; a linha `"Um arquivo .csv com uma linha por série."`; `"Exportar"` (primário, ícone `download`) e, separado, `"Cancelar"`. Abre na escolha do período. Com o período `'all'`, só aparece `"Todo o histórico"`. Com `periodHasSets` falso, a escolha do período fica apagada e sem toque, e abre em `"Todo o histórico"`.
-- Na tela: o botão de exportar abre a folha; `"Exportar"` fecha a folha, monta `toCsv(csvTable(sessões escolhidas, nome))` com `csvFileName(nome, todayIsoDate())` e chama `shareCsv`. Um segundo toque enquanto a primeira exportação não terminou não faz nada. Sem toast de sucesso; uma falha passa por `reportError` (`'Evolução'`, `'exportar CSV'`), que mostra o toast de erro.
+- Na tela: o botão de exportar abre a folha; `"Exportar"` fecha a folha, monta `toCsv(csvTable(sessões escolhidas, nome))` com `csvFileName(nome, evolution.today)` e chama `shareCsv`. As sessões do período são as de `evolution.sessions` com `inPeriod(date, evolution.period, evolution.today)`; `periodHasSets` é haver pelo menos uma. Um segundo toque enquanto a primeira exportação não terminou não faz nada. Sem toast de sucesso; uma falha passa por `reportError` (`'Evolução'`, `'exportar CSV'`), que mostra o toast de erro.
 - Nos testes, `shareCsv.test.ts` simula `expo-file-system` e `expo-sharing` com `jest.mock` no próprio arquivo; os testes de tela simulam `./shareCsv`.
 
 - [ ] **Step 1: Instalar e ler as tipagens** — Run: `pnpm exec expo install expo-file-system expo-sharing`, depois ler `node_modules/expo-file-system/build/index.d.ts` e `node_modules/expo-sharing/build/*.d.ts`. Expected: `package.json` com as duas em versões `~58.x`; `File`, `Paths`, `create`, `write`, `uri`, `isAvailableAsync` e `shareAsync` existem com as formas acima. Se algum nome for outro, só `shareCsv.ts` (e o seu teste) muda; anotar no relatório da tarefa.
@@ -1333,7 +1355,8 @@ it('disables the period when it has no sets and starts on the whole history'); /
 it('reports the chosen scope, and closes on "Cancelar"');
 // ExerciseEvolutionScreen.test.tsx
 it('exports the sets of the period of the screen, named after the exercise and the day');
-// shareCsv called with 'supino-reto-2026-12-01.csv' and a content that starts with the BOM and the header
+// clock fixed on 2026-12-01 and "Supino reto" created with saveExercise (Global Constraints); shareCsv
+// called with 'supino-reto-2026-12-01.csv' and a content that starts with the BOM and the header
 it('exports the whole history when chosen');
 it('exports a name with a semicolon and quotes as quoted fields'); // Review Focus 5: routine 'Ficha "A"; nova'
 it('exports once for a double press, with no success toast');
@@ -1360,12 +1383,12 @@ Tela `09`, quadro 3; `15`, quadros 1 e 2.
 **Files:**
 
 - Create: `src/features/analysis/useSimulator.ts`, `CombinationCard.tsx`, `SimulatorSection.tsx`
-- Modify: `src/features/analysis/AnalysisScreen.tsx`
-- Test: `src/features/analysis/useSimulator.test.ts`, `SimulatorSection.test.tsx`
+- Modify: `src/features/analysis/AnalysisScreen.tsx`, `src/features/exercises/pickerResult.ts` (`open` aceita `title?: string`), `src/features/exercises/ExercisePickerScreen.tsx` (usa o `title` da rota quando vem)
+- Test: `src/features/analysis/useSimulator.test.ts`, `SimulatorSection.test.tsx`, `src/features/exercises/pickerResult.test.tsx`, `src/features/exercises/ExercisePickerScreen.test.tsx`
 
 **Interfaces:**
 
-- Consumes: a tarefa 7 inteira; `getLastRepsSession` (tarefa 9); `listExercises` (para os por tempo); `usePickerResult` de `src/features/exercises/pickerResult.ts`; `NumberPad`, `pressKey`, `parsePadValue` de `src/features/workout/`; `formatLoad`, `formatWork`, `formatIsoDayMonth`; `toast.warn`.
+- Consumes: a tarefa 7 inteira; `getLastRepsSession` (tarefa 9); `listExercises` (para os por tempo); `usePickerResult` de `src/features/exercises/pickerResult.ts` (com o `title` novo desta tarefa); `NumberPad`, `pressKey`, `parsePadValue` de `src/features/workout/`; `formatLoad`, `formatWork`, `formatIsoDayMonth`; `toast.warn`; `reportError`.
 - Produces:
 
 ```ts
@@ -1380,6 +1403,10 @@ export function useSimulator(): {
 };
 export function resetSimulatorForTests(): void;
 export function SimulatorSection(): JSX.Element;
+// pickerResult.ts — `title` is new and optional; without it the route params stay as today
+export function usePickerResult(onPick: (ids: string[]) => void): {
+  open(params: { mode: PickerMode; exclude: string[]; title?: string }): void;
+};
 ```
 
 Regras:
@@ -1389,7 +1416,8 @@ Regras:
 - Cada `CombinationCard`: `"Combinação A"`, o trabalho (`"885 kg"` e `"de trabalho"`), a barra proporcional (`barFraction`), e os campos "Séries", "Repetições" e "Carga" (com `"kg"`); a legenda `source` sob o título, quando há; com mais de duas combinações, o botão de remover (`close`, rótulo `"Remover combinação C"`).
 - Tocar num campo abre o `NumberPad` (modo `reps` para séries e repetições, `load` para a carga); `"OK"` grava e fecha. Limites: séries de 1 a 99, repetições de 1 a 999, carga de 0 a 999,9; fora disso, `"OK"` fica desligado. Mudar um campo à mão apaga a `source`.
 - Embaixo dos cartões, o quadro com `describeDifference`. `"Adicionar combinação"` acrescenta uma `DEFAULT_COMBINATION` e some em `MAX_COMBINATIONS`.
-- `"Usar a última sessão de um exercício"` abre o seletor em modo `single` com `exclude` = os exercícios por tempo (aparecem apagados e não se escolhem: o simulador não é oferecido para exercício por tempo). Escolhido um: `getLastRepsSession` e `fromLastSession` preenchem a combinação A, com `source` = `"<nome>, <dd/mm>"`. Sem sessão por repetições: `toast.warn({ message: 'Este exercício ainda não foi feito.' })` e nada muda.
+- `"Usar a última sessão de um exercício"` abre o seletor em modo `single`, com o título `"Escolher exercício"` e `exclude` = os exercícios por tempo (aparecem apagados e não se escolhem: o simulador não é oferecido para exercício por tempo). Escolhido um: `getLastRepsSession` e `fromLastSession` preenchem a combinação A, com `source` = `"<nome>, <dd/mm>"`. Sem sessão por repetições: `toast.warn({ message: 'Este exercício ainda não foi feito.' })` e nada muda. Erro de leitura: `reportError` (`'Análises'`, `'carregar última sessão'`) e nada muda.
+- O título do seletor: `usePickerResult.open` aceita `title` opcional e, quando vem, o põe nos parâmetros da rota (`params: { mode, title, exclude? }`); `ExercisePickerScreen` mostra esse `title` na barra de cima e, sem ele, o texto de hoje (`"Trocar exercício"` em `single`, `"Adicionar exercício"` em `multiple`). Os usos de hoje (`ReviewWorkoutScreen`, duas vezes; `LogSetScreen`; `RoutineEditorScreen`; `PlannedSetsScreen`) não passam `title` e ficam como estão, com os mesmos parâmetros de rota.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1403,12 +1431,16 @@ it('adds combinations up to six and then hides the button');
 it('removes a combination only when there are more than two');
 it('fills combination A from the last session of the chosen exercise, with its caption');
 // "Remada curvada com barra, 26/11", 3 × 10 × 67,5 → "2.025 kg"
-it('excludes timed exercises from the picker');
+it('excludes timed exercises from the picker'); // and opens it titled "Escolher exercício"
+// pickerResult.test.tsx
+it('passes the title to the picker only when given'); // params { mode, title }; the two cases of today stay exact
+// ExercisePickerScreen.test.tsx
+it('shows the given title, and "Trocar exercício" / "Adicionar exercício" without one'); // every caller today
 it('warns and changes nothing when the exercise was never done by reps');
 it('keeps the combinations after the section is mounted again');
 ```
 
-- [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/features/analysis`. Expected: FAIL.
+- [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/features/analysis src/features/exercises`. Expected: FAIL.
 
 - [ ] **Step 3: Implementar**
 
@@ -1417,7 +1449,7 @@ it('keeps the combinations after the section is mounted again');
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/features/analysis
+git add src
 git commit -m "feat: add the work simulator"
 ```
 

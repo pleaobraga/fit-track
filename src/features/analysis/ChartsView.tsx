@@ -36,9 +36,6 @@ const GRAMS_PER_KILO = 1000;
 /** From this work (in kg) the scale of the bars is written in thousands, so it fits the axis column. */
 const COMPACT_WORK_KILOS = 10_000;
 
-/** A load on the axis of the line chart: "72,5", without the unit. */
-const formatLoadTick = (grams: number) => formatLoad(grams);
-
 /**
  * How the scale of the work is written, without the unit: every digit with the thousands dot
  * ("1.400") while the axis column holds it, in thousands ("12k") from ten thousand kg.
@@ -55,7 +52,7 @@ type Scale = { ticks: number[]; formatTick: (value: number) => string };
 function maxScale(points: readonly EvolutionPoint[], measure: Measure): Scale {
   const values = points.map((point) => point.maxValue);
   return measure === 'reps'
-    ? { ticks: loadTicks(values), formatTick: formatLoadTick }
+    ? { ticks: loadTicks(values), formatTick: formatLoad }
     : { ticks: secondsTicks(values), formatTick: formatTableTime };
 }
 
@@ -289,6 +286,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingVertical: 9,
+    // The block reaches 8 past the text on each side (mockup 29, ".v29-row.chg"); the list is wider
+    // by as much, so the tint is not cut off.
+    marginHorizontal: -8,
     paddingHorizontal: 8,
     borderRadius: 10,
   },

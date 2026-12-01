@@ -14,7 +14,7 @@ const timedSet: SetDraft = { kind: 'work', loadGrams: null, reps: null, seconds:
 
 const kg = (value: number) => value * 1000;
 
-/** `count` work sets of the load in kg, each with the reps of the list. */
+/** One work set for each `[load in kg, reps]` pair. */
 export function repSets(...pairs: [load: number, reps: number][]): SetValues[] {
   return pairs.map(([load, reps]) => ({ kind: 'work', loadGrams: kg(load), reps }));
 }

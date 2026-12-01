@@ -246,6 +246,59 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 .groups span { padding: 5px 11px; border-radius: 9px; background: #202224; font-size: 13px; color: #F2F0EA; }
 </style>
 
+<style>
+/* cada série como um halter deitado (tela 18, opção B): o elemento é o cabo, ::before e ::after são os pesos */
+.ft-phone .tb::before, .ft-phone .rbar::before, .ft-phone .barra::before, .ft-phone .barra2::before, .ft-phone .qb::before { display: none; }
+.ft-phone .plate, .ft-phone .rp { position: relative; border: 0 !important; border-radius: 0; box-shadow: none !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center !important; background-image: linear-gradient(currentColor, currentColor) !important; }
+.ft-phone .plate::before, .ft-phone .plate::after, .ft-phone .rp::before, .ft-phone .rp::after { content: ''; position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-radius: 3px; background: currentColor; }
+.ft-phone .plate::before, .ft-phone .rp::before { left: 0; }
+.ft-phone .plate::after, .ft-phone .rp::after { right: 0; }
+.ft-phone .plate.aq, .ft-phone .rp.aq { color: #5B9BF0; }
+.ft-phone .plate.tr, .ft-phone .rp.tr { color: #F2B824; }
+/* tela de registro */
+.ft-phone .plate { background-size: 100% 4px !important; }
+.ft-phone .plate.tr { width: 50px; height: 34px; }
+.ft-phone .plate.aq { width: 36px; height: 22px; }
+.ft-phone .plate.tr::before, .ft-phone .plate.tr::after { width: 13px; }
+.ft-phone .plate.aq::before, .ft-phone .plate.aq::after { width: 9px; }
+/* barra pequena */
+.ft-phone .rp { background-size: 100% 3px !important; }
+.ft-phone .rp.tr { width: 34px; height: 22px; }
+.ft-phone .rp.aq { width: 24px; height: 14px; }
+.ft-phone .rp.tr::before, .ft-phone .rp.tr::after { width: 9px; }
+.ft-phone .rp.aq::before, .ft-phone .rp.aq::after { width: 6px; }
+/* estados: a fazer (contorno cinza), a da vez (contorno na cor, com brilho) e a selecionada para corrigir */
+.ft-phone .plate.next, .ft-phone .rp.o { color: #4A4E53; }
+.ft-phone .rp.aq.o { color: #3D5F92; }
+.ft-phone .plate.next::before, .ft-phone .plate.next::after, .ft-phone .rp.o::before, .ft-phone .rp.o::after, .ft-phone .plate.now::before, .ft-phone .plate.now::after, .ft-phone .rp.now::before, .ft-phone .rp.now::after { background: #000000; border: 2px solid currentColor; }
+.ft-phone .plate.now::before, .ft-phone .plate.now::after { box-shadow: 0 0 0 4px rgba(242,184,36,.18); }
+.ft-phone .plate.aq.now::before, .ft-phone .plate.aq.now::after { box-shadow: 0 0 0 4px rgba(91,155,240,.24); }
+.ft-phone .rp.now::before, .ft-phone .rp.now::after { box-shadow: 0 0 0 3px rgba(242,184,36,.18); }
+.ft-phone .plate.sel::before, .ft-phone .plate.sel::after { box-shadow: 0 0 0 2px #000000, 0 0 0 4px #F2B824, 0 0 0 8px rgba(242,184,36,.18); }
+/* mais uma série: pesos tracejados, com o "+" no lugar do cabo */
+.ft-phone .plate.add { width: 32px; height: 22px; background-image: none !important; color: #B9BBBF; display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; }
+.ft-phone .plate.add::before, .ft-phone .plate.add::after { width: 9px; background: #000000; border: 1.5px dashed #8C9096; }
+.ft-phone .ts.plus { width: 36px; }
+/* alternativa da tela 16 (colunas de 52 px): halter um pouco menor para caber */
+.ft-phone .qs .plate.tr { width: 40px; height: 28px; }
+.ft-phone .qs .plate.aq { width: 30px; height: 18px; }
+.ft-phone .qs .plate.tr::before, .ft-phone .qs .plate.tr::after { width: 10px; }
+.ft-phone .qs .plate.aq::before, .ft-phone .qs .plate.aq::after { width: 8px; }
+/* halteres mínimos das listas ("1 aquec. + 3 trab.") */
+.ft-phone .mini { gap: 5px; }
+.ft-phone .mini i { position: relative; border: 0 !important; border-radius: 0; background-color: transparent !important; background-repeat: no-repeat; background-position: center; background-image: linear-gradient(currentColor, currentColor); }
+.ft-phone .mini i::before, .ft-phone .mini i::after { content: ''; position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-radius: 2px; background: currentColor; }
+.ft-phone .mini i::before { left: 0; }
+.ft-phone .mini i::after { right: 0; }
+.ft-phone .mini .tr { width: 16px; height: 8px; color: #F2B824; background-size: 6px 2px; }
+.ft-phone .mini .aq { width: 12px; height: 6px; color: #5B9BF0; background-size: 4px 2px; }
+.ft-phone .mini .tr::before, .ft-phone .mini .tr::after { width: 5px; }
+.ft-phone .mini .aq::before, .ft-phone .mini .aq::after { width: 4px; }
+.ft-phone .mini .o { color: #4A4E53; }
+.ft-phone .mini .aq.o { color: #35527F; }
+.ft-phone .mini .o::before, .ft-phone .mini .o::after { background: transparent; border: 1.5px solid currentColor; }
+</style>
+
 <h2>Começar treino: do card até o início</h2>
 <p class="subtitle">Três telas em sequência. Na primeira, o card da ficha agora mostra os grupos musculares em vez dos nomes dos exercícios. Tocar em "Começar treino" abre a segunda, para conferir e trocar o que quiser. A terceira é a troca de ficha.</p>
 

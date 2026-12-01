@@ -1124,8 +1124,7 @@ Telas de referência: `10-treino-estilo-final`, quadros 1, 2 e 3; `13-treino-est
 **Files:**
 
 - Create: `src/features/workout/useLogSet.ts`, `SetCard.tsx`, `LogSetScreen.tsx`, `app/workout/[id]/exercise/[position].tsx`
-- Modify: `src/db/repositories/settings.ts` (`showLastTime: boolean`, padrão `true`, gravado como as outras chaves; sem migração, a tabela é chave e valor), `src/ui/Icon.tsx` só se o nome `history` ainda não existir
-- Test: `useLogSet.test.tsx`, `LogSetScreen.test.tsx`, acréscimo em `settings.test.ts`
+- Test: `useLogSet.test.tsx`, `LogSetScreen.test.tsx`
 
 **Interfaces:**
 
@@ -1140,7 +1139,7 @@ export type LogSet = {
   items: PlateBarItem[]; // slots + the dashed plate, ready for PlateBar
   lastLabel: string | undefined; // "26/11"; undefined when there is no last time or the comparison is hidden
   canToggleLast: boolean; // false when the exercise has no last time
-  showLast: boolean; // the stored preference
+  showLast: boolean; // screen state only: starts false on every exercise, never stored
   toggleLast(): void;
   kind: SetKind;
   ordinal: number;
@@ -1166,7 +1165,7 @@ Regras:
 - A tela lê o treino do banco e relê depois de cada ação. A única coisa que vive só na tela é a seleção, o tipo ligado e os dois números ainda não gravados.
 - Ao abrir, a série da vez é `initialSelection`. Sempre que a seleção muda para uma série pendente ou tentativa, os números voltam ao `prefillSet` dela, com `getLastTimes` do exercício; para uma série feita, voltam ao que está gravado. Enquanto a seleção não muda, o que o usuário ajustou fica.
 - A linha da última vez usa `sameVariation ?? anywhere`: `lastLabel` é `formatDayMonth(startedAt)`, e cada anilha recebe `last` de `lastTimeValues` (`'none'` onde não houve). Sem última vez, a coluna da última vez não aparece.
-- Botão de comparação (tela `19-esconder-comparacao`, aprovada em 30/11/2026): um botão só com ícone (`history`), à direita da linha de `describeSetCount`, liga e desliga a comparação com a última vez. Ligado fica na cor de destaque, desligado em cinza; rótulos de acessibilidade `"Esconder a última vez"` e `"Mostrar a última vez"`. `toggleLast` grava `showLastTime` com `updateSettings` e vale para todos os exercícios e treinos; o padrão é ligado. Com a comparação desligada, `lastLabel` vai `undefined` e a `PlateBar` desenha a tabela simples. O botão não aparece quando o exercício não tem última vez (`canToggleLast` falso). A nota de origem da carga não depende do botão. Série feita mostra o gravado em `today`; a da vez mostra `'now'`.
+- Botão de comparação (tela `19-esconder-comparacao`, aprovada em 30/11/2026): um botão só com ícone (`history`), à direita da linha de `describeSetCount`, mostra e esconde a comparação com a última vez. A comparação começa ESCONDIDA e o estado vive só na tela: não é gravado em lugar nenhum, e ao entrar em outro exercício (ou voltar a este) ela vem escondida de novo, mesmo que estivesse ligada no anterior (regra do usuário). Ligado, o botão fica na cor de destaque; desligado, em cinza; rótulos de acessibilidade `"Mostrar a última vez"` e `"Esconder a última vez"`. Com a comparação escondida, `lastLabel` vai `undefined` e a `PlateBar` desenha a tabela simples. O botão não aparece quando o exercício não tem última vez (`canToggleLast` falso). A nota de origem da carga não depende do botão. Testes: `it('starts with the comparison hidden and shows the last-time column after the button is pressed')`, `it('hides the comparison again when the screen opens on another exercise')`, `it('has no comparison button for an exercise that was never done')`.
 - Depois da última anilha vem a tracejada, rotulada "série". Tocá-la seleciona `selectNewAtEnd` com o tipo ligado. Ela não aparece quando a própria série da vez já é uma tentativa no fim.
 - Tocar numa anilha seleciona aquela série. O seletor "Aquecimento / Trabalho": com série pendente ou tentativa, aplica `selectKind`; com série feita (correção), só muda o tipo que será gravado em "Salvar correção".
 - Cabeçalho do cartão: `"2ª série"` na cor do tipo, o seletor, e o menu de três pontos, que só existe para série já gravada: `"Desfazer série"` na feita; `"Remover série"`, em cor de perigo, na pendente.

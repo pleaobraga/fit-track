@@ -4,7 +4,7 @@ Desenhos das telas do app Android, no estilo "Anilha". Acompanham o documento [2
 
 Cada tela existe em dois formatos: um `.html`, que abre direto no navegador, e um `.png`, para ver sem abrir nada.
 
-Todas estão na paleta final, escolhida pelo usuário na rodada de cores: fundo preto puro, com amarelo para destaque e séries de trabalho, azul para aquecimento e verde para repetições. Os valores exatos estão no documento de desenho.
+Todas estão na paleta final, escolhida pelo usuário na rodada de cores: fundo preto puro, com amarelo para destaque e séries de trabalho, azul para aquecimento; as repetições, que eram verdes, voltaram a ser brancas em 30/11/2026. Os valores exatos estão no documento de desenho.
 
 Atualizado em 30/11/2026.
 
@@ -26,10 +26,12 @@ Atualizado em 30/11/2026.
 | [11-icone](11-icone.html) | Ícone do app: barra com anilhas dentro de um anel de progresso | Aprovado |
 | [12-adicionar-exercicio](12-adicionar-exercicio.html) | Tela de adicionar exercício, com busca, filtros e criação quando não encontra | Aprovada |
 | [13-treino-estados-complementares](13-treino-estados-complementares.html) | Seis estados do treino que as telas anteriores não mostravam: Hoje antes do calendário, treino em andamento, corrigir série feita, lista de não concluídos, treino concluído e ficha arquivada para consulta | Aprovada |
-| [14-planejamento-estados-complementares](14-planejamento-estados-complementares.html) | Oito estados do planejamento e do calendário que as telas 01 e 04 não mostravam: Hoje depois de "Não fui", dia de descanso, semana com dias passados, dia futuro, dia com falta, dia sem treino, lançar treino em data passada e ajustar o horário | Proposta, aguardando aprovação |
-| [15-analises-estados-complementares](15-analises-estados-complementares.html) | Cinco estados das análises que as telas 07 e 09 não mostravam: simulador partindo de um exercício, três combinações, histórico vazio, exercício nunca feito e análise de um treino não concluído | Proposta, aguardando aprovação |
+| [14-planejamento-estados-complementares](14-planejamento-estados-complementares.html) | Oito estados do planejamento e do calendário que as telas 01 e 04 não mostravam: Hoje depois de "Não fui", dia de descanso, semana com dias passados, dia futuro, dia com falta, dia sem treino, lançar treino em data passada e ajustar o horário | Aprovada em 30/11/2026 |
+| [15-analises-estados-complementares](15-analises-estados-complementares.html) | Cinco estados das análises que as telas 07 e 09 não mostravam: simulador partindo de um exercício, três combinações, histórico vazio, exercício nunca feito e análise de um treino não concluído | Aprovada em 30/11/2026 |
 | [16-series-em-tabela](16-series-em-tabela.html) | O que vai escrito sob as anilhas: uma tabelinha por série, com as colunas da última vez e de hoje e as linhas de carga e repetições. Pedido do usuário em 30/11/2026 | Aprovada (quadros 1 a 3, o 3 já com a tabela no resumo; o quadro 4 é a alternativa que ficou de fora) |
 | [17-icone-de-descanso](17-icone-de-descanso.html) | Sete opções de ícone para o dia de descanso, no lugar da lua | Escolhida a opção B, bateria carregando |
+| [18-series-como-halter](18-series-como-halter.html) | Cada série desenhada como um halter no lugar da anilha: a forma atual e duas opções (deitado e em pé), no registro da série e no resumo. Pergunta do usuário em 30/11/2026 | Escolhida a opção B, halter deitado, que passa a valer em todas as telas |
+| [19-esconder-comparacao](19-esconder-comparacao.html) | Botão com ícone, na tela de registrar série, que mostra ou esconde a comparação com a última vez; escondida, a tabela passa a ter "carga" e "reps" como colunas e os valores de hoje na linha de baixo. Pedido do usuário em 30/11/2026 | Aprovada, com o ícone A (relógio com seta). A comparação abre escondida e volta a ficar escondida a cada exercício; o formato sem comparação vale para todas as outras telas |
 
 Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
 
@@ -47,7 +49,6 @@ Algumas telas foram aprovadas antes de decisões posteriores e ainda mostram o d
 
 - Em `02`, a tela de registro ainda traz "Exercício 2 de 4, costas" em texto. O formato atual, com a tag do grupo muscular, está em `10`.
 - Em `06`, o menu da ficha não mostra "Excluir ficha", porque a ficha do exemplo já foi usada em treinos. A opção só aparece para fichas nunca usadas.
-- As telas `02`, `03`, `04`, `10` e `13` mostram, sob as anilhas, as duas linhas "hoje" e data com "carga × repetições". Vale a tabelinha da tela `16`, pedida e aprovada pelo usuário em 30/11/2026.
 - Nas telas `03` e `04`, as barras de anilhas por exercício ainda não mostram o comportamento de deslizar quando há muitas séries. Ele está desenhado no resumo do treino, em `10`.
 
 ## Rascunhos

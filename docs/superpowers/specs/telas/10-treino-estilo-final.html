@@ -162,7 +162,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 .ft-opt.selected .ft-phone { box-shadow: 0 0 0 6px #060606, 0 0 0 10px #4c9ffe; }
 .hint { font-size: 12px; color: #8C9096; text-align: center; margin-top: 10px; }
 .hint b { color: #F2F0EA; font-weight: 500; }
-.pA { --carga: #F2F0EA; --reps: #5FD4A8; }
+.pA { --carga: #F2F0EA; --reps: #F2F0EA; }
 .pB { --carga: #C7A8FF; --reps: #5FD4A8; }
 .ft-phone i { font-style: normal; }
 .ft-phone .c { color: var(--carga); }
@@ -531,8 +531,113 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 .hintpre b { color: #F2F0EA; font-weight: 500; }
 </style>
 
+<style>
+/* séries em tabela (tela 16): carga e repetições sob as anilhas */
+.more { position: absolute; top: 19px; height: 22px; line-height: 22px; padding: 0 7px; border-radius: 11px; background: #2A2C2F; color: #F2F0EA; font-size: 11px; font-weight: 600; z-index: 2; }
+.more.ml { left: 6px; }
+.more.mr { right: 6px; }
+.fadeL { position: absolute; left: 0; top: 0; bottom: 0; width: 30px; background: linear-gradient(90deg, #000000, rgba(0,0,0,0)); }
+.tscroll { position: relative; overflow: hidden; margin: 8px -20px 0; }
+.tb { position: relative; display: flex; width: max-content; padding-left: 50px; }
+.tb::before { content: ''; position: absolute; left: 0; right: 0; top: 28px; height: 4px; border-radius: 2px; background: #2A2C2F; }
+.ts { position: relative; width: 78px; }
+.ts .slot { justify-content: center; }
+.ts .lb { height: 16px; line-height: 16px; text-align: center; font-size: 10.5px; white-space: nowrap; }
+.ts .lb.aq { color: #7FA9E8; }
+.ts .lb.tr { color: #D9AE3C; }
+.ts.cur .lb { font-weight: 600; color: #F2B824; }
+.ts.cur.aqc .lb { color: #7FA9E8; }
+.ts.plus { width: 30px; }
+.ts.plus .lb { color: #6E7278; }
+.mt { display: grid; grid-template-columns: 1fr 1fr; margin-top: 4px; border-left: 1px solid #1F2123; }
+.ts.cur .mt { background: #0E0F10; }
+.ts.endt .mt { border-right: 1px solid #1F2123; }
+.mt span { text-align: center; white-space: nowrap; }
+.mt .h { height: 17px; line-height: 16px; font-size: 10px; color: #6E7278; border-bottom: 1px solid #1F2123; }
+.mt .h.hj { color: #B9BBBF; }
+.mt .h.now { color: #F2B824; font-weight: 600; }
+.mt .h.now.aq { color: #7FA9E8; }
+.mt .v { height: 19px; line-height: 19px; font-size: 12px; font-weight: 600; }
+.mt .o { height: 19px; line-height: 19px; font-size: 11.5px; color: #8C9096; }
+.mt .e { height: 19px; line-height: 19px; font-size: 11.5px; color: #55595F; }
+.tpin { position: absolute; left: 0; top: 80px; width: 50px; padding-left: 20px; display: grid; grid-template-rows: 17px 19px 19px; align-items: center; font-size: 10.5px; color: #6E7278; background: #000000; }
+.fadeR { position: absolute; right: 0; top: 0; bottom: 0; width: 26px; background: linear-gradient(90deg, rgba(0,0,0,0), #000000 85%); }
+.tscroll .more.ml { left: 8px; }
+/* barra pequena, sem comparação: cabeçalho "carga" e "reps" e uma linha com os valores do dia */
+.rwrap { position: relative; overflow: hidden; margin-right: -20px; }
+.rwrap .rbar { width: max-content; padding-right: 60px; }
+.rfade { position: absolute; right: 0; top: 0; bottom: 0; width: 64px; background: linear-gradient(90deg, rgba(0,0,0,0), #000000 72%); }
+.rwrap .more.mr { right: 20px; }
+.sb { position: relative; display: flow-root; }
+.sb .rbar { gap: 0; }
+.sb .rset { width: 62px; }
+.sb .stb { display: grid; grid-template-columns: 1fr 1fr; width: 100%; box-sizing: border-box; margin-top: 3px; border-left: 1px solid #1F2123; }
+.sb .rset:last-child .stb { border-right: 1px solid #1F2123; }
+.sb .stb span { margin-top: 0; text-align: center; white-space: nowrap; height: 18px; line-height: 18px; }
+.sb .stb .h { height: 15px; line-height: 14px; font-size: 10px; font-weight: 400; color: #6E7278; border-bottom: 1px solid #1F2123; }
+/* ajustes de espaço: a tabela tem uma linha a mais por exercício */
+.tight .fhead { margin-top: 8px; }
+.tight .info { margin-top: 8px; }
+.tight .ex.wide { padding: 5px 0 2px; }
+.tight .btn-text-danger { padding-top: 10px; }
+.botfade { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(180deg, rgba(0,0,0,0), #000000 80%); z-index: 2; pointer-events: none; }
+</style>
+
+<style>
+/* cada série como um halter deitado (tela 18, opção B): o elemento é o cabo, ::before e ::after são os pesos */
+.ft-phone .tb::before, .ft-phone .rbar::before, .ft-phone .barra::before, .ft-phone .barra2::before, .ft-phone .qb::before { display: none; }
+.ft-phone .plate, .ft-phone .rp { position: relative; border: 0 !important; border-radius: 0; box-shadow: none !important; background-color: transparent !important; background-repeat: no-repeat !important; background-position: center !important; background-image: linear-gradient(currentColor, currentColor) !important; }
+.ft-phone .plate::before, .ft-phone .plate::after, .ft-phone .rp::before, .ft-phone .rp::after { content: ''; position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-radius: 3px; background: currentColor; }
+.ft-phone .plate::before, .ft-phone .rp::before { left: 0; }
+.ft-phone .plate::after, .ft-phone .rp::after { right: 0; }
+.ft-phone .plate.aq, .ft-phone .rp.aq { color: #5B9BF0; }
+.ft-phone .plate.tr, .ft-phone .rp.tr { color: #F2B824; }
+/* tela de registro */
+.ft-phone .plate { background-size: 100% 4px !important; }
+.ft-phone .plate.tr { width: 50px; height: 34px; }
+.ft-phone .plate.aq { width: 36px; height: 22px; }
+.ft-phone .plate.tr::before, .ft-phone .plate.tr::after { width: 13px; }
+.ft-phone .plate.aq::before, .ft-phone .plate.aq::after { width: 9px; }
+/* barra pequena */
+.ft-phone .rp { background-size: 100% 3px !important; }
+.ft-phone .rp.tr { width: 34px; height: 22px; }
+.ft-phone .rp.aq { width: 24px; height: 14px; }
+.ft-phone .rp.tr::before, .ft-phone .rp.tr::after { width: 9px; }
+.ft-phone .rp.aq::before, .ft-phone .rp.aq::after { width: 6px; }
+/* estados: a fazer (contorno cinza), a da vez (contorno na cor, com brilho) e a selecionada para corrigir */
+.ft-phone .plate.next, .ft-phone .rp.o { color: #4A4E53; }
+.ft-phone .rp.aq.o { color: #3D5F92; }
+.ft-phone .plate.next::before, .ft-phone .plate.next::after, .ft-phone .rp.o::before, .ft-phone .rp.o::after, .ft-phone .plate.now::before, .ft-phone .plate.now::after, .ft-phone .rp.now::before, .ft-phone .rp.now::after { background: #000000; border: 2px solid currentColor; }
+.ft-phone .plate.now::before, .ft-phone .plate.now::after { box-shadow: 0 0 0 4px rgba(242,184,36,.18); }
+.ft-phone .plate.aq.now::before, .ft-phone .plate.aq.now::after { box-shadow: 0 0 0 4px rgba(91,155,240,.24); }
+.ft-phone .rp.now::before, .ft-phone .rp.now::after { box-shadow: 0 0 0 3px rgba(242,184,36,.18); }
+.ft-phone .plate.sel::before, .ft-phone .plate.sel::after { box-shadow: 0 0 0 2px #000000, 0 0 0 4px #F2B824, 0 0 0 8px rgba(242,184,36,.18); }
+/* mais uma série: pesos tracejados, com o "+" no lugar do cabo */
+.ft-phone .plate.add { width: 32px; height: 22px; background-image: none !important; color: #B9BBBF; display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; }
+.ft-phone .plate.add::before, .ft-phone .plate.add::after { width: 9px; background: #000000; border: 1.5px dashed #8C9096; }
+.ft-phone .ts.plus { width: 36px; }
+/* alternativa da tela 16 (colunas de 52 px): halter um pouco menor para caber */
+.ft-phone .qs .plate.tr { width: 40px; height: 28px; }
+.ft-phone .qs .plate.aq { width: 30px; height: 18px; }
+.ft-phone .qs .plate.tr::before, .ft-phone .qs .plate.tr::after { width: 10px; }
+.ft-phone .qs .plate.aq::before, .ft-phone .qs .plate.aq::after { width: 8px; }
+/* halteres mínimos das listas ("1 aquec. + 3 trab.") */
+.ft-phone .mini { gap: 5px; }
+.ft-phone .mini i { position: relative; border: 0 !important; border-radius: 0; background-color: transparent !important; background-repeat: no-repeat; background-position: center; background-image: linear-gradient(currentColor, currentColor); }
+.ft-phone .mini i::before, .ft-phone .mini i::after { content: ''; position: absolute; top: 0; bottom: 0; box-sizing: border-box; border-radius: 2px; background: currentColor; }
+.ft-phone .mini i::before { left: 0; }
+.ft-phone .mini i::after { right: 0; }
+.ft-phone .mini .tr { width: 16px; height: 8px; color: #F2B824; background-size: 6px 2px; }
+.ft-phone .mini .aq { width: 12px; height: 6px; color: #5B9BF0; background-size: 4px 2px; }
+.ft-phone .mini .tr::before, .ft-phone .mini .tr::after { width: 5px; }
+.ft-phone .mini .aq::before, .ft-phone .mini .aq::after { width: 4px; }
+.ft-phone .mini .o { color: #4A4E53; }
+.ft-phone .mini .aq.o { color: #35527F; }
+.ft-phone .mini .o::before, .ft-phone .mini .o::after { background: transparent; border: 1.5px solid currentColor; }
+</style>
+
 <h2>Telas do treino, no estilo final</h2>
-<p class="subtitle">As quatro telas que tinham ficado com o visual antigo, redesenhadas com tudo o que decidimos depois: barra de anilhas com a última vez, cores por tipo, carga e repetições, ícones, tags de grupo muscular e "Pausar treino".</p>
+<p class="subtitle">As quatro telas que tinham ficado com o visual antigo, redesenhadas com tudo o que decidimos depois: fileira de halteres com a última vez, cores por tipo, carga e repetições, ícones, tags de grupo muscular e "Pausar treino".</p>
 
 <div class="ft-wrap">
 
@@ -548,37 +653,39 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
         <div class="title">Remada curvada</div>
         <div class="tot under">9 séries: <i class="aqc">4 aquec.</i> + <i class="trc">5 trab.</i></div>
 
-        <div class="scroll">
-          <div class="barra2">
-            <div class="slot"><div class="plate aq"></div></div>
-            <div class="slot"><div class="plate aq"></div></div>
-            <div class="slot"><div class="plate aq"></div></div>
-            <div class="slot"><div class="plate aq"></div></div>
-            <div class="slot"><div class="plate tr"></div></div>
-            <div class="slot"><div class="plate tr now"></div></div>
-            <div class="slot"><div class="plate tr next"></div></div>
-            <div class="slot"><div class="plate tr next"></div></div>
-            <div class="slot"><div class="plate tr next"></div></div>
-            <div class="slot"><div class="plate add">+</div></div>
-
-            <div class="cell tp aq">aquec. 1</div><div class="cell tp aq">aquec. 2</div><div class="cell tp aq">aquec. 3</div><div class="cell tp aq">aquec. 4</div>
-            <div class="cell tp tr">trab. 1</div><div class="cell tp tr">trab. 2</div><div class="cell tp tr">trab. 3</div><div class="cell tp tr">trab. 4</div><div class="cell tp tr">trab. 5</div>
-            <div class="cell lbl">série</div>
-
-            <div class="rowline"></div>
-
-            <div class="cell today"><i class="c">20</i> × <i class="r">12</i></div><div class="cell today"><i class="c">30</i> × <i class="r">10</i></div><div class="cell today"><i class="c">40</i> × <i class="r">8</i></div><div class="cell today"><i class="c">50</i> × <i class="r">5</i></div>
-            <div class="cell today"><i class="c">62,5</i> × <i class="r">10</i></div><div class="cell today now">agora</div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
-            <div class="cell"></div>
-
-            <div class="cell old">20 × 12</div><div class="cell old">30 × 10</div><div class="cell old">40 × 8</div><div class="cell old">50 × 5</div>
-            <div class="cell old">60 × 10</div><div class="cell old">65 × 10</div><div class="cell old">65 × 8</div><div class="cell old">60 × 8</div><div class="cell old">não fez</div>
-            <div class="cell"></div>
+        <div class="tscroll">
+          <div class="tb">
+            <div class="ts">
+              <div class="slot"><div class="plate aq"></div></div>
+              <div class="lb aq">aquec. 4</div>
+              <div class="mt"><span class="h">26/11</span><span class="h hj">hoje</span><span class="o">50</span><span class="v c">50</span><span class="o">5</span><span class="v r">5</span></div>
+            </div>
+            <div class="ts">
+              <div class="slot"><div class="plate tr"></div></div>
+              <div class="lb tr">trab. 1</div>
+              <div class="mt"><span class="h">26/11</span><span class="h hj">hoje</span><span class="o">60</span><span class="v c">62,5</span><span class="o">10</span><span class="v r">10</span></div>
+            </div>
+            <div class="ts cur">
+              <div class="slot"><div class="plate tr now"></div></div>
+              <div class="lb tr">trab. 2</div>
+              <div class="mt"><span class="h">26/11</span><span class="h now">hoje</span><span class="o">65</span><span class="e">–</span><span class="o">10</span><span class="e">–</span></div>
+            </div>
+            <div class="ts">
+              <div class="slot"><div class="plate tr next"></div></div>
+              <div class="lb tr">trab. 3</div>
+              <div class="mt"><span class="h">26/11</span><span class="h hj">hoje</span><span class="o">65</span><span class="e">–</span><span class="o">8</span><span class="e">–</span></div>
+            </div>
+            <div class="ts">
+              <div class="slot"><div class="plate tr next"></div></div>
+              <div class="lb tr">trab. 4</div>
+              <div class="mt"><span class="h">26/11</span><span class="h hj">hoje</span><span class="o">60</span><span class="e">–</span><span class="o">8</span><span class="e">–</span></div>
+            </div>
           </div>
           <div class="fadeL"></div>
+          <div class="fadeR"></div>
+          <div class="tpin"><span></span><span>carga</span><span>reps</span></div>
           <span class="more ml">‹ 3</span>
           <span class="more mr">2 ›</span>
-          <div class="pin"><span></span><span></span><span></span><span>hoje</span><span>26/11</span></div>
         </div>
 
         <div class="panel">
@@ -645,18 +752,32 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
         <div class="title">Remada curvada</div>
         <div class="tot under">5 séries: <i class="aqc">2 aquec.</i> + <i class="trc">3 trab.</i></div>
 
-        <div class="barra2" style="grid-template-columns:repeat(5,1fr) 34px">
-          <div class="slot"><div class="plate aq"></div></div>
-          <div class="slot"><div class="plate aq now"></div></div>
-          <div class="slot"><div class="plate tr next"></div></div>
-          <div class="slot"><div class="plate tr next"></div></div>
-          <div class="slot"><div class="plate tr next"></div></div>
-          <div class="slot"><div class="plate add">+</div></div>
-
-          <div class="cell tp aq">aquec. 1</div><div class="cell tp aq">aquec. 2</div><div class="cell tp tr">trab. 1</div><div class="cell tp tr">trab. 2</div><div class="cell tp tr">trab. 3</div><div class="cell lbl">série</div>
-          <div class="rowline"></div>
-          <div class="cell today"><i class="c">30</i> × <i class="r">10</i></div><div class="cell today" style="color:#7FA9E8">agora</div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell lbl">hoje</div>
-          <div class="cell old">30 × 10</div><div class="cell old">não fez</div><div class="cell old">60 × 10</div><div class="cell old">65 × 10</div><div class="cell old">não fez</div><div class="cell lbl">26/11</div>
+        <div class="tscroll">
+          <div class="tb">
+            <div class="ts">
+              <div class="slot"><div class="plate aq"></div></div>
+              <div class="lb aq">aquec. 1</div>
+              <div class="mt"><span class="h">26/11</span><span class="h hj">hoje</span><span class="o">30</span><span class="v c">30</span><span class="o">10</span><span class="v r">10</span></div>
+            </div>
+            <div class="ts cur aqc">
+              <div class="slot"><div class="plate aq now"></div></div>
+              <div class="lb aq">aquec. 2</div>
+              <div class="mt"><span class="h">26/11</span><span class="h now aq">hoje</span><span class="e">–</span><span class="e">–</span><span class="e">–</span><span class="e">–</span></div>
+            </div>
+            <div class="ts">
+              <div class="slot"><div class="plate tr next"></div></div>
+              <div class="lb tr">trab. 1</div>
+              <div class="mt"><span class="h">26/11</span><span class="h hj">hoje</span><span class="o">60</span><span class="e">–</span><span class="o">10</span><span class="e">–</span></div>
+            </div>
+            <div class="ts">
+              <div class="slot"><div class="plate tr next"></div></div>
+              <div class="lb tr">trab. 2</div>
+              <div class="mt"><span class="h">26/11</span><span class="h hj">hoje</span><span class="o">65</span><span class="e">–</span><span class="o">10</span><span class="e">–</span></div>
+            </div>
+          </div>
+          <div class="fadeR"></div>
+          <div class="tpin"><span></span><span>carga</span><span>reps</span></div>
+          <span class="more mr">1 ›</span>
         </div>
 
         <div class="panel">
@@ -675,7 +796,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
     <div class="ft-cap">
       <h3>3. Um aquecimento a mais</h3>
       <p>Com o aquecimento 1 feito, você tocou em "Aquecimento" no seletor. Entrou a 2ª série de aquecimento na barra, em azul, e as três de trabalho continuam previstas, logo depois.</p>
-      <p>Na linha de 26/11, "não fez" aparece onde não houve série equivalente da última vez.</p>
+      <p>Na coluna de 26/11, um traço aparece onde não houve série equivalente da última vez. As séries que não cabem na largura, e o halter tracejado de mais uma série, aparecem ao deslizar a fileira.</p>
     </div>
   </div>
 
@@ -694,51 +815,55 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
         <div class="ex wide">
           <div class="l1"><span class="name">Agachamento livre</span><span class="gtag" style="margin:0">Quadríceps</span></div>
           <div class="note">trocado, era Leg press. 9 séries: <b style="color:#7FA9E8;font-weight:600">4 aquec.</b> + <b style="color:#D9AE3C;font-weight:600">5 trab.</b></div>
-          <div class="rwrap">
-            <div class="rbar">
-              <div class="rset"><div class="rslot"><div class="rp aq"></div></div><span><i class="c">20</i> × <i class="r">10</i></span></div>
-              <div class="rset"><div class="rslot"><div class="rp aq"></div></div><span><i class="c">40</i> × <i class="r">8</i></span></div>
-              <div class="rset"><div class="rslot"><div class="rp aq"></div></div><span><i class="c">60</i> × <i class="r">5</i></span></div>
-              <div class="rset"><div class="rslot"><div class="rp aq"></div></div><span><i class="c">70</i> × <i class="r">3</i></span></div>
-              <div class="rset"><div class="rslot"><div class="rp tr"></div></div><span><i class="c">80</i> × <i class="r">8</i></span></div>
-              <div class="rset"><div class="rslot"><div class="rp tr"></div></div><span><i class="c">80</i> × <i class="r">8</i></span></div>
-              <div class="rset"><div class="rslot"><div class="rp tr"></div></div><span><i class="c">80</i> × <i class="r">7</i></span></div>
-              <div class="rset"><div class="rslot"><div class="rp tr"></div></div><span><i class="c">80</i> × <i class="r">6</i></span></div>
-              <div class="rset"><div class="rslot"><div class="rp tr"></div></div><span><i class="c">75</i> × <i class="r">8</i></span></div>
+          <div class="sb">
+            <div class="rwrap">
+              <div class="rbar">
+                <div class="rset"><div class="rslot"><div class="rp aq"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">20</span><span class="r">10</span></div></div>
+                <div class="rset"><div class="rslot"><div class="rp aq"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">40</span><span class="r">8</span></div></div>
+                <div class="rset"><div class="rslot"><div class="rp aq"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">60</span><span class="r">5</span></div></div>
+                <div class="rset"><div class="rslot"><div class="rp aq"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">70</span><span class="r">3</span></div></div>
+                <div class="rset"><div class="rslot"><div class="rp tr"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">80</span><span class="r">8</span></div></div>
+                <div class="rset"><div class="rslot"><div class="rp tr"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">80</span><span class="r">8</span></div></div>
+                <div class="rset"><div class="rslot"><div class="rp tr"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">80</span><span class="r">7</span></div></div>
+                <div class="rset"><div class="rslot"><div class="rp tr"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">80</span><span class="r">6</span></div></div>
+                <div class="rset"><div class="rslot"><div class="rp tr"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">75</span><span class="r">8</span></div></div>
+              </div>
+              <span class="rfade"></span><span class="more mr" style="top:9px">4 ›</span>
             </div>
-            <span class="rfade"></span><span class="more mr" style="top:9px">4 ›</span>
           </div>
         </div>
         <div class="ex wide cur2">
           <div class="l1"><span class="name">Remada curvada</span><span class="gtag" style="margin:0">Costas</span></div>
-          <div class="rbar">
-            <div class="rset"><div class="rslot"><div class="rp aq"></div></div><span><i class="c">30</i> × <i class="r">10</i></span></div>
-            <div class="rset"><div class="rslot"><div class="rp tr"></div></div><span><i class="c">62,5</i> × <i class="r">10</i></span></div>
-            <div class="rset"><div class="rslot"><div class="rp tr now"></div></div><span class="now">agora</span></div>
-            <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><span>&nbsp;</span></div>
+          <div class="sb">
+            <div class="rbar">
+              <div class="rset"><div class="rslot"><div class="rp aq"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">30</span><span class="r">10</span></div></div>
+              <div class="rset"><div class="rslot"><div class="rp tr"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">62,5</span><span class="r">10</span></div></div>
+              <div class="rset"><div class="rslot"><div class="rp tr now"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
+              <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
+            </div>
           </div>
         </div>
         <div class="ex wide">
           <div class="l1"><span class="name">Puxada alta</span><span class="gtag" style="margin:0">Costas</span></div>
-          <div class="rbar">
-            <div class="rset"><div class="rslot"><div class="rp aq o"></div></div><span>&nbsp;</span></div>
-            <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><span>&nbsp;</span></div>
-            <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><span>&nbsp;</span></div>
+          <div class="sb">
+            <div class="rbar">
+              <div class="rset"><div class="rslot"><div class="rp aq o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
+              <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
+              <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
+            </div>
           </div>
         </div>
-        <div class="ex skip2" style="padding:9px 0">
+        <div class="ex skip2" style="padding:9px 0;border-bottom:0">
           <div class="l1"><span class="name">Rosca direta</span><span class="gtag" style="margin:0">Bíceps</span></div>
           <div class="note" style="margin-top:5px"><span class="tag">pulado</span> toque para desfazer</div>
         </div>
-        <div class="vfade"></div>
-        <div class="addbox" style="margin-top:4px;height:38px"><svg class="ic sm"><use href="#i-mais"/></svg>Adicionar exercício</div>
       </div>
-      <div class="ft-foot col" style="border-top:1px solid #1F2123;padding-top:10px;margin-top:8px;padding-bottom:14px"><button class="go withic" style="margin-top:0"><svg class="ic"><use href="#i-play"/></svg>Continuar: Remada curvada</button></div>
+      <div class="ft-foot col" style="border-top:1px solid #1F2123;padding-top:10px;margin-top:auto;padding-bottom:14px"><button class="go withic" style="margin-top:0"><svg class="ic"><use href="#i-play"/></svg>Continuar: Remada curvada</button></div>
     </div>
     <div class="ft-cap">
       <h3>4. Resumo do treino em andamento</h3>
       <p>Abre ao tocar no nome da ficha, no topo da tela de registro. É a única tela do treino com a hora de início, o tempo decorrido contra o previsto e o descanso da ficha.</p>
-      <p>Cada exercício traz a mesma barra de anilhas da tela de registro, com a carga e as repetições de cada série, e a marca do que foi trocado ou pulado. Quando um exercício tem mais séries do que cabem, a barra dele desliza para os lados; a lista inteira rola para cima e para baixo. Tocar num exercício leva direto para ele.</p>
+      <p>Cada exercício traz a mesma fileira de halteres da tela de registro, com a carga e as repetições de cada série, e a marca do que foi trocado ou pulado. Quando um exercício tem mais séries do que cabem, a barra dele desliza para os lados; a lista inteira rola para cima e para baixo, e "Adicionar exercício" fica no fim dela, abaixo do último exercício. Tocar num exercício leva direto para ele.</p>
     </div>
   </div>
 

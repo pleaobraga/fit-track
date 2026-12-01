@@ -12,12 +12,13 @@ type Props = {
   option: StartOption;
   /** The next day the routine is planned, as `yyyy-mm-dd`; none when it is not known. */
   nextDate?: string;
-  onStart: () => void;
+  /** Starts the routine; without it the row only informs, with no play button. */
+  onStart?: () => void;
 };
 
 /**
  * A routine to start: the variation that comes next, the day it is planned for (when known), the
- * estimate and the round play button.
+ * estimate and the round play button (left out when there is nothing to start).
  */
 export function StartRow({ option, nextDate, onStart }: Props) {
   return (
@@ -46,14 +47,16 @@ export function StartRow({ option, nextDate, onStart }: Props) {
           </View>
         </View>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Começar ${option.title}`}
-        onPress={onStart}
-        style={({ pressed }) => [styles.play, pressed && styles.pressed]}
-      >
-        <Icon name="play" size={18} color={colors.accent} />
-      </Pressable>
+      {onStart ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Começar ${option.title}`}
+          onPress={onStart}
+          style={({ pressed }) => [styles.play, pressed && styles.pressed]}
+        >
+          <Icon name="play" size={18} color={colors.accent} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

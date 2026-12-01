@@ -626,6 +626,29 @@ describe('TodayScreen with the planning', () => {
     expect(screen.queryByTestId('rest-card')).not.toBeOnTheScreen();
   });
 
+  it('keeps the routine rows with their next day, without a play button, after a workout today', async () => {
+    const db = seededDb();
+    const { a } = saveWeek(db);
+    const id = startTestWorkout(db, { routineId: a, now: startedAt });
+    doSets(db, id, startedAt);
+    finishWorkout(db, id);
+    await renderWithProviders(<TodayScreen />, { db });
+
+    expect(screen.getByText('Feito hoje')).toBeOnTheScreen();
+    expect(screen.getByText('Fichas')).toBeOnTheScreen();
+    const [first, second, third] = listStartOptions(db);
+    const rowA = within(screen.getByTestId(`start-row-${first?.routineId}`));
+    expect(rowA.getByTestId('next-day')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId(`start-row-${second?.routineId}`)).getByText('quarta'),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId(`start-row-${third?.routineId}`)).getByText('sexta'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Começar / })).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('planned-card')).not.toBeOnTheScreen();
+  });
+
   it('records the missed days before showing the plan', async () => {
     const db = seededDb();
     const a = saveTestRoutine(db, {

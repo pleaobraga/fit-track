@@ -4,6 +4,7 @@ import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/rout
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import {
+  absences,
   plannedSets,
   routineExercises,
   routines,
@@ -509,6 +510,29 @@ describe('routine repository', () => {
       'Esta ficha já foi usada em treinos e só pode ser arquivada.',
     );
     expect(getRoutineDraft(db, id)).not.toBeNull();
+  });
+
+  it('reports a routine as used when only an absence refers to it, and refuses to delete it', () => {
+    const db = setup();
+    const { id } = saveRoutine(db, { draft: fichaA(db) });
+    expect(isRoutineUsed(db, id)).toBe(false);
+
+    db.insert(absences)
+      .values({
+        id: 'absence-1',
+        createdAt: 1000,
+        updatedAt: 1000,
+        date: '2026-11-29',
+        routineId: id,
+        automatic: true,
+      })
+      .run();
+
+    expect(isRoutineUsed(db, id)).toBe(true);
+    expect(getRoutineDraft(db, id)?.used).toBe(true);
+    expect(() => deleteRoutine(db, id)).toThrow(ValidationError);
+    expect(getRoutineDraft(db, id)).not.toBeNull();
+    expect(db.select().from(absences).all()).toHaveLength(1);
   });
 
   it('counts finished workouts in the routine list', () => {

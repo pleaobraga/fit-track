@@ -43,7 +43,12 @@ import { useAttempt } from '@/errors/useAttempt';
 
 import type { PlateBarItem } from './PlateBar';
 import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
-import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
+import {
+  startStopwatchStopGuard,
+  startWriteCooldown,
+  stopwatchStopGuardActive,
+  writeCooldownActive,
+} from './writeCooldown';
 
 const SCREEN = 'Registrar série';
 /** The key of the dashed plate that offers one more set. */
@@ -90,6 +95,7 @@ export type LogSet = {
   setSeconds(seconds: number): void;
   startStopwatch(): void;
   stopStopwatch(): void; // marks clampSetSeconds(elapsed) as the time
+  timeJustMarked(): boolean; // true for a moment after the stopwatch stops: the time ignores taps
   confirm(override?: PadOverride): void; // the override is what the number pad had open
   uncomplete(): void;
   remove(): void;
@@ -117,6 +123,8 @@ type View = {
   edits: Edits | null;
   /** When the stopwatch was started, in ms; null when it is not running. The time is worked out from it. */
   stopwatchStartedAt: number | null;
+  /** Whether the workout was in progress when the stopwatch started (an ended one can be corrected). */
+  stopwatchOnRunningWorkout: boolean;
 };
 
 const freshView = (scope: string): View => ({
@@ -126,6 +134,7 @@ const freshView = (scope: string): View => ({
   showLast: false,
   edits: null,
   stopwatchStartedAt: null,
+  stopwatchOnRunningWorkout: false,
 });
 
 function selectionKeyOf(selection: Selection): string {
@@ -185,8 +194,12 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       ...patch,
     }));
 
-  // A paused workout has no stopwatch: the count is cancelled, and resuming does not bring it back.
-  const paused = workout !== null && workout.pausedAt !== null;
+  // A paused workout has no stopwatch, nor one that was ended from somewhere else (the other
+  // screens or the notification): the count is cancelled, and resuming does not bring it back.
+  const paused =
+    workout !== null &&
+    (workout.pausedAt !== null ||
+      (workout.status !== 'in_progress' && stored.stopwatchOnRunningWorkout));
   if (paused && stored.stopwatchStartedAt !== null) {
     setStored({ ...stored, stopwatchStartedAt: null });
   }
@@ -487,10 +500,12 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     startStopwatch: () => {
       // The card only offers the stopwatch before a time is marked.
       if (measure !== 'time' || stopwatchRunning || seconds !== null) return;
-      update({ stopwatchStartedAt: readClock() });
+      update({ stopwatchStartedAt: readClock(), stopwatchOnRunningWorkout: running });
     },
+    timeJustMarked: stopwatchStopGuardActive,
     stopStopwatch: () => {
       if (stopwatchStartedAt === null) return;
+      startStopwatchStopGuard();
       update({
         stopwatchStartedAt: null,
         edits: {

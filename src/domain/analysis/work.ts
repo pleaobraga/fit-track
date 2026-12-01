@@ -1,0 +1,68 @@
+import type { Measure } from '@/domain/measure';
+import { SHORT_LABEL_PATTERN } from '@/domain/routines/recurrence';
+import { hasCustomVariationName, type TitleSource } from '@/domain/workouts/titles';
+import type { SetKind } from '@/domain/workouts/types';
+
+/** Work is kept in gram-reps (load in grams × reps) and only rounded when shown. */
+export type WorkCandidate = {
+  kind: SetKind;
+  measure: Measure;
+  loadGrams: number | null;
+  reps: number | null;
+  completedAt: number | null;
+};
+
+/** The work of one set: load in grams × repetitions. A load of 0 gives 0. */
+export function setWork(loadGrams: number, reps: number): number {
+  return loadGrams * reps;
+}
+
+/** Done work sets measured by reps; warm-up, pending and timed sets give 0. */
+export function setsWork(sets: readonly WorkCandidate[]): number {
+  let total = 0;
+  for (const set of sets) {
+    if (set.kind !== 'work' || set.measure !== 'reps' || set.completedAt === null) continue;
+    if (set.loadGrams === null || set.reps === null) continue;
+    total += setWork(set.loadGrams, set.reps);
+  }
+  return total;
+}
+
+function roundedKilograms(work: number): number {
+  return Math.round(work / 1000);
+}
+
+/** Whole kilograms with a dot every three digits, without the unit: "1.840" (axis labels). */
+export function formatWorkNumber(work: number): string {
+  return String(roundedKilograms(work)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/** Whole kilograms with the unit: "1.840 kg". */
+export function formatWork(work: number): string {
+  return `${formatWorkNumber(work)} kg`;
+}
+
+/**
+ * How the work of a workout compares with the previous one of the same variation. The rounded
+ * kilograms are compared, so what is shown never contradicts the verdict. The automatic label of
+ * a "Ficha X" with several variations is named ("na A1 anterior"); any other case says "vez".
+ */
+export function compareWorkText(
+  current: number,
+  previous: number | null,
+  source: TitleSource,
+): string {
+  const mentionsLabel =
+    !hasCustomVariationName(source) &&
+    SHORT_LABEL_PATTERN.test(source.routineName.trim()) &&
+    source.variationCount > 1;
+  if (previous === null) {
+    if (mentionsLabel) return `primeira vez da ${source.variationLabel}`;
+    return source.variationCount > 1 ? 'primeira vez desta variação' : 'primeira vez desta ficha';
+  }
+  const difference = roundedKilograms(current) - roundedKilograms(previous);
+  const before = mentionsLabel ? `${source.variationLabel} anterior` : 'vez anterior';
+  if (difference === 0) return `igual à ${before}`;
+  const amount = formatWorkNumber(Math.abs(difference) * 1000);
+  return `${amount} kg a ${difference > 0 ? 'mais' : 'menos'} que na ${before}`;
+}

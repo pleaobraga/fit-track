@@ -1,0 +1,107 @@
+import { compareWorkText, formatWork, formatWorkNumber, setsWork, setWork } from './work';
+import type { SetKind } from '@/domain/workouts/types';
+
+const a1 = { routineName: 'Ficha A', variationIndex: 0, variationLabel: 'A1', variationCount: 2 };
+const b2 = { routineName: 'Ficha B', variationIndex: 1, variationLabel: 'B2', variationCount: 2 };
+const named = {
+  routineName: 'Ficha A',
+  variationIndex: 0,
+  variationLabel: 'Foco peito',
+  variationCount: 2,
+};
+const single = {
+  routineName: 'Ficha C',
+  variationIndex: 0,
+  variationLabel: 'C',
+  variationCount: 1,
+};
+const other = {
+  routineName: 'Peito e costas',
+  variationIndex: 0,
+  variationLabel: '1',
+  variationCount: 2,
+};
+const done = (kind: SetKind, loadGrams: number, reps: number) =>
+  ({ kind, measure: 'reps', loadGrams, reps, completedAt: 1 }) as const;
+
+describe('work of a set', () => {
+  it('multiplies the load in grams by the repetitions', () => {
+    expect(setWork(62500, 7)).toBe(437500);
+  });
+});
+
+describe('work of a list of sets', () => {
+  it('sums the done work sets, as in the design example', () => {
+    const sets = [done('work', 80000, 8), done('work', 80000, 8), done('work', 80000, 7)];
+    expect(setsWork(sets)).toBe(1840000);
+    expect(formatWork(setsWork(sets))).toBe('1.840 kg');
+  });
+
+  it('leaves warm-up, pending and timed sets out of the work', () => {
+    const sets = [
+      done('warmup', 40000, 12),
+      { kind: 'work', measure: 'reps', loadGrams: 60000, reps: 10, completedAt: null } as const,
+      { kind: 'work', measure: 'time', loadGrams: 10000, reps: null, completedAt: 1 } as const,
+      done('work', 50000, 10),
+    ];
+    expect(setsWork(sets.slice(0, 3))).toBe(0);
+    expect(setsWork(sets)).toBe(500000);
+  });
+
+  it('gives zero for a bodyweight set', () => {
+    expect(setsWork([done('work', 0, 15)])).toBe(0);
+  });
+
+  it('gives zero for no sets and ignores a done set missing its load or reps', () => {
+    expect(setsWork([])).toBe(0);
+    expect(
+      setsWork([
+        { kind: 'work', measure: 'reps', loadGrams: null, reps: 8, completedAt: 1 },
+        { kind: 'work', measure: 'reps', loadGrams: 80000, reps: null, completedAt: 1 },
+      ]),
+    ).toBe(0);
+  });
+});
+
+describe('formatting work', () => {
+  it('rounds to whole kilograms with a thousands dot', () => {
+    expect(formatWork(437500)).toBe('438 kg');
+    expect(formatWork(0)).toBe('0 kg');
+    expect(formatWork(12345000)).toBe('12.345 kg');
+    expect(formatWork(1234567000)).toBe('1.234.567 kg');
+    expect(formatWorkNumber(1400000)).toBe('1.400');
+    expect(formatWorkNumber(999499)).toBe('999');
+  });
+});
+
+describe('comparison wording', () => {
+  it('speaks of the label when it is the automatic one of a "Ficha X" with variations', () => {
+    expect(compareWorkText(5634000, 5420000, a1)).toBe('214 kg a mais que na A1 anterior');
+    expect(compareWorkText(5420000, 5634000, a1)).toBe('214 kg a menos que na A1 anterior');
+    expect(compareWorkText(1960000, null, b2)).toBe('primeira vez da B2');
+  });
+
+  it('compares the rounded kilograms, so a difference that vanishes is equal', () => {
+    expect(compareWorkText(5634000, 5634400, a1)).toBe('igual à A1 anterior');
+  });
+
+  it('speaks of the previous time for a custom name', () => {
+    expect(compareWorkText(5634000, 5420000, named)).toBe('214 kg a mais que na vez anterior');
+    expect(compareWorkText(5420000, 5634000, named)).toBe('214 kg a menos que na vez anterior');
+    expect(compareWorkText(5634000, null, named)).toBe('primeira vez desta variação');
+  });
+
+  it('speaks of the previous time when the label is only a number', () => {
+    expect(compareWorkText(5634000, 5634000, other)).toBe('igual à vez anterior');
+    expect(compareWorkText(5634000, null, other)).toBe('primeira vez desta variação');
+  });
+
+  it('says "desta ficha" for a routine with a single variation', () => {
+    expect(compareWorkText(5634000, null, single)).toBe('primeira vez desta ficha');
+    expect(compareWorkText(5634000, 5420000, single)).toBe('214 kg a mais que na vez anterior');
+  });
+
+  it('formats the difference with a thousands dot', () => {
+    expect(compareWorkText(7000000, 5420000, a1)).toBe('1.580 kg a mais que na A1 anterior');
+  });
+});

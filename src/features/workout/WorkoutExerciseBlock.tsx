@@ -123,7 +123,8 @@ export function WorkoutExerciseBlock({
 
 const styles = StyleSheet.create({
   block: {
-    paddingVertical: spacing.md,
+    // Room between one exercise and the next: asked for by the user, who found them too close.
+    paddingVertical: spacing.xl,
     borderBottomWidth: 1,
     borderBottomColor: colors.line1,
   },

@@ -48,6 +48,7 @@ O cartão não traz frases de dica nessas telas. (decidido)
 ## Regras propostas
 
 - **Como o tempo é escrito:** "45 s" abaixo de um minuto; "1 min 10 s" a partir de um minuto; o cronômetro correndo como "0:32". (proposta, como está na tela 21)
+- **O tempo na tabelinha sob os halteres:** sempre em formato de relógio, minutos e segundos ("0:15", "1:18", "2:00"), sem o "s". (decidido em 01/12/2026: o plano escrevia "50 s" abaixo de um minuto e "1:10" acima, e o usuário, ao saber, escolheu "sempre com relógio") No cartão da série o tempo continua em segundos, como se digita.
 - **Limites:** de 1 segundo a 99 min 59 s. (proposta)
 - **O cronômetro conta pelo relógio, não pela tela:** se o celular bloquear ou o app for para o fundo, ao voltar o tempo está certo. Enquanto ele roda, a tela não apaga sozinha. (decidido em 01/12/2026: o usuário aprovou a regra; manter a tela acesa pode exigir uma biblioteca nova, a escolher com ele pela tabela de costume, e se ele não estiver por perto o cronômetro é entregue sem isso, com a tela acesa como pendência)
 - **Sair da tela com o cronômetro rodando** (ir a outro exercício, ao resumo, pausar o treino) cancela a contagem, sem gravar nada. (decidido em 01/12/2026)

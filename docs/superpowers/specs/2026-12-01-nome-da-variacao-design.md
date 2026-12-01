@@ -12,6 +12,8 @@ Hoje cada variação de uma ficha recebe um rótulo automático: "A1" e "A2" num
 
 ## O que muda
 
+- O rótulo automático fica mais curto nas fichas que não se chamam "Ficha" e uma letra: em vez do nome da ficha com um número ("Peito e costas 1"), só o número ("1", "2"). O título passa de "Peito e costas, variação Peito e costas 1" para "Peito e costas, variação 1". Fichas do tipo "Ficha A" continuam com "A1" e "A2". (decidido em 01/12/2026: "encurtar automático") Os treinos já feitos guardam o rótulo antigo e continuam com o título que tinham. (proposta)
+
 - Na tela de editar ficha, logo abaixo das abas das variações, há um campo "Nome desta variação", um por variação. (decidido, opção A da tela 20)
 - O campo já vem preenchido com o nome automático de hoje ("A1"). Se o usuário mudar, fica o que ele escreveu; se não mexer, continua o automático. Não há texto "(automático)". (decidido)
 - O nome escolhido substitui o rótulo automático em todo lugar em que a variação aparece: abas da edição, etiquetas do card na lista de fichas, abas de "Conferir o treino", folha de trocar de ficha, histórico de alterações da ficha e "Usado em" no cadastro do exercício. (decidido)

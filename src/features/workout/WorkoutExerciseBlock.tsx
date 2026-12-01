@@ -17,6 +17,8 @@ type Props = {
   currentSetId?: string | null;
   /** False where a skip cannot be undone: the skipped exercise then does not react to a touch. */
   undoableSkip?: boolean;
+  /** False where the dumbbells say it already: the "N séries: ..." line is left out. */
+  showSetCount?: boolean;
   onPress: () => void;
 };
 
@@ -43,10 +45,15 @@ export function WorkoutExerciseBlock({
   highlighted,
   currentSetId = null,
   undoableSkip = true,
+  showSetCount = true,
   onPress,
 }: Props) {
   const { skipped } = exercise;
   const inert = skipped && !undoableSkip;
+  const swappedFrom =
+    exercise.originalExerciseName === null
+      ? null
+      : `trocado, era ${exercise.originalExerciseName}.`;
   const nameColor = skipped ? colors.textMuted : highlighted ? colors.accent : colors.text;
   return (
     <Pressable
@@ -85,16 +92,18 @@ export function WorkoutExerciseBlock({
         </View>
       ) : (
         <>
-          <SetCountText
-            sets={exercise.sets}
-            variant="caption"
-            prefix={
-              exercise.originalExerciseName === null
-                ? undefined
-                : `trocado, era ${exercise.originalExerciseName}. `
-            }
-            style={styles.line}
-          />
+          {showSetCount ? (
+            <SetCountText
+              sets={exercise.sets}
+              variant="caption"
+              prefix={swappedFrom === null ? undefined : `${swappedFrom} `}
+              style={styles.line}
+            />
+          ) : swappedFrom === null ? null : (
+            <AppText variant="caption" color={colors.textSecondary} style={styles.line}>
+              {swappedFrom}
+            </AppText>
+          )}
           <View style={styles.bar}>
             <PlateBar
               testID={`plate-bar-${exercise.id}`}

@@ -1,5 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
+import {
+  automaticVariationLabel,
+  draftVariationLabels,
+  VARIATION_NAME_MAX_LENGTH,
+} from '@/domain/routines/recurrence';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { TextField } from '@/ui/TextField';
@@ -13,13 +18,17 @@ import { VariationTabs } from './VariationTabs';
 type Props = {
   /** The message of a failed validation for the name, shown on the name field. */
   nameError?: string;
+  /** The message of a failed validation for the name of the selected variation. */
+  variationNameError?: string;
   onChangeName: (name: string) => void;
 };
 
 /** The routine's fields and the variation tabs: everything above the list of exercises. */
-export function RoutineForm({ nameError, onChangeName }: Props) {
+export function RoutineForm({ nameError, variationNameError, onChangeName }: Props) {
   const editor = useRoutineEditorContext();
-  const { draft } = editor;
+  const { draft, selectedVariation } = editor;
+  const total = draft.variations.length;
+  const typedName = draft.variations[selectedVariation]?.name;
   return (
     <View style={styles.form}>
       <View style={styles.pair}>
@@ -45,13 +54,21 @@ export function RoutineForm({ nameError, onChangeName }: Props) {
           Variações e exercícios
         </AppText>
         <VariationTabs
-          routineName={draft.name}
-          count={draft.variations.length}
-          selected={editor.selectedVariation}
+          labels={draftVariationLabels(draft)}
+          selected={selectedVariation}
           onSelect={editor.selectVariation}
           onDuplicate={editor.duplicateVariation}
           onRemove={editor.removeVariation}
         />
+        <View style={styles.variationName}>
+          <TextField
+            label="Nome desta variação"
+            maxLength={VARIATION_NAME_MAX_LENGTH}
+            value={typedName ?? automaticVariationLabel(draft.name, selectedVariation, total)}
+            error={variationNameError}
+            onChangeText={(text) => editor.setVariationName(selectedVariation, text)}
+          />
+        </View>
       </View>
     </View>
   );
@@ -62,4 +79,5 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   half: { flex: 1 },
   variations: { gap: 5 },
+  variationName: { paddingTop: spacing.sm },
 });

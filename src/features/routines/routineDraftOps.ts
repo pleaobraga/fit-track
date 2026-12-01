@@ -1,3 +1,4 @@
+import { normalizeVariationName } from '@/domain/routines/recurrence';
 import type {
   Recurrence,
   RoutineDraft,
@@ -38,12 +39,14 @@ export function draftKey(draft: RoutineDraft): string {
     restSeconds: draft.restSeconds,
     recurrence: normalizedRecurrence(draft.recurrence),
     startDate: draft.startDate,
-    variations: draft.variations.map((variation) =>
-      variation.exercises.map((exercise) => ({
+    variations: draft.variations.map((variation, index) => ({
+      // Typing the automatic label back is no change: the label follows the routine name.
+      name: normalizeVariationName(variation.name, draft.name, index, draft.variations.length),
+      exercises: variation.exercises.map((exercise) => ({
         exerciseId: exercise.exerciseId,
         sets: exercise.sets.map((set) => [set.kind, set.loadGrams, set.reps]),
       })),
-    ),
+    })),
   });
 }
 
@@ -92,6 +95,7 @@ function withExercise(
   return withVariation(draft, variationIndex, (variation) =>
     inRange(exerciseIndex, variation.exercises.length)
       ? {
+          ...variation,
           exercises: variation.exercises.map((exercise, i) =>
             i === exerciseIndex ? change(exercise) : exercise,
           ),
@@ -100,11 +104,20 @@ function withExercise(
   );
 }
 
-/** A copy of the variation right after it. The caller selects the copy, at `index + 1`. */
+/** The text typed in the name field of a variation; the repository cleans it up on saving. */
+export function setVariationNameAt(draft: RoutineDraft, index: number, name: string): RoutineDraft {
+  return withVariation(draft, index, (variation) => ({ ...variation, name }));
+}
+
+/**
+ * A copy of the variation right after it, without a name so it does not repeat the original's.
+ * The caller selects the copy, at `index + 1`.
+ */
 export function duplicateVariationAt(draft: RoutineDraft, index: number): RoutineDraft {
   const original = draft.variations[index];
   if (!original) return draft;
   const copy: VariationDraft = {
+    name: null,
     exercises: original.exercises.map((exercise) => ({
       ...exercise,
       sets: exercise.sets.map((set) => ({ ...set })),
@@ -140,6 +153,7 @@ export function appendExercises(
   added: RoutineExerciseDraft[],
 ): RoutineDraft {
   return withVariation(draft, variationIndex, (variation) => ({
+    ...variation,
     exercises: [...variation.exercises, ...added],
   }));
 }
@@ -163,6 +177,7 @@ export function removeExerciseAt(
   exerciseIndex: number,
 ): RoutineDraft {
   return withVariation(draft, variationIndex, (variation) => ({
+    ...variation,
     exercises: variation.exercises.filter((_, i) => i !== exerciseIndex),
   }));
 }
@@ -179,7 +194,7 @@ export function moveExerciseAt(
     const moved = variation.exercises[from];
     if (!moved || !inRange(from, length) || !inRange(to, length)) return variation;
     const rest = variation.exercises.filter((_, i) => i !== from);
-    return { exercises: [...rest.slice(0, to), moved, ...rest.slice(to)] };
+    return { ...variation, exercises: [...rest.slice(0, to), moved, ...rest.slice(to)] };
   });
 }
 

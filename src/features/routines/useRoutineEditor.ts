@@ -19,6 +19,7 @@ import {
   removeSetAt,
   removeVariationAt,
   replaceExerciseAt,
+  setVariationNameAt,
   updateSetAt,
   type SetKind,
   type SetPatch,
@@ -47,6 +48,8 @@ export type RoutineEditor = {
   setRecurrence(recurrence: Recurrence): void;
   setStartDate(date: string): void;
   selectVariation(index: number): void;
+  /** The text of the name field of a variation, as typed; the repository cleans it up. */
+  setVariationName(index: number, name: string): void;
   duplicateVariation(): void;
   removeVariation(index: number): void;
   addExercises(ids: string[]): void;
@@ -178,6 +181,8 @@ export function useRoutineEditor(id?: string): RoutineEditor {
           ? { ...current, selected: index }
           : current,
       ),
+    setVariationName: (index, name) =>
+      changeDraft((draft) => setVariationNameAt(draft, index, name)),
     duplicateVariation: () =>
       change((current) => ({
         ...current,

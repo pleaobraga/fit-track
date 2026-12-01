@@ -4,6 +4,7 @@ import { BackHandler, StyleSheet, View, type FlatList } from 'react-native';
 
 import { ValidationError } from '@/db/types';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
+import { variationNameIndex } from '@/domain/routines/validate';
 import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
@@ -86,8 +87,13 @@ export default function RoutineEditorScreen() {
     } catch (error) {
       if (error instanceof ValidationError) {
         setSaveError({ draft: editor.draft, field: error.field, message: error.message });
-        // The name field is in the list's header: bring it back into view.
-        if (error.field === 'name') listRef.current?.scrollToOffset({ offset: 0, animated: true });
+        // The name fields are in the list's header: bring them back into view, on the variation
+        // whose name failed.
+        const variation = variationNameIndex(error.field);
+        if (variation !== null) editor.selectVariation(variation);
+        if (error.field === 'name' || variation !== null) {
+          listRef.current?.scrollToOffset({ offset: 0, animated: true });
+        }
       } else {
         reportError(error, { screen: EDITOR_SCREEN, action: 'salvar ficha' });
       }
@@ -100,7 +106,15 @@ export default function RoutineEditorScreen() {
 
   const shownError = saveError?.draft === editor.draft ? saveError : null;
   const nameError = shownError?.field === 'name' ? shownError.message : undefined;
-  const formError = shownError && shownError.field !== 'name' ? shownError.message : undefined;
+  // Shown while the draft is the one that failed, so only under the field of the selected variation.
+  const variationNameError =
+    shownError && variationNameIndex(shownError.field) === editor.selectedVariation
+      ? shownError.message
+      : undefined;
+  const formError =
+    shownError && shownError.field !== 'name' && variationNameIndex(shownError.field) === null
+      ? shownError.message
+      : undefined;
   const exercises = editor.draft.variations[editor.selectedVariation]?.exercises ?? [];
 
   return (
@@ -127,7 +141,13 @@ export default function RoutineEditorScreen() {
       ) : null}
       <EditorExerciseList
         listRef={listRef}
-        header={<RoutineForm nameError={nameError} onChangeName={editor.setName} />}
+        header={
+          <RoutineForm
+            nameError={nameError}
+            variationNameError={variationNameError}
+            onChangeName={editor.setName}
+          />
+        }
         exercises={exercises}
         onOpen={(index) => router.push(`/routines/${idSegment}/exercise/${index}`)}
         onMove={editor.moveExercise}

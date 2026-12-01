@@ -18,3 +18,13 @@ it('reports typed text', async () => {
   await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha A');
   expect(onChangeText).toHaveBeenCalledWith('Ficha A');
 });
+
+it('limits the typed text to maxLength', async () => {
+  await render(<TextField label="Nome" value="" onChangeText={() => {}} maxLength={20} />);
+  expect(screen.getByLabelText('Nome').props.maxLength).toBe(20);
+});
+
+it('has no length limit unless one is given', async () => {
+  await render(<TextField label="Nome" value="" onChangeText={() => {}} />);
+  expect(screen.getByLabelText('Nome').props.maxLength).toBeUndefined();
+});

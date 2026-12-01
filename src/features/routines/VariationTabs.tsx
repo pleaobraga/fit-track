@@ -1,67 +1,70 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
-import { variationLabel } from '@/domain/routines/recurrence';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
 
 type Props = {
-  routineName: string;
-  count: number;
+  /** The label of each variation, as `draftVariationLabels` gives them. */
+  labels: string[];
   selected: number;
   onSelect: (index: number) => void;
   onDuplicate: () => void;
   onRemove: (index: number) => void;
 };
 
-/** "A1", "A2", ... for the variations, with a plus that duplicates the selected one. */
-export function VariationTabs({
-  routineName,
-  count,
-  selected,
-  onSelect,
-  onDuplicate,
-  onRemove,
-}: Props) {
+/**
+ * One tab per variation, in a single row that scrolls sideways, with a plus at the end that
+ * duplicates the selected one.
+ */
+export function VariationTabs({ labels, selected, onSelect, onDuplicate, onRemove }: Props) {
   const [removing, setRemoving] = useState<number | null>(null);
-  // A routine without a name yet has no label to build from.
-  const label = (index: number) =>
-    variationLabel(routineName, index, count, null).trim() || `Variação ${index + 1}`;
+  // A routine without a name yet, or a name that was emptied, leaves the label blank.
+  const label = (index: number) => labels[index]?.trim() || `Variação ${index + 1}`;
+  const count = labels.length;
 
   return (
-    <View style={styles.row}>
-      {Array.from({ length: count }, (_, index) => {
-        const on = index === selected;
-        return (
-          <Pressable
-            key={index}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            onPress={() => onSelect(index)}
-            // The last variation cannot be removed: a routine needs at least one.
-            onLongPress={count > 1 ? () => setRemoving(index) : undefined}
-            style={[styles.tab, on && styles.selected]}
-          >
-            <AppText
-              variant="body"
-              color={on ? colors.text : colors.textSecondary}
-              style={on && styles.textSelected}
-            >
-              {label(index)}
-            </AppText>
-          </Pressable>
-        );
-      })}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Duplicar variação"
-        onPress={onDuplicate}
-        style={styles.plus}
+    <>
+      <ScrollView
+        testID="variation-tabs"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.row}
       >
-        <Icon name="plus" size={17} color={colors.accent} />
-      </Pressable>
+        {labels.map((_, index) => {
+          const on = index === selected;
+          return (
+            <Pressable
+              key={index}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => onSelect(index)}
+              // The last variation cannot be removed: a routine needs at least one.
+              onLongPress={count > 1 ? () => setRemoving(index) : undefined}
+              style={[styles.tab, on && styles.selected]}
+            >
+              <AppText
+                variant="body"
+                color={on ? colors.text : colors.textSecondary}
+                style={on && styles.textSelected}
+              >
+                {label(index)}
+              </AppText>
+            </Pressable>
+          );
+        })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Duplicar variação"
+          onPress={onDuplicate}
+          style={styles.plus}
+        >
+          <Icon name="plus" size={17} color={colors.accent} />
+        </Pressable>
+      </ScrollView>
       <ConfirmDialog
         visible={removing !== null}
         title={`Remover a variação ${removing === null ? '' : label(removing)}?`}
@@ -75,12 +78,12 @@ export function VariationTabs({
         }}
         onCancel={() => setRemoving(null)}
       />
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tab: {
     minWidth: 44,
     minHeight: 44,

@@ -1018,6 +1018,92 @@ describe('LogSetScreen', () => {
       expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
     });
 
+    describe('when the exercise is swapped', () => {
+      const swapTo = async (setup: Fixture, name: string) => {
+        await openEditSheet();
+        await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
+        await act(async () => deliverPickedIds([exerciseId(setup.db, name)]));
+      };
+
+      it('starts the new exercise from its own pre-fill, not from what was adjusted on the old one', async () => {
+        const setup = fixture();
+        await renderLogSet(setup);
+        await press('Aumentar carga');
+        expect(screen.queryByLabelText('Carga, 20 kg, toque para digitar')).not.toBeOnTheScreen();
+
+        await swapTo(setup, 'Agachamento livre');
+
+        expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
+        // The planned numbers belonged to the old exercise: the new one starts empty.
+        expect(screen.getByLabelText('Carga, sem valor, toque para digitar')).toBeOnTheScreen();
+      });
+
+      it('closes the number pad when the pencil opens, and writes nothing typed after the swap', async () => {
+        const setup = fixture();
+        await renderLogSet(setup);
+        await press('Carga, 20 kg, toque para digitar');
+        await press('7');
+        expect(screen.getByLabelText('Carga, 7 kg, toque para digitar')).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
+
+        await openEditSheet();
+        expect(screen.queryByRole('button', { name: 'OK' })).not.toBeOnTheScreen();
+        await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
+        await act(async () => deliverPickedIds([exerciseId(setup.db, 'Agachamento livre')]));
+
+        expect(screen.queryByRole('button', { name: 'OK' })).not.toBeOnTheScreen();
+        expect(screen.getByLabelText('Carga, sem valor, toque para digitar')).toBeOnTheScreen();
+        expect(setsOf(setup.db, setup.workoutId).every((set) => set.completedAt === null)).toBe(
+          true,
+        );
+      });
+
+      it('forgets the measure chosen for the set on the old exercise', async () => {
+        const setup = fixture();
+        await renderLogSet(setup);
+        await press('Medida desta série: repetições');
+        await fireEvent.press(screen.getByRole('radio', { name: 'Tempo (segundos)' }));
+        expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
+
+        await swapTo(setup, 'Agachamento livre');
+
+        expect(screen.getByLabelText(/^Repetições,/)).toBeOnTheScreen();
+        expect(screen.queryByRole('button', { name: 'Iniciar cronômetro' })).not.toBeOnTheScreen();
+      });
+
+      it('opens as repetitions when a timed set was marked and the exercise becomes one by repetitions', async () => {
+        jest.useFakeTimers({ now: new Date(2026, 11, 1, 18, 42).getTime() });
+        try {
+          const db = seededDb();
+          const timed = exerciseDraft(db, 'Abdominal infra', [workSet]);
+          db.update(exercises)
+            .set({ measure: 'time' })
+            .where(eq(exercises.id, timed.exerciseId))
+            .run();
+          const routineId = saveTestRoutine(db, {
+            variations: [{ exercises: [{ ...timed, measure: 'time' }] }],
+          });
+          const setup = { db, workoutId: startTestWorkout(db, { routineId }) };
+          await renderLogSet(setup);
+          await fireEvent.press(screen.getByRole('button', { name: 'digitar o tempo' }));
+          await press('3');
+          await press('0');
+          await press('OK');
+          expect(screen.getByLabelText('Tempo, 30 s, toque para digitar')).toBeOnTheScreen();
+
+          await swapTo(setup, 'Agachamento livre');
+
+          expect(screen.getByLabelText(/^Repetições,/)).toBeOnTheScreen();
+          expect(screen.queryByLabelText(/^Tempo,/)).not.toBeOnTheScreen();
+          expect(
+            screen.queryByRole('button', { name: 'Iniciar cronômetro' }),
+          ).not.toBeOnTheScreen();
+        } finally {
+          jest.useRealTimers();
+        }
+      });
+    });
+
     it('shows the reason when the picked exercise cannot replace this one', async () => {
       const setup = fixture();
       await renderLogSet(setup);

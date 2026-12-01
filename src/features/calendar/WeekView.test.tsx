@@ -1,0 +1,193 @@
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
+import { colors } from '@/theme/tokens';
+
+import { WeekView } from './WeekView';
+
+const WEEK = [
+  '2026-11-30',
+  '2026-12-01',
+  '2026-12-02',
+  '2026-12-03',
+  '2026-12-04',
+  '2026-12-05',
+  '2026-12-06',
+];
+
+function workout(overrides: Partial<WorkoutEntry> = {}): WorkoutEntry {
+  return {
+    kind: 'workout',
+    workoutId: 'w1',
+    title: 'Ficha A, variação A1',
+    letter: 'A',
+    status: 'completed',
+    timesKnown: true,
+    startedAt: 0,
+    endedAt: 0,
+    durationMs: 42 * 60_000,
+    estimatedSeconds: 44 * 60,
+    ...overrides,
+  };
+}
+
+const planned: DayEntry = {
+  kind: 'planned',
+  routineId: 'r1',
+  variationIndex: 0,
+  title: 'Ficha C',
+  letter: 'C',
+  groups: [],
+  exerciseCount: 3,
+  estimatedSeconds: 50 * 60,
+};
+
+function week(entries: Record<string, DayEntry[]>): CalendarDay[] {
+  return WEEK.map((date) => ({ date, entries: entries[date] ?? [] }));
+}
+
+async function renderWeek(days: CalendarDay[], today = '2026-12-03', onPressDay = jest.fn()) {
+  await render(<WeekView days={days} today={today} onPressDay={onPressDay} />);
+  return onPressDay;
+}
+
+describe('WeekView', () => {
+  it('shows one row per day, with its number and short weekday', async () => {
+    await renderWeek(week({}));
+
+    const first = screen.getByTestId('week-day-2026-11-30');
+    expect(within(first).getByText('30')).toBeOnTheScreen();
+    expect(within(first).getByText('seg')).toBeOnTheScreen();
+    const last = screen.getByTestId('week-day-2026-12-06');
+    expect(within(last).getByText('6')).toBeOnTheScreen();
+    expect(within(last).getByText('dom')).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^week-day-/)).toHaveLength(7);
+  });
+
+  it('shows a done workout with its duration, and no duration when the times are unknown', async () => {
+    await renderWeek(
+      week({
+        '2026-11-30': [workout()],
+        '2026-12-01': [
+          workout({ workoutId: 'w2', title: 'Ficha B', letter: 'B', timesKnown: false }),
+        ],
+      }),
+    );
+
+    const done = screen.getByTestId('week-day-2026-11-30');
+    expect(within(done).getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(within(done).getByText('42 min')).toBeOnTheScreen();
+    expect(within(done).getByTestId('day-mark-done')).toHaveTextContent('A');
+
+    const unknown = screen.getByTestId('week-day-2026-12-01');
+    expect(within(unknown).getByText('Ficha B')).toBeOnTheScreen();
+    expect(within(unknown).queryByText(/min/)).not.toBeOnTheScreen();
+  });
+
+  it('shows an incomplete workout with the warning and its duration', async () => {
+    await renderWeek(
+      week({
+        '2026-12-02': [
+          workout({ status: 'incomplete', title: 'Ficha B, variação B1', durationMs: 18 * 60_000 }),
+        ],
+        '2026-12-01': [workout({ status: 'incomplete', timesKnown: false, title: 'Ficha C' })],
+      }),
+    );
+
+    const incomplete = screen.getByTestId('week-day-2026-12-02');
+    expect(within(incomplete).getByText('não concluído, 18 min')).toBeOnTheScreen();
+    expect(within(incomplete).getByTestId('day-mark-incomplete')).toBeOnTheScreen();
+    // Nothing to count when the times were never set.
+    expect(
+      within(screen.getByTestId('week-day-2026-12-01')).getByText('não concluído'),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows an absence with "não fui"', async () => {
+    await renderWeek(
+      week({
+        '2026-12-01': [
+          { kind: 'absence', routineId: 'r1', title: 'Ficha B, variação B1', letter: 'B' },
+        ],
+      }),
+    );
+
+    const absent = screen.getByTestId('week-day-2026-12-01');
+    expect(within(absent).getByText('Ficha B, variação B1')).toBeOnTheScreen();
+    expect(within(absent).getByText('não fui')).toBeOnTheScreen();
+    expect(within(absent).getByTestId('day-mark-absence')).toBeOnTheScreen();
+  });
+
+  it('shows a planned day with its estimate, and "hoje" only on today', async () => {
+    await renderWeek(
+      week({
+        '2026-12-03': [planned],
+        '2026-12-05': [{ ...planned, title: 'Ficha A, variação A2', letter: 'A' }],
+      }),
+    );
+
+    const today = screen.getByTestId('week-day-2026-12-03');
+    expect(within(today).getByText('hoje')).toBeOnTheScreen();
+    expect(within(today).getByText('cerca de 50 min')).toBeOnTheScreen();
+    expect(within(today).getByTestId('day-mark-planned')).toHaveTextContent('C');
+    const later = screen.getByTestId('week-day-2026-12-05');
+    expect(within(later).getByText('cerca de 50 min')).toBeOnTheScreen();
+    expect(within(later).queryByText('hoje')).not.toBeOnTheScreen();
+    expect(screen.getAllByText('hoje')).toHaveLength(1);
+  });
+
+  it('shows rest on a day with nothing', async () => {
+    await renderWeek(week({ '2026-11-30': [workout()] }));
+
+    const rest = screen.getByTestId('week-day-2026-12-02');
+    expect(within(rest).getByText('descanso')).toBeOnTheScreen();
+    expect(within(rest).getByTestId('rest-icon')).toBeOnTheScreen();
+    expect(screen.getAllByText('descanso')).toHaveLength(6);
+  });
+
+  it('shows both workouts of a day with two', async () => {
+    await renderWeek(
+      week({
+        '2026-12-01': [
+          workout({ workoutId: 'w1', title: 'Ficha A, variação A1', letter: 'A' }),
+          workout({
+            workoutId: 'w2',
+            title: 'Ficha B, variação B1',
+            letter: 'B',
+            status: 'incomplete',
+            durationMs: 18 * 60_000,
+          }),
+        ],
+      }),
+    );
+
+    const day = screen.getByTestId('week-day-2026-12-01');
+    expect(within(day).getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(within(day).getByText('Ficha B, variação B1')).toBeOnTheScreen();
+    expect(within(day).getByText('42 min')).toBeOnTheScreen();
+    expect(within(day).getByText('não concluído, 18 min')).toBeOnTheScreen();
+    expect(within(day).getByTestId('day-mark-done')).toHaveTextContent('A');
+    expect(within(day).getByTestId('day-mark-incomplete')).toHaveTextContent('B');
+    // One row for the day, not two.
+    expect(screen.getAllByTestId(/^week-day-/)).toHaveLength(7);
+  });
+
+  it('highlights today', async () => {
+    await renderWeek(week({}), '2026-12-02');
+
+    const todayStyle = StyleSheet.flatten(screen.getByTestId('week-day-2026-12-02').props.style);
+    const otherStyle = StyleSheet.flatten(screen.getByTestId('week-day-2026-12-01').props.style);
+    expect(todayStyle.backgroundColor).toBe(colors.surface1);
+    expect(otherStyle.backgroundColor).not.toBe(colors.surface1);
+  });
+
+  it('gives the date of the day that was pressed', async () => {
+    const onPressDay = await renderWeek(week({ '2026-12-04': [planned] }));
+
+    await fireEvent.press(screen.getByTestId('week-day-2026-12-04'));
+    expect(onPressDay).toHaveBeenCalledWith('2026-12-04');
+    await fireEvent.press(screen.getByTestId('week-day-2026-12-06'));
+    expect(onPressDay).toHaveBeenLastCalledWith('2026-12-06');
+  });
+});

@@ -261,6 +261,11 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     notifyWorkoutsChanged();
   };
 
+  // Choosing the set that is already chosen changes nothing, so what was adjusted stays.
+  const choose = (next: Selection) => {
+    if (selectionKeyOf(next) !== selectionKey) update({ selection: next });
+  };
+
   const edit = (patch: Omit<Edits, 'selectionKey'>) =>
     update({ edits: { ...edits, selectionKey, ...patch } });
 
@@ -282,17 +287,17 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',
     pressItem: (key) => {
       if (key === ADD_KEY) {
-        update({ selection: selectNewAtEnd(sets, kind) });
+        choose(selectNewAtEnd(sets, kind));
         return;
       }
       const slot = slots.find((item) => item.key === key);
-      if (slot?.setId) update({ selection: selectSet(slot.setId) });
+      if (slot?.setId) choose(selectSet(slot.setId));
     },
     setKind: (next) => {
       if (mode === 'correct') {
         edit({ kind: next === selectedSet?.kind ? undefined : next });
       } else {
-        update({ selection: selectKind(sets, selection, next) });
+        choose(selectKind(sets, selection, next));
       }
     },
     setLoad: (grams) => edit({ loadGrams: grams }),

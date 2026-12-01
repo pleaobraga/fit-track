@@ -17,6 +17,7 @@ Hoje cada variação de uma ficha recebe um rótulo automático: "A1" e "A2" num
 - O nome escolhido substitui o rótulo automático em todo lugar em que a variação aparece: abas da edição, etiquetas do card na lista de fichas, abas de "Conferir o treino", folha de trocar de ficha, histórico de alterações da ficha e "Usado em" no cadastro do exercício. (decidido)
 - Título do treino e da linha na tela Hoje: "Ficha A, Foco peito" quando a variação tem nome; "Ficha A, variação A1" quando não tem, como hoje. (decidido, quadro 4 da tela 20)
 - Uma ficha pode ter variações com nome e sem nome ao mesmo tempo, e fichas com nome convivem com fichas sem nome. (decidido, quadro 3)
+- Ficha de uma variação só: o campo "Nome desta variação" aparece do mesmo jeito. Se o usuário der um nome, o título do treino passa a mostrá-lo ("Ficha C, Pernas"); se não mexer no campo, o título continua só o nome da ficha ("Ficha C"), como hoje. (decidido em 01/12/2026: o plano tinha deixado o título sempre só com o nome da ficha, e o usuário escolheu mostrar o nome)
 
 ## Regras
 

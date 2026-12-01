@@ -128,10 +128,11 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   };
 
   const undoArchive = (id: string) => {
-    attempt('desfazer arquivamento', () => {
+    const done = attempt('desfazer arquivamento', () => {
       unarchiveExercise(db, id);
       notifyExercisesChanged();
     });
+    if (done) toast.show({ message: 'Exercício reativado' });
   };
 
   return (

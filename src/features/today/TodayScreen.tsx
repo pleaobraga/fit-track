@@ -71,7 +71,9 @@ export default function TodayScreen() {
   }, [planned, absenceToday]);
 
   const undoToday = (date: string) => {
-    if (attempt('desfazer falta', () => undoAbsence(db, date))) notifyWorkoutsChanged();
+    if (!attempt('desfazer falta', () => undoAbsence(db, date))) return;
+    notifyWorkoutsChanged();
+    toast.show({ message: 'Falta desfeita' });
   };
 
   const markAbsence = () => {

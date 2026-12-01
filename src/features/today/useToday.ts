@@ -9,7 +9,7 @@ import {
   type AbsenceEntry,
   type PlannedEntry,
 } from '@/db/repositories/planning';
-import { closeStaleWorkout } from '@/db/repositories/workoutLifecycle';
+import { closeStaleWorkout, type FinishOutcome } from '@/db/repositories/workoutLifecycle';
 import {
   listFinishedWorkoutsOn,
   listIncompleteWorkouts,
@@ -22,6 +22,7 @@ import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
+import { useToast } from '@/ui/toast/useToast';
 
 import { positionInProgress } from '../workout/exerciseOrder';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from '../workout/useWorkout';
@@ -73,6 +74,12 @@ export function openWorkoutExercise(
   if (position !== null) router.push(`/workout/${workout.id}/exercise/${position}`);
 }
 
+function closedWorkoutWarning(outcome: FinishOutcome): string {
+  return outcome === 'discarded'
+    ? 'O treino que ficou aberto, sem séries feitas, foi descartado.'
+    : 'O treino que ficou aberto foi encerrado.';
+}
+
 function readToday(db: Db): TodayData {
   const today = todayIsoDate();
   return {
@@ -94,6 +101,7 @@ function readToday(db: Db): TodayData {
 export function useToday(): TodayData {
   const db = useDb();
   const router = useRouter();
+  const toast = useToast();
   // A ref, so a router object that changes between renders does not make `reload` change.
   const routerRef = useRef(router);
   useEffect(() => {
@@ -111,7 +119,9 @@ export function useToday(): TodayData {
   const reload = useCallback(() => {
     let closed = false;
     try {
-      closed = closeStaleWorkout(db) !== 'none';
+      const outcome = closeStaleWorkout(db);
+      closed = outcome !== 'none';
+      if (outcome !== 'none') toast.warn({ message: closedWorkoutWarning(outcome) });
       // Planning is newer than the rest of the screen: when it fails, the screen still reads
       // and shows its workouts, and a workout in progress is still resumed.
       try {
@@ -133,7 +143,7 @@ export function useToday(): TodayData {
       // That read does not loop for the same reason.
       if (closed) notifyWorkoutsChanged();
     }
-  }, [db]);
+  }, [db, toast]);
 
   // A change announced while another screen is on top (every set recorded) only matters once this
   // one is back: it reads on focus anyway, so until then the announcement is left alone.

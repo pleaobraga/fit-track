@@ -671,6 +671,44 @@ describe('ReviewWorkoutScreen launching a workout for a past day', () => {
     expect(listErrors(db)).toHaveLength(0);
   });
 
+  it('says "Treino lançado" after launching a past workout, and nothing after "Iniciar treino"', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const launching = await renderReview(db, routineId, DAY);
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Treino lançado')).toBeOnTheScreen();
+    expect(screen.getByTestId('toast-icon', { includeHiddenElements: true }).props.className).toBe(
+      'lucide lucide-check',
+    );
+    await launching.unmount();
+
+    const startingDb = seededDb();
+    const startingRoutine = saveTestRoutine(startingDb);
+    await renderReview(startingDb, startingRoutine);
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    expect(getActiveWorkout(startingDb)).not.toBeNull();
+    expect(screen.queryByTestId('toast')).not.toBeOnTheScreen();
+  });
+
+  it('says nothing when launching a past workout fails', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId, DAY);
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+
+    expect(screen.queryByText('Treino lançado')).not.toBeOnTheScreen();
+    expect(mockReplace).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it('dismisses the absence of that day', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);

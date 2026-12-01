@@ -14,6 +14,7 @@ import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Menu } from '@/ui/Menu';
 import { useToast } from '@/ui/toast/useToast';
 
+import { describeReactivation } from './archivedText';
 import { EDITOR_SCREEN } from './editorScreen';
 import { notifyRoutinesChanged } from './useRoutines';
 
@@ -64,15 +65,16 @@ export function RoutineMenu({ routineId, used, dirty }: Props) {
     router.back();
     toast.show({
       message: `${name} arquivada`,
-      action: { label: 'Desfazer', onPress: undoArchive },
+      action: { label: 'Desfazer', onPress: () => undoArchive(name) },
     });
   };
 
-  const undoArchive = () => {
-    attempt('desfazer arquivamento', () => {
+  const undoArchive = (name: string) => {
+    const done = attempt('desfazer arquivamento', () => {
       unarchiveRoutine(db, routineId);
       notifyRoutinesChanged();
     });
+    if (done) toast.show({ message: describeReactivation(name) });
   };
 
   const leaveWith = (action: LeavingAction, run: () => void) => {

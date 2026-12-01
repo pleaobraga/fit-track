@@ -96,6 +96,19 @@ describe('SettingsScreen', () => {
     expect(stored.loadStepGrams).toBe(2500);
   });
 
+  it('says "Configuração salva" after a setting changes', async () => {
+    await renderWithProviders(<SettingsScreen />);
+    expect(screen.queryByText('Configuração salva')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('1 kg'));
+
+    expect(screen.getByText('Configuração salva')).toBeOnTheScreen();
+    expect(screen.getByTestId('toast-icon', { includeHiddenElements: true }).props.className).toBe(
+      'lucide lucide-check',
+    );
+  });
+
   it('keeps the old value and reports the error when saving fails', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { db } = await renderWithProviders(<SettingsScreen />);
@@ -107,6 +120,7 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByText('1 kg'));
 
     expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(screen.queryByText('Configuração salva')).not.toBeOnTheScreen();
     expect(screen.getByText('2,5 kg')).toBeOnTheScreen();
     consoleError.mockRestore();
   });

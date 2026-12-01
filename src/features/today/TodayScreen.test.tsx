@@ -18,6 +18,7 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { resetScreenFocus, setScreenFocused } from '@/testing/screenFocus';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { expectWarning } from '@/testing/toastAssertions';
 import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 
 import TodayScreen from './TodayScreen';
@@ -280,6 +281,34 @@ describe('TodayScreen', () => {
     expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
     expect(getWorkout(db, id)?.status).toBe('incomplete');
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('warns that a forgotten workout was closed, or discarded when it had no done set', async () => {
+    const yesterday = startedAt - day;
+    const closedDb = seededDb();
+    saveTestRoutine(closedDb);
+    doSets(closedDb, startTestWorkout(closedDb, { now: yesterday }), yesterday, 1);
+    const closed = await renderWithProviders(<TodayScreen />, { db: closedDb });
+
+    expectWarning('O treino que ficou aberto foi encerrado.');
+    await closed.unmount();
+
+    const discardedDb = seededDb();
+    saveTestRoutine(discardedDb);
+    startTestWorkout(discardedDb, { now: yesterday });
+    await renderWithProviders(<TodayScreen />, { db: discardedDb });
+
+    expectWarning('O treino que ficou aberto, sem séries feitas, foi descartado.');
+  });
+
+  it('shows no warning when no forgotten workout was closed', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    const id = startTestWorkout(db, { now: startedAt });
+    doSets(db, id, startedAt, 1);
+    await renderWithProviders(<TodayScreen />, { db });
+
+    expect(screen.queryByTestId('toast')).not.toBeOnTheScreen();
   });
 
   it('tells the open workout readers when it closes a forgotten workout', async () => {
@@ -591,6 +620,52 @@ describe('TodayScreen with the planning', () => {
     expect(absenceRows(db)[0]?.dismissedAt).not.toBeNull();
     expect(screen.queryByTestId('absence-card')).not.toBeOnTheScreen();
     expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+  });
+
+  it('says "Falta desfeita" when the absence is undone from the card and from the toast', async () => {
+    const db = seededDb();
+    saveWeek(db);
+    await renderWithProviders(<TodayScreen />, { db });
+    await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+
+    await fireEvent.press(within(screen.getByTestId('toast')).getByText('Desfazer'));
+
+    expect(screen.queryByText('Falta registrada')).not.toBeOnTheScreen();
+    expect(screen.getByText('Falta desfeita')).toBeOnTheScreen();
+    expect(screen.getByTestId('toast-icon', { includeHiddenElements: true }).props.className).toBe(
+      'lucide lucide-check',
+    );
+
+    // The card has its own button: register again, then undo from the card.
+    await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+    expect(screen.getByText('Falta registrada')).toBeOnTheScreen();
+    await fireEvent.press(
+      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer' }),
+    );
+
+    expect(screen.queryByText('Falta registrada')).not.toBeOnTheScreen();
+    expect(screen.getByText('Falta desfeita')).toBeOnTheScreen();
+    expect(absenceRows(db).every((row) => row.dismissedAt !== null)).toBe(true);
+  });
+
+  it('says nothing when undoing the absence fails', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    const { a } = saveWeek(db);
+    registerAbsence(db, TODAY, a, TODAY);
+    await renderWithProviders(<TodayScreen />, { db });
+    const undo = jest.spyOn(planning, 'undoAbsence').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    await fireEvent.press(
+      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer' }),
+    );
+
+    expect(screen.queryByText('Falta desfeita')).not.toBeOnTheScreen();
+    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', action: 'desfazer falta' });
+    undo.mockRestore();
+    consoleError.mockRestore();
   });
 
   it('shows a rest day with the next workout when nothing is planned', async () => {

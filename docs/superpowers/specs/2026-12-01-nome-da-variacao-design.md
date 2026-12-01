@@ -4,6 +4,8 @@ Desenho curto de uma mudança pequena, para construir depois das quatro entregas
 
 Cada item está marcado como "decidido" (dito pelo usuário) ou "proposta" (preenchido pelo Claude, para o usuário confirmar).
 
+Situação: desenho aprovado pelo usuário em 01/12/2026. Falta só o plano de construção, a escrever depois da entrega 4.
+
 ## Por quê
 
 Hoje cada variação de uma ficha recebe um rótulo automático: "A1" e "A2" numa ficha chamada "Ficha A", ou o nome da ficha com um número ("Ficha Teste 1") em qualquer outro caso. O usuário quer dar um nome que diga o que a variação é, como "Foco peito" e "Foco costas". (decidido)
@@ -16,14 +18,14 @@ Hoje cada variação de uma ficha recebe um rótulo automático: "A1" e "A2" num
 - Título do treino e da linha na tela Hoje: "Ficha A, Foco peito" quando a variação tem nome; "Ficha A, variação A1" quando não tem, como hoje. (decidido, quadro 4 da tela 20)
 - Uma ficha pode ter variações com nome e sem nome ao mesmo tempo, e fichas com nome convivem com fichas sem nome. (decidido, quadro 3)
 
-## Regras propostas
+## Regras
 
-- Até 20 caracteres, sem espaços nas pontas. (proposta, mostrada na tela 20 e aceita junto com o desenho)
+- Até 20 caracteres, sem espaços nas pontas. (decidido em 01/12/2026)
 - O nome é obrigatório: salvar a ficha com o campo vazio dá erro no próprio campo, e a pessoa precisa escrever um nome. (decidido; "se ficar sem nome dá erro, a pessoa precisa definir um nome", 01/12/2026) Texto do erro: "Dê um nome a esta variação." (proposta)
 - Escrever exatamente o nome automático conta como não ter dado nome: se a ficha mudar de nome depois, o rótulo acompanha. (proposta)
-- Duas variações da mesma ficha não podem ter o mesmo nome; o aviso aparece no campo ao salvar. (proposta)
-- Mudar o nome de uma variação é uma alteração da ficha como outra qualquer: gera uma versão nova e aparece no histórico de alterações ("variação A1 passou a se chamar Foco peito"). (proposta)
-- Treinos já feitos não mudam: cada treino guarda o nome que a variação tinha no dia. (proposta; o app já grava isso em cada treino)
+- Duas variações da mesma ficha não podem ter o mesmo nome; o aviso aparece no campo ao salvar. (decidido em 01/12/2026; o texto do aviso é proposta: "Já existe uma variação com este nome nesta ficha.")
+- Mudar o nome de uma variação é uma alteração da ficha como outra qualquer: gera uma versão nova e aparece no histórico de alterações ("variação A1 passou a se chamar Foco peito"). (decidido em 01/12/2026)
+- Treinos já feitos não mudam: cada treino guarda o nome que a variação tinha no dia. (decidido em 01/12/2026; o app já grava isso em cada treino)
 - Onde só cabe uma marca curta, como a letra da ficha no calendário, nada muda. (proposta)
 - Abas com nomes compridos rolam para os lados, como já acontece com muitas variações. (proposta)
 

@@ -27,7 +27,7 @@ Valem todas as restrições do plano da entrega 2 (seção "Global Constraints" 
 - No máximo um treino planejado por dia.
 - As migrações anteriores não são editadas. A migração desta entrega só cria uma tabela e acrescenta uma coluna com valor padrão; não recria tabela existente.
 - A regra de planejamento fica em `src/domain/planning/`, sem React e sem banco, e os exemplos da seção 5.4 da spec são casos de teste, com as mesmas fichas e os mesmos dias.
-- O ícone de descanso é sempre o nome `rest` de `src/ui/Icon.tsx`, nunca um ícone escolhido na tela. As telas 04 e 14 desenham uma lua; o usuário pediu outras opções (tela 17).
+- O ícone de descanso é sempre o nome `rest` de `src/ui/Icon.tsx`, nunca um ícone escolhido na tela. O usuário escolheu a bateria carregando (`BatteryCharging`, opção B da tela 17); as telas 04 e 14 já mostram esse ícone.
 - Marcas do calendário: cheia amarela para treino concluído, contorno amarelo para não concluído, contorno cinza para planejado, contorno em cor de perigo para falta. Nenhuma usa verde.
 
 ## Review Focus
@@ -64,6 +64,12 @@ src/features/workout/
 ---
 
 ### Task 1: Tabela de faltas e coluna de horário informado
+
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- Modify também `src/db/workoutsSchema.test.ts`: ele afirma que `__drizzle_migrations` tem 2 linhas depois de aplicar a pasta `drizzle/` inteira; com a migração nova passa a 3 (ou conte as pastas).
+- O padrão "aplicar só as migrações antigas a partir de uma pasta temporária" já existe em `src/db/workoutsSchema.test.ts` (`fs.mkdtempSync` + `cpSync` + `migrateWithForeignKeysOff`); as duas pastas existentes são `20261130185123_great_puff_adder` e `20261201015513_workouts`. Gerar a nova com `pnpm exec drizzle-kit generate --name planning`.
+- `isRoutineUsed` (`src/db/repositories/routines.ts`) só olha `workouts`. Uma ficha que só tem faltas seria excluída e bateria na chave estrangeira de `absences.routine_id`. Nesta tarefa: `isRoutineUsed` passa a contar também as faltas, com teste.
 
 **Files:**
 
@@ -102,6 +108,11 @@ git commit -m "feat: add absences table and known-times flag for workouts"
 ```
 
 ### Task 2: Regras puras de calendário
+
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- Assinaturas reais em `src/domain/dates.ts`: `formatDayMonth(timestamp: number)`, `weekdayName(date: Date)`, `parseIsoDate(iso): Date`, `formatLongDate(date: Date)` (já devolve "segunda, 30 de novembro"), `formatIsoDate` (dd/mm/aaaa), `todayIsoDate(now: Date = new Date())`. Para um dia em texto ISO: `formatDayMonth(parseIsoDate(iso).getTime())`.
+- `formatDayTitle` é `formatLongDate(parseIsoDate(iso))`: reutilize, não reescreva. `relativeDayLabel` reutiliza `weekdayName`.
 
 **Files:**
 
@@ -180,6 +191,10 @@ git commit -m "feat: add calendar date rules"
 ```
 
 ### Task 3: Regra do dia: fichas com descanso em dias, faltas e projeção
+
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- `Recurrence` (em `src/domain/routines/types.ts`) é `{ type: 'rest_days'; restDays } | { type: 'weekdays'; weekdays }`, com dias da semana ISO de 1 a 7. O literal do tipo por descanso é `'rest_days'`.
 
 **Files:**
 
@@ -272,6 +287,11 @@ git commit -m "feat: add the rule of the day for rest-based routines"
 
 ### Task 4: Regra do dia: fichas de dias fixos e atraso da semana
 
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- `Recurrence` é `{ type: 'rest_days'; restDays } | { type: 'weekdays'; weekdays }` (ISO 1 a 7).
+- `nextVariationIndex` (`src/db/repositories/workouts.ts`) ignora treino `in_progress` e ordena por `startedAt`. A variação que `buildPlan` escolhe tem de ser a mesma que a tela "Conferir o treino" abre: acrescente um teste de coerência entre os dois.
+
 **Files:**
 
 - Modify: `src/domain/planning/plan.ts`
@@ -332,6 +352,14 @@ git commit -m "feat: plan fixed-weekday routines with the weekly delay"
 ```
 
 ### Task 5: Repositório do planejamento
+
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- `listRoutines` devolve `RoutineListItem`, sem o objeto `Recurrence`, sem `startDate` e sem o número de variações. Monte `PlanRoutine` por `getRoutineDraft(db, id)`, que devolve `{ draft, version, used }` (use `draft.recurrence`, `draft.startDate`, `draft.variations.length`), como `listStartOptions` em `src/db/repositories/workoutQueries.ts` já faz.
+- `getSettings` / `updateSettings` só conhecem as chaves tipadas (`secondsPerSet`, `defaultRestSeconds`, `loadStepGrams`); `updateSettings` ignora qualquer outra. `ensurePlanningSince` lê e grava direto na tabela `settings` (chave e valor em texto).
+- Estimativa como em `listStartOptions`: `estimateSeconds(setCount, secondsPerSet, draft.restSeconds ?? defaultRestSeconds)`. Caminhos: `estimateSeconds` em `src/domain/workouts/estimate.ts`; `workoutTitle({ routineName, variationLabel, variationCount })` e `workoutShortTitle` em `src/domain/workouts/titles.ts`; `variationLabel(name, index, total)` em `src/domain/routines/recurrence.ts`.
+- `listFinishedWorkoutsOn(db, isoDate)` serve um dia só e não traz `timesKnown`; `toListItems` não é exportada. Para o intervalo do calendário escreva uma consulta por intervalo, exportando ou reaproveitando `toListItems`, e acrescente `timesKnown` ao item.
+- `StartOption` é `{ routineId, routineName, variationCount, variationIndex, variationLabel, title, groups, exerciseCount, estimatedSeconds }`: reaproveite a lógica de `listStartOptions` para a variação escolhida pelo plano.
 
 **Files:**
 
@@ -428,6 +456,15 @@ git commit -m "feat: add planning repository with absences and calendar days"
 
 ### Task 6: Repositório: treino em data passada e horário ajustado à mão
 
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- `startWorkout(db, input, now)` recusa quando há treino em andamento, tira `date` de `now`, e `StartWorkoutInput` não tem `date`. `createPastWorkout` não pode chamá-la como está: extraia a gravação (treino, exercícios e séries) para um auxiliar compartilhado em `workouts.ts`, usado pelas duas, sem mudar o comportamento de `startWorkout` (os testes dela continuam passando).
+- `timesKnown` precisa entrar em `readWorkout` (`workouts.ts`, que mapeia campo a campo) e no tipo `Workout` (`src/domain/workouts/types.ts`); ajuste os auxiliares de teste em `src/testing/` se montarem `Workout` à mão.
+- Decisão: num treino encerrado, `completeSet` carimba a série com o `endedAt` do treino (regra da entrega 2). Isso vale também aqui; `setWorkoutTimes` não recarimba as séries. Escreva um teste que deixe isso explícito.
+- Decisão: treino lançado em data passada nasce `incomplete` e, enquanto tiver série pendente, aparece no aviso e na lista de não concluídos como qualquer outro. É o comportamento desejado: ele some de lá ao ser marcado como concluído.
+- Decisão: "Continuar treino" não existe para treino com `timesKnown` falso. Reabrir um treino de outro dia o colocaria em andamento, e `closeStaleWorkout` o encerraria ou descartaria na próxima leitura. A tarefa 11 esconde o botão; aqui, `reopenWorkout` recusa com `ValidationError('Este treino foi lançado em outra data. Preencha as séries e marque como concluído.')`, com teste.
+- Um treino é "esquecido" só quando a última atividade foi num dia anterior e há pelo menos 3 horas (`closeStaleWorkout`, regra nova da entrega 2).
+
 **Files:**
 
 - Create: `src/db/repositories/pastWorkouts.ts`
@@ -476,6 +513,16 @@ git commit -m "feat: create workouts on past days and set workout times by hand"
 ```
 
 ### Task 7: Tela Hoje com a ficha programada e "Não fui"
+
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- O ícone `rest` ainda NÃO existe em `src/ui/Icon.tsx` e esta tarefa precisa dele (cartão de descanso): acrescente aqui `rest: BatteryCharging` (lucide), e não na tarefa 8.
+- `RoutineSwitchSheet` recebe `options: StartOption[]` de `useReviewDraft` (`listStartOptions`): acrescente `src/features/workout/useReviewDraft.ts` aos arquivos modificados, para fornecer as próximas datas, e uma prop nova na folha (`nextDates`). `StartRow` tem props `{ option, onStart }`: acrescente `nextDate`.
+- `app/workout/review.tsx` só recebe o parâmetro `routineId`; a variação vem de `nextVariationIndex`. Não há parâmetro de variação: o cartão planejado abre `/workout/review` com `routineId` e confia nessa regra (que a tarefa 4 mantém coerente com `buildPlan`).
+- `WorkoutCard({ testID, title, detail, groups, notConcluded, onPress, children })` já existe em `src/features/today/`: o cartão planejado pode embrulhá-lo.
+- `useToday.reload` faz `closeStaleWorkout` e depois `readToday`, dentro de um `try` com `reportError(..., { screen: 'Hoje', action: 'carregar treinos' })`; quando `closeStaleWorkout` devolve algo diferente de `'none'` ele chama `notifyWorkoutsChanged()`. Ponha `recordMissedDays` entre os dois. `TodayData` hoje é `{ active, incomplete, doneToday, options }`. `openWorkoutExercise` já usa `positionInProgress`.
+- Gravações (registrar e desfazer falta) passam pelo gancho `useAttempt('Hoje')` de `src/features/workout/useAttempt.ts` (`ValidationError` vira toast, o resto vai para `reportError`). `Button` já tem a variante `danger`; o toast com ação é `toast.show({ message, action: { label, onPress } })`.
+- O aviso de não concluído agora diz "de hoje", "de ontem", o dia da semana, ou a data com 7 dias ou mais (`IncompleteBanner`).
 
 Telas de referência: `01-comecar-treino`, quadros 1 e 3; `14-planejamento-estados-complementares`, quadros 1 e 2.
 
@@ -530,12 +577,19 @@ git commit -m "feat: show the planned routine on Today and register absences"
 
 ### Task 8: Calendário: estrutura e visão de semana
 
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- `src/features/calendar/CalendarScreen.test.tsx` testa o texto da tela provisória e vai falhar: reescreva-o (entra nos arquivos de teste desta tarefa).
+- O ícone `rest` já foi acrescentado na tarefa 7; aqui é só usar.
+- Para reler quando algo muda, consuma `useReloadOnWorkoutsChanged(reload)` de `src/features/workout/useWorkout.ts` e siga o padrão de `useToday` (`useFocusEffect` + `reportError`).
+- `formatMinutes(seconds)` recebe segundos; `durationMs` vem em milissegundos: divida por 1000, como a tela Hoje faz.
+
 Telas de referência: `04-calendario`, quadro "Semana"; `14-planejamento-estados-complementares`, quadro 3.
 
 **Files:**
 
 - Create: `src/features/calendar/useCalendar.ts`, `CalendarHeader.tsx`, `DayMark.tsx`, `WeekView.tsx`
-- Modify: `src/features/calendar/CalendarScreen.tsx` (deixa de ser a tela provisória), `src/ui/Icon.tsx` (`rest` → `BatteryCharging`: o ícone de descanso que o usuário escolheu em 30/11/2026, opção B da tela `17-icone-de-descanso`)
+- Modify: `src/features/calendar/CalendarScreen.tsx` (deixa de ser a tela provisória), (o ícone `rest` → `BatteryCharging` entra em `src/ui/Icon.tsx` na tarefa 7, que é a primeira a usá-lo)
 - Test: `CalendarScreen.test.tsx`, `WeekView.test.tsx`, `DayMark.test.tsx`
 
 **Interfaces:**
@@ -653,6 +707,12 @@ git commit -m "feat: add the month view to the calendar"
 
 ### Task 10: Calendário: visão de dia
 
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- `WorkoutExerciseBlock` tem props `{ exercise: WorkoutExercise, highlighted: boolean (obrigatória), currentSetId?, undoableSkip?, onPress }` e precisa do treino inteiro de `getWorkout`: passe `highlighted={false}` e `undoableSkip={false}`. Ele já desenha os halteres e a tabela simples ("carga" | "reps", valores embaixo).
+- Um dia futuro planejado não tem `WorkoutExercise`: use `MiniPlates({ kinds: SetKind[] })` com `describeSets(sets: SetDraft[])` (`src/domain/routines/validate.ts`). `getRoutineDraft` devolve `{ draft, version, used }`.
+- Para "Continuar treino" reutilize `openWorkoutExercise(router, workout)` exportada de `src/features/today/useToday.ts`. As linhas Dia / Horário / Duração já existem em `WorkoutDetailScreen` como o componente local `Fact`: extraia-o para um arquivo próprio e use nos dois lugares, em vez de copiar.
+
 Telas de referência: `04-calendario`, quadro "Dia"; `14-planejamento-estados-complementares`, quadros 4, 5 e 6.
 
 **Files:**
@@ -704,6 +764,14 @@ git commit -m "feat: add the day view to the calendar"
 
 ### Task 11: Lançar treino em data passada e ajustar o horário
 
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- Relógio: o projeto usa a forma imperativa `DateTimePickerAndroid.open({ mode: 'time', is24Hour: true, value, onChange })` (veja `src/features/routines/StartDateField.tsx`); o `jest.setup.ts` só simula `DateTimePickerAndroid` (`open`, `dismiss`). Não use o componente `DateTimePicker`.
+- `ReviewWorkoutScreen` lê só `routineId` e protege o início com a referência `starting`; o modo de lançamento acrescenta o parâmetro `date` e pode reaproveitar esse padrão.
+- `Fact` (extraído na tarefa 10) não tem `onPress`: acrescente para o "Horário" ser tocável. A linha "Duração" hoje só aparece em treino `completed`: num treino lançado e ainda não concluído mostre "não informado" no horário e nenhuma duração.
+- Esconda "Continuar treino" quando `timesKnown` é falso (decisão registrada na tarefa 6), com teste. As demais saídas (marcar como concluído, excluir) continuam.
+- A tela de registrar série, aberta para um treino encerrado, já funciona como correção e não mostra pausa, trocar nem pular.
+
 Tela de referência: `14-planejamento-estados-complementares`, quadros 7 e 8.
 
 **Files:**
@@ -751,6 +819,11 @@ git commit -m "feat: launch workouts on past days and edit workout times"
 ```
 
 ### Task 12: Versão 0.3.0 no celular (feita pelo orquestrador)
+
+**Conferência contra o código da entrega 2 (01/12/2026). Onde este bloco e o resto da tarefa divergirem, vale este bloco:**
+
+- `app.json` está em `0.2.0` com `android.versionCode` 2: esta entrega passa a `0.3.0` e 3. Os testes já leem a versão de `app.json`.
+- Pendência herdada da entrega 2, para tratar nesta entrega quando a área for tocada: `src/features/workout/writeCooldown.ts` lê `Date.now`; trocar por uma fonte que não ande para trás (`performance.now`), porque um ajuste do relógio do aparelho para trás faria "Concluir série" ser ignorado até o relógio alcançar.
 
 **Files:**
 

@@ -1,4 +1,14 @@
-import { formatDate, formatDateTime, formatIsoDate, parseIsoDate, todayIsoDate } from './dates';
+import {
+  formatDate,
+  formatDateTime,
+  formatDayMonth,
+  formatIsoDate,
+  formatLongDate,
+  formatTime,
+  parseIsoDate,
+  todayIsoDate,
+  weekdayName,
+} from './dates';
 
 describe('todayIsoDate', () => {
   it('uses the local date as yyyy-mm-dd', () => {
@@ -34,5 +44,41 @@ describe('parseIsoDate', () => {
     expect([date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()]).toEqual([
       2026, 0, 5, 0,
     ]);
+  });
+});
+
+describe('formatLongDate', () => {
+  it('writes the weekday, the day and the month in lowercase Portuguese', () => {
+    expect(formatLongDate(new Date(2026, 10, 30))).toBe('segunda, 30 de novembro');
+  });
+
+  it('uses accented names', () => {
+    expect(formatLongDate(new Date(2026, 2, 3))).toBe('terça, 3 de março');
+  });
+});
+
+describe('formatDayMonth', () => {
+  it('formats a timestamp as dd/mm in local time', () => {
+    expect(formatDayMonth(new Date(2026, 10, 27, 18, 5).getTime())).toBe('27/11');
+  });
+});
+
+describe('formatTime', () => {
+  it('formats a timestamp as hh:mm with padding in local time', () => {
+    expect(formatTime(new Date(2026, 10, 27, 8, 5).getTime())).toBe('08:05');
+    expect(formatTime(new Date(2026, 10, 27, 18, 42).getTime())).toBe('18:42');
+  });
+});
+
+describe('weekdayName', () => {
+  it('names the weekday in lowercase Portuguese', () => {
+    expect(weekdayName(new Date(2026, 10, 27))).toBe('sexta');
+  });
+
+  it('covers the whole week, Sunday included', () => {
+    const names = [0, 1, 2, 3, 4, 5, 6].map((offset) =>
+      weekdayName(new Date(2026, 10, 30 + offset)),
+    );
+    expect(names).toEqual(['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']);
   });
 });

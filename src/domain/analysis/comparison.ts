@@ -33,7 +33,9 @@ export const SUMMARY_HEADERS: Record<Measure, Triple<string>> = {
 /** The three numbers of a workout, or the averages of several: load or time, its companion, the total. */
 type Numbers = { maxValue: number; companion: number; total: number };
 
-const SAME: Diff = { direction: 'same', text: '=', spoken: 'igual' };
+function same(): Diff {
+  return { direction: 'same', text: '=', spoken: 'igual' };
+}
 
 function makeDiff(delta: number, text: string, spokenAmount: string): Diff {
   const up = delta > 0;
@@ -46,7 +48,7 @@ function makeDiff(delta: number, text: string, spokenAmount: string): Diff {
 
 function loadDiff(deltaGrams: number): Diff {
   const amount = Math.abs(deltaGrams);
-  if (Math.round(amount / 100) === 0) return SAME;
+  if (Math.round(amount / 100) === 0) return same();
   const text = `${formatLoad(amount)} kg`;
   return makeDiff(deltaGrams, text, text);
 }
@@ -62,7 +64,7 @@ function formatOneDecimal(value: number): string {
 function repsDiff(delta: number): Diff {
   const amount = Math.abs(delta);
   const tenths = Math.round(amount * 10);
-  if (tenths === 0) return SAME;
+  if (tenths === 0) return same();
   const one = tenths === 10;
   const number = formatOneDecimal(amount);
   return makeDiff(
@@ -74,7 +76,7 @@ function repsDiff(delta: number): Diff {
 
 function workDiff(deltaWork: number): Diff {
   const amount = Math.abs(deltaWork);
-  if (Math.round(amount / 1000) === 0) return SAME;
+  if (Math.round(amount / 1000) === 0) return same();
   const text = formatWork(amount);
   return makeDiff(deltaWork, text, text);
 }
@@ -92,35 +94,44 @@ function spokenSeconds(seconds: number): string {
 
 function timeDiff(deltaSeconds: number): Diff {
   const seconds = Math.round(Math.abs(deltaSeconds));
-  if (seconds === 0) return SAME;
+  if (seconds === 0) return same();
   return makeDiff(deltaSeconds, formatSetTime(seconds), spokenSeconds(seconds));
 }
 
+/** The numbers rounded the way the screens show them: load to 0,1 kg, reps to 0,1, work to the kg, time to the second. */
+function asShown(numbers: Numbers, measure: Measure): Numbers {
+  if (measure === 'time') {
+    return {
+      maxValue: Math.round(numbers.maxValue),
+      companion: Math.round(numbers.companion / 100) * 100,
+      total: Math.round(numbers.total),
+    };
+  }
+  return {
+    maxValue: Math.round(numbers.maxValue / 100) * 100,
+    companion: Math.round(numbers.companion * 10) / 10,
+    total: Math.round(numbers.total / 1000) * 1000,
+  };
+}
+
 /**
- * The differences of a workout (or an average) to its comparison. The work of a workout is
- * compared as shown, in whole kilograms, so what is printed never contradicts the triangle; an
- * average is compared before rounding and only rounded to be shown.
+ * The differences of a workout (or an average) to its comparison, taken between the numbers as
+ * shown, so what is printed is what a person gets subtracting the two numbers on screen.
  */
-function differences(
-  current: Numbers,
-  reference: Numbers,
-  measure: Measure,
-  asShown: boolean,
-): Triple<Diff> {
+function differences(current: Numbers, reference: Numbers, measure: Measure): Triple<Diff> {
+  const now = asShown(current, measure);
+  const before = asShown(reference, measure);
   if (measure === 'time') {
     return [
-      timeDiff(current.maxValue - reference.maxValue),
-      loadDiff(current.companion - reference.companion),
-      timeDiff(current.total - reference.total),
+      timeDiff(now.maxValue - before.maxValue),
+      loadDiff(now.companion - before.companion),
+      timeDiff(now.total - before.total),
     ];
   }
-  const work = asShown
-    ? (Math.round(current.total / 1000) - Math.round(reference.total / 1000)) * 1000
-    : current.total - reference.total;
   return [
-    loadDiff(current.maxValue - reference.maxValue),
-    repsDiff(current.companion - reference.companion),
-    workDiff(work),
+    loadDiff(now.maxValue - before.maxValue),
+    repsDiff(now.companion - before.companion),
+    workDiff(now.total - before.total),
   ];
 }
 
@@ -164,7 +175,7 @@ export function numberRows(
       position: point.position,
       changedFrom: changes[index] ?? null,
       values: valuesOf(point, measure),
-      diffs: comparison === undefined ? null : differences(point, comparison, measure, true),
+      diffs: comparison === undefined ? null : differences(point, comparison, measure),
       note,
     };
   });
@@ -223,7 +234,7 @@ export function positionSummary(
       countText: `${count} ${count === 1 ? 'treino' : 'treinos'}`,
       usual: isUsual,
       values: valuesOf(average, measure),
-      diffs: isUsual ? null : differences(average, usualAverage, measure, false),
+      diffs: isUsual ? null : differences(average, usualAverage, measure),
     };
   });
   const [onlyOther] = others;

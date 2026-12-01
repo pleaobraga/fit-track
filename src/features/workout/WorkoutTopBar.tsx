@@ -7,6 +7,7 @@ import { finishWorkout, pauseWorkout, resumeWorkout } from '@/db/repositories/wo
 import { formatTime } from '@/domain/dates';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -14,7 +15,6 @@ import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/toast/useToast';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
-import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged } from './useWorkout';
 
 const SCREEN = 'Treino';

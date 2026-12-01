@@ -14,6 +14,7 @@ import { initialSelection } from '@/domain/workouts/selection';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitle } from '@/domain/workouts/titles';
 import type { Workout, WorkoutExercise } from '@/domain/workouts/types';
+import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -22,7 +23,6 @@ import { Screen } from '@/ui/Screen';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { positionInProgress } from './exerciseOrder';
-import { useAttempt } from '@/errors/useAttempt';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';

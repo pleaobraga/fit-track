@@ -20,6 +20,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import ExerciseFormScreen from './ExerciseFormScreen';
+import * as exercisesHook from './useExercises';
 
 const mockBack = jest.fn();
 let mockParams: { id?: string; name?: string } = {};
@@ -320,6 +321,23 @@ describe('ExerciseFormScreen: existing exercise', () => {
 
     await fireEvent.press(screen.getByText('Desfazer'));
     expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
+  });
+
+  it('keeps the exercise reactivated, and reports no failed write, when telling the other screens fails', async () => {
+    const db = seededDb();
+    const exercise = await renderEditing(db);
+    await fireEvent.press(screen.getByLabelText('Mais opções'));
+    await fireEvent.press(screen.getByText('Arquivar'));
+    jest.spyOn(exercisesHook, 'notifyExercisesChanged').mockImplementationOnce(() => {
+      throw new Error('listener failed');
+    });
+
+    await expect(fireEvent.press(screen.getByText('Desfazer'))).rejects.toThrow('listener failed');
+
+    expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
+    expect(listErrors(db)).toHaveLength(0);
+    expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+    jest.restoreAllMocks();
   });
 
   it('says "Exercício reativado" after undoing the archive of an exercise', async () => {

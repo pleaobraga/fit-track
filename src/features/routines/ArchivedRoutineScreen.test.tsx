@@ -7,6 +7,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import ArchivedRoutineScreen from './ArchivedRoutineScreen';
+import * as routinesHook from './useRoutines';
 
 const mockBack = jest.fn();
 let mockParams: { id?: string } = {};
@@ -155,6 +156,24 @@ describe('ArchivedRoutineScreen', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Ficha A reativada')).toBeOnTheScreen();
     consoleError.mockRestore();
+  });
+
+  it('keeps the guard once the routine is reactivated, even if telling the other screens fails', async () => {
+    const { db, id } = archivedRoutine();
+    await renderWithProviders(<ArchivedRoutineScreen />, { db });
+    jest.spyOn(routinesHook, 'notifyRoutinesChanged').mockImplementationOnce(() => {
+      throw new Error('listener failed');
+    });
+    const update = jest.spyOn(db, 'update');
+    const button = screen.getByRole('button', { name: 'Reativar' });
+
+    await expect(fireEvent.press(button)).rejects.toThrow('listener failed');
+    await fireEvent.press(button);
+
+    expect(listRoutines(db).map((item) => item.id)).toContain(id);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(listErrors(db)).toHaveLength(0);
+    expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
   });
 
   it('reports a routine that does not exist and closes', async () => {

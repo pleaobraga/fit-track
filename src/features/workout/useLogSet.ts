@@ -24,9 +24,9 @@ import {
 } from '@/domain/workouts/selection';
 import type { SetKind, Workout, WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 
 import type { PlateBarItem } from './PlateBar';
-import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
 

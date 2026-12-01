@@ -16,6 +16,7 @@ import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import type { Db } from '@/db/types';
 import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -27,7 +28,6 @@ import { TopBar } from '@/ui/TopBar';
 
 import { positionInProgress } from './exerciseOrder';
 import { Fact } from './Fact';
-import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
 import { WorkoutTimesSheet } from './WorkoutTimesSheet';

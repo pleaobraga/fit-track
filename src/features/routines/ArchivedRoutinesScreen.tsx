@@ -23,11 +23,9 @@ export default function ArchivedRoutinesScreen() {
   const { items } = useRoutines({ archived: true });
 
   const restore = (item: RoutineListItem) => {
-    const done = attempt('reativar ficha', () => {
-      unarchiveRoutine(db, item.id);
-      notifyRoutinesChanged();
-    });
-    if (done) toast.show({ message: describeReactivation(item.name) });
+    if (!attempt('reativar ficha', () => unarchiveRoutine(db, item.id))) return;
+    notifyRoutinesChanged();
+    toast.show({ message: describeReactivation(item.name) });
   };
 
   const open = (item: RoutineListItem) => router.push(`/routines/view/${item.id}`);

@@ -20,6 +20,7 @@ import { describeSets } from '@/domain/routines/validate';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -31,7 +32,6 @@ import { PlannedCard } from '../today/PlannedCard';
 import { openWorkoutExercise } from '../today/useToday';
 import { RoutineGroups } from '../routines/RoutineGroups';
 import { MiniPlates } from '../workout/MiniPlates';
-import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { WorkoutExerciseBlock } from '../workout/WorkoutExerciseBlock';
 

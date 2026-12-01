@@ -10,6 +10,7 @@ import { formatDayTitle } from '@/domain/planning/calendar';
 import { variationLabel } from '@/domain/routines/recurrence';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -22,7 +23,6 @@ import { TopBar } from '@/ui/TopBar';
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { ReviewExerciseRow } from './ReviewExerciseRow';
 import { RoutineSwitchSheet } from './RoutineSwitchSheet';
-import { useAttempt } from '@/errors/useAttempt';
 import { toStartInput, useReviewDraft } from './useReviewDraft';
 import { notifyWorkoutsChanged } from './useWorkout';
 

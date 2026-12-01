@@ -9,6 +9,7 @@ import { formatLongDate, formatTime, todayIsoDate } from '@/domain/dates';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitle } from '@/domain/workouts/titles';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -16,7 +17,6 @@ import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
-import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { AbsenceCard } from './AbsenceCard';
 import { IncompleteBanner } from './IncompleteBanner';

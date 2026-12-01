@@ -46,7 +46,11 @@ export function DayMark({ entry, size }: Props) {
       testID={`day-mark-${state}`}
       style={[styles.base, size === 'row' ? styles.row : styles.cell, stateStyles[state]]}
     >
-      <AppText variant="caption" color={letterColors[state]} style={styles.letter}>
+      <AppText
+        variant="caption"
+        color={letterColors[state]}
+        style={[styles.letter, size === 'cell' && styles.letterCell]}
+      >
         {entry.letter}
       </AppText>
     </View>
@@ -61,6 +65,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   row: { width: 30, height: 24 },
-  cell: { width: 24, height: 20 },
+  // 20dp: two of them and their gap fit a month cell on a 360dp screen (see MonthView.test.tsx).
+  cell: { width: 20, height: 20 },
+  letterCell: { fontSize: 12, lineHeight: 16 },
   letter: { fontFamily: fontFamilies.condensedSemiBold, fontSize: 13, lineHeight: 16 },
 });

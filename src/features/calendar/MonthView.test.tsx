@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
 import { monthGrid } from '@/domain/planning/calendar';
-import { colors } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 import { MonthView } from './MonthView';
 
@@ -51,6 +51,15 @@ async function renderMonth(
   );
   return onPressDay;
 }
+
+// The narrowest phone the app targets: the Galaxy S23 reports 360dp at its default display scale.
+const SCREEN_WIDTH = 360;
+const GRID_BORDER = 1;
+const CELL_DIVIDER = 1;
+const CELLS_PER_WEEK = 7;
+/** The width a cell leaves for its content: the screen, less its padding, the grid border and a divider. */
+const NARROWEST_CELL_CONTENT =
+  (SCREEN_WIDTH - 2 * spacing.xl - 2 * GRID_BORDER) / CELLS_PER_WEEK - CELL_DIVIDER;
 
 function cell(date: string) {
   return screen.getByTestId(`month-day-${date}`);
@@ -128,6 +137,22 @@ describe('MonthView', () => {
     expect(within(day).getByTestId('day-mark-incomplete')).toHaveTextContent('B');
     expect(within(day).getAllByTestId(/^day-mark-/)).toHaveLength(2);
     expect(screen.getAllByTestId(/^month-day-\d{4}-/)).toHaveLength(35);
+  });
+
+  it('fits two marks side by side in a cell on a 360dp screen', async () => {
+    await renderMonth(
+      month(2026, 12, {
+        '2026-12-01': [workout({ workoutId: 'w1' }), workout({ workoutId: 'w2', letter: 'B' })],
+      }),
+    );
+
+    const [first, second] = within(cell('2026-12-01')).getAllByTestId(/^day-mark-/);
+    const markWidth = StyleSheet.flatten(first?.props.style).width;
+    expect(StyleSheet.flatten(second?.props.style).width).toBe(markWidth);
+    const gap = StyleSheet.flatten(
+      within(cell('2026-12-01')).getByTestId('month-day-marks').props.style,
+    ).gap;
+    expect(2 * markWidth + gap).toBeLessThanOrEqual(NARROWEST_CELL_CONTENT);
   });
 
   it('highlights today', async () => {

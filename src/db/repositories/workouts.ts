@@ -1,12 +1,18 @@
 import { alias } from 'drizzle-orm/sqlite-core';
-import { and, asc, count, desc, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 
 import { todayIsoDate } from '@/domain/dates';
 import { variationLabel } from '@/domain/routines/recurrence';
 import type { SetDraft } from '@/domain/routines/types';
 import { estimateSeconds } from '@/domain/workouts/estimate';
-import { startTiming } from '@/domain/workouts/timing';
-import type { Workout, WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
+import { markSetDone, startTiming } from '@/domain/workouts/timing';
+import type {
+  SetKind,
+  Timing,
+  Workout,
+  WorkoutExercise,
+  WorkoutSet,
+} from '@/domain/workouts/types';
 
 import { newId } from '../ids';
 import {
@@ -225,4 +231,317 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
         })),
     })),
   };
+}
+
+export type SetValues = { kind: SetKind; loadGrams: number; reps: number };
+
+const MAX_LOAD_GRAMS = 999_900;
+const MAX_REPS = 999;
+
+function assertValidValues(values: SetValues): void {
+  const { loadGrams, reps } = values;
+  if (
+    !Number.isInteger(loadGrams) ||
+    loadGrams < 0 ||
+    loadGrams > MAX_LOAD_GRAMS ||
+    !Number.isInteger(reps) ||
+    reps < 1 ||
+    reps > MAX_REPS
+  ) {
+    throw new ValidationError('values', 'Carga ou repetições inválidas.');
+  }
+}
+
+type WorkoutRow = typeof workouts.$inferSelect;
+
+function getWorkoutRow(tx: Db, workoutId: string): WorkoutRow {
+  const row = tx.select().from(workouts).where(eq(workouts.id, workoutId)).get();
+  if (!row) throw new Error(`Workout not found: ${workoutId}`);
+  return row;
+}
+
+function getExerciseRow(tx: Db, workoutExerciseId: string) {
+  const row = tx
+    .select()
+    .from(workoutExercises)
+    .where(eq(workoutExercises.id, workoutExerciseId))
+    .get();
+  if (!row) throw new Error(`Workout exercise not found: ${workoutExerciseId}`);
+  return row;
+}
+
+function getSetRow(tx: Db, setId: string) {
+  const row = tx.select().from(workoutSets).where(eq(workoutSets.id, setId)).get();
+  if (!row) throw new Error(`Workout set not found: ${setId}`);
+  return row;
+}
+
+/**
+ * When a set recorded now is stamped, and the clock change that goes with it. A running
+ * workout stamps `now` and moves the clock to the set; an ended one (a later correction)
+ * stamps the end and leaves the clock alone; a paused one refuses.
+ */
+function stampSetDone(
+  workout: WorkoutRow,
+  now: number,
+): { completedAt: number; clock: Pick<Timing, 'lastSetAt' | 'elapsedAtLastSetMs'> | null } {
+  if (workout.status !== 'in_progress') {
+    return { completedAt: workout.endedAt ?? now, clock: null };
+  }
+  if (workout.pausedAt !== null) throw new ValidationError('workout', 'O treino está pausado.');
+  const { lastSetAt, elapsedAtLastSetMs } = markSetDone(workout, now);
+  return { completedAt: now, clock: { lastSetAt, elapsedAtLastSetMs } };
+}
+
+function saveClock(
+  tx: Db,
+  workoutId: string,
+  clock: Pick<Timing, 'lastSetAt' | 'elapsedAtLastSetMs'> | null,
+  now: number,
+): void {
+  if (!clock) return;
+  tx.update(workouts)
+    .set({ ...clock, updatedAt: now })
+    .where(eq(workouts.id, workoutId))
+    .run();
+}
+
+/**
+ * Records a pending set as done with these values. A running workout stamps the set now and
+ * moves its clock to it; an ended one stamps the set with its end and keeps the clock; a
+ * paused one refuses. A set that is already done is left alone (double tap).
+ */
+export function completeSet(
+  db: Db,
+  setId: string,
+  values: SetValues,
+  now: number = Date.now(),
+): void {
+  assertValidValues(values);
+  db.transaction((tx) => {
+    const set = getSetRow(tx, setId);
+    if (set.completedAt !== null) return;
+    const exercise = getExerciseRow(tx, set.workoutExerciseId);
+    const workout = getWorkoutRow(tx, exercise.workoutId);
+    const { completedAt, clock } = stampSetDone(workout, now);
+    tx.update(workoutSets)
+      .set({ ...values, completedAt, updatedAt: now })
+      .where(eq(workoutSets.id, setId))
+      .run();
+    saveClock(tx, workout.id, clock, now);
+  });
+}
+
+/**
+ * Adds an extra set, already done, at `index` of the exercise (0 to the current set count),
+ * pushing the later sets down. Follows the clock rules of `completeSet`.
+ */
+export function addCompletedSet(
+  db: Db,
+  workoutExerciseId: string,
+  input: SetValues & { index: number },
+  now: number = Date.now(),
+): { id: string } {
+  assertValidValues(input);
+  return db.transaction((tx) => {
+    const exercise = getExerciseRow(tx, workoutExerciseId);
+    const workout = getWorkoutRow(tx, exercise.workoutId);
+    const total =
+      tx
+        .select({ total: count() })
+        .from(workoutSets)
+        .where(eq(workoutSets.workoutExerciseId, workoutExerciseId))
+        .get()?.total ?? 0;
+    if (!Number.isInteger(input.index) || input.index < 0 || input.index > total) {
+      throw new Error(`Set index out of range: ${input.index}`);
+    }
+    const { completedAt, clock } = stampSetDone(workout, now);
+    tx.update(workoutSets)
+      .set({ position: sql`${workoutSets.position} + 1`, updatedAt: now })
+      .where(
+        and(
+          eq(workoutSets.workoutExerciseId, workoutExerciseId),
+          gte(workoutSets.position, input.index),
+        ),
+      )
+      .run();
+    const id = newId();
+    tx.insert(workoutSets)
+      .values({
+        id,
+        workoutExerciseId,
+        kind: input.kind,
+        position: input.index,
+        planned: false,
+        loadGrams: input.loadGrams,
+        reps: input.reps,
+        completedAt,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+    saveClock(tx, workout.id, clock, now);
+    return { id };
+  });
+}
+
+/** Changes the kind, load and reps of a done set; when it was done and the clock stay as they were. */
+export function correctSet(db: Db, setId: string, values: SetValues): void {
+  assertValidValues(values);
+  db.transaction((tx) => {
+    const set = getSetRow(tx, setId);
+    if (set.completedAt === null) {
+      throw new ValidationError('set', 'Só é possível corrigir uma série feita.');
+    }
+    tx.update(workoutSets)
+      .set({ ...values, updatedAt: Date.now() })
+      .where(eq(workoutSets.id, setId))
+      .run();
+  });
+}
+
+/** Returns a done set to pending. The workout clock is not changed. */
+export function uncompleteSet(db: Db, setId: string): void {
+  db.transaction((tx) => {
+    getSetRow(tx, setId);
+    tx.update(workoutSets)
+      .set({ loadGrams: null, reps: null, completedAt: null, updatedAt: Date.now() })
+      .where(eq(workoutSets.id, setId))
+      .run();
+  });
+}
+
+/** Deletes a pending set and closes the gap in the positions. Never the last set of the exercise. */
+export function removeSet(db: Db, setId: string): void {
+  db.transaction((tx) => {
+    const set = getSetRow(tx, setId);
+    if (set.completedAt !== null) {
+      throw new ValidationError('set', 'Desfaça a série antes de remover.');
+    }
+    const total =
+      tx
+        .select({ total: count() })
+        .from(workoutSets)
+        .where(eq(workoutSets.workoutExerciseId, set.workoutExerciseId))
+        .get()?.total ?? 0;
+    if (total <= 1) {
+      throw new ValidationError('set', 'O exercício precisa de pelo menos uma série.');
+    }
+    tx.delete(workoutSets).where(eq(workoutSets.id, setId)).run();
+    tx.update(workoutSets)
+      .set({ position: sql`${workoutSets.position} - 1`, updatedAt: Date.now() })
+      .where(
+        and(
+          eq(workoutSets.workoutExerciseId, set.workoutExerciseId),
+          gt(workoutSets.position, set.position),
+        ),
+      )
+      .run();
+  });
+}
+
+export function setExerciseSkipped(db: Db, workoutExerciseId: string, skipped: boolean): void {
+  db.transaction((tx) => {
+    getExerciseRow(tx, workoutExerciseId);
+    tx.update(workoutExercises)
+      .set({ skipped, updatedAt: Date.now() })
+      .where(eq(workoutExercises.id, workoutExerciseId))
+      .run();
+  });
+}
+
+/**
+ * Swaps the exercise for another, keeping the set kinds but clearing the planned values (they
+ * belonged to the old exercise). The first original is kept across later swaps. Refused once
+ * the exercise has a done set.
+ */
+export function replaceWorkoutExercise(
+  db: Db,
+  workoutExerciseId: string,
+  exerciseId: string,
+): void {
+  db.transaction((tx) => {
+    const current = getExerciseRow(tx, workoutExerciseId);
+    const done =
+      tx
+        .select({ total: count() })
+        .from(workoutSets)
+        .where(
+          and(
+            eq(workoutSets.workoutExerciseId, workoutExerciseId),
+            isNotNull(workoutSets.completedAt),
+          ),
+        )
+        .get()?.total ?? 0;
+    if (done > 0) {
+      throw new ValidationError(
+        'exercise',
+        'Este exercício já tem séries feitas e não pode ser trocado.',
+      );
+    }
+    const now = Date.now();
+    tx.update(workoutExercises)
+      .set({
+        exerciseId,
+        originalExerciseId: current.originalExerciseId ?? current.exerciseId,
+        updatedAt: now,
+      })
+      .where(eq(workoutExercises.id, workoutExerciseId))
+      .run();
+    tx.update(workoutSets)
+      .set({ plannedLoadGrams: null, plannedReps: null, updatedAt: now })
+      .where(eq(workoutSets.workoutExerciseId, workoutExerciseId))
+      .run();
+  });
+}
+
+/** Appends exercises at the end, in the given order, each with two pending work sets. */
+export function addWorkoutExercises(db: Db, workoutId: string, exerciseIds: string[]): void {
+  db.transaction((tx) => {
+    getWorkoutRow(tx, workoutId);
+    const now = Date.now();
+    const existing =
+      tx
+        .select({ total: count() })
+        .from(workoutExercises)
+        .where(eq(workoutExercises.workoutId, workoutId))
+        .get()?.total ?? 0;
+    exerciseIds.forEach((exerciseId, offset) => {
+      const workoutExerciseId = newId();
+      tx.insert(workoutExercises)
+        .values({
+          id: workoutExerciseId,
+          workoutId,
+          exerciseId,
+          position: existing + offset,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+      for (const position of [0, 1]) {
+        tx.insert(workoutSets)
+          .values({
+            id: newId(),
+            workoutExerciseId,
+            kind: 'work',
+            position,
+            planned: false,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .run();
+      }
+    });
+  });
+}
+
+/** Remembers which exercise the user is on. */
+export function setCurrentPosition(db: Db, workoutId: string, position: number): void {
+  db.transaction((tx) => {
+    getWorkoutRow(tx, workoutId);
+    tx.update(workouts)
+      .set({ currentPosition: position, updatedAt: Date.now() })
+      .where(eq(workouts.id, workoutId))
+      .run();
+  });
 }

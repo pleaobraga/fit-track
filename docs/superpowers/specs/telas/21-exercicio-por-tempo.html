@@ -677,17 +677,16 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 .ft-wrap.v21-wrap { max-width: 1028px; margin-left: auto; margin-right: auto; }
 .v21-solo .tb { padding-left: 20px; }
 .v21-hint { font-size: 12px; color: #8C9096; margin-top: 8px; line-height: 1.4; }
-.v21-sw { text-align: center; margin-top: 8px; }
-.v21-time { font: 600 52px/1 'Barlow Condensed', sans-serif; letter-spacing: .5px; padding: 4px 0 8px; }
-.v21-time.run { color: #F2B824; }
-.v21-start { width: 100%; height: 46px; border-radius: 14px; border: 1.5px solid #F2B824; background: none; color: #F2B824; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; }
-.v21-start.fill { background: #F2B824; color: #000000; }
-.v21-link { font-size: 13px; color: #B9BBBF; margin-top: 9px; text-decoration: underline; text-underline-offset: 3px; }
-.v21-last { font-size: 13px; color: #8C9096; margin-top: 9px; }
-.v21-last b { color: #F2F0EA; font-weight: 500; }
-.compact .go.v21-off { background: #202224; color: #6E7278; }
 .v21-sel { display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 8px; border: 1px solid #44484D; border-radius: 8px; }
-.stepper .val .v21-sel .ic { width: 15px; height: 15px; stroke-width: 2.2; }
+.v21-sel .ic { width: 15px; height: 15px; stroke-width: 2.2; }
+.v21-big { position: relative; display: flex; justify-content: center; align-items: baseline; font: 600 80px/1 'Barlow Condensed', sans-serif; letter-spacing: .5px; padding: 18px 0 16px; }
+.v21-big.run { color: #F2B824; }
+.v21-big small.v21-sel { font: 500 16px 'Barlow', sans-serif; color: #B9BBBF; position: absolute; left: calc(50% + 70px); bottom: 24px; }
+.v21-start { width: 100%; height: 48px; border-radius: 14px; border: 1.5px solid #F2B824; background: none; color: #F2B824; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; }
+.v21-start.fill { background: #F2B824; color: #000000; }
+.v21-link { text-align: center; font-size: 14px; color: #B9BBBF; margin-top: 14px; padding-bottom: 4px; text-decoration: underline; text-underline-offset: 3px; }
+.ft-wrap.v21-four { max-width: 1400px; margin-left: auto; margin-right: auto; }
+.v21-kbhide { visibility: hidden; }
 /* resumo: cada série com o seu cabeçalho de duas colunas e uma linha de valores */
 .v21-sb { position: relative; display: flow-root; }
 .v21-sb .rbar { gap: 0; }
@@ -696,17 +695,6 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 .v21-sb .rset:last-child .stb { border-right: 1px solid #1F2123; }
 .v21-sb .stb span { margin-top: 0; text-align: center; white-space: nowrap; height: 18px; line-height: 18px; }
 .v21-sb .stb .h { height: 15px; line-height: 14px; font-size: 10px; font-weight: 400; color: #6E7278; border-bottom: 1px solid #1F2123; }
-.v21-line { height: 1px; background: #1F2123; margin: 6px 0 0; }
-.v21-b .stepper button { height: 38px; }
-.v21-b .val { font-size: 36px; }
-.v21-b .v21-sw { margin-top: 4px; }
-.v21-b .v21-time { font-size: 44px; padding: 2px 0 6px; }
-.v21-b .v21-start { height: 42px; }
-.v21-b .v21-link, .v21-b .v21-last { margin-top: 7px; }
-.v21-b .go { height: 44px; margin-top: 6px; }
-.v21-b .panel { padding: 10px 16px 12px; }
-.v21-b .v21-time { font-size: 40px; padding: 0 0 5px; }
-.v21-b .v21-line { margin-top: 4px; }
 .v21-panel { width: 320px; background: #000000; border-radius: 22px; box-shadow: 0 0 0 1px #2A2C2F; padding: 20px 22px 22px; font-family: 'Barlow', sans-serif; color: #F2F0EA; }
 .v21-panel h4 { font: 600 26px/1.1 'Barlow Condensed', sans-serif; margin: 0 0 6px; }
 .v21-panel ul { list-style: none; margin: 0; padding: 0; }
@@ -718,7 +706,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 
 <svg width="0" height="0" style="position:absolute"><symbol id="v21-i-baixo" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></symbol></svg>
 <h2>Exercício medido por tempo (prancha)</h2>
-<p class="subtitle">Proposta para você escolher: num exercício como a prancha, em vez de repetições você anota quantos segundos aguentou em cada série. Ainda não está construído; abaixo estão o cadastro, a ficha, duas formas de marcar o tempo na hora do treino e a troca de medida durante o treino.</p>
+<p class="subtitle">Proposta para você avaliar: num exercício como a prancha, em vez de repetições você anota quantos segundos aguentou em cada série. Ainda não está construído; abaixo estão o cadastro, a ficha, o cartão da série por tempo (primeiro o cronômetro, depois a carga) e a troca de medida durante o treino.</p>
 
 <div class="v21-rowhead first">
   <h3>Como se cadastra e se planeja</h3>
@@ -746,7 +734,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
     <div class="ft-cap">
       <h3>1. Cadastro do exercício</h3>
       <p>Todo exercício é medido por repetições, a não ser que você escolha "Tempo" em "Como se mede". Aqui, a Prancha.</p>
-      <p>É a medida com que o exercício já vem em toda ficha e em todo treino; na hora do treino você ainda pode trocar (veja o quadro 6).</p>
+      <p>É a medida com que o exercício já vem em toda ficha e em todo treino; na hora do treino você ainda pode trocar (veja o quadro 7).</p>
     </div>
   </div>
 
@@ -780,12 +768,13 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 
 </div>
 
+
 <div class="v21-rowhead">
-  <h3>Na hora do treino: duas formas de marcar o tempo</h3>
-  <p>Na tela de registrar série, o cartão passa de repetições para tempo. A carga fica como está.</p>
+  <h3>Na hora do treino: primeiro o tempo, depois a carga</h3>
+  <p>O cartão da série começa só com o cronômetro. A carga aparece depois que o tempo está marcado.</p>
 </div>
 
-<div class="ft-wrap v21-wrap">
+<div class="ft-wrap v21-four">
   <div class="ft-col">
     <div class="ft-phone pA compact vhd v21-solo">
       <div class="ft-status"><span>18:46</span><span>87%</span></div>
@@ -820,10 +809,9 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 
         <div class="panel">
           <div class="kind tr"><b>2ª série</b><div class="seg"><span>Aquecimento</span><span class="on">Trabalho</span></div></div>
-          <div class="hintpre">da ficha: <b>45 s</b></div>
-          <div class="stepper"><button>−2,5</button><div class="val c"><u>0</u><small>kg</small></div><button>+2,5</button></div>
-          <div class="stepper"><button>−5</button><div class="val r"><u>45</u><small>s</small></div><button>+5</button></div>
-          <button class="go">Concluir série</button>
+          <div class="v21-big">0:00<small class="v21-sel">s<svg class="ic xs"><use href="#v21-i-baixo"/></svg></small></div>
+          <button class="v21-start"><svg class="ic sm"><use href="#i-play"/></svg>Iniciar cronômetro</button>
+          <div class="v21-link">digitar o tempo</div>
         </div>
         <div class="navrow"><button class="prevbtn">‹ Anterior<span>Remada curvada</span></button><button class="nextbtn2">Próximo ›<span>Rosca direta</span></button></div>
       </div>
@@ -833,14 +821,13 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       </div>
     </div>
     <div class="ft-cap">
-      <h3>3. Opção A: digitar os segundos <span class="v21-badge">mais simples</span></h3>
-      <p>O tempo já vem preenchido, como as repetições hoje: o da última vez ou o da ficha. Toque no número para digitar; os botões ajustam de 5 em 5 segundos.</p>
-      <p>Quem marca o tempo é você, no relógio do celular ou da parede.</p>
+      <h3>3. Começo: só o cronômetro</h3>
+      <p>A série por tempo abre assim: só o cronômetro. Você escolhe entre iniciar o cronômetro ou digitar o tempo.</p>
     </div>
   </div>
 
   <div class="ft-col">
-    <div class="ft-phone pA compact vhd v21-solo v21-b">
+    <div class="ft-phone pA compact vhd v21-solo">
       <div class="ft-status"><span>18:46</span><span>87%</span></div>
       <div class="ft-top">
         <button class="pause withic"><svg class="ic xs"><use href="#i-voltar"/></svg>Resumo do treino</button>
@@ -873,14 +860,9 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 
         <div class="panel">
           <div class="kind tr"><b>2ª série</b><div class="seg"><span>Aquecimento</span><span class="on">Trabalho</span></div></div>
-          <div class="stepper"><button>−2,5</button><div class="val c"><u>0</u><small>kg</small></div><button>+2,5</button></div>
-          <div class="v21-line"></div>
-          <div class="v21-sw">
-            <div class="v21-time">0:00</div>
-            <button class="v21-start"><svg class="ic sm"><use href="#i-play"/></svg>Iniciar cronômetro</button>
-            <div class="v21-link">digitar o tempo</div>
-          </div>
-          <button class="go v21-off">Concluir série</button>
+          <div class="v21-big run">0:32</div>
+          <button class="v21-start fill"><svg class="ic sm"><use href="#i-stop"/></svg>Parar</button>
+          <div style="height:6px"></div>
         </div>
         <div class="navrow"><button class="prevbtn">‹ Anterior<span>Remada curvada</span></button><button class="nextbtn2">Próximo ›<span>Rosca direta</span></button></div>
       </div>
@@ -890,14 +872,42 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       </div>
     </div>
     <div class="ft-cap">
-      <h3>4. Opção B: cronômetro na tela, parado</h3>
-      <p>Você apoia o celular num lugar onde enxerga a tela, toca em "Iniciar cronômetro" e toca de novo para parar.</p>
-      <p>"Digitar o tempo" volta ao número da opção A.</p>
+      <h3>4. Cronômetro rodando</h3>
+      <p>Enquanto conta, o cartão mostra só o tempo e o botão de parar.</p>
     </div>
   </div>
 
   <div class="ft-col">
-    <div class="ft-phone pA compact vhd v21-solo v21-b">
+    <div class="ft-phone pA compact">
+      <div class="ft-status"><span>18:47</span><span>87%</span></div>
+      <div class="ft-top">
+        <button class="pause withic"><svg class="ic xs"><use href="#i-voltar"/></svg>Resumo do treino</button>
+        <button class="pause iconly" title="Pausar treino"><svg class="ic sm"><use href="#i-pausa"/></svg></button>
+      </div>
+      <div class="ft-body">
+        <div class="exnav"><span>Prancha, 2ª série de trabalho</span><span class="gtag" style="margin:0">Abdômen</span></div>
+
+        <div class="panel">
+          <div class="kind tr"><b>2ª série</b><div class="seg"><span>Aquecimento</span><span class="on">Trabalho</span></div></div>
+          <div class="stepper"><button>−5</button><div class="val r edit">45<i class="caret"></i><small>s</small></div><button>+5</button></div>
+        </div>
+      </div>
+      <div class="kb">
+        <span>1</span><span>2</span><span>3</span><span>⌫</span>
+        <span>4</span><span>5</span><span>6</span><span class="v21-kbhide"></span>
+        <span>7</span><span>8</span><span>9</span><span class="ok">OK</span>
+        <span class="zero">0</span>
+      </div>
+    </div>
+    <div class="ft-cap">
+      <h3>5. Digitando o tempo</h3>
+      <p>"Digitar o tempo" abre o teclado. OK guarda o tempo e mostra a carga.</p>
+      <p>Enquanto você digita, a unidade é só o "s", sem o seletor: aqui não dá para trocar para repetições.</p>
+    </div>
+  </div>
+
+  <div class="ft-col">
+    <div class="ft-phone pA compact vhd v21-solo">
       <div class="ft-status"><span>18:47</span><span>87%</span></div>
       <div class="ft-top">
         <button class="pause withic"><svg class="ic xs"><use href="#i-voltar"/></svg>Resumo do treino</button>
@@ -931,13 +941,8 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
         <div class="panel">
           <div class="kind tr"><b>2ª série</b><div class="seg"><span>Aquecimento</span><span class="on">Trabalho</span></div></div>
           <div class="stepper"><button>−2,5</button><div class="val c"><u>0</u><small>kg</small></div><button>+2,5</button></div>
-          <div class="v21-line"></div>
-          <div class="v21-sw">
-            <div class="v21-time run">0:32</div>
-            <button class="v21-start fill"><svg class="ic sm"><use href="#i-stop"/></svg>Parar</button>
-            <div class="v21-last">última vez: <b>50 s</b></div>
-          </div>
-          <button class="go v21-off">Concluir série</button>
+          <div class="stepper"><button>−5</button><div class="val r"><u>32</u><small class="v21-sel">s<svg class="ic xs"><use href="#v21-i-baixo"/></svg></small></div><button>+5</button></div>
+          <button class="go">Concluir série</button>
         </div>
         <div class="navrow"><button class="prevbtn">‹ Anterior<span>Remada curvada</span></button><button class="nextbtn2">Próximo ›<span>Rosca direta</span></button></div>
       </div>
@@ -947,9 +952,8 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       </div>
     </div>
     <div class="ft-cap">
-      <h3>5. Opção B: cronômetro rodando</h3>
-      <p>Ao parar, o tempo vai para a série e "Concluir série" registra. Se você esquecer de parar, dá para corrigir o número antes de concluir.</p>
-      <p>A linha "última vez" ajuda a saber quando parar.</p>
+      <h3>6. Tempo marcado: aparece a carga</h3>
+      <p>Parou o cronômetro ou confirmou o tempo digitado: o cartão mostra o tempo e a carga, para você acertar os dois e concluir a série.</p>
     </div>
   </div>
 
@@ -1007,7 +1011,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       </div>
     </div>
     <div class="ft-cap">
-      <h3>6. A unidade é um seletor</h3>
+      <h3>7. A unidade é um seletor</h3>
       <p>A unidade ao lado do número é um seletor. Tocar em "reps" abre a escolha da medida desta série.</p>
     </div>
   </div>
@@ -1066,7 +1070,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       </div>
     </div>
     <div class="ft-cap">
-      <h3>7. Escolhendo</h3>
+      <h3>8. Escolhendo</h3>
       <p>Você escolhe "Tempo (segundos)" para fazer esta série por tempo. Vale só para esta série, neste treino.</p>
     </div>
   </div>
@@ -1104,11 +1108,11 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 
         <div class="panel">
           <div class="kind tr"><b>2ª série</b><div class="seg"><span>Aquecimento</span><span class="on">Trabalho</span></div></div>
-          <div class="stepper"><button>−2,5</button><div class="val c"><u>0</u><small>kg</small></div><button>+2,5</button></div>
-          <div class="stepper"><button>−5</button><div class="val r"><u>30</u><small class="v21-sel">s<svg class="ic xs"><use href="#v21-i-baixo"/></svg></small></div><button>+5</button></div>
-          <button class="go">Concluir série</button>
+          <div class="v21-big">0:00<small class="v21-sel">s<svg class="ic xs"><use href="#v21-i-baixo"/></svg></small></div>
+          <button class="v21-start"><svg class="ic sm"><use href="#i-play"/></svg>Iniciar cronômetro</button>
+          <div class="v21-link">digitar o tempo</div>
         </div>
-        <div class="navrow"><button class="prevbtn">‹ Anterior<span>Remada curvada</span></button><button class="nextbtn2">Próximo ›<span>Prancha</span></button></div>
+<div class="navrow"><button class="prevbtn">‹ Anterior<span>Remada curvada</span></button><button class="nextbtn2">Próximo ›<span>Prancha</span></button></div>
       </div>
       <div class="ft-foot">
         <button class="ghost withic"><svg class="ic sm"><use href="#i-trocar"/></svg>Trocar exercício</button>
@@ -1116,8 +1120,8 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       </div>
     </div>
     <div class="ft-cap">
-      <h3>8. Depois de escolher, só esta série mudou</h3>
-      <p>A troca vale só para a série selecionada, neste treino. As outras séries continuam como estavam, e na próxima você pode voltar para repetições. O cadastro do exercício não muda. Tocar em "s" abre a mesma escolha, para voltar a repetições.</p>
+      <h3>9. Depois de escolher, só esta série mudou</h3>
+      <p>A troca vale só para a série selecionada, neste treino. As outras séries continuam como estavam, e na próxima você pode voltar para repetições. O cadastro do exercício não muda. A série passa a abrir com o cronômetro; tocar em "s" abre a mesma escolha, para voltar a repetições: escolhendo "Repetições", o cartão volta a ser o do quadro 7, com o número de repetições que já vinha preenchido.</p>
       <p>Repare nos cabeçalhos: a 1ª série segue com "carga" e "reps", a 2ª passou a "carga" e "tempo", e a 3ª ainda é "reps".</p>
     </div>
   </div>
@@ -1131,7 +1135,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 
 <div class="ft-wrap v21-wrap">
 
-  <!-- 9 resumo -->
+  <!-- 10 resumo -->
   <div class="ft-col">
     <div class="ft-phone pA vhd">
       <div class="ft-status"><span>18:44</span><span>87%</span></div>
@@ -1171,12 +1175,12 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       <div class="ft-foot col" style="border-top:1px solid #1F2123;padding-top:10px;margin-top:auto;padding-bottom:14px"><button class="go withic" style="margin-top:0"><svg class="ic"><use href="#i-play"/></svg>Continuar: Prancha</button></div>
     </div>
     <div class="ft-cap">
-      <h3>9. Resumo do treino</h3>
+      <h3>10. Resumo do treino</h3>
       <p>O exercício por tempo usa os mesmos halteres, mas a tabelinha troca "reps" por "tempo". Os outros exercícios continuam como hoje, logo acima.</p>
     </div>
   </div>
 
-  <!-- 10 análises -->
+  <!-- 11 análises -->
   <div class="ft-col">
     <div class="v21-panel">
       <h4>Nas análises (entrega 4)</h4>
@@ -1188,7 +1192,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
       </ul>
     </div>
     <div class="ft-cap">
-      <h3>10. Análises</h3>
+      <h3>11. Análises</h3>
       <p>Nenhuma tela de análises mudou nos desenhos: aqui está só o que muda para o exercício por tempo, quando a entrega 4 for feita.</p>
     </div>
   </div>

@@ -114,20 +114,29 @@ export function useToday(): TodayData {
   });
 
   const reload = useCallback(() => {
+    let closed = false;
     try {
-      // Open workout screens read their own copy: tell them when a workout was closed under them.
-      // The read that follows finds nothing to close, so this does not loop.
-      const closed = closeStaleWorkout(db) !== 'none';
-      recordMissedDays(db, todayIsoDate());
+      closed = closeStaleWorkout(db) !== 'none';
+      // Planning is newer than the rest of the screen: when it fails, the screen still reads
+      // and shows its workouts, and a workout in progress is still resumed.
+      try {
+        recordMissedDays(db, todayIsoDate());
+      } catch (error) {
+        reportError(error, { screen: 'Hoje', action: 'registrar faltas' });
+      }
       const next = readToday(db);
       setData(next);
       if (!launchResumeDone) {
         launchResumeDone = true;
         if (next.active) openWorkoutExercise(routerRef.current, next.active);
       }
-      if (closed) notifyWorkoutsChanged();
     } catch (error) {
       reportError(error, { screen: 'Hoje', action: 'carregar treinos' });
+    } finally {
+      // Open workout screens read their own copy: tell them when a workout was closed under them,
+      // whatever else failed, since the next read finds nothing to close and would not tell them.
+      // That read does not loop for the same reason.
+      if (closed) notifyWorkoutsChanged();
     }
   }, [db]);
 

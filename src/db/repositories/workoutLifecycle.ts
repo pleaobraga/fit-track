@@ -1,6 +1,7 @@
 import { eq, inArray } from 'drizzle-orm';
 
 import { todayIsoDate } from '@/domain/dates';
+import { isPastEntry } from '@/domain/workouts/pastEntry';
 import { hasAnyDoneSet, isWorkoutComplete } from '@/domain/workouts/progress';
 import {
   finishTiming,
@@ -91,14 +92,15 @@ export function finishWorkout(db: Db, id: string): FinishOutcome {
 
 /**
  * Takes an incomplete workout back to in progress, keeping the time already counted. Refused
- * while another workout is in progress, and for a workout logged on a past day without its times
- * (it would be in progress on the wrong day). Throws for a workout that is not incomplete.
+ * while another workout is in progress, and for a workout launched afterwards for a past day
+ * (it would be in progress on the wrong day), whatever its times. Throws for a workout that is
+ * not incomplete.
  */
 export function reopenWorkout(db: Db, id: string, now: number = Date.now()): void {
   db.transaction((tx) => {
     const row = getWorkoutRow(tx, id);
     if (row.status !== 'incomplete') throw new Error(`Workout is not incomplete: ${id}`);
-    if (!row.timesKnown) {
+    if (isPastEntry(row)) {
       throw new ValidationError(
         'workout',
         'Este treino foi lançado em outra data. Preencha as séries e marque como concluído.',

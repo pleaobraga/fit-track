@@ -291,3 +291,52 @@ describe('setWorkoutTimes', () => {
     expect(before.slice(0, 3)).toEqual([at(PAST, 18, 10), at(PAST, 18, 11), at(PAST, 18, 12)]);
   });
 });
+
+describe('a workout launched for a past day', () => {
+  const launchedAt = at(TODAY, 8);
+
+  function launch(db: Db, routineId: string): string {
+    const spy = jest.spyOn(Date, 'now').mockReturnValue(launchedAt);
+    try {
+      return createPastWorkout(db, pastInput(db, routineId), TODAY).id;
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  it('is a past entry, while a live workout is not', () => {
+    const { db, routineId } = setup();
+    const pastId = launch(db, routineId);
+    const liveId = startTestWorkout(db, { routineId, now: at(TODAY, 9) });
+
+    expect(getWorkout(db, pastId)?.pastEntry).toBe(true);
+    expect(getWorkout(db, liveId)?.pastEntry).toBe(false);
+  });
+
+  it('can never be reopened, before or after its times are set by hand', () => {
+    const { db, routineId } = setup();
+    const id = launch(db, routineId);
+    const message =
+      'Este treino foi lançado em outra data. Preencha as séries e marque como concluído.';
+
+    expectRefusal(() => reopenWorkout(db, id), message);
+    setWorkoutTimes(db, id, { startedAt: at(PAST, 18), endedAt: at(PAST, 19) });
+    expect(getWorkout(db, id)).toMatchObject({ timesKnown: true, pastEntry: true });
+    expectRefusal(() => reopenWorkout(db, id), message);
+    expect(getWorkout(db, id)?.status).toBe('incomplete');
+    expect(getActiveWorkout(db)).toBeNull();
+  });
+
+  it('still lets an ordinary unfinished workout from an earlier day be reopened', () => {
+    const { db, routineId } = setup();
+    const workoutId = startTestWorkout(db, { routineId, now: at(PAST, 18) });
+    const [first] = allSets(db, workoutId);
+    if (!first) throw new Error('No set');
+    completeSet(db, first.id, { kind: 'warmup', loadGrams: 30_000, reps: 12 }, at(PAST, 18, 10));
+    finishWorkout(db, workoutId);
+
+    expect(getWorkout(db, workoutId)).toMatchObject({ pastEntry: false, timesKnown: true });
+    reopenWorkout(db, workoutId, at(TODAY, 8));
+    expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+  });
+});

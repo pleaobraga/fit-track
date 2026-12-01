@@ -11,6 +11,7 @@ import { exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures
 import { migrateWithForeignKeysOff } from './migrate';
 import { workoutExercises, workouts, workoutSets } from './schema';
 import { legacySeed } from './testing/legacySeed';
+import { rowCounts, tableNames } from './testing/tables';
 import type { Db } from './types';
 
 const DRIZZLE_FOLDER = path.resolve(__dirname, '../../drizzle');
@@ -72,22 +73,6 @@ function startWorkout(db: Db): string {
   return routineId;
 }
 
-function tableNames(db: Db): string[] {
-  return db
-    .all<{ name: string }>(sql`SELECT name FROM sqlite_master WHERE type = 'table'`)
-    .map((row) => row.name);
-}
-
-function rowCounts(db: Db): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const name of tableNames(db)) {
-    if (name.startsWith('sqlite_') || name === '__drizzle_migrations') continue;
-    counts[name] =
-      db.get<{ total: number }>(sql.raw(`SELECT count(*) AS total FROM "${name}"`))?.total ?? -1;
-  }
-  return counts;
-}
-
 describe('workout tables', () => {
   it('creates the three workout tables on a fresh database', () => {
     const db = seededDb();
@@ -130,6 +115,9 @@ describe('workout tables', () => {
     });
     expect(db.select().from(workoutSets).get()).toEqual({
       ...setValues(),
+      measure: 'reps',
+      seconds: null,
+      plannedSeconds: null,
       plannedLoadGrams: 80000,
       plannedReps: 10,
       loadGrams: 82500,

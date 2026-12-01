@@ -11,7 +11,7 @@ import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { migrateWithForeignKeysOff } from './migrate';
 import { routineVariations, workouts } from './schema';
 import { legacySeed } from './testing/legacySeed';
-import type { Db } from './types';
+import { rowCounts } from './testing/tables';
 
 const DRIZZLE_FOLDER = path.resolve(__dirname, '../../drizzle');
 const OLD_MIGRATIONS = [
@@ -19,22 +19,6 @@ const OLD_MIGRATIONS = [
   '20261201015513_workouts',
   '20261201105230_planning',
 ];
-
-function tableNames(db: Db): string[] {
-  return db
-    .all<{ name: string }>(sql`SELECT name FROM sqlite_master WHERE type = 'table'`)
-    .map((row) => row.name);
-}
-
-function rowCounts(db: Db): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const name of tableNames(db)) {
-    if (name.startsWith('sqlite_') || name === '__drizzle_migrations') continue;
-    counts[name] =
-      db.get<{ total: number }>(sql.raw(`SELECT count(*) AS total FROM "${name}"`))?.total ?? -1;
-  }
-  return counts;
-}
 
 describe('routine_variations.name', () => {
   it('adds a null name to every variation that already existed', () => {

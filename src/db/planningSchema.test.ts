@@ -11,7 +11,7 @@ import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { migrateWithForeignKeysOff } from './migrate';
 import { absences, workouts } from './schema';
 import { legacySeed } from './testing/legacySeed';
-import type { Db } from './types';
+import { rowCounts, tableNames } from './testing/tables';
 
 const DRIZZLE_FOLDER = path.resolve(__dirname, '../../drizzle');
 const OLD_MIGRATIONS = ['20261130185123_great_puff_adder', '20261201015513_workouts'];
@@ -36,22 +36,6 @@ function migrationFolders(): fs.Dirent[] {
   return fs
     .readdirSync(DRIZZLE_FOLDER, { withFileTypes: true })
     .filter((entry) => entry.isDirectory());
-}
-
-function tableNames(db: Db): string[] {
-  return db
-    .all<{ name: string }>(sql`SELECT name FROM sqlite_master WHERE type = 'table'`)
-    .map((row) => row.name);
-}
-
-function rowCounts(db: Db): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const name of tableNames(db)) {
-    if (name.startsWith('sqlite_') || name === '__drizzle_migrations') continue;
-    counts[name] =
-      db.get<{ total: number }>(sql.raw(`SELECT count(*) AS total FROM "${name}"`))?.total ?? -1;
-  }
-  return counts;
 }
 
 describe('absences table', () => {

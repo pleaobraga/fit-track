@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { unarchiveRoutine, type RoutineListItem } from '@/db/repositories/routines';
-import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
@@ -19,16 +19,15 @@ export default function ArchivedRoutinesScreen() {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
+  const attempt = useAttempt('Fichas arquivadas');
   const { items } = useRoutines({ archived: true });
 
   const restore = (item: RoutineListItem) => {
-    try {
+    const done = attempt('reativar ficha', () => {
       unarchiveRoutine(db, item.id);
       notifyRoutinesChanged();
-      toast.show({ message: describeReactivation(item.name) });
-    } catch (error) {
-      reportError(error, { screen: 'Fichas arquivadas', action: 'reativar ficha' });
-    }
+    });
+    if (done) toast.show({ message: describeReactivation(item.name) });
   };
 
   const open = (item: RoutineListItem) => router.push(`/routines/view/${item.id}`);

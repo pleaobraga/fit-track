@@ -8,6 +8,7 @@ import { completeSet, getWorkout, removeSet } from '@/db/repositories/workouts';
 import { settings } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
+import { listErrors } from '@/errors/errorLog';
 import {
   exerciseDraft,
   saveTestRoutine,
@@ -275,6 +276,34 @@ describe('useLogSet', () => {
 
     await act(async () => result.current.confirm());
     expect(setsOf(db, workoutId)[0]).toMatchObject({ kind: 'work', completedAt: doneAt });
+  });
+
+  it('reports a failed correction as "corrigir série" and a failed first write as "concluir série"', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    // Only the first write fails: recording the error in the log goes through the database too.
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+    await act(async () => result.current.confirm());
+    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', action: 'concluir série' });
+
+    await act(async () => result.current.confirm());
+    const [first] = setsOf(db, workoutId);
+    await act(async () => result.current.pressItem(first?.id ?? ''));
+    expect(result.current.mode).toBe('correct');
+    await act(async () => result.current.setKind('work'));
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('locked');
+    });
+
+    await act(async () => result.current.confirm());
+
+    expect(listErrors(db)[0]).toMatchObject({ message: 'locked', action: 'corrigir série' });
+    expect(setsOf(db, workoutId)[0]?.kind).toBe('warmup');
+    consoleError.mockRestore();
   });
 
   it('needs a load (0 is one) and at least 1 repetition to confirm', async () => {

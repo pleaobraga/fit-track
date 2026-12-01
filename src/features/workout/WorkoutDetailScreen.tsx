@@ -27,7 +27,7 @@ import { TopBar } from '@/ui/TopBar';
 
 import { positionInProgress } from './exerciseOrder';
 import { Fact } from './Fact';
-import { useAttempt } from './useAttempt';
+import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
 import { WorkoutTimesSheet } from './WorkoutTimesSheet';

@@ -16,7 +16,7 @@ import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
-import { useAttempt } from '../workout/useAttempt';
+import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { AbsenceCard } from './AbsenceCard';
 import { IncompleteBanner } from './IncompleteBanner';

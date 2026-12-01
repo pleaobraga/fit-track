@@ -61,7 +61,7 @@ describe('ArchivedExercisesScreen', () => {
     expect(screen.getByTestId(`archived-row-${ids[1]}`)).toBeOnTheScreen();
   });
 
-  it('reports the error when bringing an exercise back fails', async () => {
+  it('reports a failed reactivation as an error and a successful one with its toast', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { db, ids } = dbWithArchived();
     await renderWithProviders(<ArchivedExercisesScreen />, { db });
@@ -75,7 +75,17 @@ describe('ArchivedExercisesScreen', () => {
 
     expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
     expect(listErrors(db)[0]?.message).toBe('disk full');
+    expect(listErrors(db)[0]).toMatchObject({
+      screen: 'Exercícios arquivados',
+      action: 'reativar exercício',
+    });
     expect(screen.queryByText('Exercício reativado')).not.toBeOnTheScreen();
+    expect(screen.getByTestId(`archived-row-${ids[0]}`)).toBeOnTheScreen();
+
+    // The failure left nothing behind: the next press reactivates and says so.
+    await fireEvent.press(row.getByRole('button', { name: 'Reativar' }));
+    expect(screen.getByText('Exercício reativado')).toBeOnTheScreen();
+    expect(screen.queryByTestId(`archived-row-${ids[0]}`)).not.toBeOnTheScreen();
     consoleError.mockRestore();
   });
 

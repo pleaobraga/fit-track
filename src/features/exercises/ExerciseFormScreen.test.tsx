@@ -322,6 +322,39 @@ describe('ExerciseFormScreen: existing exercise', () => {
     expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
   });
 
+  it('reports a failed archive and a failed undo through the shared hook', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    const exercise = await renderEditing(db);
+    // Only the first write fails: recording the error in the log goes through the database too.
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    await fireEvent.press(screen.getByLabelText('Mais opções'));
+    await fireEvent.press(screen.getByText('Arquivar'));
+
+    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', action: 'arquivar exercício' });
+    expect(getExercise(db, exercise.id)?.archivedAt).toBeNull();
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByLabelText('Mais opções'));
+    await fireEvent.press(screen.getByText('Arquivar'));
+    expect(getExercise(db, exercise.id)?.archivedAt).not.toBeNull();
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('locked');
+    });
+
+    await fireEvent.press(screen.getByText('Desfazer'));
+
+    expect(listErrors(db)[0]).toMatchObject({
+      message: 'locked',
+      action: 'desfazer arquivamento',
+    });
+    expect(getExercise(db, exercise.id)?.archivedAt).not.toBeNull();
+    consoleError.mockRestore();
+  });
+
   it('asks before archiving with unsaved changes, and archives when the user leaves', async () => {
     const db = seededDb();
     const exercise = await renderEditing(db);

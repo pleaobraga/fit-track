@@ -12,6 +12,7 @@ import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { expectWarning } from '@/testing/toastAssertions';
 import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
 
 import * as workoutHook from './useWorkout';
@@ -378,6 +379,7 @@ describe('ReviewWorkoutScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
 
     expect(await screen.findByText('Já existe um treino em andamento.')).toBeOnTheScreen();
+    expectWarning('Já existe um treino em andamento.');
     expect(mockReplace).not.toHaveBeenCalled();
     expect(listErrors(db)).toHaveLength(0);
 
@@ -406,6 +408,33 @@ describe('ReviewWorkoutScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
     expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(workoutCount(db)).toBe(1);
+  });
+
+  it('shows a rule broken on "Iniciar treino" as an aviso and starts once with two presses', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const first = startTestWorkout(db, { routineId });
+    const [set] = getWorkout(db, first)?.exercises.flatMap((item) => item.sets) ?? [];
+    completeSet(db, set?.id ?? '', { kind: 'warmup', loadGrams: 20_000, reps: 12 });
+    finishWorkout(db, first);
+    await renderReview(db, routineId);
+    const start = screen.getByRole('button', { name: 'Iniciar treino' });
+
+    await fireEvent.press(start);
+
+    expectWarning('Você já fez um treino hoje.');
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(listErrors(db)).toHaveLength(0);
+
+    // The guard went back down with the refusal: the day is free again, and two presses start one.
+    deleteWorkout(db, first);
+    await fireEvent.press(start);
+    await fireEvent.press(start);
+
+    expect(workoutCount(db)).toBe(1);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(listErrors(db)).toHaveLength(0);
   });
 
   it('keeps the guard once the workout exists, even if telling the other screens fails', async () => {
@@ -685,6 +714,7 @@ describe('ReviewWorkoutScreen launching a workout for a past day', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
 
     expect(await screen.findByText('Escolha um dia que já passou.')).toBeOnTheScreen();
+    expectWarning('Escolha um dia que já passou.');
     expect(mockReplace).not.toHaveBeenCalled();
     expect(listErrors(db)).toHaveLength(0);
 

@@ -105,7 +105,7 @@ describe('ArchivedRoutinesScreen', () => {
     expect(screen.getByText('Nenhuma ficha arquivada')).toBeOnTheScreen();
   });
 
-  it('reports the error when bringing a routine back fails', async () => {
+  it('reports a failed reactivation as an error and a successful one with its toast', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { db, c } = dbWithArchived();
     await renderWithProviders(<ArchivedRoutinesScreen />, { db });
@@ -121,6 +121,15 @@ describe('ArchivedRoutinesScreen', () => {
     expect(listErrors(db)[0]?.message).toBe('disk full');
     expect(screen.queryByText('Ficha C reativada')).not.toBeOnTheScreen();
     expect(screen.getByTestId(`archived-row-${c}`)).toBeOnTheScreen();
+    expect(listErrors(db)[0]).toMatchObject({
+      screen: 'Fichas arquivadas',
+      action: 'reativar ficha',
+    });
+
+    // The failure left nothing behind: the next press reactivates and says so.
+    await fireEvent.press(row.getByRole('button', { name: 'Reativar' }));
+    expect(screen.getByText('Ficha C reativada')).toBeOnTheScreen();
+    expect(listRoutines(db).map((item) => item.id)).toContain(c);
     consoleError.mockRestore();
   });
 

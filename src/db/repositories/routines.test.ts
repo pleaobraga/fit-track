@@ -424,6 +424,17 @@ describe('routine repository', () => {
     }
   });
 
+  it('gives the name of the copy when duplicating a routine', () => {
+    const db = setup();
+    const { id } = saveRoutine(db, { draft: fichaA(db) });
+
+    const copy = duplicateRoutine(db, id);
+
+    expect(copy.name).toBe('Ficha A (cópia)');
+    expect(getRoutineDraft(db, copy.id)?.draft.name).toBe(copy.name);
+    expect(duplicateRoutine(db, copy.id).name).toBe('Ficha A (cópia) (cópia)');
+  });
+
   it('duplicates a routine as a separate one', () => {
     const db = setup();
     const original = fichaA(db, { startDate: '2026-12-01' });

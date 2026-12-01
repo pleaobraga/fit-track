@@ -78,7 +78,7 @@ export default function RoutineEditorScreen() {
 
   const save = () => {
     if (!dirty && !editor.isNew) {
-      toast.show({ message: 'Nada mudou' });
+      toast.warn({ message: 'Nada mudou' });
       return;
     }
     try {

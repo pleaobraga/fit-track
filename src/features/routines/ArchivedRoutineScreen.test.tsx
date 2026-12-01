@@ -131,7 +131,7 @@ describe('ArchivedRoutineScreen', () => {
     expect(screen.getAllByText('Ficha A reativada')).toHaveLength(1);
   });
 
-  it('reports the error and stays when reactivating fails', async () => {
+  it('reports a failed reactivation as an error and a successful one with its toast', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const { db, id } = archivedRoutine();
     await renderWithProviders(<ArchivedRoutineScreen />, { db });
@@ -145,8 +145,15 @@ describe('ArchivedRoutineScreen', () => {
     expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
     expect(listErrors(db)[0]?.message).toBe('disk full');
     expect(listRoutines(db, { archived: true }).map((item) => item.id)).toEqual([id]);
+    expect(listErrors(db)[0]).toMatchObject({ action: 'reativar ficha' });
     expect(mockBack).not.toHaveBeenCalled();
     expect(screen.queryByText('Ficha A reativada')).not.toBeOnTheScreen();
+
+    // The guard of the double press went back down: the next press reactivates.
+    await fireEvent.press(screen.getByRole('button', { name: 'Reativar' }));
+    expect(listRoutines(db).map((item) => item.id)).toContain(id);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Ficha A reativada')).toBeOnTheScreen();
     consoleError.mockRestore();
   });
 

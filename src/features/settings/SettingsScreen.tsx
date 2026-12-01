@@ -10,6 +10,7 @@ import { formatSeconds } from '@/domain/duration';
 import { formatLoad } from '@/domain/load';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
 import { reportError } from '@/errors/reportError';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
@@ -65,17 +66,16 @@ export default function SettingsScreen() {
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
+  const attempt = useAttempt(SCREEN);
   const [settings, setSettings] = useState(() => getSettings(db));
   const [editing, setEditing] = useState<ChoiceDefinition | null>(null);
 
   const choose = (definition: ChoiceDefinition, value: number) => {
     setEditing(null);
-    try {
+    attempt('salvar ajuste', () => {
       updateSettings(db, { [definition.key]: value });
       setSettings((current) => ({ ...current, [definition.key]: value }));
-    } catch (error) {
-      reportError(error, { screen: SCREEN, action: 'salvar ajuste' });
-    }
+    });
   };
 
   const copyErrorLog = async () => {

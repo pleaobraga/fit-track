@@ -11,6 +11,7 @@ import {
   listRoutineVersions,
 } from '@/db/repositories/routines';
 import { registerAbsence } from '@/db/repositories/planning';
+import { ValidationError } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
 import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
@@ -22,6 +23,7 @@ import {
   saveTestRoutine,
   seededDb,
 } from '@/testing/routineFixtures';
+import { expectWarning } from '@/testing/toastAssertions';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { RoutineEditorProvider } from './RoutineEditorContext';
@@ -441,7 +443,7 @@ describe('RoutineEditorScreen: saving', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  it('says nothing changed when saving an untouched routine', async () => {
+  it('says "Nada mudou" as an aviso', async () => {
     const db = seededDb();
     const id = saveTestRoutine(db);
     const save = jest.spyOn(routinesRepo, 'saveRoutine');
@@ -449,7 +451,7 @@ describe('RoutineEditorScreen: saving', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(screen.getByText('Nada mudou')).toBeOnTheScreen();
+    expectWarning('Nada mudou');
     expect(save).not.toHaveBeenCalled();
     expect(listRoutineVersions(db, id)).toHaveLength(1);
     expect(mockBack).not.toHaveBeenCalled();
@@ -636,6 +638,54 @@ describe('RoutineEditorScreen: menu', () => {
     expect(listRoutines(db).map((item) => item.name)).toContain('Ficha C (cópia)');
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Ficha C (cópia) criada')).toBeOnTheScreen();
+  });
+
+  it('names the copy in the toast when duplicating', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    await renderEditor(db, id);
+    const read = jest.spyOn(routinesRepo, 'getRoutineDraft');
+
+    await openMenu();
+    read.mockClear();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Duplicar ficha' }));
+
+    expect(screen.getByText('Ficha C (cópia) criada')).toBeOnTheScreen();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('warns when a routine cannot be duplicated, and stays', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    jest.spyOn(routinesRepo, 'duplicateRoutine').mockImplementation(() => {
+      throw new ValidationError('name', 'Já existe uma ficha com esse nome.');
+    });
+    await renderEditor(db, id);
+
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Duplicar ficha' }));
+
+    expectWarning('Já existe uma ficha com esse nome.');
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(listErrors(db)).toHaveLength(0);
+  });
+
+  it('warns "Esta ficha já foi usada em treinos e só pode ser arquivada." instead of the error toast', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    await renderEditor(db, id);
+    await openMenu();
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Excluir ficha' }));
+    // The routine was used from somewhere else while the question was open.
+    startTestWorkout(db, { routineId: id });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Excluir' }));
+
+    expectWarning('Esta ficha já foi usada em treinos e só pode ser arquivada.');
+    expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+    expect(listErrors(db)).toHaveLength(0);
+    expect(getRoutineDraft(db, id)).not.toBeNull();
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it('confirms before deleting', async () => {

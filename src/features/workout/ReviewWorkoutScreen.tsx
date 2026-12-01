@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
 import { startWorkout } from '@/db/repositories/workouts';
-import { ValidationError } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { variationLabel } from '@/domain/routines/recurrence';
@@ -17,13 +16,12 @@ import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
-import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { ReviewExerciseRow } from './ReviewExerciseRow';
 import { RoutineSwitchSheet } from './RoutineSwitchSheet';
-import { useAttempt } from './useAttempt';
+import { useAttempt } from '@/errors/useAttempt';
 import { toStartInput, useReviewDraft } from './useReviewDraft';
 import { notifyWorkoutsChanged } from './useWorkout';
 
@@ -45,7 +43,6 @@ function exerciseCount(count: number): string {
 export default function ReviewWorkoutScreen() {
   const db = useDb();
   const router = useRouter();
-  const toast = useToast();
   const params = useLocalSearchParams<{
     routineId?: string | string[];
     date?: string | string[];
@@ -126,19 +123,15 @@ export default function ReviewWorkoutScreen() {
   const start = () => {
     if (starting.current) return;
     starting.current = true;
-    let id: string;
-    try {
+    let id = '';
+    const started = attempt('iniciar treino', () => {
       id = startWorkout(db, toStartInput(review.routineId, review.variationIndex, review.list)).id;
-    } catch (error) {
+    });
+    if (!started) {
       starting.current = false;
-      if (error instanceof ValidationError) {
-        toast.show({ message: error.message });
-      } else {
-        reportError(error, { screen: SCREEN, action: 'iniciar treino' });
-      }
       return;
     }
-    // Outside the `try`: the workout exists now, so a failure here must not let it start again.
+    // Outside the `attempt`: the workout exists now, so a failure here must not let it start again.
     notifyWorkoutsChanged();
     router.replace(`/workout/${id}`);
     router.push(`/workout/${id}/exercise/0`);

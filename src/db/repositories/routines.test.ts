@@ -542,13 +542,15 @@ describe('routine repository', () => {
     const count = (routineId: string) =>
       listRoutines(db).find((item) => item.id === routineId)?.workoutCount;
 
-    const first = startTestWorkout(db, { routineId: id, now: 1000 });
+    const dayN = (n: number) => new Date(2026, 10, n, 12).getTime();
+
+    const first = startTestWorkout(db, { routineId: id, now: dayN(1) });
     expect(count(id)).toBe(0);
 
     db.update(workouts).set({ status: 'completed' }).where(eq(workouts.id, first)).run();
-    const second = startTestWorkout(db, { routineId: id, now: 2000 });
+    const second = startTestWorkout(db, { routineId: id, now: dayN(2) });
     db.update(workouts).set({ status: 'incomplete' }).where(eq(workouts.id, second)).run();
-    startTestWorkout(db, { routineId: id, now: 3000 });
+    startTestWorkout(db, { routineId: id, now: dayN(3) });
 
     expect(count(id)).toBe(2);
     expect(count(other.id)).toBe(0);

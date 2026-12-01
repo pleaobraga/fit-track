@@ -11,9 +11,12 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { registerAbsence } from './planning';
 import { archiveRoutine, getRoutineDraft, saveRoutine } from './routines';
 import { updateSettings } from './settings';
+import { closeStaleWorkout, deleteWorkout, finishWorkout, reopenWorkout } from './workoutLifecycle';
 import {
+  completeSet,
   getActiveWorkout,
   getWorkout,
   nextVariationIndex,
@@ -22,6 +25,7 @@ import {
 } from './workouts';
 
 const at = new Date(2026, 10, 30, 18, 42).getTime();
+const nextDay = new Date(2026, 11, 1, 18, 42).getTime();
 
 function finish(db: Db, id: string, status: 'completed' | 'incomplete' = 'completed'): void {
   db.update(workouts).set({ status, endedAt: at }).where(eq(workouts.id, id)).run();
@@ -80,7 +84,7 @@ describe('startWorkout', () => {
     finish(db, own);
 
     const routineId = saveTestRoutine(db, { name: 'Ficha B', restSeconds: null });
-    const fallback = startTestWorkout(db, { routineId, now: at });
+    const fallback = startTestWorkout(db, { routineId, now: nextDay });
     expect(getWorkout(db, fallback)?.restSeconds).toBe(150);
   });
 
@@ -163,8 +167,8 @@ describe('startWorkout', () => {
     if (!active) throw new Error('fixture');
     finish(db, active.id);
     archiveRoutine(db, routineId);
-    expect(() => startWorkout(db, input, at)).toThrow(ValidationError);
-    expect(() => startWorkout(db, input, at)).toThrow('Esta ficha não está disponível.');
+    expect(() => startWorkout(db, input, nextDay)).toThrow(ValidationError);
+    expect(() => startWorkout(db, input, nextDay)).toThrow('Esta ficha não está disponível.');
     expect(rowCount(db, workouts)).toBe(1);
   });
 
@@ -205,7 +209,7 @@ describe('nextVariationIndex', () => {
     finish(db, first);
     expect(nextVariationIndex(db, routineId, 2)).toBe(1);
 
-    const second = startTestWorkout(db, { routineId, variationIndex: 1, now: at + 1000 });
+    const second = startTestWorkout(db, { routineId, variationIndex: 1, now: nextDay });
     finish(db, second);
     expect(nextVariationIndex(db, routineId, 2)).toBe(0);
   });
@@ -217,7 +221,7 @@ describe('nextVariationIndex', () => {
     finish(db, first, 'incomplete');
     expect(nextVariationIndex(db, routineId, 2)).toBe(1);
 
-    startTestWorkout(db, { routineId, variationIndex: 1, now: at + 1000 });
+    startTestWorkout(db, { routineId, variationIndex: 1, now: nextDay });
     expect(nextVariationIndex(db, routineId, 2)).toBe(1);
   });
 
@@ -306,5 +310,120 @@ describe('getWorkout', () => {
     const db = seededDb();
     expect(getWorkout(db, 'nope')).toBeNull();
     expect(getActiveWorkout(db)).toBeNull();
+  });
+});
+
+describe('only one workout per day', () => {
+  const day = (dayOfMonth: number, hour = 18) => new Date(2026, 10, dayOfMonth, hour).getTime();
+
+  function startInput(db: Db, routineId: string): StartWorkoutInput {
+    return {
+      routineId,
+      variationIndex: 0,
+      exercises: [
+        {
+          exerciseId: exerciseId(db, 'Voador'),
+          originalExerciseId: null,
+          sets: [{ kind: 'work', loadGrams: 10000, reps: 10 }],
+        },
+      ],
+    };
+  }
+
+  function doOneSet(db: Db, workoutId: string, when: number): void {
+    const set = getWorkout(db, workoutId)?.exercises[0]?.sets[0];
+    if (!set) throw new Error('fixture');
+    completeSet(db, set.id, { kind: set.kind, loadGrams: 10000, reps: 10 }, when);
+  }
+
+  it('refuses a start on a day that already has a workout, in any status', () => {
+    for (const status of ['completed', 'incomplete'] as const) {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      finish(db, startTestWorkout(db, { routineId, now: day(30, 8) }), status);
+
+      const error = (() => {
+        try {
+          startWorkout(db, startInput(db, routineId), day(30, 20));
+        } catch (thrown) {
+          return thrown;
+        }
+        return undefined;
+      })();
+      expect(error).toBeInstanceOf(ValidationError);
+      expect((error as ValidationError).message).toBe('Você já fez um treino hoje.');
+      expect(rowCount(db, workouts)).toBe(1);
+    }
+  });
+
+  it('checks the workout in progress first, with its own message', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    startWorkout(db, startInput(db, routineId), day(30, 8));
+
+    expect(() => startWorkout(db, startInput(db, routineId), day(30, 20))).toThrow(
+      'Já existe um treino em andamento.',
+    );
+  });
+
+  it('checks the day before the routine is available', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    finish(db, startTestWorkout(db, { routineId, now: day(30, 8) }));
+
+    expect(() =>
+      startWorkout(db, { ...startInput(db, routineId), routineId: 'nope' }, day(30, 20)),
+    ).toThrow('Você já fez um treino hoje.');
+  });
+
+  it('lets another day start, and an absence does not block the day', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    finish(db, startTestWorkout(db, { routineId, now: day(29, 8) }));
+    registerAbsence(db, '2026-11-30', routineId, '2026-11-30');
+
+    expect(() => startWorkout(db, startInput(db, routineId), day(30, 20))).not.toThrow();
+    expect(rowCount(db, workouts)).toBe(2);
+  });
+
+  it("lets today's own workout be continued, and one of another day be reopened", () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const older = startTestWorkout(db, { routineId, now: day(29, 8) });
+    doOneSet(db, older, day(29, 8) + 60_000);
+    finishWorkout(db, older);
+    const today = startTestWorkout(db, { routineId, now: day(30, 8) });
+    doOneSet(db, today, day(30, 8) + 60_000);
+    finishWorkout(db, today);
+
+    reopenWorkout(db, older, day(30, 9));
+    expect(getWorkout(db, older)?.status).toBe('in_progress');
+    finishWorkout(db, older);
+    reopenWorkout(db, today, day(30, 10));
+    expect(getWorkout(db, today)?.status).toBe('in_progress');
+  });
+
+  it('frees the day when the workout is deleted, or ended with no set done', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const first = startTestWorkout(db, { routineId, now: day(30, 8) });
+    doOneSet(db, first, day(30, 8) + 60_000);
+    finishWorkout(db, first);
+    deleteWorkout(db, first);
+
+    const second = startTestWorkout(db, { routineId, now: day(30, 9) });
+    expect(finishWorkout(db, second)).toBe('discarded');
+
+    const third = startTestWorkout(db, { routineId, now: day(30, 10) });
+    expect(getWorkout(db, third)?.status).toBe('in_progress');
+  });
+
+  it('frees the day when a forgotten workout with no set done is closed', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    startTestWorkout(db, { routineId, now: day(29, 8) });
+    expect(closeStaleWorkout(db, day(30, 8))).toBe('discarded');
+
+    expect(() => startWorkout(db, startInput(db, routineId), day(29, 20))).not.toThrow();
   });
 });

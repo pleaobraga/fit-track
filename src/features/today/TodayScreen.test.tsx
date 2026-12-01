@@ -17,7 +17,7 @@ import type { Db } from '@/db/types';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
-import { startTestWorkout } from '@/testing/workoutFixtures';
+import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 
 import TodayScreen from './TodayScreen';
 import { resetLaunchResumeForTests } from './useToday';
@@ -240,7 +240,10 @@ describe('TodayScreen', () => {
     const done = startTestWorkout(db, { routineId, now: startedAt - 40 * minute });
     doSets(db, done, startedAt - 40 * minute);
     finishWorkout(db, done);
-    const partial = startTestWorkout(db, { routineId, variationIndex: 1, now: startedAt });
+    // Older data: a version that allowed two workouts on a day.
+    const partial = withSecondWorkoutOn(db, '2026-11-30', () =>
+      startTestWorkout(db, { routineId, variationIndex: 1, now: startedAt }),
+    );
     doSets(db, partial, startedAt, 1);
     finishWorkout(db, partial);
     await renderWithProviders(<TodayScreen />, { db });

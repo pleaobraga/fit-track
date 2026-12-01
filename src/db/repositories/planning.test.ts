@@ -5,7 +5,7 @@ import { absences, workouts } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { ValidationError } from '@/db/types';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
-import { startTestWorkout } from '@/testing/workoutFixtures';
+import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 
 import {
   ensurePlanningSince,
@@ -296,7 +296,10 @@ describe('getCalendarDays', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     const evening = workoutOn(db, routineId, '2026-11-30', { hour: 19, variationIndex: 1 });
-    const morning = workoutOn(db, routineId, '2026-11-30', { hour: 7 });
+    // Older data: a version that allowed two workouts on a day.
+    const morning = withSecondWorkoutOn(db, '2026-11-30', () =>
+      workoutOn(db, routineId, '2026-11-30', { hour: 7 }),
+    );
 
     const [day] = getCalendarDays(db, '2026-11-30', '2026-11-30', '2026-12-01');
 

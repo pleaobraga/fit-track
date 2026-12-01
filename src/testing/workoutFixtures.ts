@@ -1,6 +1,9 @@
+import { eq } from 'drizzle-orm';
+
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { startWorkout } from '@/db/repositories/workouts';
+import { workouts } from '@/db/schema';
 import type { Db } from '@/db/types';
 
 import { saveTestRoutine } from './routineFixtures';
@@ -59,4 +62,19 @@ export function launchTestPastWorkout(
     },
     opts.today,
   ).id;
+}
+
+/**
+ * Runs `create` (which starts or launches a workout dated `date`) as if that day had no workout
+ * yet, then leaves the day with both: the data of an older version, which allowed two workouts
+ * on a day. For tests only.
+ */
+export function withSecondWorkoutOn<T>(db: Db, date: string, create: () => T): T {
+  const placeholder = 'old-data';
+  db.update(workouts).set({ date: placeholder }).where(eq(workouts.date, date)).run();
+  try {
+    return create();
+  } finally {
+    db.update(workouts).set({ date }).where(eq(workouts.date, placeholder)).run();
+  }
 }

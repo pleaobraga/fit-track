@@ -62,9 +62,10 @@ function rangeOf(view: CalendarView, date: string): { from: string; to: string }
 
 /**
  * What the calendar screen shows: the selected view, the day it is anchored on and the entries of
- * the days it covers. Opens on the week of today, or on the `view` and `date` of the route. Every
- * read first records the planned days that went by without a record; it reads again on focus and
- * on `notifyWorkoutsChanged`.
+ * the days it covers. Opens on the week of today, or on the `view` and `date` of the route, and
+ * follows the route when its params change on a tab that stays open. The days are read while
+ * rendering, for the range being rendered. On focus and on `notifyWorkoutsChanged` it first records
+ * the planned days that went by without a record, then reads again; moving never writes.
  */
 export function useCalendar(): Calendar {
   const db = useDb();
@@ -77,6 +78,16 @@ export function useCalendar(): Calendar {
 
   const [view, setViewState] = useState<CalendarView>(routeView ?? 'week');
   const [date, setDate] = useState<string>(() => routeDate ?? todayIsoDate());
+  // A tab that is already open can be sent to another day by a screen that pushes new params:
+  // when they change, the view and day follow them (adjusting state while rendering, not in an
+  // effect, so the render that commits already holds the new range).
+  const [seenRoute, setSeenRoute] = useState({ view: routeView, date: routeDate });
+  if (seenRoute.view !== routeView || seenRoute.date !== routeDate) {
+    setSeenRoute({ view: routeView, date: routeDate });
+    if (routeView) setViewState(routeView);
+    if (routeDate) setDate(routeDate);
+  }
+
   // Bumped after every write, so the days are read again.
   const [version, setVersion] = useState(0);
 

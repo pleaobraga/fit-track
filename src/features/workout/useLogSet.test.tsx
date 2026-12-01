@@ -295,4 +295,28 @@ describe('useLogSet', () => {
     expect(result.current.showLast).toBe(false);
     expect(result.current.lastLabel).toBeUndefined();
   });
+
+  it('keeps what was adjusted when the set that is already chosen is chosen again', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    const [, work1] = setsOf(db, workoutId);
+
+    await act(async () => result.current.pressItem(work1?.id ?? ''));
+    await act(async () => result.current.setLoad(90_000));
+    await act(async () => result.current.setReps(3));
+
+    // The plate of the set of the turn, and the kind that is already on.
+    await act(async () => result.current.pressItem(work1?.id ?? ''));
+    await act(async () => result.current.setKind('work'));
+
+    expect(result.current.loadGrams).toBe(90_000);
+    expect(result.current.reps).toBe(3);
+
+    // The same on a tentative set: the kind that is already on changes nothing.
+    await act(async () => result.current.pressItem('add'));
+    await act(async () => result.current.setLoad(50_000));
+    await act(async () => result.current.setKind('work'));
+    expect(result.current.loadGrams).toBe(50_000);
+  });
 });

@@ -310,7 +310,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           <View style={styles.footer}>
             <Button
               label="Encerrar treino"
-              icon="stop"
+              icon="finish"
               variant="primary"
               onPress={() => setEndAsked(true)}
             />

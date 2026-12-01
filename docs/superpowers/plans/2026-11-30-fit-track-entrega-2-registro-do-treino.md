@@ -26,7 +26,7 @@ Fica para a entrega 4 (análises): histórico de treinos, análise de um treino,
 - Tudo local: nenhuma chamada de rede, nenhum serviço externo.
 - **O celular já tem dados reais.** A migração `drizzle/20261130185123_great_puff_adder/` nunca é editada nem renomeada; toda mudança de banco é uma migração nova. Nenhuma migração desta entrega altera ou recria tabela existente: só cria tabelas. O APK é assinado com a mesma chave e instalado com `adb install -r`, nunca desinstalando.
 - Interface inteira em português do Brasil, com vírgula decimal (`62,5`) e datas `dd/mm/aaaa` ou `dd/mm`. Código inteiro em inglês: identificadores, tabelas, comentários, nomes de testes, mensagens de commit.
-- Tema escuro único. Nenhuma cor escrita à mão fora de `src/theme/tokens.ts`. Aquecimento é `colors.warmup`, trabalho é `colors.accent`, repetições são `colors.reps`, carga é `colors.text`. O verde é só das repetições: "concluído" nunca usa verde.
+- Tema escuro único. Nenhuma cor escrita à mão fora de `src/theme/tokens.ts`. Aquecimento é `colors.warmup`, trabalho é `colors.accent`, repetições são `colors.reps`, carga é `colors.text`. Desde 30/11/2026 `colors.reps` tem o mesmo valor de `colors.text` (o usuário pediu as repetições em branco); continue usando o nome `colors.reps` para repetições. O app não usa verde em lugar nenhum.
 - Ícones só por `src/ui/Icon.tsx` (lucide-react-native). Fontes Barlow e Barlow Condensed.
 - Todo registro tem `id` (UUID de `newId()`), `createdAt` e `updatedAt` em milissegundos. Carga sempre em gramas, como inteiro.
 - Cada série concluída é gravada na hora, em transação própria. Nada do treino em andamento vive só na memória, exceto a série ainda não concluída que está na tela.

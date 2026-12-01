@@ -340,12 +340,12 @@ Organização, com cinco áreas na barra de baixo e as configurações num ícon
   | Texto secundário e apagado | `#B9BBBF`, `#8C9096`, `#6E7278` |
   | Destaque e séries de trabalho | `#F2B824` |
   | Séries de aquecimento | `#5B9BF0` |
-  | Repetições | `#5FD4A8` |
+  | Repetições | `#F2F0EA` (a mesma do texto; até 30/11/2026 era o verde `#5FD4A8`) |
   | Perigo (encerrar, excluir) | `#F08A7B` |
 
 - **Cor por tipo de série.** Aquecimento é azul e trabalho é amarelo, em todo o app. (decidido) Na tela de registro, o seletor de tipo, o número da série, a anilha da vez e o botão "Concluir série" seguem a cor do tipo ligado. (proposta)
-- **Cor por grandeza.** A carga aparece em branco forte e as repetições em verde, em todo lugar em que os dois números aparecem juntos ("60 × 10"), inclusive nos gráficos. (decidido)
-- **O verde é só das repetições.** O estado "concluído" de um treino não usa verde: usa a mesma marca cheia amarela que significa treino feito no calendário. (decidido) Pela mesma razão, o toast de confirmação não usa ícone verde. (proposta)
+- **Carga e repetições na mesma cor.** As repetições voltaram a ser brancas, como a carga: com a tabelinha, o cabeçalho ou o nome da linha já diz qual número é qual. (decidido; "podemos voltar a cor de repetições para branco, não precisa ser verde mais", 30/11/2026. Antes as repetições eram verdes em todo lugar.) Nos gráficos das análises, em que carga e repetições podem dividir o mesmo desenho, a cor das repetições ainda precisa ser confirmada com o usuário antes da entrega 4.
+- **O app não usa verde.** O estado "concluído" de um treino não usa verde: usa a mesma marca cheia amarela que significa treino feito no calendário. (decidido) Pela mesma razão, o toast de confirmação não usa ícone verde. (proposta)
 - **Direção visual "Anilha".** Números altos e estreitos, e as séries de um exercício desenhadas como halteres deitados numa fileira: pequeno e azul para aquecimento, maior e amarelo para trabalho, cheio quando feita, só contorno quando falta, contorno com brilho na série da vez. (decidido; o nome da direção ficou, mas a forma passou de anilha a halter em 30/11/2026, por escolha do usuário na tela `telas/18-series-como-halter`. O ícone do app não mudou.)
 - **Ícones.** A interface usa ícones com fartura: na barra de navegação, nos avisos, nas informações de cada ficha (exercícios, dia, duração) e nos botões. (decidido) Todos de uma mesma biblioteca, com traço uniforme; halter e anilha são os ícones de identidade do app. (proposta)
 - **Cores num conjunto único.** A rodada de variações de cores, pedida pelo usuário para depois de todas as telas, já foi feita e resultou na paleta acima. (decidido) As cores ficam num único conjunto de nomes (fundo, superfície, texto, aquecimento, trabalho, repetições, perigo), e nenhuma tela usa cor escrita à mão: trocar a paleta deve ser mudar esse conjunto, sem mexer nas telas. (proposta)

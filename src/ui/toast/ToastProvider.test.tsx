@@ -125,12 +125,11 @@ describe('confirmation toast', () => {
     expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
   });
 
-  it('does not use green on the confirmation icon', async () => {
+  it('draws the confirmation icon in the text colour', async () => {
     await renderToasts();
     await fireEvent.press(screen.getByText('mostrar'));
     const icon = screen.getByTestId('toast-icon', { includeHiddenElements: true });
     expect(icon.props.stroke).toBe(colors.text);
-    expect(icon.props.stroke).not.toBe(colors.reps);
   });
 
   it('announces itself politely to screen readers', async () => {

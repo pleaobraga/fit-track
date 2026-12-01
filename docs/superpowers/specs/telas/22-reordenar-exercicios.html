@@ -736,12 +736,29 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 .v22-lift { position: relative; z-index: 2; background: #202224; border-radius: 14px; border-bottom: 0; padding: 10px 10px; margin: 4px -10px; box-shadow: 0 12px 26px rgba(0,0,0,.75), 0 0 0 1px #33363A; transform: translateY(-2px); }
 .v22-lift .grip { color: #F2B824; }
 .v22-lift .gtag { background: #33363A; }
+.v22-rowhead { max-width: 1028px; margin: 44px auto 20px; padding-top: 22px; border-top: 1px solid #2A2C2F; }
+.v22-rowhead.first { margin-top: 28px; margin-bottom: 20px; border-top: 0; padding-top: 0; }
+.v22-rowhead h3 { font-size: 1.25rem; margin-bottom: 4px; }
+.v22-rowhead p { font-size: 0.9rem; color: var(--text-secondary); }
+.ft-wrap.v22-three { max-width: 1028px; margin-left: auto; margin-right: auto; }
+.v22-btns { display: flex; gap: 6px; margin-left: auto; }
+.v22-btns .pause.iconly { margin: 0; }
+.v22-btns .pause.v22-on { background: #202224; border-color: #F2B824; color: #F2B824; }
+.v22-edrow { gap: 10px; }
+.ft-body.v22-scroll { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.v22-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: linear-gradient(180deg, rgba(0,0,0,0), #000000 85%); }
+.v22-edrow .name.cur { color: #F2B824; }
 </style>
 
 <h2>Mudar a ordem dos exercícios no treino</h2>
-<p class="subtitle">Assim fica a escolha da ordem do dia, nas duas telas em que ela vale: "Conferir o treino" e "Resumo do treino". A ficha cadastrada nunca muda. Ainda não está construído.</p>
+<p class="subtitle">Assim fica a escolha da ordem do dia, nas duas telas em que ela vale: "Conferir o treino" e "Resumo do treino", esta com um botão de editar. A ficha cadastrada nunca muda. Ainda não está construído.</p>
 
-<div class="ft-wrap v22-four">
+<div class="v22-rowhead first">
+  <h3>Antes de começar: Conferir o treino</h3>
+  <p>As linhas já são curtas, então a alça entra direto em cada uma.</p>
+</div>
+
+<div class="ft-wrap v22-three">
 
   <!-- 1 conferir com alça -->
   <div class="ft-col">
@@ -801,12 +818,20 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
     </div>
   </div>
 
-  <!-- 3 resumo com alça -->
+</div>
+
+<div class="v22-rowhead">
+  <h3>Com o treino em andamento: Resumo do treino</h3>
+  <p>A alça e os botões de trocar e de tirar só aparecem com o botão de editar ligado, e nada muda até tocar em "Salvar alterações"; fora disso o resumo é o de hoje.</p>
+</div>
+
+<div class="ft-wrap v22-three">
+
   <div class="ft-col">
     <div class="ft-phone pA">
       <div class="ft-status"><span>18:44</span><span>87%</span></div>
-      <div class="topbar"><span class="t" style="margin-left:6px">Resumo do treino</span><button class="pause iconly sp" style="margin-left:auto" title="Pausar treino"><svg class="ic sm"><use href="#i-pausa"/></svg></button></div>
-      <div class="ft-body">
+      <div class="topbar"><span class="t" style="margin-left:6px">Resumo do treino</span><span class="v22-btns"><button class="pause iconly" title="Editar a ordem"><svg class="ic sm"><use href="#i-editar"/></svg></button><button class="pause iconly" title="Pausar treino"><svg class="ic sm"><use href="#i-pausa"/></svg></button></span></div>
+      <div class="ft-body v22-scroll">
         <div class="fhead" style="margin-top:10px"><span class="nm" style="font-size:28px">Ficha A</span></div>
         <div class="stat3" style="margin-top:8px">
           <div><span>Início</span><b>18:18</b></div>
@@ -815,7 +840,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
         </div>
 
         <div class="ex wide">
-          <div class="l1 v22-l1"><span class="v22-nm"><svg class="ic sm v22-grip"><use href="#i-arrastar"/></svg><span class="name">Agachamento livre</span></span><span class="gtag" style="margin:0">Quadríceps</span></div>
+          <div class="l1"><span class="name">Agachamento livre</span><span class="gtag" style="margin:0">Quadríceps</span></div>
           <div class="note">4 séries: <b style="color:#7FA9E8;font-weight:600">1 aquec.</b> + <b style="color:#D9AE3C;font-weight:600">3 trab.</b></div>
           <div class="v22-sb"><div class="rbar">
             <div class="rset"><div class="rslot"><div class="rp aq"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">40</span><span class="r">8</span></div></div>
@@ -825,7 +850,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
           </div></div>
         </div>
         <div class="ex wide cur2">
-          <div class="l1 v22-l1"><span class="v22-nm"><svg class="ic sm v22-grip"><use href="#i-arrastar"/></svg><span class="name">Remada curvada</span></span><span class="gtag" style="margin:0">Costas</span></div>
+          <div class="l1"><span class="name">Remada curvada</span><span class="gtag" style="margin:0">Costas</span></div>
           <div class="note">4 séries: <b style="color:#7FA9E8;font-weight:600">1 aquec.</b> + <b style="color:#D9AE3C;font-weight:600">3 trab.</b></div>
           <div class="v22-sb"><div class="rbar">
             <div class="rset"><div class="rslot"><div class="rp aq"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">30</span><span class="r">10</span></div></div>
@@ -835,7 +860,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
           </div></div>
         </div>
         <div class="ex wide">
-          <div class="l1 v22-l1"><span class="v22-nm"><svg class="ic sm v22-grip"><use href="#i-arrastar"/></svg><span class="name">Puxada alta</span></span><span class="gtag" style="margin:0">Costas</span></div>
+          <div class="l1"><span class="name">Puxada alta</span><span class="gtag" style="margin:0">Costas</span></div>
           <div class="note">3 séries: <b style="color:#7FA9E8;font-weight:600">1 aquec.</b> + <b style="color:#D9AE3C;font-weight:600">2 trab.</b></div>
           <div class="v22-sb"><div class="rbar">
             <div class="rset"><div class="rslot"><div class="rp aq o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
@@ -843,20 +868,29 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
             <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
           </div></div>
         </div>
+        <div class="ex wide">
+          <div class="l1"><span class="name">Rosca direta</span><span class="gtag" style="margin:0">Bíceps</span></div>
+          <div class="note">3 séries: <b style="color:#D9AE3C;font-weight:600">3 trab.</b></div>
+          <div class="v22-sb"><div class="rbar">
+            <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
+            <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
+            <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
+          </div></div>
+        </div>
+        <div class="v22-fade"></div>
       </div>
       <div class="ft-foot col" style="border-top:1px solid #1F2123;padding-top:10px;margin-top:auto;padding-bottom:14px"><button class="go withic" style="margin-top:0"><svg class="ic"><use href="#i-play"/></svg>Continuar: Remada curvada</button></div>
     </div>
     <div class="ft-cap">
-      <h3>3. Resumo do treino, com a alça</h3>
-      <p>No resumo, a alça fica ao lado do nome de cada exercício. Dá para mudar a ordem a qualquer momento, inclusive de um exercício que você já fez.</p>
+      <h3>3. Resumo do treino, normal</h3>
+      <p>No resumo, ao lado do botão de pausar, entra um botão de editar. Enquanto ele está desligado, a tela é a de hoje, sem alças.</p>
     </div>
   </div>
 
-  <!-- 4 depois de mudar -->
   <div class="ft-col">
     <div class="ft-phone pA">
       <div class="ft-status"><span>18:44</span><span>87%</span></div>
-      <div class="topbar"><span class="t" style="margin-left:6px">Resumo do treino</span><button class="pause iconly sp" style="margin-left:auto" title="Pausar treino"><svg class="ic sm"><use href="#i-pausa"/></svg></button></div>
+      <div class="topbar"><span class="t" style="margin-left:6px">Resumo do treino</span><span class="v22-btns"><button class="pause iconly v22-on" title="Editar a ordem"><svg class="ic sm"><use href="#i-editar"/></svg></button><button class="pause iconly" title="Pausar treino"><svg class="ic sm"><use href="#i-pausa"/></svg></button></span></div>
       <div class="ft-body">
         <div class="fhead" style="margin-top:10px"><span class="nm" style="font-size:28px">Ficha A</span></div>
         <div class="stat3" style="margin-top:8px">
@@ -865,8 +899,36 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
           <div><span>Descanso</span><b>1:30</b></div>
         </div>
 
+<div style="margin-top:10px">
+          <div class="exrow v22-edrow"><svg class="ic sm grip"><use href="#i-arrastar"/></svg><div class="n"><div class="name">Agachamento livre<span class="gtag">Quadríceps</span></div><div class="sets"><div class="mini"><i class="aq"></i><i class="tr"></i><i class="tr"></i><i class="tr"></i></div>1 aquec. + 3 trab.</div></div></div>
+          <div class="exrow v22-edrow"><svg class="ic sm grip"><use href="#i-arrastar"/></svg><div class="n"><div class="name cur">Remada curvada<span class="gtag">Costas</span></div><div class="sets"><div class="mini"><i class="aq"></i><i class="tr"></i><i class="tr o"></i><i class="tr o"></i></div>1 aquec. + 3 trab.</div></div></div>
+          <div class="exrow v22-edrow"><svg class="ic sm grip"><use href="#i-arrastar"/></svg><div class="n"><div class="name">Puxada alta<span class="gtag">Costas</span></div><div class="sets"><div class="mini"><i class="aq o"></i><i class="tr o"></i><i class="tr o"></i></div>1 aquec. + 2 trab.</div></div><svg class="ic sm act"><use href="#i-trocar"/></svg><svg class="ic sm act"><use href="#i-x"/></svg></div>
+          <div class="exrow v22-edrow"><svg class="ic sm grip"><use href="#i-arrastar"/></svg><div class="n"><div class="name">Rosca direta<span class="gtag">Bíceps</span></div><div class="sets"><div class="mini"><i class="tr o"></i><i class="tr o"></i><i class="tr o"></i></div>3 trab.</div></div><svg class="ic sm act"><use href="#i-trocar"/></svg><svg class="ic sm act"><use href="#i-x"/></svg></div>
+        </div>
+        <div class="addbox"><svg class="ic sm"><use href="#i-mais"/></svg>Adicionar exercício</div>
+      </div>
+      <div class="ft-foot col" style="border-top:1px solid #1F2123;padding-top:10px;margin-top:auto;padding-bottom:14px"><button class="go withic" style="margin-top:0"><svg class="ic"><use href="#i-check"/></svg>Salvar alterações</button></div>
+    </div>
+    <div class="ft-cap">
+      <h3>4. Editar ligado</h3>
+      <p>Com o editar ligado dá para arrastar, trocar, tirar e adicionar exercícios, como na "Conferir o treino". Exercício que já tem série feita só muda de lugar. Só vale depois de "Salvar alterações"; tocar no lápis de novo desfaz o que foi mexido.</p>
+    </div>
+  </div>
+
+  <div class="ft-col">
+    <div class="ft-phone pA">
+      <div class="ft-status"><span>18:44</span><span>87%</span></div>
+      <div class="topbar"><span class="t" style="margin-left:6px">Resumo do treino</span><span class="v22-btns"><button class="pause iconly" title="Editar a ordem"><svg class="ic sm"><use href="#i-editar"/></svg></button><button class="pause iconly" title="Pausar treino"><svg class="ic sm"><use href="#i-pausa"/></svg></button></span></div>
+      <div class="ft-body v22-scroll">
+        <div class="fhead" style="margin-top:10px"><span class="nm" style="font-size:28px">Ficha A</span></div>
+        <div class="stat3" style="margin-top:8px">
+          <div><span>Início</span><b>18:18</b></div>
+          <div><span>Tempo</span><b>26 min <small>de 44</small></b></div>
+          <div><span>Descanso</span><b>1:30</b></div>
+        </div>
+
         <div class="ex wide">
-          <div class="l1 v22-l1"><span class="v22-nm"><svg class="ic sm v22-grip"><use href="#i-arrastar"/></svg><span class="name">Agachamento livre</span></span><span class="gtag" style="margin:0">Quadríceps</span></div>
+          <div class="l1"><span class="name">Agachamento livre</span><span class="gtag" style="margin:0">Quadríceps</span></div>
           <div class="note">4 séries: <b style="color:#7FA9E8;font-weight:600">1 aquec.</b> + <b style="color:#D9AE3C;font-weight:600">3 trab.</b></div>
           <div class="v22-sb"><div class="rbar">
             <div class="rset"><div class="rslot"><div class="rp aq"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">40</span><span class="r">8</span></div></div>
@@ -876,7 +938,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
           </div></div>
         </div>
         <div class="ex wide">
-          <div class="l1 v22-l1"><span class="v22-nm"><svg class="ic sm v22-grip"><use href="#i-arrastar"/></svg><span class="name">Puxada alta</span></span><span class="gtag" style="margin:0">Costas</span></div>
+          <div class="l1"><span class="name">Puxada alta</span><span class="gtag" style="margin:0">Costas</span></div>
           <div class="note">3 séries: <b style="color:#7FA9E8;font-weight:600">1 aquec.</b> + <b style="color:#D9AE3C;font-weight:600">2 trab.</b></div>
           <div class="v22-sb"><div class="rbar">
             <div class="rset"><div class="rslot"><div class="rp aq o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
@@ -885,7 +947,7 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
           </div></div>
         </div>
         <div class="ex wide cur2">
-          <div class="l1 v22-l1"><span class="v22-nm"><svg class="ic sm v22-grip"><use href="#i-arrastar"/></svg><span class="name">Remada curvada</span></span><span class="gtag" style="margin:0">Costas</span></div>
+          <div class="l1"><span class="name">Remada curvada</span><span class="gtag" style="margin:0">Costas</span></div>
           <div class="note">4 séries: <b style="color:#7FA9E8;font-weight:600">1 aquec.</b> + <b style="color:#D9AE3C;font-weight:600">3 trab.</b></div>
           <div class="v22-sb"><div class="rbar">
             <div class="rset"><div class="rslot"><div class="rp aq"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span class="c">30</span><span class="r">10</span></div></div>
@@ -894,18 +956,19 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
             <div class="rset"><div class="rslot"><div class="rp tr o"></div></div><div class="stb"><span class="h">carga</span><span class="h">reps</span><span>&nbsp;</span><span>&nbsp;</span></div></div>
           </div></div>
         </div>
+        <div class="v22-fade"></div>
       </div>
       <div class="ft-foot col" style="border-top:1px solid #1F2123;padding-top:10px;margin-top:auto;padding-bottom:14px"><button class="go withic" style="margin-top:0"><svg class="ic"><use href="#i-play"/></svg>Continuar: Remada curvada</button></div>
     </div>
     <div class="ft-cap">
-      <h3>4. Depois de mudar</h3>
-      <p>O exercício em andamento continua o mesmo; só a posição muda. "Anterior" e "Próximo" passam a seguir a ordem nova. A ficha cadastrada não é alterada.</p>
+      <h3>5. Depois de salvar</h3>
+      <p>Depois de "Salvar alterações", o resumo volta ao normal. Neste exemplo, "Puxada alta" subiu para antes de "Remada curvada" e "Rosca direta" foi tirada, só para este treino. O exercício em andamento continua o mesmo, "Anterior" e "Próximo" seguem a ordem nova, e a ficha cadastrada não é alterada.</p>
     </div>
   </div>
 
 </div>
 
-<p class="subtitle" style="max-width:1400px;margin:32px auto 0">Vale também na tela de lançar um treino em data passada, que é a mesma "Conferir o treino". Não dá para mudar a ordem de um treino já encerrado.</p>
+<p class="subtitle" style="max-width:1028px;margin:32px auto 0">Vale também na tela de lançar um treino em data passada, que é a mesma "Conferir o treino". Não dá para mudar a ordem de um treino já encerrado. Na tela de registrar série, "Trocar exercício" e "Pular" continuam como hoje.</p>
 
 </body>
 </html>

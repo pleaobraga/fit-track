@@ -15,6 +15,7 @@ import {
   workSet,
 } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
+import { colors } from '@/theme/tokens';
 
 import LogSetScreen from './LogSetScreen';
 import { notifyWorkoutsChanged } from './useWorkout';
@@ -390,17 +391,89 @@ describe('LogSetScreen', () => {
     expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
   });
 
-  it('shows the origin note when today’s load differs from last time', async () => {
+  it('no longer shows "última vez 65 kg, mais 2,5 de hoje", but still carries the difference to the next load', async () => {
     const setup = fixture({ afterEarlier: true });
     await renderLogSet(setup);
-    expect(screen.queryByText(/última vez 7/)).not.toBeOnTheScreen();
 
     await conclude();
     await press('Aumentar carga');
     await conclude();
 
-    expect(screen.getByText('última vez 72,5 kg, mais 2,5 de hoje')).toBeOnTheScreen();
+    expect(screen.queryByText(/de hoje/)).not.toBeOnTheScreen();
     expect(screen.getByLabelText('Carga, 75 kg, toque para digitar')).toBeOnTheScreen();
+    // The line now compares the card with the same set last time: 72,5 × 8.
+    expect(screen.getByText('última vez 72,5 kg × 8')).toBeOnTheScreen();
+  });
+
+  it('shows "última vez 25 kg × 10", "2,5 kg" after an up triangle in the green and "1 rep" after a down triangle in the red, read as one sentence', async () => {
+    const setup = fixture({ afterEarlier: true });
+    await renderLogSet(setup);
+
+    expect(screen.getByText('última vez 25 kg × 10')).toBeOnTheScreen();
+    expect(screen.getByLabelText('última vez 25 kg, 10 repetições')).toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-down')).not.toBeOnTheScreen();
+
+    await press('Aumentar carga');
+    await press('Diminuir repetições');
+
+    expect(screen.getByTestId('diff-up')).toHaveStyle({ borderBottomColor: colors.up });
+    expect(screen.getByText('2,5 kg')).toHaveStyle({ color: colors.up });
+    expect(screen.getByTestId('diff-down')).toHaveStyle({ borderTopColor: colors.danger });
+    expect(screen.getByText('1 rep')).toHaveStyle({ color: colors.danger });
+    expect(screen.getByText('última vez 25 kg × 10')).toHaveStyle({ color: colors.textMuted });
+    expect(
+      screen.getByLabelText(
+        'última vez 25 kg, 10 repetições; hoje 2,5 kg a mais, 1 repetição a menos',
+      ),
+    ).toBeOnTheScreen();
+    // The triangles are drawn, not typed.
+    expect(screen.queryByText(/[▲▼]/)).not.toBeOnTheScreen();
+  });
+
+  it('writes "2 reps" in the plural, and drops the triangle when the value comes back to last time’s', async () => {
+    const setup = fixture({ afterEarlier: true });
+    await renderLogSet(setup);
+
+    await press('Aumentar repetições');
+    await press('Aumentar repetições');
+    expect(screen.getByText('2 reps')).toBeOnTheScreen();
+    expect(screen.getByTestId('diff-up')).toBeOnTheScreen();
+
+    await press('Diminuir repetições');
+    await press('Diminuir repetições');
+    expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
+    expect(screen.getByText('última vez 25 kg × 10')).toBeOnTheScreen();
+  });
+
+  it('follows the number being typed on the pad', async () => {
+    const setup = fixture({ afterEarlier: true });
+    await renderLogSet(setup);
+
+    await press('Carga, 25 kg, toque para digitar');
+    for (const key of ['3', '0']) await press(key);
+    expect(screen.getByText('5 kg')).toBeOnTheScreen();
+    expect(screen.getByTestId('diff-up')).toBeOnTheScreen();
+
+    await press('Apagar');
+    await press('Apagar');
+    // Nothing typed: the card's own load is what the line compares.
+    expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
+
+    await press('2');
+    expect(screen.getByText('23 kg')).toBeOnTheScreen();
+    expect(screen.getByTestId('diff-down')).toBeOnTheScreen();
+  });
+
+  it('shows "última vez --" on the first time of an exercise, and only the last time when nothing changed', async () => {
+    const first = fixture();
+    await renderLogSet(first);
+
+    expect(screen.getByText('última vez --')).toBeOnTheScreen();
+    expect(screen.getByLabelText('sem registro da última vez')).toBeOnTheScreen();
+    await press('Aumentar carga');
+    expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-down')).not.toBeOnTheScreen();
   });
 
   it('types a load on the number pad and confirms it with OK', async () => {
@@ -1042,7 +1115,6 @@ describe('LogSetScreen', () => {
 
     it('shows no pause, pencil, swap or skip in an ended workout', async () => {
       const setup = endedFixture(true);
-      // While it runs, the setup does show the origin note, so its absence below means something.
       const running = await renderLogSet(setup);
       expect(screen.getByText(/última vez/)).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Pausar treino' })).toBeOnTheScreen();
@@ -1057,7 +1129,8 @@ describe('LogSetScreen', () => {
       expect(screen.queryByRole('button', { name: 'Pausar treino' })).not.toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Pular' })).not.toBeOnTheScreen();
-      expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
+      // The line is there while correcting too.
+      expect(screen.getByText(/última vez/)).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: /Próximo/ })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
 

@@ -20,6 +20,10 @@ it('uses the approved palette', () => {
   expect(colors.danger).toBe('#F08A7B');
 });
 
+it('adds the up green token, the only green of the app', () => {
+  expect(colors.up).toBe('#5FD4A8');
+});
+
 it('names the aviso blue after the warm-up blue, with the tinted toast colours', () => {
   expect(colors.info).toBe(colors.warmup);
   expect(colors.infoSurface).toBe('#101827');

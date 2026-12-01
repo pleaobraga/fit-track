@@ -11,6 +11,7 @@ import {
   uncompleteSet,
 } from '@/db/repositories/workouts';
 import { formatDayMonth } from '@/domain/dates';
+import { lastTimeLine, type LastTimeLine } from '@/domain/workouts/lastTimeLine';
 import { lastTimeValues, prefillSet, type LastTime } from '@/domain/workouts/prefill';
 import { isDone } from '@/domain/workouts/progress';
 import {
@@ -50,7 +51,8 @@ export type LogSet = {
   mode: 'record' | 'correct'; // 'correct' when the selected set is already done
   loadGrams: number | null;
   reps: number | null;
-  note: string | null;
+  lastTime: LastTimeLine; // the values on the card now (edits included) against the equivalent set last time
+  lastTimeWith(override: PadOverride): LastTimeLine; // the same, as if the override were on the card
   canConfirm: boolean;
   canConfirmWith(override: PadOverride): boolean; // the same, as if the override were on the card
   menu: 'uncomplete' | 'remove' | null; // which action the three-dots menu offers
@@ -195,7 +197,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // A set to do starts from what the plan and the last time say; a done one from what is stored.
   const base =
     mode === 'correct' && selectedSet
-      ? { loadGrams: selectedSet.loadGrams, reps: selectedSet.reps, note: null }
+      ? { loadGrams: selectedSet.loadGrams, reps: selectedSet.reps }
       : prefillSet({
           sets,
           kind: storedKind,
@@ -222,6 +224,10 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const canConfirm = canSave(loadGrams, reps);
 
   const lastValues = lastTimeValues(slots, last);
+  // The set of the turn against the same set of the last time, whatever the card shows now.
+  const currentLast = current ? (lastValues[slots.indexOf(current)] ?? null) : null;
+  const lastTimeFor = (load: number | null, repetitions: number | null) =>
+    lastTimeLine({ loadGrams: load, reps: repetitions }, currentLast);
   const items: PlateBarItem[] = slots.map((slot, index) => {
     const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
     const doneSet = set !== null && isDone(set) ? set : null;
@@ -287,9 +293,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     mode,
     loadGrams,
     reps,
-    // The origin of the numbers is a hint for the set about to be done in the gym, not for a
-    // workout that is over.
-    note: mode === 'record' && workout?.status === 'in_progress' ? base.note : null,
+    lastTime: lastTimeFor(loadGrams, reps),
+    lastTimeWith: (override) => lastTimeFor(override.loadGrams ?? loadGrams, override.reps ?? reps),
     canConfirm,
     canConfirmWith: (override) => canSave(override.loadGrams ?? loadGrams, override.reps ?? reps),
     menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',

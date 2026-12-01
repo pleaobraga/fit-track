@@ -547,46 +547,52 @@ export function replaceWorkoutExercise(
   workoutExerciseId: string,
   exerciseId: string,
 ): void {
-  db.transaction((tx) => {
-    const current = getExerciseRow(tx, workoutExerciseId);
-    const done =
-      tx
-        .select({ total: count() })
-        .from(workoutSets)
-        .where(
-          and(
-            eq(workoutSets.workoutExerciseId, workoutExerciseId),
-            isNotNull(workoutSets.completedAt),
-          ),
-        )
-        .get()?.total ?? 0;
-    if (done > 0) {
-      throw new ValidationError(
-        'exercise',
-        'Este exercício já tem séries feitas e não pode ser trocado.',
-      );
-    }
-    const now = Date.now();
-    tx.update(workoutExercises)
-      .set({
-        exerciseId,
-        originalExerciseId: current.originalExerciseId ?? current.exerciseId,
-        updatedAt: now,
-      })
-      .where(eq(workoutExercises.id, workoutExerciseId))
-      .run();
-    tx.update(workoutSets)
-      .set({ plannedLoadGrams: null, plannedReps: null, updatedAt: now })
-      .where(eq(workoutSets.workoutExerciseId, workoutExerciseId))
-      .run();
-  });
+  db.transaction((tx) => swapExercise(tx, workoutExerciseId, exerciseId));
+}
+
+function hasDoneSet(tx: Db, workoutExerciseId: string): boolean {
+  const done =
+    tx
+      .select({ total: count() })
+      .from(workoutSets)
+      .where(
+        and(
+          eq(workoutSets.workoutExerciseId, workoutExerciseId),
+          isNotNull(workoutSets.completedAt),
+        ),
+      )
+      .get()?.total ?? 0;
+  return done > 0;
+}
+
+/** The body of `replaceWorkoutExercise`, to run inside a transaction. */
+function swapExercise(tx: Db, workoutExerciseId: string, exerciseId: string): void {
+  const current = getExerciseRow(tx, workoutExerciseId);
+  if (hasDoneSet(tx, workoutExerciseId)) {
+    throw new ValidationError(
+      'exercise',
+      'Este exercício já tem séries feitas e não pode ser trocado.',
+    );
+  }
+  const now = Date.now();
+  tx.update(workoutExercises)
+    .set({
+      exerciseId,
+      originalExerciseId: current.originalExerciseId ?? current.exerciseId,
+      updatedAt: now,
+    })
+    .where(eq(workoutExercises.id, workoutExerciseId))
+    .run();
+  tx.update(workoutSets)
+    .set({ plannedLoadGrams: null, plannedReps: null, updatedAt: now })
+    .where(eq(workoutSets.workoutExerciseId, workoutExerciseId))
+    .run();
 }
 
 /** Appends exercises at the end, in the given order, each with two pending work sets. */
 export function addWorkoutExercises(db: Db, workoutId: string, exerciseIds: string[]): void {
   db.transaction((tx) => {
     getWorkoutRow(tx, workoutId);
-    const now = Date.now();
     const existing =
       tx
         .select({ total: count() })
@@ -594,31 +600,136 @@ export function addWorkoutExercises(db: Db, workoutId: string, exerciseIds: stri
         .where(eq(workoutExercises.workoutId, workoutId))
         .get()?.total ?? 0;
     exerciseIds.forEach((exerciseId, offset) => {
-      const workoutExerciseId = newId();
-      tx.insert(workoutExercises)
-        .values({
-          id: workoutExerciseId,
-          workoutId,
-          exerciseId,
-          position: existing + offset,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .run();
-      for (const position of [0, 1]) {
-        tx.insert(workoutSets)
-          .values({
-            id: newId(),
-            workoutExerciseId,
-            kind: 'work',
-            position,
-            planned: false,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .run();
-      }
+      insertAddedExercise(tx, workoutId, exerciseId, existing + offset);
     });
+  });
+}
+
+/** The body of `addWorkoutExercises` for one exercise, to run inside a transaction. */
+function insertAddedExercise(
+  tx: Db,
+  workoutId: string,
+  exerciseId: string,
+  position: number,
+): void {
+  const now = Date.now();
+  const workoutExerciseId = newId();
+  tx.insert(workoutExercises)
+    .values({
+      id: workoutExerciseId,
+      workoutId,
+      exerciseId,
+      position,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .run();
+  for (const setPosition of [0, 1]) {
+    tx.insert(workoutSets)
+      .values({
+        id: newId(),
+        workoutExerciseId,
+        kind: 'work',
+        position: setPosition,
+        planned: false,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .run();
+  }
+}
+
+/** One exercise of the workout as it should end up, in the final order. */
+export type WorkoutEditRow = {
+  /** Null: added now. */
+  workoutExerciseId: string | null;
+  /** Different from the stored one: swapped. */
+  exerciseId: string;
+};
+
+/**
+ * Saves the edits made to a workout in progress at once: the exercises that are not in `rows`
+ * are removed, the ones whose `exerciseId` changed are swapped, the ones without a
+ * `workoutExerciseId` are added, and the positions become 0, 1, 2... in the order of `rows`.
+ * Done sets stay with their exercise; an exercise with a done set cannot be removed or swapped.
+ * `currentPosition` follows the exercise in progress, or, when it was removed, the next one
+ * that stays in the old order (the previous one when none is left after it). All or nothing.
+ */
+export function applyWorkoutEdits(db: Db, workoutId: string, rows: WorkoutEditRow[]): void {
+  db.transaction((tx) => {
+    const workout = getWorkoutRow(tx, workoutId);
+    if (workout.status !== 'in_progress') {
+      throw new ValidationError('workout', 'Este treino já foi encerrado.');
+    }
+    if (rows.length === 0) {
+      throw new ValidationError('exercises', 'O treino precisa de pelo menos um exercício.');
+    }
+
+    const stored = tx
+      .select()
+      .from(workoutExercises)
+      .where(eq(workoutExercises.workoutId, workoutId))
+      .orderBy(asc(workoutExercises.position))
+      .all();
+    const storedById = new Map(stored.map((item) => [item.id, item]));
+    const kept = new Set<string>();
+    for (const row of rows) {
+      if (row.workoutExerciseId === null) continue;
+      if (!storedById.has(row.workoutExerciseId)) {
+        throw new Error(
+          `Workout exercise is not in workout ${workoutId}: ${row.workoutExerciseId}`,
+        );
+      }
+      if (kept.has(row.workoutExerciseId)) {
+        throw new Error(`Workout exercise listed twice: ${row.workoutExerciseId}`);
+      }
+      kept.add(row.workoutExerciseId);
+    }
+
+    for (const item of stored) {
+      if (kept.has(item.id)) continue;
+      if (hasDoneSet(tx, item.id)) {
+        throw new ValidationError(
+          'exercise',
+          'Este exercício já tem séries feitas e não pode ser tirado.',
+        );
+      }
+      tx.delete(workoutSets).where(eq(workoutSets.workoutExerciseId, item.id)).run();
+      tx.delete(workoutExercises).where(eq(workoutExercises.id, item.id)).run();
+    }
+
+    const now = Date.now();
+    rows.forEach((row, position) => {
+      if (row.workoutExerciseId === null) {
+        insertAddedExercise(tx, workoutId, row.exerciseId, position);
+        return;
+      }
+      const item = storedById.get(row.workoutExerciseId);
+      if (item && item.exerciseId !== row.exerciseId) {
+        swapExercise(tx, row.workoutExerciseId, row.exerciseId);
+      }
+      tx.update(workoutExercises)
+        .set({ position, updatedAt: now })
+        .where(eq(workoutExercises.id, row.workoutExerciseId))
+        .run();
+    });
+
+    const newPosition = (id: string) => rows.findIndex((row) => row.workoutExerciseId === id);
+    const currentIndex = stored.findIndex((item) => item.position === workout.currentPosition);
+    let currentPosition = 0;
+    if (currentIndex >= 0) {
+      const following = stored.slice(currentIndex).find((item) => kept.has(item.id));
+      const preceding = stored
+        .slice(0, currentIndex)
+        .reverse()
+        .find((item) => kept.has(item.id));
+      const target = following ?? preceding;
+      if (target) currentPosition = newPosition(target.id);
+    }
+    tx.update(workouts)
+      .set({ currentPosition, updatedAt: now })
+      .where(eq(workouts.id, workoutId))
+      .run();
   });
 }
 

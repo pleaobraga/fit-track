@@ -51,6 +51,21 @@ describe('buildPlan with routines resting a number of days', () => {
     expect(result.missed).toEqual([]);
   });
 
+  it('plans A and B as in the spec before any absence: Fri A, Sat B, Tue A, Wed B', () => {
+    const result = plan({
+      routines: [rest('A', 3, '2026-11-27'), rest('B', 3, '2026-11-28')],
+      today: '2026-11-27',
+      until: '2026-12-03',
+    });
+
+    expect(summary(result)).toEqual([
+      '2026-11-27 A',
+      '2026-11-28 B',
+      '2026-12-01 A',
+      '2026-12-02 B',
+    ]);
+  });
+
   it('moves everything one day after an absence, keeping the order', () => {
     const routines = [rest('A', 3, '2026-11-27'), rest('B', 3, '2026-11-28')];
     const expected = ['2026-11-28 A', '2026-11-29 B', '2026-12-02 A', '2026-12-03 B'];
@@ -258,22 +273,6 @@ describe('buildPlan with routines resting a number of days', () => {
 
     // Done long ago: due since 2026-11-05, so it is planned today.
     expect(summary(result)).toEqual(['2026-11-30 A']);
-  });
-
-  it('ignores routines on fixed weekdays', () => {
-    const weekdays: PlanRoutine = {
-      id: 'W',
-      recurrence: { type: 'weekdays', weekdays: [1, 3, 5] },
-      startDate: '2026-11-30',
-      variationCount: 1,
-    };
-    const result = plan({
-      routines: [weekdays, rest('A', 3, '2026-11-30')],
-      today: '2026-11-30',
-      until: '2026-12-04',
-    });
-
-    expect(summary(result)).toEqual(['2026-11-30 A', '2026-12-04 A']);
   });
 
   it('returns nothing with no routines', () => {

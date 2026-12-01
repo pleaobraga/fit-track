@@ -129,7 +129,6 @@ export default function ReviewWorkoutScreen() {
     let id: string;
     try {
       id = startWorkout(db, toStartInput(review.routineId, review.variationIndex, review.list)).id;
-      notifyWorkoutsChanged();
     } catch (error) {
       starting.current = false;
       if (error instanceof ValidationError) {
@@ -139,6 +138,8 @@ export default function ReviewWorkoutScreen() {
       }
       return;
     }
+    // Outside the `try`: the workout exists now, so a failure here must not let it start again.
+    notifyWorkoutsChanged();
     router.replace(`/workout/${id}`);
     router.push(`/workout/${id}/exercise/0`);
   };

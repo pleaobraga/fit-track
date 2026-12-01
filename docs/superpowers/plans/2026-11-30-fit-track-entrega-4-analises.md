@@ -485,7 +485,7 @@ expect(summary?.cards.map((c) => [c.title, c.countText, c.values.map((v) => v.te
   ['1º do treino', '6 treinos', ['72,5', '7,7', '1.238']],
   ['3º do treino', '2 treinos', ['68,8', '6', '1.050']],
 ]);
-expect(summary?.cards[1].diffs?.map((d) => [d.direction, d.text])).toEqual([['down', '3,8 kg'], ['down', '1,7 reps'], ['down', '188 kg']]);
+expect(summary?.cards[1].diffs?.map((d) => [d.direction, d.text])).toEqual([['down', '3,7 kg'], ['down', '1,7 reps'], ['down', '188 kg']]);
 expect(summary?.caption).toBe('Diferenças do 3º em relação ao 1º, a posição de sempre.');
 expect(positionSummary(points.filter((p) => p.position === 1), 'reps')).toBeNull();
 it('makes one card per position, the usual one first, for three positions'); // Review Focus 3
@@ -1285,7 +1285,7 @@ it('opens comparing with the previous time, newest first, with values and arrows
 it('compares with the last workout in the same position'); // 18/11 against 20/10: "2,5 kg", "=", "40 kg"
 it('says "primeira vez nesta posição" and "primeiro treino do período"'); // Review Focus 1 and 3
 it('highlights a block whose position changed and says from where');
-it('shows the summary per position only when there is more than one'); // 6 treinos 72,5 / 7,7 / 1.238; 3,8 kg ▼
+it('shows the summary per position only when there is more than one'); // 6 treinos 72,5 / 7,7 / 1.238; 3,7 kg ▼
 it('shows the timed columns for a plank');
 it('switches from the charts view to the numbers view and back'); // ExerciseEvolutionScreen with ViewSwitch
 ```
@@ -1524,7 +1524,7 @@ Cada linha: o que este plano decidiu, e o que mudaria se a resposta fosse outra.
 - **Etiqueta do valor no gráfico:** os dois gráficos mostram "dd/mm: valor" do treino selecionado, que abre no mais recente. Se só a linha devesse ter a etiqueta, ou nada devesse abrir selecionado, muda só a evolução.
 - **Escala da linha:** com folga em cima e embaixo (o 75 kg fica entre 60 e 80, como a tela 32). Se preferir o eixo justo nos valores, muda uma comparação em `loadTicks`.
 - **Exportar com o período "Tudo":** a folha mostra só "Todo o histórico". Com o período sem séries, a escolha do período fica apagada. Se preferir as duas escolhas sempre, muda só `ExportSheet`.
-- **Arquivo CSV:** UTF-8 com BOM, quebra de linha CRLF, data "26/11/2026", a variação pelo rótulo gravado no treino ("A1" quando não tem nome), série numerada entre as séries feitas. Se a planilha dele abrir diferente, muda só `toCsv`.
+- **Arquivo CSV:** UTF-8 com BOM, quebra de linha CRLF, data "26/11/2026", a variação pelo rótulo gravado no treino ("A1" quando não tem nome), série numerada entre as séries feitas. Se a planilha dele abrir diferente, muda só `toCsv`. Um nome de ficha, variação ou exercício que comece com `=`, `+`, `-` ou `@` sai com um apóstrofo na frente, para a planilha mostrar o nome em vez de tentar calcular uma fórmula; se ele preferir o nome puro, sai `textCell` de `csv.ts`.
 - **Análise a partir do treino encerrado:** além do ícone de gráfico na visão de dia (tela 04), o mesmo ícone na barra de cima do treino encerrado, que não tem desenho. Se não quiser, sai uma linha de `WorkoutDetailScreen`.
 - **Grupo só de exercícios por tempo na análise de um treino:** fica fora de "Trabalho por grupo muscular"; o exercício aparece em "Trabalho por exercício" com o tempo total, sem barra. Se o grupo devesse aparecer com 0 kg, muda só `workoutBreakdown`.
 - **Lista de exercícios das análises:** inclui os arquivados que têm treinos, sem filtro por grupo (a tela 32 só tem a busca). Se os arquivados devessem sair, ou os filtros por grupo entrar, muda `listAnalysisExercises` ou `ExercisesSection`.
@@ -1533,7 +1533,7 @@ Cada linha: o que este plano decidiu, e o que mudaria se a resposta fosse outra.
 
 ## Contradições e lacunas encontradas nos desenhos
 
-- Tela 30, quadro 4: a média de carga do 3º é 68,75 kg (mostrada "68,8") e a do 1º, 72,5 kg; a diferença é 3,75 kg, que arredonda para "3,8 kg", mas a tela escreve "3,7 kg" (diferença dos números já arredondados). O plano calcula sobre as médias e mostra "3,8 kg".
+- Tela 30, quadro 4: a média de carga do 3º é 68,75 kg (mostrada "68,8") e a do 1º, 72,5 kg; a diferença exata é 3,75 kg, e a tela escreve "3,7 kg", a diferença entre os dois números mostrados (72,5 e 68,8). Decidido na execução: toda diferença, nas linhas e no resumo, é tirada entre os números como aparecem na tela, para a conta fechar com o que se vê; o app mostra "3,7 kg", como a tela.
 - Tela 32, terceira fileira, quadro 4: a etiqueta do grupo sempre na linha de baixo; o desenho das análises foi corrigido depois (ao lado do nome quando cabe, na linha de "N treinos" quando não cabe) e a tela está sendo redesenhada. O plano segue o texto corrigido, decidido por medida.
 - Telas 29, 30 e 31: barra "Exercício" com lápis e a chave larga "Gráfico | Números"; tela 29 "Opção A completa": a pequena troca "linha | barras" em cada gráfico. Valem a "Proposta B" da tela 32 (título "Evolução", chave de dois ícones, exportar, sem lápis) e o "sem troca de formato" do desenho.
 - Telas 09 e 15: seletor "Histórico | Simulador" e títulos "Ficha A, variação A1"; valem o seletor de três opções e os títulos por `workoutTitle`.

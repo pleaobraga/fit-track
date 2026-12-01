@@ -20,7 +20,8 @@ export function describeRecurrence(recurrence: Recurrence): string {
   return `${article} ${names.slice(0, -1).join(', ')} e ${last}`;
 }
 
-const SHORT_LABEL_PATTERN = /^Ficha (.{1,3})$/;
+/** Matches routine names like "Ficha A"; the first group is the short label. */
+export const SHORT_LABEL_PATTERN = /^Ficha (.{1,3})$/;
 
 /**
  * Labels a variation of a routine: "A1" for "Ficha A", or the whole name plus the

@@ -30,3 +30,41 @@ export function parseIsoDate(iso: string): Date {
   const [year, month, day] = iso.split('-').map(Number);
   return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1);
 }
+
+const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const MONTH_NAMES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
+/** Lowercase weekday in Portuguese, e.g. "sexta". */
+export function weekdayName(date: Date): string {
+  return WEEKDAY_NAMES[date.getDay()] ?? '';
+}
+
+/** "segunda, 30 de novembro" in the date's local time. */
+export function formatLongDate(date: Date): string {
+  return `${weekdayName(date)}, ${date.getDate()} de ${MONTH_NAMES[date.getMonth()]}`;
+}
+
+/** `dd/mm` in the device's local time. */
+export function formatDayMonth(timestamp: number): string {
+  const date = new Date(timestamp);
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
+}
+
+/** `hh:mm` in the device's local time. */
+export function formatTime(timestamp: number): string {
+  const date = new Date(timestamp);
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}

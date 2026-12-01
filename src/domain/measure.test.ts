@@ -21,11 +21,13 @@ describe('measure', () => {
     expect(formatSetTime(120)).toBe('2 min');
   });
 
-  it('writes a time for the table: seconds under a minute, minutes and seconds after', () => {
-    expect(formatTableTime(50)).toBe('50 s');
-    expect(formatTableTime(59)).toBe('59 s');
+  it('writes a time for the table always as minutes and two-digit seconds, with no unit', () => {
+    expect(formatTableTime(15)).toBe('0:15');
+    expect(formatTableTime(50)).toBe('0:50');
+    expect(formatTableTime(59)).toBe('0:59');
     expect(formatTableTime(60)).toBe('1:00');
-    expect(formatTableTime(70)).toBe('1:10');
+    expect(formatTableTime(78)).toBe('1:18');
+    expect(formatTableTime(120)).toBe('2:00');
     expect(formatTableTime(5999)).toBe('99:59');
   });
 

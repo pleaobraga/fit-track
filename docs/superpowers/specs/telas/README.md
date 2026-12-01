@@ -48,7 +48,6 @@ Algumas telas foram aprovadas antes de decisões posteriores e ainda mostram o d
 - Em `02`, a tela de registro ainda traz "Exercício 2 de 4, costas" em texto. O formato atual, com a tag do grupo muscular, está em `10`.
 - Em `06`, o menu da ficha não mostra "Excluir ficha", porque a ficha do exemplo já foi usada em treinos. A opção só aparece para fichas nunca usadas.
 - As telas `02`, `03`, `04`, `10` e `13` mostram, sob as anilhas, as duas linhas "hoje" e data com "carga × repetições". Vale a tabelinha da tela `16`, pedida e aprovada pelo usuário em 30/11/2026.
-- As telas `04` e `14` mostram uma lua nos dias de descanso. Vale a bateria carregando, opção B da tela `17`, escolhida pelo usuário em 30/11/2026.
 - Nas telas `03` e `04`, as barras de anilhas por exercício ainda não mostram o comportamento de deslizar quando há muitas séries. Ele está desenhado no resumo do treino, em `10`.
 
 ## Rascunhos

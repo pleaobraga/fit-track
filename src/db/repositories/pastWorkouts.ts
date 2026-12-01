@@ -5,7 +5,7 @@ import { parseIsoDate, todayIsoDate } from '@/domain/dates';
 import { workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
 import { undoAbsence } from './planning';
-import { insertWorkoutCopy, type StartWorkoutInput } from './workouts';
+import { hasWorkoutOn, insertWorkoutCopy, type StartWorkoutInput } from './workouts';
 
 /** The longest a workout can last when its times are set by hand. */
 const MAX_WORKOUT_MS = 24 * 60 * 60 * 1000;
@@ -21,7 +21,8 @@ function middayOf(date: string): number {
  * `startWorkout`, but already ended and `incomplete`, with every set pending and its times
  * unknown (start and end sit at midday, only to order it). A workout in progress does not get in
  * the way. The absence of that day, if any, is undone. Throws `ValidationError` for today or a
- * future day, an empty exercise list and a missing or archived routine.
+ * future day, an empty exercise list, a day that already has a workout and a missing or
+ * archived routine.
  */
 export function createPastWorkout(
   db: Db,
@@ -36,6 +37,9 @@ export function createPastWorkout(
   }
 
   return db.transaction((tx) => {
+    if (hasWorkoutOn(tx, input.date)) {
+      throw new ValidationError('date', 'Já existe um treino neste dia.');
+    }
     const midday = middayOf(input.date);
     const id = insertWorkoutCopy(tx, input, {
       now: Date.now(),

@@ -11,7 +11,7 @@ import { listErrors } from '@/errors/errorLog';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
-import { startTestWorkout } from '@/testing/workoutFixtures';
+import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
@@ -171,7 +171,8 @@ describe('CalendarScreen', () => {
       variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
     });
     finishedWorkout(db, routineA, day(11, 24, 8), 12);
-    finishedWorkout(db, routineC, day(11, 24, 19), 1);
+    // Older data: a version that allowed two workouts on a day.
+    withSecondWorkoutOn(db, '2026-11-24', () => finishedWorkout(db, routineC, day(11, 24, 19), 1));
     await renderWithProviders(<CalendarScreen />, { db });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Semana anterior' }));

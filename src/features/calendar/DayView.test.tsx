@@ -10,7 +10,7 @@ import { listErrors } from '@/errors/errorLog';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
-import { startTestWorkout } from '@/testing/workoutFixtures';
+import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 
 import * as workoutHook from '../workout/useWorkout';
 import { DayView } from './DayView';
@@ -369,7 +369,10 @@ describe('DayView', () => {
       variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
     });
     endedWorkout(db, routineA, at(11, 24, 8, 0), 42);
-    const second = startTestWorkout(db, { routineId: routineC, now: at(11, 24, 19, 0) });
+    // Older data: a version that allowed two workouts on a day.
+    const second = withSecondWorkoutOn(db, '2026-11-24', () =>
+      startTestWorkout(db, { routineId: routineC, now: at(11, 24, 19, 0) }),
+    );
     const setIds = (getWorkout(db, second)?.exercises ?? []).flatMap((item) =>
       item.sets.map((set) => set.id),
     );

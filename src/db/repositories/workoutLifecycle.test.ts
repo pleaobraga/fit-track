@@ -20,6 +20,7 @@ import { completeSet, getWorkout } from './workouts';
 
 const start = new Date(2026, 10, 30, 18, 0).getTime();
 const minute = 60_000;
+const nextDay = new Date(2026, 11, 1, 18, 0).getTime();
 
 function setup(now: number = start) {
   const db = seededDb();
@@ -187,8 +188,8 @@ describe('reopenWorkout', () => {
     });
 
     finishWorkout(db, workoutId);
-    const otherId = startTestWorkout(db, { now: last + 60 * minute, variationIndex: 1 });
-    const error = thrownBy(() => reopenWorkout(db, workoutId, last + 70 * minute));
+    const otherId = startTestWorkout(db, { now: nextDay, variationIndex: 1 });
+    const error = thrownBy(() => reopenWorkout(db, workoutId, nextDay + 10 * minute));
     expect(error).toBeInstanceOf(ValidationError);
     expect((error as ValidationError).message).toBe('Já existe um treino em andamento.');
     expect(row(db, workoutId).status).toBe('incomplete');
@@ -245,7 +246,7 @@ describe('deleteWorkout', () => {
     const { db, workoutId } = setup();
     doSets(db, workoutId, start, 1);
     finishWorkout(db, workoutId);
-    const otherId = startTestWorkout(db, { now: start + 60 * minute });
+    const otherId = startTestWorkout(db, { now: nextDay });
     const otherSets = allSets(db, otherId).length;
 
     deleteWorkout(db, workoutId);

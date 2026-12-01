@@ -58,10 +58,19 @@ export function nextVariationIndex(db: Db, routineId: string, variationCount: nu
   return (last.variationIndex + 1) % variationCount;
 }
 
+/** Whether any workout, in any status, sits on the `yyyy-mm-dd` day. The app keeps one per day. */
+export function hasWorkoutOn(db: Db, date: string): boolean {
+  return (
+    db.select({ id: workouts.id }).from(workouts).where(eq(workouts.date, date)).limit(1).get() !==
+    undefined
+  );
+}
+
 /**
  * Starts a workout from a routine variation, all or nothing: copies the routine data into the
  * workout so later edits to the routine do not change it. Throws `ValidationError` for an
- * empty exercise list, a workout already in progress or a missing or archived routine.
+ * empty exercise list, a workout already in progress, a workout already on that day or a
+ * missing or archived routine.
  */
 export function startWorkout(
   db: Db,
@@ -76,9 +85,13 @@ export function startWorkout(
     if (getActiveWorkout(tx)) {
       throw new ValidationError('workout', 'Já existe um treino em andamento.');
     }
+    const date = todayIsoDate(new Date(now));
+    if (hasWorkoutOn(tx, date)) {
+      throw new ValidationError('workout', 'Você já fez um treino hoje.');
+    }
     const id = insertWorkoutCopy(tx, input, {
       now,
-      date: todayIsoDate(new Date(now)),
+      date,
       status: 'in_progress',
       timesKnown: true,
       timing: startTiming(now),

@@ -139,6 +139,31 @@ describe('createPastWorkout', () => {
     ]).toEqual([0, 0, 0]);
   });
 
+  it('refuses a day that already has a workout, in progress included, leaving nothing behind', () => {
+    const { db, routineId } = setup();
+    createPastWorkout(db, pastInput(db, routineId), TODAY);
+    expectRefusal(
+      () => createPastWorkout(db, pastInput(db, routineId, 1), TODAY),
+      'Já existe um treino neste dia.',
+    );
+    expect(rowCount(db, workouts)).toBe(1);
+
+    const other = startTestWorkout(db, { routineId, now: at('2026-11-27', 18) });
+    expectRefusal(
+      () => createPastWorkout(db, pastInput(db, routineId, 0, '2026-11-27'), TODAY),
+      'Já existe um treino neste dia.',
+    );
+    expect(getWorkout(db, other)?.status).toBe('in_progress');
+    expect(rowCount(db, workouts)).toBe(2);
+  });
+
+  it('does not mind an absence on the day, which it undoes', () => {
+    const { db, routineId } = setup();
+    registerAbsence(db, PAST, routineId, TODAY);
+
+    expect(() => createPastWorkout(db, pastInput(db, routineId), TODAY)).not.toThrow();
+  });
+
   it('refuses a routine that is not available, leaving nothing behind', () => {
     const { db, routineId } = setup();
     const input = pastInput(db, routineId);

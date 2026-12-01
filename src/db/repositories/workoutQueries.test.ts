@@ -1,5 +1,9 @@
 import { seededDb, exerciseId, saveTestRoutine } from '@/testing/routineFixtures';
-import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
+import {
+  launchTestPastWorkout,
+  startTestWorkout,
+  withSecondWorkoutOn,
+} from '@/testing/workoutFixtures';
 
 import { archiveExercise } from './exercises';
 import { archiveRoutine } from './routines';
@@ -121,7 +125,10 @@ describe('workout lists', () => {
     const older = finishedWorkout(db, { routineId, at: day(20), count: 2 });
     const completed = finishedWorkout(db, { routineId, at: day(24) });
     const sameDayLate = finishedWorkout(db, { routineId, at: day(26, 19), count: 1 });
-    const sameDayEarly = finishedWorkout(db, { routineId, at: day(26, 8), variationIndex: 1 });
+    // Older data: a version that allowed two workouts on a day.
+    const sameDayEarly = withSecondWorkoutOn(db, '2026-11-26', () =>
+      finishedWorkout(db, { routineId, at: day(26, 8), variationIndex: 1 }),
+    );
     const newer = finishedWorkout(db, { routineId, at: day(28), count: 1 });
     startTestWorkout(db, { routineId, now: day(29) });
 

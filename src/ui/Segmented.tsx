@@ -8,9 +8,11 @@ type Props<T extends string> = {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** Fills the selected option with this colour instead of the neutral one (a set's kind). */
+  selectedColor?: string;
 };
 
-export function Segmented<T extends string>({ options, value, onChange }: Props<T>) {
+export function Segmented<T extends string>({ options, value, onChange, selectedColor }: Props<T>) {
   return (
     <View accessibilityRole="radiogroup" style={styles.container}>
       {options.map((option) => {
@@ -21,11 +23,21 @@ export function Segmented<T extends string>({ options, value, onChange }: Props<
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.option, selected && styles.selected]}
+            style={[
+              styles.option,
+              selected && styles.selected,
+              selected && selectedColor !== undefined && { backgroundColor: selectedColor },
+            ]}
           >
             <AppText
               variant="label"
-              color={selected ? colors.text : colors.textMuted}
+              color={
+                selected
+                  ? selectedColor !== undefined
+                    ? colors.background
+                    : colors.text
+                  : colors.textMuted
+              }
               style={[styles.text, selected && styles.textSelected]}
             >
               {option.label}

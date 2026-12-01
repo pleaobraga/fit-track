@@ -1,0 +1,238 @@
+import { act, renderHook } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { DbProvider } from '@/db/DbProvider';
+import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { completeSet, getWorkout, removeSet } from '@/db/repositories/workouts';
+import { settings } from '@/db/schema';
+import type { Db } from '@/db/types';
+import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
+import {
+  exerciseDraft,
+  saveTestRoutine,
+  seededDb,
+  warmupSet,
+  workSet,
+} from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
+import { ToastProvider } from '@/ui/toast/ToastProvider';
+
+import { useLogSet } from './useLogSet';
+import { notifyWorkoutsChanged } from './useWorkout';
+
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
+});
+
+function wrapperFor(db: Db) {
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <DbProvider db={db}>
+        <ToastProvider>
+          <ErrorSinkRegistration />
+          {children}
+        </ToastProvider>
+      </DbProvider>
+    );
+  };
+}
+
+const setsOf = (db: Db, workoutId: string, position = 0) =>
+  getWorkout(db, workoutId)?.exercises[position]?.sets ?? [];
+
+/** The last time of the first exercise: 26/11, done as 25 × 10, 70 × 8, 72,5 × 8 and 75 × 6. */
+function finishEarlierWorkout(db: Db, routineId: string): void {
+  const startedAt = new Date(2026, 10, 26, 18).getTime();
+  const id = startTestWorkout(db, { routineId, now: startedAt });
+  const done = [
+    [25_000, 10],
+    [70_000, 8],
+    [72_500, 8],
+    [75_000, 6],
+  ] as const;
+  setsOf(db, id).forEach((set, index) => {
+    const [loadGrams, reps] = done[index] ?? [0, 1];
+    completeSet(db, set.id, { kind: set.kind, loadGrams, reps }, startedAt + (index + 1) * 60_000);
+  });
+  finishWorkout(db, id);
+}
+
+/** A workout whose first exercise has 1 warm-up and 3 work sets, and whose second has 1 work set. */
+function startWorkout(db: Db, opts: { afterEarlier?: boolean } = {}): string {
+  const routineId = saveTestRoutine(db, {
+    variations: [
+      {
+        exercises: [
+          exerciseDraft(db, 'Remada curvada com barra', [warmupSet, workSet, workSet, workSet]),
+          exerciseDraft(db, 'Voador', [workSet]),
+        ],
+      },
+    ],
+  });
+  if (opts.afterEarlier) finishEarlierWorkout(db, routineId);
+  return startTestWorkout(db, { routineId });
+}
+
+async function renderLogSet(db: Db, workoutId: string, position = 0) {
+  return renderHook(({ at }: { at: number }) => useLogSet(workoutId, at), {
+    wrapper: wrapperFor(db),
+    initialProps: { at: position },
+  });
+}
+
+describe('useLogSet', () => {
+  it('opens on the first pending set, with the planned numbers', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startWorkout(db));
+
+    expect(result.current.exercise?.exerciseName).toBe('Remada curvada com barra');
+    expect(result.current.kind).toBe('warmup');
+    expect(result.current.ordinal).toBe(1);
+    expect(result.current.mode).toBe('record');
+    expect(result.current.loadGrams).toBe(20_000);
+    expect(result.current.reps).toBe(12);
+    expect(result.current.items.map((item) => item.label)).toEqual([
+      'aquec. 1',
+      'trab. 1',
+      'trab. 2',
+      'trab. 3',
+      'série',
+    ]);
+    expect(result.current.menu).toBe('remove');
+  });
+
+  it('keeps what the user adjusted until the selection changes', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startWorkout(db));
+
+    await act(async () => result.current.setLoad(22_500));
+    expect(result.current.loadGrams).toBe(22_500);
+    expect(result.current.reps).toBe(12);
+
+    const [, work1] = setsOf(db, result.current.workout?.id ?? '');
+    await act(async () => result.current.pressItem(work1?.id ?? ''));
+    expect(result.current.kind).toBe('work');
+    expect(result.current.loadGrams).toBe(80_000);
+  });
+
+  it('starts with the comparison hidden on every exercise and never stores it', async () => {
+    const db = seededDb();
+    const { result, rerender } = await renderLogSet(db, startWorkout(db, { afterEarlier: true }));
+
+    expect(result.current.canToggleLast).toBe(true);
+    expect(result.current.showLast).toBe(false);
+    expect(result.current.lastLabel).toBeUndefined();
+    await act(async () => result.current.toggleLast());
+    expect(result.current.showLast).toBe(true);
+    expect(result.current.lastLabel).toBe('26/11');
+    expect(result.current.items[0]?.last).toEqual({ loadGrams: 25_000, reps: 10 });
+
+    await rerender({ at: 1 });
+    expect(result.current.canToggleLast).toBe(false);
+    expect(result.current.showLast).toBe(false);
+    await rerender({ at: 0 });
+    expect(result.current.showLast).toBe(false);
+    expect(result.current.lastLabel).toBeUndefined();
+    expect(db.select().from(settings).all()).toEqual([]);
+  });
+
+  it('fills the numbers from the last time and says where a different load came from', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db, { afterEarlier: true });
+    const { result } = await renderLogSet(db, workoutId);
+    expect(result.current.loadGrams).toBe(25_000);
+    expect(result.current.reps).toBe(10);
+    expect(result.current.note).toBeNull();
+
+    await act(async () => result.current.confirm());
+    expect(result.current.kind).toBe('work');
+    await act(async () => result.current.setLoad(72_500));
+    await act(async () => result.current.confirm());
+
+    expect(result.current.ordinal).toBe(2);
+    expect(result.current.loadGrams).toBe(75_000);
+    expect(result.current.note).toBe('última vez 72,5 kg, mais 2,5 de hoje');
+  });
+
+  it('falls back to the first pending set when the selected set is gone', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    const [, , work2] = setsOf(db, workoutId);
+
+    await act(async () => result.current.pressItem(work2?.id ?? ''));
+    expect(result.current.ordinal).toBe(2);
+    removeSet(db, work2?.id ?? '');
+    await act(async () => notifyWorkoutsChanged());
+
+    expect(result.current.items.map((item) => item.label)).toEqual([
+      'aquec. 1',
+      'trab. 1',
+      'trab. 2',
+      'série',
+    ]);
+    expect(result.current.kind).toBe('warmup');
+  });
+
+  it('records only one tentative set when confirmed twice before the screen draws again', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    await act(async () => result.current.pressItem('add'));
+    expect(result.current.mode).toBe('record');
+    expect(result.current.menu).toBeNull();
+    await act(async () => result.current.setLoad(50_000));
+    await act(async () => result.current.setReps(8));
+    await act(async () => {
+      result.current.confirm();
+      result.current.confirm();
+    });
+
+    const sets = setsOf(db, workoutId);
+    expect(sets).toHaveLength(5);
+    expect(sets.filter((set) => set.completedAt !== null)).toHaveLength(1);
+  });
+
+  it('corrects a done set, changing its kind only when it is saved', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.confirm());
+    const [first] = setsOf(db, workoutId);
+    const doneAt = first?.completedAt;
+    expect(doneAt).not.toBeNull();
+
+    await act(async () => result.current.pressItem(first?.id ?? ''));
+    expect(result.current.mode).toBe('correct');
+    expect(result.current.menu).toBe('uncomplete');
+    expect(result.current.canConfirm).toBe(false);
+
+    await act(async () => result.current.setKind('work'));
+    expect(result.current.kind).toBe('work');
+    expect(setsOf(db, workoutId)[0]?.kind).toBe('warmup');
+    expect(result.current.canConfirm).toBe(true);
+
+    await act(async () => result.current.confirm());
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ kind: 'work', completedAt: doneAt });
+  });
+
+  it('needs a load (0 is one) and at least 1 repetition to confirm', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db, {
+      variations: [
+        {
+          exercises: [exerciseDraft(db, 'Voador', [{ kind: 'work', loadGrams: null, reps: null }])],
+        },
+      ],
+    });
+    const { result } = await renderLogSet(db, startTestWorkout(db, { routineId }));
+    expect(result.current.canConfirm).toBe(false);
+
+    await act(async () => result.current.setLoad(0));
+    expect(result.current.canConfirm).toBe(false);
+    await act(async () => result.current.setReps(1));
+    expect(result.current.canConfirm).toBe(true);
+  });
+});

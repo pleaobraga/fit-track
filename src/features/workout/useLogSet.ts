@@ -1,0 +1,313 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { useDb } from '@/db/DbProvider';
+import { getLastTimes } from '@/db/repositories/workoutQueries';
+import {
+  addCompletedSet,
+  completeSet,
+  correctSet,
+  removeSet,
+  uncompleteSet,
+} from '@/db/repositories/workouts';
+import { ValidationError } from '@/db/types';
+import { formatDayMonth } from '@/domain/dates';
+import { lastTimeValues, prefillSet, type LastTime } from '@/domain/workouts/prefill';
+import { isDone } from '@/domain/workouts/progress';
+import {
+  buildSlots,
+  initialSelection,
+  selectKind,
+  selectNewAtEnd,
+  selectSet,
+  selectionKind,
+  type Selection,
+} from '@/domain/workouts/selection';
+import type { SetKind, Workout, WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
+import { reportError } from '@/errors/reportError';
+import { useToast } from '@/ui/toast/useToast';
+
+import type { PlateBarItem } from './PlateBar';
+import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
+
+const SCREEN = 'Registrar série';
+/** The key of the dashed plate that offers one more set. */
+const ADD_KEY = 'add';
+
+export type LogSet = {
+  workout: Workout | null;
+  exercise: WorkoutExercise | null;
+  items: PlateBarItem[]; // slots + the dashed plate, ready for PlateBar
+  lastLabel: string | undefined; // "26/11"; undefined when there is no last time or the comparison is hidden
+  canToggleLast: boolean; // false when the exercise has no last time
+  showLast: boolean; // screen state only: starts false on every exercise, never stored
+  toggleLast(): void;
+  kind: SetKind;
+  ordinal: number;
+  mode: 'record' | 'correct'; // 'correct' when the selected set is already done
+  loadGrams: number | null;
+  reps: number | null;
+  note: string | null;
+  canConfirm: boolean;
+  menu: 'uncomplete' | 'remove' | null; // which action the three-dots menu offers
+  pressItem(key: string): void;
+  setKind(kind: SetKind): void;
+  setLoad(grams: number): void;
+  setReps(reps: number): void;
+  confirm(): void;
+  uncomplete(): void;
+  remove(): void;
+};
+
+/** What the user changed in the card of one selection and has not saved yet. */
+type Edits = { selectionKey: string; kind?: SetKind; loadGrams?: number; reps?: number };
+
+/**
+ * Everything that lives only on the screen, for one exercise of one workout. `selection` null
+ * means "the set of the turn", worked out from the workout each time it is drawn.
+ */
+type View = {
+  scope: string;
+  selection: Selection | null;
+  preferKind: SetKind | undefined;
+  showLast: boolean;
+  edits: Edits | null;
+};
+
+const freshView = (scope: string): View => ({
+  scope,
+  selection: null,
+  preferKind: undefined,
+  showLast: false,
+  edits: null,
+});
+
+function selectionKeyOf(selection: Selection): string {
+  return selection.type === 'set'
+    ? selection.setId
+    : `tentative:${selection.kind}:${selection.index}`;
+}
+
+/**
+ * The selection when it still makes sense for these sets. The selection helpers throw on a set
+ * that is no longer in the list, so a stale one is dropped before anything uses it.
+ */
+function usableSelection(
+  sets: WorkoutSet[],
+  selection: Selection | null,
+  preferKind?: SetKind,
+): Selection {
+  if (selection === null) return initialSelection(sets, preferKind);
+  if (selection.type === 'set') {
+    return sets.some((set) => set.id === selection.setId)
+      ? selection
+      : initialSelection(sets, preferKind);
+  }
+  return selection.index > sets.length ? { ...selection, index: sets.length } : selection;
+}
+
+type LastRead = {
+  sameVariation: LastTime | null;
+  anywhere: LastTime | null;
+  error: unknown;
+};
+
+const NO_LAST: LastRead = { sameVariation: null, anywhere: null, error: null };
+
+export function useLogSet(workoutId: string, position: number): LogSet {
+  const db = useDb();
+  const toast = useToast();
+  const { workout } = useWorkout(workoutId);
+  const exercise =
+    workout && Number.isInteger(position) ? (workout.exercises[position] ?? null) : null;
+  const sets = useMemo(() => exercise?.sets ?? [], [exercise]);
+
+  const scope = `${workoutId}:${position}`;
+  const [stored, setStored] = useState<View>(() => freshView(scope));
+  // Another exercise (or workout) starts from nothing, and coming back to the first one does not
+  // bring back what it had on.
+  if (stored.scope !== scope) setStored(freshView(scope));
+  const view = stored.scope === scope ? stored : freshView(scope);
+  const update = (patch: Partial<View>) =>
+    setStored((previous) => ({
+      ...(previous.scope === scope ? previous : freshView(scope)),
+      ...patch,
+    }));
+
+  // The last time only changes with the exercise: workouts that are over do not change.
+  const exerciseId = exercise?.exerciseId;
+  const routineId = workout?.routineId;
+  const variationIndex = workout?.variationIndex;
+  const lastRead = useMemo((): LastRead => {
+    if (exerciseId === undefined || routineId === undefined || variationIndex === undefined) {
+      return NO_LAST;
+    }
+    try {
+      const { sameVariation, anywhere } = getLastTimes(db, {
+        exerciseId,
+        routineId,
+        variationIndex,
+        excludeWorkoutId: workoutId,
+      });
+      return { sameVariation, anywhere, error: null };
+    } catch (error) {
+      return { ...NO_LAST, error };
+    }
+  }, [db, exerciseId, routineId, variationIndex, workoutId]);
+  useEffect(() => {
+    if (lastRead.error !== null) {
+      reportError(lastRead.error, { screen: SCREEN, action: 'ler a última vez' });
+    }
+  }, [lastRead]);
+  // The comparison row shows the same variation when there is one, else the last time anywhere.
+  const last = lastRead.sameVariation ?? lastRead.anywhere;
+  const lastLabel = last && view.showLast ? formatDayMonth(last.startedAt) : undefined;
+
+  const selection = usableSelection(sets, view.selection, view.preferKind);
+  const selectionKey = selectionKeyOf(selection);
+  const slots = buildSlots(sets, selection);
+  const current = slots.find((slot) => slot.current);
+  const selectedSet =
+    selection.type === 'set' ? (sets.find((set) => set.id === selection.setId) ?? null) : null;
+  const mode: LogSet['mode'] = selectedSet !== null && isDone(selectedSet) ? 'correct' : 'record';
+  const edits = view.edits?.selectionKey === selectionKey ? view.edits : null;
+
+  const storedKind = selectionKind(sets, selection);
+  const kind = mode === 'correct' ? (edits?.kind ?? storedKind) : storedKind;
+  const ordinal = current?.ordinal ?? 1;
+
+  // A set to do starts from what the plan and the last time say; a done one from what is stored.
+  const base =
+    mode === 'correct' && selectedSet
+      ? { loadGrams: selectedSet.loadGrams, reps: selectedSet.reps, note: null }
+      : prefillSet({
+          sets,
+          kind: storedKind,
+          ordinal,
+          planned: {
+            loadGrams: selectedSet?.plannedLoadGrams ?? null,
+            reps: selectedSet?.plannedReps ?? null,
+          },
+          lastSameVariation: lastRead.sameVariation,
+          lastAnywhere: lastRead.anywhere,
+        });
+  const loadGrams = edits?.loadGrams ?? base.loadGrams;
+  const reps = edits?.reps ?? base.reps;
+
+  const changed =
+    selectedSet !== null &&
+    (kind !== selectedSet.kind || loadGrams !== selectedSet.loadGrams || reps !== selectedSet.reps);
+  const canConfirm =
+    loadGrams !== null && reps !== null && reps >= 1 && (mode === 'record' || changed);
+
+  const lastValues = lastTimeValues(slots, last);
+  const items: PlateBarItem[] = slots.map((slot, index) => {
+    const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
+    const doneSet = set !== null && isDone(set) ? set : null;
+    return {
+      key: slot.key,
+      kind: slot.kind,
+      state: slot.state,
+      current: slot.current,
+      label: slot.label,
+      today: doneSet
+        ? { loadGrams: doneSet.loadGrams, reps: doneSet.reps }
+        : slot.current
+          ? 'now'
+          : null,
+      last: lastValues[index] ?? 'none',
+    };
+  });
+  // The dashed plate follows the last one, unless the set of the turn already is that extra set.
+  const tentativeAtEnd = selection.type === 'tentative' && selection.index >= sets.length;
+  if (!tentativeAtEnd) {
+    items.push({ key: ADD_KEY, kind, state: 'add', current: false, label: 'série' });
+  }
+
+  // Set while an action is in progress, cleared after the screen draws again: a second tap that
+  // arrives before that would act on the same set again.
+  const busy = useRef(false);
+  useEffect(() => {
+    busy.current = false;
+  });
+
+  const run = (action: string, work: () => void, after: Partial<View> = {}) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      work();
+    } catch (error) {
+      busy.current = false;
+      if (error instanceof ValidationError) {
+        toast.show({ message: error.message });
+      } else {
+        reportError(error, { screen: SCREEN, action });
+      }
+      return;
+    }
+    update({ selection: null, edits: null, ...after });
+    notifyWorkoutsChanged();
+  };
+
+  const edit = (patch: Omit<Edits, 'selectionKey'>) =>
+    update({ edits: { ...edits, selectionKey, ...patch } });
+
+  return {
+    workout,
+    exercise,
+    items,
+    lastLabel,
+    canToggleLast: last !== null,
+    showLast: view.showLast,
+    toggleLast: () => update({ showLast: !view.showLast }),
+    kind,
+    ordinal,
+    mode,
+    loadGrams,
+    reps,
+    note: mode === 'record' ? base.note : null,
+    canConfirm,
+    menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',
+    pressItem: (key) => {
+      if (key === ADD_KEY) {
+        update({ selection: selectNewAtEnd(sets, kind) });
+        return;
+      }
+      const slot = slots.find((item) => item.key === key);
+      if (slot?.setId) update({ selection: selectSet(slot.setId) });
+    },
+    setKind: (next) => {
+      if (mode === 'correct') {
+        edit({ kind: next === selectedSet?.kind ? undefined : next });
+      } else {
+        update({ selection: selectKind(sets, selection, next) });
+      }
+    },
+    setLoad: (grams) => edit({ loadGrams: grams }),
+    setReps: (next) => edit({ reps: next }),
+    confirm: () => {
+      if (!canConfirm || !exercise || loadGrams === null || reps === null) return;
+      run(
+        'concluir série',
+        () => {
+          const values = { kind, loadGrams, reps };
+          if (selection.type === 'tentative') {
+            addCompletedSet(db, exercise.id, { ...values, index: selection.index });
+          } else if (mode === 'correct') {
+            correctSet(db, selection.setId, values);
+          } else {
+            completeSet(db, selection.setId, values);
+          }
+        },
+        { preferKind: kind },
+      );
+    },
+    uncomplete: () => {
+      if (selectedSet === null || mode !== 'correct') return;
+      run('desfazer série', () => uncompleteSet(db, selectedSet.id));
+    },
+    remove: () => {
+      if (selectedSet === null || mode !== 'record') return;
+      run('remover série', () => removeSet(db, selectedSet.id));
+    },
+  };
+}

@@ -27,6 +27,7 @@ import {
   Square,
   Trash2,
   TriangleAlert,
+  Undo2,
   Upload,
   X,
   type LucideIcon,
@@ -46,6 +47,8 @@ const icons = {
   repeat: Repeat,
   archive: Archive,
   trash: Trash2,
+  // "Desfazer série": a done set goes back to pending.
+  undo: Undo2,
   copy: Copy,
   history: History,
   'chevron-right': ChevronRight,

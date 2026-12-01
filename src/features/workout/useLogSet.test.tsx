@@ -634,6 +634,40 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     expect(result.current.canConfirm).toBe(false);
   });
 
+  it('starts a timed set with no planned load and no last time at 0 kg, so a plank concludes without the load', async () => {
+    const db = seededDb();
+    const bodyweight: SetDraft = { kind: 'work', loadGrams: null, reps: null, seconds: 45 };
+    const routineId = saveTestRoutine(db, {
+      variations: [{ exercises: [timedExercise(db, 'Abdominal infra', [bodyweight])] }],
+    });
+    const workoutId = startTestWorkout(db, { routineId });
+    const { result } = await renderLogSet(db, workoutId);
+
+    expect(result.current.loadGrams).toBe(0);
+    await act(async () => result.current.setSeconds(30));
+    expect(result.current.canConfirm).toBe(true);
+    await act(async () => result.current.confirm());
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ measure: 'time', loadGrams: 0, seconds: 30 });
+  });
+
+  it('keeps a repetitions set with no planned load without a load', async () => {
+    const db = seededDb();
+    const bare: SetDraft = { kind: 'work', loadGrams: null, reps: 10 };
+    const routineId = saveTestRoutine(db, {
+      variations: [{ exercises: [exerciseDraft(db, 'Voador', [bare])] }],
+    });
+    const { result } = await renderLogSet(db, startTestWorkout(db, { routineId }));
+
+    expect(result.current.loadGrams).toBeNull();
+    expect(result.current.canConfirm).toBe(false);
+  });
+
+  it('keeps the load a timed set is given by the plan or by the last time', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startTimedWorkout(db, { afterEarlier: true }));
+    expect(result.current.loadGrams).toBe(6_000);
+  });
+
   it('switches only the selected set to time and back to repetitions with its number', async () => {
     const db = seededDb();
     const workoutId = startRepsWorkout(db);

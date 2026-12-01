@@ -303,7 +303,10 @@ export function useLogSet(workoutId: string, position: number): LogSet {
           reps: selectedSet.measure === 'reps' ? selectedSet.reps : prefilled.reps,
         }
       : prefilled;
-  const loadGrams = edits?.loadGrams ?? base.loadGrams;
+  // A timed set that nothing gives a load to is body weight (0), so a plank can be concluded
+  // without touching the load; a load the plan or the last time gives is kept.
+  const loadGrams =
+    edits?.loadGrams ?? (measure === 'time' ? (base.loadGrams ?? 0) : base.loadGrams);
   const reps = measure === 'reps' ? (edits?.reps ?? base.reps) : null;
   // The time is never prefilled: it is measured on the spot. A done timed set shows what it was.
   const storedSeconds = mode === 'correct' ? (selectedSet?.seconds ?? null) : null;

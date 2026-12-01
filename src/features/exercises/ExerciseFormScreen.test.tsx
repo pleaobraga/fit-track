@@ -8,13 +8,16 @@ import {
   saveExercise,
 } from '@/db/repositories/exercises';
 import { listMuscleGroups } from '@/db/repositories/muscleGroups';
-import { saveRoutine } from '@/db/repositories/routines';
+import { archiveRoutine, saveRoutine } from '@/db/repositories/routines';
+import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import { seedDatabase } from '@/db/seed';
 import { createTestDb } from '@/db/testing/createTestDb';
 import type { Db } from '@/db/types';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { listErrors } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import ExerciseFormScreen from './ExerciseFormScreen';
 
@@ -368,6 +371,50 @@ describe('ExerciseFormScreen: existing exercise', () => {
     await renderEditing(db);
 
     expect(screen.getByText('Usado em Ficha A (variações A1 e A2)')).toBeOnTheScreen();
+  });
+
+  it('says in how many workouts the exercise was done, in singular and plural', async () => {
+    const db = seededDb();
+    const routineId = saveRoutine(db, { draft: routineDraft('Ficha A', [['Voador']], db) }).id;
+    mockParams = { id: find(db, 'Voador').id };
+    const none = await renderWithProviders(<ExerciseFormScreen />, { db });
+    expect(screen.queryByText(/Feito em/)).not.toBeOnTheScreen();
+    await none.unmount();
+
+    const workoutDone = (day: number) => {
+      const startedAt = new Date(2026, 10, day, 18, 0).getTime();
+      const id = startTestWorkout(db, { routineId, now: startedAt });
+      const set = getWorkout(db, id)?.exercises[0]?.sets[0];
+      if (!set) throw new Error('The workout has no set');
+      completeSet(db, set.id, { kind: 'work', loadGrams: 50_000, reps: 10 }, startedAt + 60_000);
+      finishWorkout(db, id);
+    };
+    workoutDone(10);
+    const first = await renderWithProviders(<ExerciseFormScreen />, { db });
+    expect(screen.getByText('Feito em 1 treino.')).toBeOnTheScreen();
+    await first.unmount();
+
+    workoutDone(12);
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+    expect(screen.getByText('Feito em 2 treinos.')).toBeOnTheScreen();
+    // The line comes after "Usado em ...".
+    expect(screen.getByText('Usado em Ficha A')).toBeOnTheScreen();
+  });
+
+  it('says how many workouts even when no routine has the exercise any more', async () => {
+    const db = seededDb();
+    const routineId = saveRoutine(db, { draft: routineDraft('Ficha A', [['Voador']], db) }).id;
+    const startedAt = new Date(2026, 10, 10, 18, 0).getTime();
+    const workoutId = startTestWorkout(db, { routineId, now: startedAt });
+    const set = getWorkout(db, workoutId)?.exercises[0]?.sets[0];
+    if (!set) throw new Error('The workout has no set');
+    completeSet(db, set.id, { kind: 'work', loadGrams: 50_000, reps: 10 }, startedAt + 60_000);
+    finishWorkout(db, workoutId);
+    archiveRoutine(db, routineId);
+    await renderEditing(db);
+
+    expect(screen.queryByText(/Usado em/)).not.toBeOnTheScreen();
+    expect(screen.getByText('Feito em 1 treino.')).toBeOnTheScreen();
   });
 
   it('says nothing about use when no routine has the exercise', async () => {

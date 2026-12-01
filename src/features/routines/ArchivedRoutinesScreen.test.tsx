@@ -8,15 +8,19 @@ import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtu
 import ArchivedRoutinesScreen from './ArchivedRoutinesScreen';
 
 const mockBack = jest.fn();
+const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
-    useRouter: () => ({ back: mockBack }),
+    useRouter: () => ({ back: mockBack, push: mockPush }),
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
 
-beforeEach(() => mockBack.mockReset());
+beforeEach(() => {
+  mockBack.mockReset();
+  mockPush.mockReset();
+});
 
 function dbWithArchived() {
   const db = seededDb();
@@ -58,6 +62,27 @@ describe('ArchivedRoutinesScreen', () => {
         'Fichas arquivadas não entram no calendário. Os treinos feitos com elas continuam no histórico e nas análises.',
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('opens an archived routine from the archived list', async () => {
+    const { db, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+
+    await fireEvent.press(within(screen.getByTestId(`archived-row-${c}`)).getByText('Ficha C'));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenLastCalledWith(`/routines/view/${c}`);
+  });
+
+  it('brings a routine back from the row without opening it', async () => {
+    const { db, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+
+    await fireEvent.press(
+      within(screen.getByTestId(`archived-row-${c}`)).getByRole('button', { name: 'Reativar' }),
+    );
+
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('brings a routine back with a toast', async () => {

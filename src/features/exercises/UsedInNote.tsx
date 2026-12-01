@@ -5,11 +5,18 @@ import { AppText } from '@/ui/AppText';
 
 import { describeUsage, type Usage } from './usedIn';
 
-type Props = { usages: Usage[] };
+type Props = {
+  usages: Usage[];
+  /** Workouts with at least one done set of the exercise. */
+  workoutCount: number;
+};
 
-/** "Usado em Ficha A (variações A1 e A2)", one line per routine that has the exercise. */
-export function UsedInNote({ usages }: Props) {
-  if (usages.length === 0) return null;
+/**
+ * "Usado em Ficha A (variações A1 e A2)", one line per routine that has the exercise, then
+ * "Feito em 14 treinos." once it was done, even when no routine has it any more.
+ */
+export function UsedInNote({ usages, workoutCount }: Props) {
+  if (usages.length === 0 && workoutCount === 0) return null;
   return (
     <View style={styles.note}>
       {usages.map((usage) => {
@@ -27,6 +34,11 @@ export function UsedInNote({ usages }: Props) {
           </AppText>
         );
       })}
+      {workoutCount > 0 ? (
+        <AppText variant="label" color={colors.textSecondary} style={styles.line}>
+          {workoutCount === 1 ? 'Feito em 1 treino.' : `Feito em ${workoutCount} treinos.`}
+        </AppText>
+      ) : null}
     </View>
   );
 }

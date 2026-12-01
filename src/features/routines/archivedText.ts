@@ -10,3 +10,8 @@ function describeWorkouts(count: number): string {
 export function describeArchival(archivedAt: number, workoutCount: number): string {
   return `Arquivada em ${formatDate(archivedAt)}. ${describeWorkouts(workoutCount)}`;
 }
+
+/** The toast after bringing an archived routine back. */
+export function describeReactivation(name: string): string {
+  return `${name} reativada`;
+}

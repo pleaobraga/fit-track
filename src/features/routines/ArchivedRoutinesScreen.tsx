@@ -11,7 +11,7 @@ import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
-import { describeArchival } from './archivedText';
+import { describeArchival, describeReactivation } from './archivedText';
 import { RoutineGroups } from './RoutineGroups';
 import { notifyRoutinesChanged, useRoutines } from './useRoutines';
 
@@ -25,11 +25,13 @@ export default function ArchivedRoutinesScreen() {
     try {
       unarchiveRoutine(db, item.id);
       notifyRoutinesChanged();
-      toast.show({ message: `${item.name} reativada` });
+      toast.show({ message: describeReactivation(item.name) });
     } catch (error) {
       reportError(error, { screen: 'Fichas arquivadas', action: 'reativar ficha' });
     }
   };
+
+  const open = (item: RoutineListItem) => router.push(`/routines/view/${item.id}`);
 
   return (
     <Screen>
@@ -40,9 +42,15 @@ export default function ArchivedRoutinesScreen() {
         renderItem={({ item }) => (
           <View testID={`archived-row-${item.id}`} style={styles.card}>
             <View style={styles.top}>
-              <AppText variant="title" numberOfLines={1} style={styles.name}>
-                {item.name}
-              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => open(item)}
+                style={styles.nameTarget}
+              >
+                <AppText variant="title" numberOfLines={1} style={styles.name}>
+                  {item.name}
+                </AppText>
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => restore(item)}
@@ -54,10 +62,13 @@ export default function ArchivedRoutinesScreen() {
                 </AppText>
               </Pressable>
             </View>
-            <RoutineGroups groups={item.groups} />
-            <AppText variant="caption" color={colors.textMuted} style={styles.when}>
-              {describeArchival(item.archivedAt ?? 0, item.workoutCount)}
-            </AppText>
+            {/* The rest of the card opens the routine too; the name is its button for a screen reader. */}
+            <Pressable accessible={false} onPress={() => open(item)}>
+              <RoutineGroups groups={item.groups} />
+              <AppText variant="caption" color={colors.textMuted} style={styles.when}>
+                {describeArchival(item.archivedAt ?? 0, item.workoutCount)}
+              </AppText>
+            </Pressable>
           </View>
         )}
         contentContainerStyle={styles.listContent}
@@ -90,7 +101,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface1,
   },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { flexShrink: 1, fontSize: 26, lineHeight: typography.title.lineHeight - 8 },
+  nameTarget: { flex: 1, minHeight: 44, justifyContent: 'center' },
+  name: { fontSize: 26, lineHeight: typography.title.lineHeight - 8 },
   restore: {
     minHeight: 44,
     flexDirection: 'row',

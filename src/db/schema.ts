@@ -41,6 +41,10 @@ export const exercises = sqliteTable(
     archivedAt: integer('archived_at'),
     /** Null for exercises created by the user. */
     seedKey: text('seed_key'),
+    /** What a set of this exercise records: repetitions, or seconds (a plank). */
+    measure: text('measure', { enum: ['reps', 'time'] })
+      .notNull()
+      .default('reps'),
   },
   (table) => [
     index('exercises_muscle_group_id_idx').on(table.muscleGroupId),
@@ -117,6 +121,8 @@ export const plannedSets = sqliteTable(
     /** Load in grams; null when not planned. */
     loadGrams: integer('load_grams'),
     reps: integer('reps'),
+    /** Planned seconds of a timed set; null for a repetitions one. */
+    seconds: integer('seconds'),
   },
   (table) => [
     index('planned_sets_routine_exercise_id_idx').on(table.routineExerciseId),
@@ -243,10 +249,16 @@ export const workoutSets = sqliteTable(
     position: integer('position').notNull(),
     /** True when the set came from the routine at the start of the workout. */
     planned: integer('planned', { mode: 'boolean' }).notNull(),
+    /** What this set records; copied from the exercise (or chosen) when the set is created. */
+    measure: text('measure', { enum: ['reps', 'time'] })
+      .notNull()
+      .default('reps'),
     plannedLoadGrams: integer('planned_load_grams'),
     plannedReps: integer('planned_reps'),
+    plannedSeconds: integer('planned_seconds'),
     loadGrams: integer('load_grams'),
     reps: integer('reps'),
+    seconds: integer('seconds'),
     /** Null until the set is done: a done set is one that has `completedAt`. */
     completedAt: integer('completed_at'),
   },

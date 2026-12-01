@@ -14,7 +14,8 @@ export type LegacySeed = {
 /**
  * Seeds a database that is still on an old migration, with hand-written SQL that uses only the
  * columns of the first migration (`20261130185123_great_puff_adder`): one muscle group, one
- * exercise, "Ficha A" with two variations and their planned sets and, when the workout tables
+ * exercise, "Ficha A" with its version 1, two variations and their planned sets, one applied seed
+ * key (an upgrade test cannot show data loss on an empty table) and, when the workout tables
  * already exist, one finished workout with one done set.
  *
  * Raw SQL on purpose: drizzle-orm writes every column of `schema.ts` into each INSERT, so once
@@ -32,6 +33,14 @@ export function legacySeed(db: Db): LegacySeed {
       id, created_at, updated_at, name, rest_seconds, recurrence_type, rest_days, start_date,
       sort_order, current_version
     ) VALUES ('routine-1', ${now}, ${now}, 'Ficha A', 60, 'rest_days', 3, '2026-11-30', 0, 1)`);
+  db.run(sql`INSERT INTO routine_versions (
+      id, created_at, updated_at, routine_id, version, snapshot, summary
+    ) VALUES (
+      'routine-version-1', ${now}, ${now}, 'routine-1', 1, '{"name":"Ficha A"}', 'Primeira versão'
+    )`);
+  db.run(sql`INSERT INTO applied_seeds (
+      seed_key, created_at, updated_at
+    ) VALUES ('legacy-seed', ${now}, ${now})`);
 
   for (const [index, variationId] of ['variation-1', 'variation-2'].entries()) {
     db.run(sql`INSERT INTO routine_variations (

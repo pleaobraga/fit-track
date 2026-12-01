@@ -41,6 +41,7 @@ O app tem três papéis:
 - Dieta, peso corporal, medidas. (proposta)
 - Cardio e exercícios medidos por distância. (proposta)
 - Exercícios medidos por tempo, como a prancha. O usuário precisa deles (pedido em 30/11/2026), mas decidiu deixar para depois que o app estiver pronto, para pensar com calma em como exibir e aprovar as telas antes. Ver a nota em 5.1. (decidido)
+- Nome próprio para cada variação de ficha, no lugar do rótulo automático (A1, A2). O usuário quer (pedido em 30/11/2026) e decidiu deixar para depois. Ver a nota em 5.2. (decidido)
 - Vídeos, imagens ou instruções de execução. (proposta)
 - Cronômetro de descanso durante o treino. O tempo de descanso serve apenas para a estimativa de duração. (proposta)
 - Restaurar uma versão antiga de ficha. O histórico é só para consulta. (proposta)
@@ -101,6 +102,7 @@ Uma ficha (A, B, C…) tem:
 
 - **Nome.** (decidido)
 - **Uma ou mais variações** (A1, A2…). Cada variação tem a sua lista completa de exercícios, na ordem em que serão feitos. Uma variação nova nasce por "duplicar" outra, e depois é editada. Variações não compartilham nada entre si: mudar um exercício comum exige mudar em cada uma. (variações: decidido; listas independentes: proposta)
+  - **Para depois:** o usuário quer poder mudar o nome de cada variação, em vez de ficar só com o rótulo automático (A1, A2). Pedido em 30/11/2026, com a decisão de fazer depois. Ficam em aberto, para desenhar e aprovar em tela: onde se edita o nome, o que aparece nas abas, nos cards e no título do treino, e o que acontece com os treinos já feitos. Até lá, o rótulo continua automático. Cada treino já guarda o rótulo da variação como texto, para que uma mudança de nome não altere os treinos antigos. (necessidade: decidido)
 - **Séries planejadas por exercício.** Cada série é de aquecimento ou de trabalho, com carga e repetições previstas opcionais. (dois tipos de série: decidido; previsão opcional: proposta)
   - Um exercício adicionado à ficha nasce com 2 séries de trabalho, sem carga nem repetições previstas. O número de séries é de cada exercício: o usuário acrescenta ou tira séries conforme o caso (alguns exercícios terão 3, outros 1). (decidido)
 - **Tempo de descanso entre séries**, opcional, um valor único para a ficha inteira. Não existe descanso por exercício nem por série. (decidido)

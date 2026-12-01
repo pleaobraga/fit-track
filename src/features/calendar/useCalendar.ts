@@ -1,5 +1,6 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { getCalendarDays, recordMissedDays, type CalendarDay } from '@/db/repositories/planning';
@@ -64,7 +65,7 @@ function rangeOf(view: CalendarView, date: string): { from: string; to: string }
  * What the calendar screen shows: the selected view, the day it is anchored on and the entries of
  * the days it covers. Opens on the week of today, or on the `view` and `date` of the route, and
  * follows the route when its params change on a tab that stays open. The days are read while
- * rendering, for the range being rendered. On focus and on `notifyWorkoutsChanged` (while focused) it first records
+ * rendering, for the range being rendered. On focus, on `notifyWorkoutsChanged` (while focused) and when the app comes back to the front it first records
  * the planned days that went by without a record, then reads again; moving never writes.
  */
 export function useCalendar(): Calendar {
@@ -138,6 +139,14 @@ export function useCalendar(): Calendar {
       if (focused.current) reload();
     }, [reload]),
   );
+
+  // Back to the front after a while (maybe past midnight): "today" and the plan are read again.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') reload();
+    });
+    return () => subscription.remove();
+  }, [reload]);
 
   const goTo = useCallback((target: string, nextView?: CalendarView) => {
     setDate(target);

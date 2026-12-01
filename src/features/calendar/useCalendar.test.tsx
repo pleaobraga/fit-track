@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { AppState, Text, type AppStateStatus } from 'react-native';
 
 import { listErrors } from '@/errors/errorLog';
 import { DbProvider } from '@/db/DbProvider';
@@ -162,6 +162,28 @@ describe('useCalendar', () => {
     await act(async () => setScreenFocused(true));
     expect(record).toHaveBeenCalledTimes(1);
     expect(days).toHaveBeenCalled();
+  });
+
+  it('reads again when the app comes back to the front, so today follows midnight', async () => {
+    let onChange: (state: AppStateStatus) => void = () => {};
+    const remove = jest.fn();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
+      if (type === 'change') onChange = listener;
+      return { remove };
+    });
+    const db = seededDb();
+    const { unmount } = await renderWithProviders(<Probe />, { db });
+    expect(latest().today).toBe('2026-11-30');
+
+    // The app stays in the background past midnight.
+    jest.setSystemTime(new Date(2026, 11, 1, 0, 30));
+    await act(async () => onChange('background'));
+    expect(latest().today).toBe('2026-11-30');
+    await act(async () => onChange('active'));
+    expect(latest().today).toBe('2026-12-01');
+
+    await unmount();
+    expect(remove).toHaveBeenCalled();
   });
 
   it('reports a failed read without crashing the render, and shows no days', async () => {

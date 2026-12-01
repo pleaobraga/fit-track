@@ -1,0 +1,214 @@
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+
+import * as workoutQueries from '@/db/repositories/workoutQueries';
+import { setWorkoutTimes } from '@/db/repositories/pastWorkouts';
+import type { Db } from '@/db/types';
+import { listErrors } from '@/errors/errorLog';
+import { finishTestWorkout } from '@/testing/analysisFixtures';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { launchTestPastWorkout } from '@/testing/workoutFixtures';
+
+import { notifyWorkoutsChanged } from '../workout/useWorkout';
+import { HistorySection } from './HistorySection';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useRouter: () => ({ push: mockPush }),
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+
+beforeEach(() => mockPush.mockReset());
+afterEach(() => jest.restoreAllMocks());
+
+const MINUTE = 60_000;
+
+/** Fixes when the workout started and ended, so its duration does not depend on the real clock. */
+function withTimes(db: Db, id: string, start: Date, minutes: number): string {
+  setWorkoutTimes(db, id, {
+    startedAt: start.getTime(),
+    endedAt: start.getTime() + minutes * MINUTE,
+  });
+  return id;
+}
+
+/** "Ficha A, variação A2": every set done, so it ends completed. Work: 1.600 kg. */
+function completedWorkout(db: Db, routineId: string, start: Date, minutes: number): string {
+  const id = finishTestWorkout(db, {
+    routineId,
+    variationIndex: 1,
+    start,
+    done: [
+      {
+        exercise: 'Agachamento livre',
+        sets: [
+          { kind: 'warmup', loadGrams: 20_000, reps: 12 },
+          { kind: 'work', loadGrams: 80_000, reps: 10 },
+          { kind: 'work', loadGrams: 80_000, reps: 10 },
+        ],
+      },
+    ],
+  });
+  return withTimes(db, id, start, minutes);
+}
+
+/** "Ficha A, variação A1": one set of the first exercise only, so it ends incomplete. Work: 1.000 kg. */
+function incompleteWorkout(db: Db, routineId: string, start: Date, minutes: number): string {
+  const id = finishTestWorkout(db, {
+    routineId,
+    start,
+    done: [{ exercise: 'Leg press 45°', sets: [{ kind: 'work', loadGrams: 100_000, reps: 10 }] }],
+  });
+  return withTimes(db, id, start, minutes);
+}
+
+function rowIds(): string[] {
+  return screen
+    .getAllByTestId(/^history-row-/)
+    .map((row) => String(row.props.testID).replace('history-row-', ''));
+}
+
+/** Three workouts over two months: 28/11 completed, 27/11 incomplete, 30/10 completed. */
+function threeWorkouts() {
+  const db = seededDb();
+  const routineId = saveTestRoutine(db);
+  const october = completedWorkout(db, routineId, new Date(2026, 9, 30, 7, 0), 46);
+  const incomplete = incompleteWorkout(db, routineId, new Date(2026, 10, 27, 18, 0), 36);
+  const completed = completedWorkout(db, routineId, new Date(2026, 10, 28, 18, 20), 42);
+  return { db, routineId, october, incomplete, completed };
+}
+
+describe('HistorySection', () => {
+  it('groups the workouts by month, newest first, with day, title, duration and work', async () => {
+    const { db, october, incomplete, completed } = threeWorkouts();
+    await renderWithProviders(<HistorySection />, { db });
+
+    expect(rowIds()).toEqual([completed, incomplete, october]);
+    const months = screen.getAllByText(/ de 2026$/).map((node) => node.props.children);
+    expect(months).toEqual(['novembro de 2026', 'outubro de 2026']);
+
+    const row = within(screen.getByTestId(`history-row-${completed}`));
+    expect(row.getByText('28')).toBeOnTheScreen();
+    expect(row.getByText('sáb')).toBeOnTheScreen();
+    expect(row.getByText('Ficha A, variação A2')).toBeOnTheScreen();
+    expect(row.getByText('42 min')).toBeOnTheScreen();
+    expect(row.getByText('1.600 kg')).toBeOnTheScreen();
+    expect(row.getByText('trabalho')).toBeOnTheScreen();
+    expect(row.queryByText('não concluído')).not.toBeOnTheScreen();
+
+    const older = within(screen.getByTestId(`history-row-${october}`));
+    expect(older.getByText('30')).toBeOnTheScreen();
+    expect(older.getByText('sex')).toBeOnTheScreen();
+    expect(older.getByText('46 min')).toBeOnTheScreen();
+  });
+
+  it('marks an incomplete workout and shows no duration for one without times', async () => {
+    const { db, routineId, incomplete, completed } = threeWorkouts();
+    const spy = jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 11, 1, 12).getTime());
+    const launched = launchTestPastWorkout(db, {
+      routineId,
+      date: '2026-11-20',
+      today: '2026-12-01',
+    });
+    spy.mockRestore();
+    await renderWithProviders(<HistorySection />, { db });
+
+    const marked = within(screen.getByTestId(`history-row-${incomplete}`));
+    expect(marked.getByText('36 min')).toBeOnTheScreen();
+    expect(marked.getByText('não concluído')).toBeOnTheScreen();
+    expect(marked.getByText('1.000 kg')).toBeOnTheScreen();
+
+    const noTimes = within(screen.getByTestId(`history-row-${launched}`));
+    expect(noTimes.getByText('não concluído')).toBeOnTheScreen();
+    expect(noTimes.queryByText(/min$/)).not.toBeOnTheScreen();
+
+    const done = within(screen.getByTestId(`history-row-${completed}`));
+    expect(done.queryByText('não concluído')).not.toBeOnTheScreen();
+  });
+
+  it('filters completed and incomplete workouts', async () => {
+    const { db, october, incomplete, completed } = threeWorkouts();
+    await renderWithProviders(<HistorySection />, { db });
+    expect(screen.getByRole('button', { name: 'Todos' })).toBeSelected();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Concluídos' }));
+    expect(rowIds()).toEqual([completed, october]);
+    expect(screen.getByRole('button', { name: 'Concluídos' })).toBeSelected();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Não concluídos' }));
+    expect(rowIds()).toEqual([incomplete]);
+    // The month with nothing left to show loses its title.
+    expect(screen.queryByText('outubro de 2026')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Todos' }));
+    expect(rowIds()).toEqual([completed, incomplete, october]);
+  });
+
+  it('opens the analysis of the pressed workout', async () => {
+    const { db, incomplete } = threeWorkouts();
+    await renderWithProviders(<HistorySection />, { db });
+
+    await fireEvent.press(screen.getByTestId(`history-row-${incomplete}`));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(`/analysis/workout/${incomplete}`);
+  });
+
+  it('shows the empty state without workouts, and its own text for an empty filter', async () => {
+    await renderWithProviders(<HistorySection />);
+    expect(screen.getByText('Nenhum treino por aqui ainda')).toBeOnTheScreen();
+    expect(screen.getByText('Os treinos aparecem aqui depois de encerrados.')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Não concluídos' }));
+    expect(screen.getByText('Nenhum treino não concluído')).toBeOnTheScreen();
+    expect(screen.queryByText('Nenhum treino por aqui ainda')).not.toBeOnTheScreen();
+    expect(
+      screen.queryByText('Os treinos aparecem aqui depois de encerrados.'),
+    ).not.toBeOnTheScreen();
+  });
+
+  it('says there is no completed workout when only incomplete ones exist', async () => {
+    const db = seededDb();
+    incompleteWorkout(db, saveTestRoutine(db), new Date(2026, 10, 27, 18, 0), 36);
+    await renderWithProviders(<HistorySection />, { db });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Concluídos' }));
+
+    expect(screen.getByText('Nenhum treino concluído')).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Os treinos aparecem aqui depois de encerrados.'),
+    ).not.toBeOnTheScreen();
+  });
+
+  it('reads again when a workout changes', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderWithProviders(<HistorySection />, { db });
+    expect(screen.getByText('Nenhum treino por aqui ainda')).toBeOnTheScreen();
+
+    const id = completedWorkout(db, routineId, new Date(2026, 10, 28, 18, 20), 42);
+    await act(async () => notifyWorkoutsChanged());
+
+    expect(screen.getByTestId(`history-row-${id}`)).toBeOnTheScreen();
+    expect(screen.queryByText('Nenhum treino por aqui ainda')).not.toBeOnTheScreen();
+  });
+
+  it('reports a failed read and leaves the list empty', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(workoutQueries, 'listWorkoutHistory').mockImplementation(() => {
+      throw new Error('disk full');
+    });
+    const { db } = await renderWithProviders(<HistorySection />);
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(listErrors(db)[0]).toMatchObject({
+      message: 'disk full',
+      screen: 'Análises',
+      action: 'carregar histórico',
+    });
+    expect(screen.getByText('Nenhum treino por aqui ainda')).toBeOnTheScreen();
+  });
+});

@@ -10,6 +10,7 @@ import {
   listRoutines,
   listRoutineVersions,
 } from '@/db/repositories/routines';
+import { registerAbsence } from '@/db/repositories/planning';
 import { todayIsoDate } from '@/domain/dates';
 import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
@@ -581,6 +582,17 @@ describe('RoutineEditorScreen: menu', () => {
       'Arquivar ficha',
     ]);
     expect(screen.queryByRole('menuitem', { name: 'Excluir ficha' })).not.toBeOnTheScreen();
+  });
+
+  it('treats a routine with only an absence as never used: start date shown, "Excluir ficha" offered', async () => {
+    const db = seededDb();
+    const id = ficha(db, 'Ficha C');
+    registerAbsence(db, '2026-11-29', id, '2026-11-30');
+    await renderEditor(db, id);
+
+    expect(screen.getByLabelText('Começa em')).toBeOnTheScreen();
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: 'Excluir ficha' })).toBeOnTheScreen();
   });
 
   it('leaves out "Excluir ficha" for a routine already used', async () => {

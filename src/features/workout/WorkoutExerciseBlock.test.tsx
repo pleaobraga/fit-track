@@ -1,0 +1,107 @@
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+
+import type { WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
+import { colors } from '@/theme/tokens';
+
+import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
+
+function set(id: string, kind: WorkoutSet['kind'], done: [number, number] | null): WorkoutSet {
+  return {
+    id,
+    kind,
+    planned: true,
+    plannedLoadGrams: null,
+    plannedReps: null,
+    loadGrams: done ? done[0] : null,
+    reps: done ? done[1] : null,
+    completedAt: done ? 1 : null,
+  };
+}
+
+const exercise: WorkoutExercise = {
+  id: 'we1',
+  exerciseId: 'e1',
+  exerciseName: 'Remada curvada com barra',
+  groupName: 'Costas',
+  originalExerciseName: null,
+  skipped: false,
+  sets: [set('s1', 'warmup', [30_000, 10]), set('s2', 'work', null), set('s3', 'work', null)],
+};
+
+const column = (setId: string) => within(screen.getByTestId(`plate-bar-we1-item-${setId}`));
+
+describe('WorkoutExerciseBlock', () => {
+  it('marks the current set and shows dashes under pending ones', async () => {
+    const onPress = jest.fn();
+    await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted currentSetId="s2" onPress={onPress} />,
+    );
+
+    // The set of the turn is marked and dashed; the done one has its values; a later pending set
+    // keeps empty cells in the plain small table.
+    expect(screen.getByTestId('plate-bar-we1-item-s2')).toBeSelected();
+    expect(screen.getByTestId('plate-bar-we1-item-s3')).not.toBeSelected();
+    expect(column('s2').getAllByText('–')).toHaveLength(2);
+    expect(column('s3').queryByText('–')).toBeNull();
+    expect(column('s1').getByText('30')).toBeOnTheScreen();
+    expect(column('s1').getByText('10')).toBeOnTheScreen();
+    // The plain table: carga | reps, with no comparison with the last time.
+    expect(screen.getAllByText('carga')).toHaveLength(3);
+    expect(screen.getAllByText('reps')).toHaveLength(3);
+
+    await fireEvent.press(screen.getByText('Remada curvada com barra'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the name in the accent colour only while it is the one in progress', async () => {
+    const { rerender } = await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted onPress={jest.fn()} />,
+    );
+    expect(screen.getByText('Remada curvada com barra')).toHaveStyle({ color: colors.accent });
+
+    await rerender(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    expect(screen.getByText('Remada curvada com barra')).toHaveStyle({ color: colors.text });
+    // Without a current set, no plate is marked.
+    expect(screen.getByTestId('plate-bar-we1-item-s2')).not.toBeSelected();
+  });
+
+  it('shows the group tag and the set count, and where a swapped exercise came from', async () => {
+    await render(
+      <WorkoutExerciseBlock
+        exercise={{ ...exercise, originalExerciseName: 'Leg press 45°' }}
+        highlighted={false}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Costas')).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^trocado, era Leg press 45°\. 3 séries: 1 aquec\. \+ 2 trab\.$/),
+    ).toBeOnTheScreen();
+  });
+
+  it('strikes a skipped exercise through, keeps its tag and offers to undo, with no plates', async () => {
+    const onPress = jest.fn();
+    await render(
+      <WorkoutExerciseBlock
+        exercise={{ ...exercise, skipped: true }}
+        highlighted={false}
+        onPress={onPress}
+      />,
+    );
+
+    expect(screen.getByText('Remada curvada com barra')).toHaveStyle({
+      textDecorationLine: 'line-through',
+    });
+    expect(screen.getByText('Costas')).toBeOnTheScreen();
+    expect(screen.getByText('pulado')).toBeOnTheScreen();
+    expect(screen.getByText('toque para desfazer')).toBeOnTheScreen();
+    expect(screen.queryByTestId('plate-bar-we1')).toBeNull();
+    expect(screen.queryByText(/séries/)).toBeNull();
+
+    await fireEvent.press(screen.getByText('pulado'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});

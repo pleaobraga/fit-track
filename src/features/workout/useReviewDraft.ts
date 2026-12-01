@@ -1,0 +1,280 @@
+import { useCallback, useEffect, useState } from 'react';
+
+import { useDb } from '@/db/DbProvider';
+import { getExercise } from '@/db/repositories/exercises';
+import { getRoutineDraft } from '@/db/repositories/routines';
+import { getSettings } from '@/db/repositories/settings';
+import { listStartOptions, type StartOption } from '@/db/repositories/workoutQueries';
+import { nextVariationIndex, type StartWorkoutInput } from '@/db/repositories/workouts';
+import type { Db } from '@/db/types';
+import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
+import { estimateSeconds } from '@/domain/workouts/estimate';
+import { reportError } from '@/errors/reportError';
+
+const SCREEN = 'Conferir o treino';
+const ADDED_WORK_SETS = 2;
+
+export type ReviewExercise = {
+  key: string; // stable within the screen
+  exerciseId: string;
+  exerciseName: string;
+  groupName: string;
+  /**
+   * The exercise the routine had in this place. Equal to `exerciseId` while the exercise was not
+   * swapped, and `null` for an exercise added on this screen.
+   */
+  originalExerciseId: string | null;
+  sets: SetDraft[];
+};
+
+type ExerciseInfo = { id: string; name: string; groupName: string };
+
+/** The exercises of a variation as the review starts: the planned sets, nothing swapped yet. */
+export function reviewExercises(draft: RoutineDraft, variationIndex: number): ReviewExercise[] {
+  const variation = draft.variations[variationIndex];
+  return (variation?.exercises ?? []).map((exercise, index) => ({
+    key: `planned-${index}`,
+    exerciseId: exercise.exerciseId,
+    exerciseName: exercise.exerciseName,
+    groupName: exercise.groupName,
+    originalExerciseId: exercise.exerciseId,
+    sets: exercise.sets,
+  }));
+}
+
+/**
+ * Swaps the exercise of a row: same sets, with no planned load or repetitions (they belonged to
+ * the other exercise). The original is kept from the first swap on.
+ */
+export function replaceInReview(
+  list: ReviewExercise[],
+  key: string,
+  exercise: ExerciseInfo,
+): ReviewExercise[] {
+  return list.map((item) =>
+    item.key === key
+      ? {
+          ...item,
+          exerciseId: exercise.id,
+          exerciseName: exercise.name,
+          groupName: exercise.groupName,
+          sets: item.sets.map((set) => ({ kind: set.kind, loadGrams: null, reps: null })),
+        }
+      : item,
+  );
+}
+
+export function removeFromReview(list: ReviewExercise[], key: string): ReviewExercise[] {
+  return list.filter((item) => item.key !== key);
+}
+
+/** Puts the exercises at the end, each with two work sets and nothing planned. */
+export function addToReview(list: ReviewExercise[], exercises: ExerciseInfo[]): ReviewExercise[] {
+  const keys = new Set(list.map((item) => item.key));
+  let next = 0;
+  const added = exercises.map((exercise): ReviewExercise => {
+    while (keys.has(`added-${next}`)) next += 1;
+    const key = `added-${next}`;
+    keys.add(key);
+    return {
+      key,
+      exerciseId: exercise.id,
+      exerciseName: exercise.name,
+      groupName: exercise.groupName,
+      originalExerciseId: null,
+      sets: Array.from({ length: ADDED_WORK_SETS }, () => ({
+        kind: 'work' as const,
+        loadGrams: null,
+        reps: null,
+      })),
+    };
+  });
+  return [...list, ...added];
+}
+
+export function toStartInput(
+  routineId: string,
+  variationIndex: number,
+  list: ReviewExercise[],
+): StartWorkoutInput {
+  return {
+    routineId,
+    variationIndex,
+    exercises: list.map((item) => ({
+      exerciseId: item.exerciseId,
+      originalExerciseId:
+        item.originalExerciseId === item.exerciseId ? null : item.originalExerciseId,
+      sets: item.sets,
+    })),
+  };
+}
+
+/** What the screen shows: one variation of one routine and the exercises as changed so far. */
+export type Review = {
+  routineId: string;
+  routineName: string;
+  variationCount: number;
+  variationIndex: number;
+  /** The variation that comes next in the routine's rotation. */
+  nextIndex: number;
+  restSeconds: number;
+  secondsPerSet: number;
+  list: ReviewExercise[];
+};
+
+/** The routine as stored, to start a variation over, and what is on the screen from it. */
+type Opened = { draft: RoutineDraft; review: Review };
+
+/** The routine opened on its next variation; `null` when it does not exist. */
+function openRoutine(db: Db, routineId: string): Opened | null {
+  const stored = getRoutineDraft(db, routineId);
+  if (!stored) return null;
+  const { draft } = stored;
+  const settings = getSettings(db);
+  const variationCount = draft.variations.length;
+  const nextIndex = nextVariationIndex(db, routineId, variationCount);
+  const review: Review = {
+    routineId,
+    routineName: draft.name,
+    variationCount,
+    variationIndex: nextIndex,
+    nextIndex,
+    restSeconds: draft.restSeconds ?? settings.defaultRestSeconds,
+    secondsPerSet: settings.secondsPerSet,
+    list: reviewExercises(draft, nextIndex),
+  };
+  return { draft, review };
+}
+
+export type ReviewDraftApi = {
+  /** `null` while the routine could not be opened; the error was already reported. */
+  review: Review | null;
+  options: StartOption[];
+  estimatedSeconds: number;
+  /** Starts the list over for another variation of the same routine. */
+  selectVariation(index: number): void;
+  /** Starts over on another routine, at its next variation. */
+  selectRoutine(routineId: string): void;
+  replace(key: string, exerciseId: string): void;
+  remove(key: string): void;
+  add(exerciseIds: string[]): void;
+};
+
+function lookUp(db: Db, id: string): ExerciseInfo {
+  const exercise = getExercise(db, id);
+  if (!exercise) throw new Error(`Exercise not found: ${id}`);
+  return { id: exercise.id, name: exercise.name, groupName: exercise.group.name };
+}
+
+/**
+ * The state of the review screen. Nothing is written: the routine is read, and the changes live
+ * here until "Iniciar treino". `replace` and `add` throw for an unknown exercise.
+ */
+export function useReviewDraft(routineId: string): ReviewDraftApi {
+  const db = useDb();
+  // Read once, while rendering, so the screen never shows an empty frame. A failure is kept to
+  // be reported by the effect below: reporting shows a toast, which does not belong in a render.
+  const [first] = useState<{ opened: Opened | null; options: StartOption[]; failure: unknown }>(
+    () => {
+      try {
+        const opened = openRoutine(db, routineId);
+        if (opened === null)
+          return { opened, options: [], failure: new Error(`Routine not found: ${routineId}`) };
+        return { opened, options: listStartOptions(db), failure: null };
+      } catch (failure) {
+        return { opened: null, options: [], failure };
+      }
+    },
+  );
+  const [opened, setOpened] = useState(first.opened);
+  const options = first.options;
+
+  useEffect(() => {
+    if (first.failure !== null) {
+      reportError(first.failure, { screen: SCREEN, action: 'abrir treino' });
+    }
+  }, [first]);
+
+  const review = opened?.review ?? null;
+
+  const selectVariation = useCallback(
+    (index: number) =>
+      setOpened((current) =>
+        current === null
+          ? current
+          : {
+              draft: current.draft,
+              review: {
+                ...current.review,
+                variationIndex: index,
+                list: reviewExercises(current.draft, index),
+              },
+            },
+      ),
+    [],
+  );
+
+  const selectRoutine = useCallback(
+    (id: string) => {
+      try {
+        const next = openRoutine(db, id);
+        if (next === null) throw new Error(`Routine not found: ${id}`);
+        setOpened(next);
+      } catch (error) {
+        reportError(error, { screen: SCREEN, action: 'trocar ficha' });
+      }
+    },
+    [db],
+  );
+
+  const changeList = useCallback(
+    (change: (list: ReviewExercise[]) => ReviewExercise[]) =>
+      setOpened((current) =>
+        current === null
+          ? current
+          : {
+              draft: current.draft,
+              review: { ...current.review, list: change(current.review.list) },
+            },
+      ),
+    [],
+  );
+
+  const replace = useCallback(
+    (key: string, exerciseId: string) => {
+      // Looked up before touching the list, so an unknown id changes nothing.
+      const exercise = lookUp(db, exerciseId);
+      changeList((list) => replaceInReview(list, key, exercise));
+    },
+    [db, changeList],
+  );
+
+  const remove = useCallback(
+    (key: string) => changeList((list) => removeFromReview(list, key)),
+    [changeList],
+  );
+
+  const add = useCallback(
+    (exerciseIds: string[]) => {
+      const exercises = exerciseIds.map((id) => lookUp(db, id));
+      changeList((list) => addToReview(list, exercises));
+    },
+    [db, changeList],
+  );
+
+  const sets = review?.list.reduce((total, item) => total + item.sets.length, 0) ?? 0;
+  const estimatedSeconds = review
+    ? estimateSeconds(sets, review.secondsPerSet, review.restSeconds)
+    : 0;
+
+  return {
+    review,
+    options,
+    estimatedSeconds,
+    selectVariation,
+    selectRoutine,
+    replace,
+    remove,
+    add,
+  };
+}

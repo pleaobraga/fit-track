@@ -1,0 +1,119 @@
+import { useContext } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+
+import type { StartOption } from '@/db/repositories/workoutQueries';
+import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
+
+type Props = {
+  visible: boolean;
+  options: StartOption[];
+  currentRoutineId: string;
+  onSelect: (routineId: string) => void;
+  onClose: () => void;
+};
+
+/** "Qual ficha você vai fazer?": one row per routine that can be started, the current one marked. */
+export function RoutineSwitchSheet({
+  visible,
+  options,
+  currentRoutineId,
+  onSelect,
+  onClose,
+}: Props) {
+  // The app root provides the insets; without them (tests) the sheet has no extra room below.
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <Pressable
+        accessibilityLabel="Fechar"
+        accessibilityRole="button"
+        onPress={onClose}
+        style={styles.backdrop}
+      />
+      <View style={[styles.sheet, { paddingBottom: spacing.xl + bottomInset }]}>
+        <AppText variant="title" style={styles.title}>
+          Qual ficha você vai fazer?
+        </AppText>
+        <View accessibilityRole="radiogroup">
+          {options.map((option) => {
+            const selected = option.routineId === currentRoutineId;
+            return (
+              <Pressable
+                key={option.routineId}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                onPress={() => onSelect(option.routineId)}
+                style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+              >
+                <View style={styles.tile}>
+                  <Icon name="routines" size={20} color={colors.textSecondary} />
+                </View>
+                <View style={styles.text}>
+                  <AppText variant="heading" numberOfLines={1}>
+                    {option.routineName}
+                  </AppText>
+                  {option.variationCount > 1 ? (
+                    <AppText variant="caption" color={colors.textMuted}>
+                      {`variação ${option.variationLabel}`}
+                    </AppText>
+                  ) : null}
+                </View>
+                {selected ? <Icon name="check" size={20} color={colors.accent} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={styles.cancel}>
+          <Button label="Cancelar" variant="tonal" onPress={onClose} />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    maxHeight: '80%',
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: colors.surface1,
+  },
+  title: { marginBottom: spacing.sm, fontFamily: fontFamilies.condensedSemiBold },
+  option: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line1,
+  },
+  pressed: { backgroundColor: colors.surface2 },
+  tile: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: { flex: 1, gap: 2 },
+  cancel: { marginTop: spacing.lg },
+});

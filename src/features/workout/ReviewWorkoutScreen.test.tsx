@@ -1,0 +1,384 @@
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+
+import { getRoutineDraft } from '@/db/repositories/routines';
+import { listStartOptions } from '@/db/repositories/workoutQueries';
+import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { completeSet, getActiveWorkout, getWorkout } from '@/db/repositories/workouts';
+import { workouts } from '@/db/schema';
+import { formatMinutes } from '@/domain/workouts/estimate';
+import { listErrors } from '@/errors/errorLog';
+import { deliverPickedIds } from '@/features/exercises/pickerResult';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
+
+import ReviewWorkoutScreen from './ReviewWorkoutScreen';
+
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockBack = jest.fn();
+let mockParams: { routineId?: string } = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+}));
+const mockRouter = { push: mockPush, replace: mockReplace, back: mockBack };
+
+beforeEach(() => {
+  mockPush.mockReset();
+  mockReplace.mockReset();
+  mockBack.mockReset();
+  mockParams = {};
+});
+
+// The set drawing is hidden from screen readers, so the queries must look at hidden elements too.
+const hidden = { includeHiddenElements: true };
+
+type TestDb = ReturnType<typeof seededDb>;
+
+async function renderReview(db: TestDb, routineId: string) {
+  mockParams = { routineId };
+  return renderWithProviders(<ReviewWorkoutScreen />, { db });
+}
+
+/** "Ficha C": one variation with one exercise of three sets. */
+function saveRoutineC(db: TestDb): string {
+  return saveTestRoutine(db, {
+    name: 'Ficha C',
+    variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+  });
+}
+
+function rowOf(name: string) {
+  return within(screen.getByTestId(`review-row-${name}`));
+}
+
+function workoutCount(db: TestDb): number {
+  return db.select().from(workouts).all().length;
+}
+
+describe('ReviewWorkoutScreen', () => {
+  it('opens on the next variation, marked "a da vez", with the exercise count and the estimate', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    // A1 was done, so A2 is the one of the day and A1 comes after it.
+    const at = new Date(2026, 10, 27, 18).getTime();
+    const done = startTestWorkout(db, { routineId, now: at });
+    const first = getWorkout(db, done)?.exercises[0]?.sets[0];
+    completeSet(db, first?.id ?? '', { kind: 'warmup', loadGrams: 50_000, reps: 10 }, at + 60_000);
+    finishWorkout(db, done);
+    await renderReview(db, routineId);
+
+    const option = listStartOptions(db)[0];
+    expect(screen.getByText('Conferir o treino')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    const a2 = screen.getByRole('button', { name: /A2/ });
+    expect(a2).toBeSelected();
+    expect(within(a2).getByText('a da vez')).toBeOnTheScreen();
+    const a1 = screen.getByRole('button', { name: /A1/ });
+    expect(a1).not.toBeSelected();
+    expect(within(a1).getByText('próxima')).toBeOnTheScreen();
+    expect(screen.getByText('1 exercício')).toBeOnTheScreen();
+    expect(
+      screen.getByText(`cerca de ${formatMinutes(option?.estimatedSeconds ?? 0)}`),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
+    expect(screen.queryByText('Leg press 45°')).not.toBeOnTheScreen();
+    expect(
+      screen.getByText('O que você mudar aqui vale só para hoje. A ficha não é alterada.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows the planned sets of every exercise, with its group and its set drawing', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+
+    expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
+    expect(screen.getByText('cerca de 23 min')).toBeOnTheScreen();
+    const row = rowOf('Leg press 45°');
+    expect(row.getByText('Quadríceps')).toBeOnTheScreen();
+    expect(row.getByText('1 aquec. + 2 trab.')).toBeOnTheScreen();
+    expect(row.getAllByTestId('mini-plate', hidden)).toHaveLength(3);
+  });
+
+  it('shows no variation tabs for a routine with one variation', async () => {
+    const db = seededDb();
+    const routineId = saveRoutineC(db);
+    await renderReview(db, routineId);
+
+    expect(screen.getByText('Ficha C')).toBeOnTheScreen();
+    expect(screen.getByText('1 exercício')).toBeOnTheScreen();
+    expect(screen.queryByText('a da vez')).not.toBeOnTheScreen();
+    expect(screen.queryByText('próxima')).not.toBeOnTheScreen();
+  });
+
+  it('switches variation and routine, restarting the list', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    saveRoutineC(db);
+    await renderReview(db, routineId);
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar Leg press 45° do treino de hoje' }),
+    );
+    expect(screen.getByText('3 exercícios')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: /A2/ }));
+    expect(screen.getByText('1 exercício')).toBeOnTheScreen();
+    expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: /A1/ }));
+    expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
+    expect(screen.getByText('Leg press 45°')).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar Leg press 45° do treino de hoje' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+    expect(screen.getByText('Qual ficha você vai fazer?')).toBeOnTheScreen();
+    const current = screen.getByRole('radio', { name: /Ficha A/ });
+    expect(current).toBeChecked();
+    expect(within(current).getByText('variação A1')).toBeOnTheScreen();
+    const other = screen.getByRole('radio', { name: /Ficha C/ });
+    expect(other).not.toBeChecked();
+    expect(within(other).queryByText(/variação/)).not.toBeOnTheScreen();
+
+    await fireEvent.press(other);
+
+    expect(screen.queryByText('Qual ficha você vai fazer?')).not.toBeOnTheScreen();
+    expect(screen.getByText('Voador')).toBeOnTheScreen();
+    expect(screen.getByText('1 exercício')).toBeOnTheScreen();
+    expect(screen.queryByText('Leg press 45°')).not.toBeOnTheScreen();
+
+    // Back on Ficha A the list starts over, with the exercise that had been taken out.
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+    await fireEvent.press(screen.getByRole('radio', { name: /Ficha A/ }));
+    expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
+  });
+
+  it('closes the routine sheet without changing anything from "Cancelar"', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    saveRoutineC(db);
+    await renderReview(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByText('Qual ficha você vai fazer?')).not.toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
+  });
+
+  it('updates the count and the estimate when an exercise is removed', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+    expect(screen.getByText('cerca de 23 min')).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar Rosca direta com barra do treino de hoje' }),
+    );
+
+    expect(screen.getByText('3 exercícios')).toBeOnTheScreen();
+    // 9 sets: 9 minutes of sets and 8 of rest.
+    expect(screen.getByText('cerca de 17 min')).toBeOnTheScreen();
+    expect(screen.queryByText('Rosca direta com barra')).not.toBeOnTheScreen();
+  });
+
+  it('disables "Iniciar treino" with no exercise left', async () => {
+    const db = seededDb();
+    const routineId = saveRoutineC(db);
+    await renderReview(db, routineId);
+    expect(screen.getByRole('button', { name: 'Iniciar treino' })).toBeEnabled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Tirar Voador do treino de hoje' }));
+
+    expect(screen.getByText('0 exercícios')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Iniciar treino' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+    expect(workoutCount(db)).toBe(0);
+  });
+
+  it('swaps an exercise through the picker, leaving out the ones already listed', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar Leg press 45°' }));
+
+    const listed = [
+      'Leg press 45°',
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+      'Rosca direta com barra',
+    ].map((name) => exerciseId(db, name));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/pick-exercise',
+      params: { mode: 'single', exclude: listed.join(',') },
+    });
+
+    await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
+
+    expect(screen.queryByText('Leg press 45°')).not.toBeOnTheScreen();
+    const row = rowOf('Voador');
+    expect(row.getByText('1 aquec. + 2 trab.')).toBeOnTheScreen();
+    expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
+  });
+
+  it('adds exercises through the picker with two work sets each', async () => {
+    const db = seededDb();
+    const routineId = saveRoutineC(db);
+    await renderReview(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/pick-exercise',
+      params: { mode: 'multiple', exclude: exerciseId(db, 'Voador') },
+    });
+
+    await act(async () =>
+      deliverPickedIds([
+        exerciseId(db, 'Remada curvada com barra'),
+        exerciseId(db, 'Agachamento livre'),
+      ]),
+    );
+
+    expect(screen.getByText('3 exercícios')).toBeOnTheScreen();
+    expect(rowOf('Remada curvada com barra').getByText('2 trab.')).toBeOnTheScreen();
+    expect(rowOf('Agachamento livre').getAllByTestId('mini-plate', hidden)).toHaveLength(2);
+  });
+
+  it('starts the workout with what is on screen and goes to its first exercise', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar Remada curvada com barra do treino de hoje' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar Leg press 45°' }));
+    await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    const started = getActiveWorkout(db);
+    expect(started).not.toBeNull();
+    expect(started?.routineName).toBe('Ficha A');
+    expect(started?.variationIndex).toBe(0);
+    expect(started?.exercises.map((item) => item.exerciseName)).toEqual([
+      'Voador',
+      'Puxada alta pela frente',
+      'Rosca direta com barra',
+    ]);
+    expect(started?.exercises[0]).toMatchObject({ originalExerciseName: 'Leg press 45°' });
+    expect(started?.exercises[1]?.originalExerciseName).toBeNull();
+    expect(started?.exercises[0]?.sets.map((set) => set.plannedLoadGrams)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(started?.exercises[1]?.sets.map((set) => set.plannedLoadGrams)).toEqual([
+      20000, 80000, 80000,
+    ]);
+    expect(mockReplace).toHaveBeenCalledWith(`/workout/${started?.id}`);
+    expect(mockPush).toHaveBeenLastCalledWith(`/workout/${started?.id}/exercise/0`);
+  });
+
+  it('starts one workout when "Iniciar treino" is pressed twice', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+    const start = screen.getByRole('button', { name: 'Iniciar treino' });
+
+    await fireEvent.press(start);
+    await fireEvent.press(start);
+
+    expect(workoutCount(db)).toBe(1);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Já existe um treino em andamento.')).not.toBeOnTheScreen();
+    expect(listErrors(db)).toHaveLength(0);
+  });
+
+  it('shows the message of a rule broken at the start and lets the user try again', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const other = startTestWorkout(db, { routineId });
+    await renderReview(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    expect(await screen.findByText('Já existe um treino em andamento.')).toBeOnTheScreen();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(listErrors(db)).toHaveLength(0);
+
+    finishWorkout(db, other);
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an unexpected error at the start', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+    jest.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', screen: 'Conferir o treino' });
+    expect(mockReplace).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it('leaves the routine untouched', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const before = getRoutineDraft(db, routineId)?.draft;
+    await renderReview(db, routineId);
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar Leg press 45° do treino de hoje' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar Remada curvada com barra' }));
+    await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    // Starting a workout marks the routine as used; its content is what must stay.
+    expect(getRoutineDraft(db, routineId)?.draft).toEqual(before);
+  });
+
+  it('writes nothing when the user goes back', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const before = getRoutineDraft(db, routineId)?.draft;
+    await renderReview(db, routineId);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar Leg press 45° do treino de hoje' }),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(workoutCount(db)).toBe(0);
+    // Starting a workout marks the routine as used; its content is what must stay.
+    expect(getRoutineDraft(db, routineId)?.draft).toEqual(before);
+  });
+
+  it('reports and goes back when the routine does not exist', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    await renderReview(db, 'missing');
+
+    expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(listErrors(db)[0]).toMatchObject({ screen: 'Conferir o treino' });
+    expect(mockBack).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+});

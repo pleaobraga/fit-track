@@ -1,0 +1,249 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { useDb } from '@/db/DbProvider';
+import { startWorkout } from '@/db/repositories/workouts';
+import { ValidationError } from '@/db/types';
+import { variationLabel } from '@/domain/routines/recurrence';
+import { formatMinutes } from '@/domain/workouts/estimate';
+import { reportError } from '@/errors/reportError';
+import { usePickerResult } from '@/features/exercises/pickerResult';
+import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
+import { Screen } from '@/ui/Screen';
+import { useToast } from '@/ui/toast/useToast';
+import { TopBar } from '@/ui/TopBar';
+
+import { OutlinedAction } from '../routines/OutlinedAction';
+import { ReviewExerciseRow } from './ReviewExerciseRow';
+import { RoutineSwitchSheet } from './RoutineSwitchSheet';
+import { toStartInput, useReviewDraft } from './useReviewDraft';
+import { notifyWorkoutsChanged } from './useWorkout';
+
+const SCREEN = 'Conferir o treino';
+
+function exerciseCount(count: number): string {
+  return count === 1 ? '1 exercício' : `${count} exercícios`;
+}
+
+/**
+ * Review before the workout starts: the routine and variation of the day, with the exercises
+ * that can be swapped, dropped or added for today only. Nothing is written until "Iniciar
+ * treino"; going back leaves no trace.
+ */
+export default function ReviewWorkoutScreen() {
+  const db = useDb();
+  const router = useRouter();
+  const toast = useToast();
+  const params = useLocalSearchParams<{ routineId?: string | string[] }>();
+  const routineId =
+    (Array.isArray(params.routineId) ? params.routineId[0] : params.routineId) ?? '';
+  const draft = useReviewDraft(routineId);
+  const { review } = draft;
+
+  const [switching, setSwitching] = useState(false);
+  // The row whose exercise the picker is going to replace.
+  const swapping = useRef<string | null>(null);
+  // Set at the first press and kept: the workout starts once, and the screen is then replaced.
+  const starting = useRef(false);
+
+  const swapPicker = usePickerResult((ids) => {
+    const key = swapping.current;
+    swapping.current = null;
+    const [id] = ids;
+    if (key === null || id === undefined) return;
+    try {
+      draft.replace(key, id);
+    } catch (error) {
+      reportError(error, { screen: SCREEN, action: 'trocar exercício' });
+    }
+  });
+  const addPicker = usePickerResult((ids) => {
+    try {
+      draft.add(ids);
+    } catch (error) {
+      reportError(error, { screen: SCREEN, action: 'adicionar exercícios' });
+    }
+  });
+
+  // The routine could not be opened (the error was reported): there is nothing to review.
+  const missing = review === null;
+  useEffect(() => {
+    if (missing) router.back();
+    // `router` may be a new object on every render; only the routine failing to open matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missing]);
+
+  if (review === null) {
+    return (
+      <Screen>
+        <TopBar title="Conferir o treino" onBack={() => router.back()} />
+      </Screen>
+    );
+  }
+
+  const listedIds = review.list.map((item) => item.exerciseId);
+  // The rotation continues from the variation of the day: the one after it comes next.
+  const upcomingIndex = (review.nextIndex + 1) % review.variationCount;
+
+  const start = () => {
+    if (starting.current) return;
+    starting.current = true;
+    let id: string;
+    try {
+      id = startWorkout(db, toStartInput(review.routineId, review.variationIndex, review.list)).id;
+      notifyWorkoutsChanged();
+    } catch (error) {
+      starting.current = false;
+      if (error instanceof ValidationError) {
+        toast.show({ message: error.message });
+      } else {
+        reportError(error, { screen: SCREEN, action: 'iniciar treino' });
+      }
+      return;
+    }
+    router.replace(`/workout/${id}`);
+    router.push(`/workout/${id}/exercise/0`);
+  };
+
+  return (
+    <Screen>
+      <TopBar title="Conferir o treino" onBack={() => router.back()} />
+      <ScrollView style={styles.fill} keyboardShouldPersistTaps="handled">
+        <View style={styles.heading}>
+          <View style={styles.name}>
+            <AppText variant="title" numberOfLines={1}>
+              {review.routineName}
+            </AppText>
+          </View>
+          <OutlinedAction label="Trocar ficha" icon="swap" onPress={() => setSwitching(true)} />
+        </View>
+
+        {review.variationCount > 1 ? (
+          <View style={styles.tabs}>
+            {Array.from({ length: review.variationCount }, (_, index) => {
+              const on = index === review.variationIndex;
+              const hint =
+                index === review.nextIndex
+                  ? 'a da vez'
+                  : index === upcomingIndex
+                    ? 'próxima'
+                    : null;
+              const label = variationLabel(review.routineName, index, review.variationCount);
+              return (
+                <Pressable
+                  key={index}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => draft.selectVariation(index)}
+                  style={[styles.tab, on && styles.tabOn]}
+                >
+                  <AppText variant="heading" color={on ? colors.background : colors.textSecondary}>
+                    {label}
+                  </AppText>
+                  {hint ? (
+                    <AppText variant="caption" color={on ? colors.background : colors.textMuted}>
+                      {hint}
+                    </AppText>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        <View style={styles.facts}>
+          <View style={styles.fact}>
+            <Icon name="dumbbell" size={15} color={colors.textMuted} />
+            <AppText variant="label" color={colors.textSecondary}>
+              {exerciseCount(review.list.length)}
+            </AppText>
+          </View>
+          <View style={styles.fact}>
+            <Icon name="clock" size={15} color={colors.textMuted} />
+            <AppText variant="label" color={colors.textSecondary}>
+              {`cerca de ${formatMinutes(draft.estimatedSeconds)}`}
+            </AppText>
+          </View>
+        </View>
+
+        <View>
+          {review.list.map((item) => (
+            <ReviewExerciseRow
+              key={item.key}
+              exercise={item}
+              onSwap={() => {
+                swapping.current = item.key;
+                swapPicker.open({ mode: 'single', exclude: listedIds });
+              }}
+              onRemove={() => draft.remove(item.key)}
+            />
+          ))}
+        </View>
+
+        <View style={styles.add}>
+          <OutlinedAction
+            label="Adicionar exercício"
+            icon="plus"
+            color={colors.accent}
+            onPress={() => addPicker.open({ mode: 'multiple', exclude: listedIds })}
+          />
+        </View>
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <AppText variant="caption" color={colors.textMuted} style={styles.note}>
+          O que você mudar aqui vale só para hoje. A ficha não é alterada.
+        </AppText>
+        <Button
+          label="Iniciar treino"
+          icon="play"
+          variant="primary"
+          disabled={review.list.length === 0}
+          onPress={start}
+        />
+      </View>
+
+      <RoutineSwitchSheet
+        visible={switching}
+        options={draft.options}
+        currentRoutineId={review.routineId}
+        onSelect={(id) => {
+          setSwitching(false);
+          if (id !== review.routineId) draft.selectRoutine(id);
+        }}
+        onClose={() => setSwitching(false)}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingTop: spacing.sm,
+  },
+  name: { flex: 1 },
+  tabs: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+  tab: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabOn: { backgroundColor: colors.accent },
+  facts: { flexDirection: 'row', gap: spacing.xl, marginTop: spacing.md, marginBottom: spacing.sm },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  add: { marginTop: spacing.lg, marginBottom: spacing.lg },
+  footer: { gap: spacing.md, paddingTop: spacing.md },
+  note: { textAlign: 'center', fontFamily: fontFamilies.regular },
+});

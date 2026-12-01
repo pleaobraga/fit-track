@@ -308,8 +308,8 @@ export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-
     () => ({ viewportWidth, itemWidth, count }),
     [viewportWidth, itemWidth, count],
   );
-  // The row rests only with a set's edge at the gutter, so the left edge never cuts a set.
-  const { gutter, maxStep } = barLayout(measures);
+  // The row rests at the first set, with a set's edge right after the left strip, or at the last.
+  const { gutter } = barLayout(measures);
   const snapOffsets = useMemo(() => restingOffsets(measures), [measures]);
   const centeredOffset =
     viewportWidth > 0 && currentIndex >= 0
@@ -358,7 +358,6 @@ export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-
           testID={`${testID}-scroll`}
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={maxStep > 0 ? { paddingHorizontal: gutter } : undefined}
           snapToOffsets={snapOffsets}
           decelerationRate="fast"
           scrollEventThrottle={16}

@@ -1213,6 +1213,7 @@ describe('LogSetScreen', () => {
       expect(
         within(screen.getByTestId('exercise-nav')).getByRole('button', { name: 'Encerrar treino' }),
       ).toBe(button);
+      expect(JSON.stringify(screen.toJSON())).toContain('lucide-circle-check-big');
     });
 
     it('shows no "Encerrar treino" while a set is pending, on any exercise', async () => {

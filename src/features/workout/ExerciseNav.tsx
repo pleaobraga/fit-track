@@ -80,7 +80,7 @@ function EndButton({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [styles.button, styles.end, pressed && styles.pressed]}
     >
-      <Icon name="stop" size={16} color={colors.accent} />
+      <Icon name="finish" size={16} color={colors.accent} />
       <AppText variant="heading" color={colors.accent}>
         Encerrar treino
       </AppText>

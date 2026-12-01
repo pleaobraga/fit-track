@@ -31,4 +31,18 @@ describe('Icon', () => {
     if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
     expect(svg.props.className).toBe('lucide lucide-chevron-down');
   });
+
+  it('draws "stop" as the circled stop, for the stopwatch and the paused bar', async () => {
+    const { toJSON } = await render(<Icon name="stop" />);
+    const svg = toJSON();
+    if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+    expect(svg.props.className).toBe('lucide lucide-circle-stop lucide-stop-circle');
+  });
+
+  it('draws "finish" as the circled check of "Encerrar treino"', async () => {
+    const { toJSON } = await render(<Icon name="finish" />);
+    const svg = toJSON();
+    if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+    expect(svg.props.className).toBe('lucide lucide-circle-check-big lucide-check-circle');
+  });
 });

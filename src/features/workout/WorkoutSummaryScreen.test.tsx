@@ -317,6 +317,7 @@ describe('WorkoutSummaryScreen', () => {
 
       const button = screen.getByRole('button', { name: 'Encerrar treino' });
       expect(button).toHaveStyle({ backgroundColor: colors.accent });
+      expect(JSON.stringify(screen.toJSON())).toContain('lucide-circle-check-big');
     });
 
     it('keeps "Salvar alterações" in edit mode, and brings "Encerrar treino" back when it is left', async () => {

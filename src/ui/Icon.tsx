@@ -4,6 +4,8 @@ import {
   BatteryCharging,
   Calendar,
   Check,
+  CircleCheckBig,
+  CircleStop,
   ChartColumn,
   ChevronDown,
   ChevronLeft,
@@ -27,7 +29,6 @@ import {
   Search,
   Settings2,
   SkipForward,
-  Square,
   Trash2,
   TriangleAlert,
   Undo2,
@@ -75,7 +76,9 @@ const icons = {
   // The workout screens: pause, resume, stop, skip an exercise, elapsed time.
   pause: Pause,
   play: Play,
-  stop: Square,
+  stop: CircleStop,
+  // "Encerrar treino": the circled check of the two buttons that end the workout.
+  finish: CircleCheckBig,
   skip: SkipForward,
   clock: Clock,
   // A rest day: the charging battery chosen in the mockups, never picked per screen.

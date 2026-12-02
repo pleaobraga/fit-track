@@ -10,6 +10,7 @@ import { exercises } from '@/db/schema';
 import type { Db } from '@/db/types';
 import type { SetDraft } from '@/domain/routines/types';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
+import { answerMeasureInWindow, deferMeasureInWindow } from '@/testing/measureInWindow';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import {
   exerciseDraft,
@@ -2067,6 +2068,12 @@ describe('LogSetScreen: removing a set by holding its plate', () => {
   const hint = () =>
     screen.queryByText('Toque no X para remover a série · toque fora para cancelar');
   const anyX = () => screen.queryByLabelText(/^Remover (aquec|trab)\./);
+  // The measure of a held plate answers, as in the window; the X is not offered before it does.
+  let measure: jest.SpyInstance;
+  beforeEach(() => {
+    measure = answerMeasureInWindow({ x: 120, y: 340, width: 50, height: 34 });
+  });
+  afterEach(() => measure.mockRestore());
 
   it('shows the X after a long press on a pending set, and removes the set on the X', async () => {
     const setup = fixture();
@@ -2091,13 +2098,6 @@ describe('LogSetScreen: removing a set by holding its plate', () => {
   });
 
   it('places the X at the corner of the plate once the plate is measured', async () => {
-    const measure = jest
-      .spyOn(View.prototype, 'measureInWindow')
-
-      .mockImplementation((...args: unknown[]) => {
-        const [callback] = args;
-        if (typeof callback === 'function') callback(120, 340, 50, 34);
-      });
     const setup = fixture();
     await renderLogSet(setup);
     const [, , , third] = setsOf(setup.db, setup.workoutId);
@@ -2106,7 +2106,63 @@ describe('LogSetScreen: removing a set by holding its plate', () => {
 
     const x = screen.getByRole('button', { name: 'Remover trab. 3' });
     expect(StyleSheet.flatten(x.props.style)).toMatchObject({ left: 156, top: 328 });
-    measure.mockRestore();
+  });
+
+  it('offers no X while the plate is not measured, and a press outside cancels', async () => {
+    const pending = deferMeasureInWindow();
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , , third] = setsOf(setup.db, setup.workoutId);
+
+    await holdPlate(third?.id);
+
+    expect(hint()).toBeOnTheScreen();
+    expect(anyX()).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar remoção' }));
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
+    expect(hint()).not.toBeOnTheScreen();
+    expect(pending.asked()).toBe(1);
+  });
+
+  it('places the X for the plate held last when the measure of an earlier one answers late', async () => {
+    const pending = deferMeasureInWindow();
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , second, third] = setsOf(setup.db, setup.workoutId);
+    await holdPlate(second?.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar remoção' }));
+    await holdPlate(third?.id);
+    expect(pending.asked()).toBe(2);
+
+    // The first plate's answer arrives after the second one is held: it places nothing.
+    await act(async () => pending.answer(0, { x: 10, y: 20, width: 50, height: 34 }));
+    expect(anyX()).not.toBeOnTheScreen();
+
+    await act(async () => pending.answer(1, { x: 120, y: 340, width: 50, height: 34 }));
+    expect(screen.queryByRole('button', { name: 'Remover trab. 2' })).not.toBeOnTheScreen();
+    const x = screen.getByRole('button', { name: 'Remover trab. 3' });
+    expect(StyleSheet.flatten(x.props.style)).toMatchObject({ left: 156, top: 328 });
+    await fireEvent.press(x);
+
+    const ids = setsOf(setup.db, setup.workoutId).map((set) => set.id);
+    expect(ids).toContain(second?.id);
+    expect(ids).not.toContain(third?.id);
+    expect(ids).toHaveLength(3);
+  });
+
+  it('does not bring the X back when the measure answers after the plate was let go', async () => {
+    const pending = deferMeasureInWindow();
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , , third] = setsOf(setup.db, setup.workoutId);
+    await holdPlate(third?.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar remoção' }));
+
+    await act(async () => pending.answer(0, { x: 120, y: 340, width: 50, height: 34 }));
+
+    expect(anyX()).not.toBeOnTheScreen();
+    expect(hint()).not.toBeOnTheScreen();
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
   });
 
   it('removes a done set the same way: it leaves the workout, with what was recorded', async () => {
@@ -2724,9 +2780,11 @@ describe('LogSetScreen: sets measured by time', () => {
     await elapse(5_000);
     expect(screen.getByRole('button', { name: 'Parar' })).toBeOnTheScreen();
     const [running] = setsOf(setup.db, setup.workoutId);
+    const measure = answerMeasureInWindow({ x: 120, y: 340, width: 50, height: 34 });
 
     await fireEvent(screen.getByTestId(`plate-bar-item-${running?.id}`), 'longPress');
     await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 1' }));
+    measure.mockRestore();
 
     const left = setsOf(setup.db, setup.workoutId);
     expect(left).toHaveLength(2);

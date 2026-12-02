@@ -3,7 +3,7 @@
     "name": "Fit Track",
     "slug": "fit-track",
     "scheme": "fittrack",
-    "version": "0.4.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000000",
@@ -11,7 +11,7 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "io.github.pleaobraga.fittrack",
-      "versionCode": 4,
+      "versionCode": 5,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",

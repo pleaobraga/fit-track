@@ -1,10 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
-import { spokenSeconds } from '@/domain/analysis/comparison';
+import { spokenSeconds, type Diff } from '@/domain/analysis/comparison';
 import { formatWork } from '@/domain/analysis/work';
 import { formatSetTime } from '@/domain/measure';
 import { colors, fontFamilies } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+
+import { DiffValue } from './DiffValue';
 
 type Props = {
   label: string;
@@ -14,6 +16,8 @@ type Props = {
   fraction: number;
   /** The total time of an exercise done by time, which has no work to show. */
   timedSeconds?: number | null;
+  /** A second line under the bar (mockup 37, ".l2"): a note on the left, the difference on the right. */
+  footer?: { note: string; diff: Diff | null; spoken: string };
 };
 
 function clampFraction(fraction: number): number {
@@ -23,16 +27,25 @@ function clampFraction(fraction: number): number {
 /**
  * One line of a work comparison: the label, the work, and a bar as long as its share of the
  * biggest one (mockup 15, ".hb"). With no work there is no bar; an exercise done by time shows
- * its total time instead. The row is one element for a screen reader: "Supino reto, 560 kg".
+ * its total time instead. The row is one element for a screen reader: "Supino reto, 560 kg", and
+ * with a footer "Quadríceps, 12.400 kg, 15 séries, 1.150 kg a mais que na semana anterior".
  */
-export function WorkBarRow({ label, work, fraction, timedSeconds }: Props) {
+export function WorkBarRow({ label, work, fraction, timedSeconds, footer }: Props) {
   const hasWork = work > 0;
   const timed = !hasWork && timedSeconds !== undefined && timedSeconds !== null;
   const value = timed ? formatSetTime(timedSeconds) : formatWork(work);
   const spokenValue = timed ? spokenSeconds(timedSeconds) : value;
   const valueColor = hasWork ? colors.text : timed ? colors.textMuted : colors.textFaint;
   return (
-    <View accessible accessibilityLabel={`${label}, ${spokenValue}`} style={styles.row}>
+    <View
+      accessible
+      accessibilityLabel={
+        footer === undefined
+          ? `${label}, ${spokenValue}`
+          : `${label}, ${spokenValue}, ${footer.spoken}`
+      }
+      style={styles.row}
+    >
       <View style={styles.line}>
         <AppText
           variant="label"
@@ -52,6 +65,14 @@ export function WorkBarRow({ label, work, fraction, timedSeconds }: Props) {
           style={[styles.bar, { width: `${clampFraction(fraction) * 100}%` }]}
         />
       ) : null}
+      {footer !== undefined ? (
+        <View style={styles.footer}>
+          <AppText variant="caption" color={colors.textMuted}>
+            {footer.note}
+          </AppText>
+          {footer.diff !== null ? <DiffValue diff={footer.diff} /> : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -62,6 +83,12 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingLeft: 8 },
   label: { flexShrink: 1 },
   value: { fontFamily: fontFamilies.semiBold },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    paddingLeft: 8,
+  },
   bar: {
     height: 10,
     marginTop: 4,

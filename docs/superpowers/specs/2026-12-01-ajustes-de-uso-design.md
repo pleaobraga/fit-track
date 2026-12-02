@@ -13,6 +13,7 @@ No mesmo dia o usuário aprovou a biblioteca `expo-keep-awake`, para manter a te
 - Série de aquecimento não é tratada como série de trabalho. Um exercício em que só foram feitas séries de aquecimento **não foi feito**. (decidido em 01/12/2026: "séries de aquecimento não devem ser tratadas como séries de trabalho, séries de trabalho que realmente contam; se eu fizer só séries de aquecimento no exercício significa que eu não fiz o exercício")
 - "Exercício feito", neste documento, quer dizer: pelo menos uma série de **trabalho** feita.
 - A mesma regra vale nas análises (ver `2026-12-01-analises-design.md`, "A posição" e "Onde ficam as análises").
+- Exceção: um exercício que não tem nenhuma série de trabalho (todas as séries são de aquecimento) conta como feito assim que tem uma série feita. O "Próximo" não pergunta nada sobre ele quando tem série feita; quando não tem nenhuma, pergunta, com a linha "Nenhuma série foi feita neste exercício.". Nas análises ele continua de fora, porque não há trabalho a medir. (proposta, da revisão final; o usuário ainda não confirmou)
 
 ## 1. Descanso entre séries, na montagem da ficha
 
@@ -27,6 +28,8 @@ Tela de referência: [33-descanso-entre-series](telas/33-descanso-entre-series.h
 - A lista fica com cinco tempos: 01:00, 01:30, 02:00, 02:30 e 03:00. Saem os menores que um minuto (00:30 e 00:45). (decidido: "pode retirar as opções menores que 1 min"; o 02:30 e o 03:00, que ele pediu, já faziam parte da lista)
 - Uma ficha que já tenha 30 ou 45 segundos gravados continua com esse tempo, mostrado como `00:30` ou `00:45`, até o usuário escolher outro; a lista só não o oferece mais. (proposta)
 - O que não muda: o valor gravado (segundos), as fichas já cadastradas e os outros lugares que escrevem o descanso por extenso (o histórico de alterações da ficha e a ficha arquivada continuam com "1 min 30 s"). (proposta)
+- Enquanto a lista de tempos está aberta, a borda do campo e o relógio ficam amarelos (como no quadro 3 da tela 33). (proposta, do plano)
+- O "Descanso padrão" das Configurações continua escrito por extenso ("1 min 30 s"); só o campo da edição da ficha usa `01:30`. (proposta, do plano)
 
 Caminhos considerados: digitar o tempo em minutos e segundos (opção A da tela 33), digitar só os segundos (opção B) e manter a lista com a escrita nova (escolhido). O usuário preferiu a lista: é um toque, e os tempos que ele usa já estão nela.
 

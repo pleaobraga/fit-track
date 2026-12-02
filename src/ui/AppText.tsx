@@ -9,6 +9,8 @@ type Props = {
   children: ReactNode;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  /** What happens to the end of a line cut by `numberOfLines`; "clip" cuts without an ellipsis. */
+  ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip';
   testID?: string;
   /** Tells how the text broke into lines, for a caller that has to know if it was cut. */
   onTextLayout?: (event: TextLayoutEvent) => void;
@@ -20,6 +22,7 @@ export function AppText({
   children,
   style,
   numberOfLines,
+  ellipsizeMode,
   testID,
   onTextLayout,
 }: Props) {
@@ -27,6 +30,7 @@ export function AppText({
     <Text
       style={[typography[variant], { color }, style]}
       numberOfLines={numberOfLines}
+      ellipsizeMode={ellipsizeMode}
       testID={testID}
       onTextLayout={onTextLayout}
     >

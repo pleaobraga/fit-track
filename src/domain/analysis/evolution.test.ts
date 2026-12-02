@@ -9,7 +9,9 @@ import {
   longestSet,
   measuresIn,
   positionChanges,
+  setLine,
   setsLine,
+  setsSeparator,
   type EvolutionPoint,
   type ExerciseSession,
   type SessionSet,
@@ -233,8 +235,17 @@ describe('formatting', () => {
     const points = evolutionPoints(bench, 'reps');
     expect(setsLine(pointAt(7, points).workSets)).toBe('70 × 10, 75 × 8');
     const plank = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 45, 10000)])], 'time');
-    expect(setsLine(pointAt(0, plank).workSets)).toBe('50 s, 10 kg × 45 s');
+    expect(setsLine(pointAt(0, plank).workSets)).toBe('0:50 · 10 kg × 0:45');
     expect(setsLine([])).toBe('');
+  });
+
+  it('writes one set and the separator of a line by measure', () => {
+    expect(setLine(timeSet(1, 60))).toBe('1:00');
+    expect(setLine(timeSet(1, 45, 10000))).toBe('10 kg × 0:45');
+    expect(setLine(repsSet(0, 1, 'work', 70, 10))).toBe('70 × 10');
+    expect(setsSeparator([timeSet(1, 60)])).toBe(' · ');
+    expect(setsSeparator([repsSet(0, 1, 'work', 70, 10)])).toBe(', ');
+    expect(setsSeparator([])).toBe(', ');
   });
 
   it('has the chart titles of each measure', () => {

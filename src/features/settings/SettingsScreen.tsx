@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { APP_VERSION } from '@/appInfo';
 import { useDb } from '@/db/DbProvider';
 import { getSettings, updateSettings, type Settings } from '@/db/repositories/settings';
-import { formatSeconds } from '@/domain/duration';
+import { formatClockTime, formatSeconds } from '@/domain/duration';
 import { formatLoad } from '@/domain/load';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
 import { reportError } from '@/errors/reportError';
@@ -51,7 +51,7 @@ const defaultRest: ChoiceDefinition = {
   label: 'Descanso padrão',
   hint: 'quando a ficha não define',
   options: DEFAULT_REST_OPTIONS,
-  format: formatSeconds,
+  format: formatClockTime,
 };
 
 const loadStep: ChoiceDefinition = {

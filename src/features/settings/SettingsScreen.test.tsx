@@ -1,9 +1,10 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 
-import { getSettings } from '@/db/repositories/settings';
+import { getSettings, updateSettings } from '@/db/repositories/settings';
 import { formatErrorLog, listErrors, recordError } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { seededDb } from '@/testing/routineFixtures';
 
 import SettingsScreen from './SettingsScreen';
 import appConfig from '../../../app.json';
@@ -28,7 +29,7 @@ describe('SettingsScreen', () => {
     expect(screen.getByText('Tempo por série')).toBeOnTheScreen();
     expect(screen.getByText('1 min')).toBeOnTheScreen();
     expect(screen.getByText('Descanso padrão')).toBeOnTheScreen();
-    expect(screen.getByText('2 min')).toBeOnTheScreen();
+    expect(screen.getByText('02:00')).toBeOnTheScreen();
     expect(screen.getByText('Passo da carga')).toBeOnTheScreen();
     expect(screen.getByText('2,5 kg')).toBeOnTheScreen();
     expect(screen.getByText('Versão do app')).toBeOnTheScreen();
@@ -61,11 +62,11 @@ describe('SettingsScreen', () => {
       '2 min',
     ]);
     expect(await optionsOf('Descanso padrão')).toEqual([
-      '1 min',
-      '1 min 30 s',
-      '2 min',
-      '2 min 30 s',
-      '3 min',
+      '01:00',
+      '01:30',
+      '02:00',
+      '02:30',
+      '03:00',
     ]);
     expect(await optionsOf('Passo da carga')).toEqual([
       '0,5 kg',
@@ -110,12 +111,23 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByText('Tempo por série'));
     await fireEvent.press(screen.getByText('1 min 30 s'));
     await fireEvent.press(screen.getByText('Descanso padrão'));
-    await fireEvent.press(screen.getByText('3 min'));
+    await fireEvent.press(screen.getByText('03:00'));
 
     const stored = getSettings(db);
     expect(stored.secondsPerSet).toBe(90);
     expect(stored.defaultRestSeconds).toBe(180);
     expect(stored.loadStepGrams).toBe(2500);
+  });
+
+  it('writes a default rest that is not on the list as 00:45', async () => {
+    const db = seededDb();
+    updateSettings(db, { defaultRestSeconds: 45 });
+    await renderWithProviders(<SettingsScreen />, { db });
+
+    expect(screen.getByText('00:45')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Descanso padrão'));
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    screen.getAllByRole('radio').forEach((radio) => expect(radio).not.toBeChecked());
   });
 
   it('says "Configuração salva" after a setting changes', async () => {

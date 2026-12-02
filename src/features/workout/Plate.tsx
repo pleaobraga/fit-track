@@ -38,6 +38,8 @@ const HALO_SPREAD: Record<PlateSize, number> = { large: 4, small: 3, mini: 0 };
 const HALO_OPACITY: Record<SetKind, number> = { work: 0.18, warmup: 0.24 };
 // A warm-up that is still to do keeps a dimmed blue outline at the small sizes (mockup 18).
 const DIMMED_WARMUP_OPACITY = 0.65;
+/** A held plate is drawn a little bigger than the others. */
+const HELD_SCALE = 1.12;
 
 type Props = {
   kind: SetKind;
@@ -45,11 +47,13 @@ type Props = {
   /** The set of the moment: outlined in its colour with a halo around it. */
   current: boolean;
   size: PlateSize;
+  /** The plate being held to remove its set: drawn at 1.12 of its size. */
+  held?: boolean;
   testID?: string;
 };
 
 /** One set drawn as a lying-down dumbbell: two weights joined by a thin handle. */
-export function Plate({ kind, state, current, size, testID }: Props) {
+export function Plate({ kind, state, current, size, held = false, testID }: Props) {
   const kindColor = kind === 'warmup' ? colors.warmup : colors.accent;
   const isAdd = state === 'add';
   const { width, height, weight, handle } = (isAdd ? ADD : kind === 'warmup' ? WARMUP : WORK)[size];
@@ -104,7 +108,11 @@ export function Plate({ kind, state, current, size, testID }: Props) {
     <View
       testID={testID}
       pointerEvents="none"
-      style={[{ width, height }, dimmed && { opacity: DIMMED_WARMUP_OPACITY }]}
+      style={[
+        { width, height },
+        dimmed && { opacity: DIMMED_WARMUP_OPACITY },
+        held && { transform: [{ scale: HELD_SCALE }] },
+      ]}
     >
       {handle > 0 ? (
         <View

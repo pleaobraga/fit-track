@@ -8,10 +8,9 @@ import {
   completeSet,
   correctSet,
   removeSet,
-  uncompleteSet,
   type SetValues,
 } from '@/db/repositories/workouts';
-import { formatDayMonth } from '@/domain/dates';
+import { dayColumnLabel, formatDayMonth, todayIsoDate } from '@/domain/dates';
 import {
   clampSetSeconds,
   elapsedSeconds,
@@ -41,6 +40,7 @@ import type { SetKind, Workout, WorkoutExercise, WorkoutSet } from '@/domain/wor
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 
+import type { TimedStep } from './footAction';
 import type { PlateBarItem } from './PlateBar';
 import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
 import {
@@ -62,14 +62,16 @@ const STOPWATCH_REDRAW_MS = 250;
  */
 const readClock = (): number => Date.now();
 
-/** Numbers that are on the number pad and not yet on the card, to use in place of the card's. */
+/** Numbers that are on the number pad and not yet on the card: only the "última vez" line follows them. */
 export type PadOverride = { loadGrams?: number; reps?: number; seconds?: number };
 
 export type LogSet = {
   workout: Workout | null;
   exercise: WorkoutExercise | null;
   items: PlateBarItem[]; // slots + the dashed plate, ready for PlateBar
+  exerciseComplete: boolean; // every set done and no set chosen (view.selection === null)
   lastLabel: string | undefined; // "26/11"; undefined when there is no last time or the comparison is hidden
+  todayLabel: string; // "hoje", or "24/11" when the workout is not today's; "hoje" while it is not loaded
   canToggleLast: boolean; // false when the exercise has no last time
   showLast: boolean; // screen state only: starts false on every exercise, never stored
   toggleLast(): void;
@@ -85,9 +87,11 @@ export type LogSet = {
   lastTime: LastTimeLine; // the values on the card now (edits included) against the equivalent set last time
   lastTimeWith(override: PadOverride): LastTimeLine; // the same, as if the override were on the card
   canConfirm: boolean;
-  canConfirmWith(override: PadOverride): boolean; // the same, as if the override were on the card
-  menu: 'uncomplete' | 'remove' | null; // which action the three-dots menu offers
+  timedStep: TimedStep; // measure 'time' and no time marked: 'running' with the stopwatch on, else 'start'; otherwise 'fields'
+  canRemove: boolean; // the exercise has more than one set
+  selectedSetId: string | null; // the stored set the card is on; null for a tentative one
   pressItem(key: string): void;
+  addSet(): void; // one more set at the end, as the dashed plate does
   setKind(kind: SetKind): void;
   setLoad(grams: number): void;
   setReps(reps: number): void;
@@ -96,9 +100,8 @@ export type LogSet = {
   startStopwatch(): void;
   stopStopwatch(): void; // marks clampSetSeconds(elapsed) as the time
   timeJustMarked(): boolean; // true for a moment after the stopwatch stops: the time ignores taps
-  confirm(override?: PadOverride): void; // the override is what the number pad had open
-  uncomplete(): void;
-  remove(): void;
+  confirm(): void;
+  removeSet(setId: string): void; // done or pending; nothing for an unknown set or when !canRemove
 };
 
 /** What the user changed in the card of one selection and has not saved yet. */
@@ -277,6 +280,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // The comparison row shows the same variation when there is one, else the last time anywhere.
   const last = lastRead.sameVariation ?? lastRead.anywhere;
   const lastLabel = last && view.showLast ? formatDayMonth(last.startedAt) : undefined;
+  const todayLabel = workoutDate ? dayColumnLabel(workoutDate, todayIsoDate()) : 'hoje';
 
   const selection = usableSelection(sets, view.selection, view.preferKind);
   const selectionKey = selectionKeyOf(selection);
@@ -352,8 +356,10 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     );
   };
   const canConfirm = canSave(loadGrams, reps, seconds);
-  const canSaveWith = (override: PadOverride): boolean =>
-    canSave(override.loadGrams ?? loadGrams, override.reps ?? reps, override.seconds ?? seconds);
+  const canRemove = sets.length > 1;
+  // The step of a timed set: its time is not marked until the stopwatch stops or a time is typed.
+  const timedStep: TimedStep =
+    measure === 'time' && seconds === null ? (stopwatchRunning ? 'running' : 'start') : 'fields';
 
   const lastValues = lastTimeValues(slots, last);
   // The set of the turn against the same set of the last time, whatever the card shows now.
@@ -372,6 +378,10 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       },
       currentLast,
     );
+  // Every set done and none chosen: the screen opens, or comes back after the last set, with
+  // nothing to do. The provisional set that `initialSelection` puts at the end is no plate then.
+  const exerciseComplete =
+    view.selection === null && sets.length > 0 && sets.every((set) => isDone(set));
   const items: PlateBarItem[] = slots.map((slot, index) => {
     const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
     const doneSet = set !== null && isDone(set) ? set : null;
@@ -384,6 +394,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       // were stored with, and a set not stored yet by the exercise's own.
       measure: slot.current ? measure : (set?.measure ?? exercise?.defaultMeasure ?? 'reps'),
       label: slot.label,
+      // A stored set, done or not, may be removed unless it is the only one of the exercise.
+      removable: slot.setId !== null && canRemove,
       today: doneSet
         ? { loadGrams: doneSet.loadGrams, reps: doneSet.reps, seconds: doneSet.seconds }
         : slot.current
@@ -392,9 +404,13 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       last: lastValues[index] ?? 'none',
     };
   });
+  if (exerciseComplete) {
+    const tentativeAt = items.findIndex((item) => item.key === 'tentative');
+    if (tentativeAt !== -1) items.splice(tentativeAt, 1);
+  }
   // The dashed plate follows the last one, unless the set of the turn already is that extra set.
   const tentativeAtEnd = selection.type === 'tentative' && selection.index >= sets.length;
-  if (!tentativeAtEnd) {
+  if (!tentativeAtEnd || exerciseComplete) {
     items.push({
       key: ADD_KEY,
       kind,
@@ -431,6 +447,11 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     if (selectionKeyOf(next) !== selectionKey) update({ selection: next });
   };
 
+  // One more set at the end. Written to the selection directly, not through `choose`: in the
+  // complete state the provisional selection is already this very set, and `choose` would do
+  // nothing, leaving `view.selection` null and the state as it was.
+  const addSet = () => update({ selection: selectNewAtEnd(sets, kind) });
+
   const edit = (patch: Omit<Edits, 'selectionKey'>) =>
     update({ edits: { ...edits, selectionKey, ...patch } });
 
@@ -438,7 +459,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     workout,
     exercise,
     items,
+    exerciseComplete,
     lastLabel,
+    todayLabel,
     canToggleLast: last !== null,
     showLast: view.showLast,
     toggleLast: () => update({ showLast: !view.showLast }),
@@ -463,15 +486,24 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         override.seconds ?? seconds,
       ),
     canConfirm,
-    canConfirmWith: canSaveWith,
-    menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',
+    timedStep,
+    canRemove,
+    selectedSetId: selectedSet?.id ?? null,
+    addSet,
     pressItem: (key) => {
       if (key === ADD_KEY) {
-        choose(selectNewAtEnd(sets, kind));
+        addSet();
         return;
       }
       const slot = slots.find((item) => item.key === key);
-      if (slot?.setId) choose(selectSet(slot.setId));
+      if (!slot?.setId) return;
+      // The done set under correction pressed again: back to the set of the turn, dropping what
+      // was adjusted. A pending set already chosen stays as it is.
+      if (mode === 'correct' && selection.type === 'set' && selection.setId === slot.setId) {
+        update({ selection: null });
+        return;
+      }
+      choose(selectSet(slot.setId));
     },
     setKind: (next) => {
       if (mode === 'correct') {
@@ -515,19 +547,15 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         },
       });
     },
-    confirm: (override = {}) => {
-      const confirmedLoad = override.loadGrams ?? loadGrams;
-      const confirmedReps = override.reps ?? reps;
-      const confirmedSeconds = override.seconds ?? seconds;
-      if (!canSave(confirmedLoad, confirmedReps, confirmedSeconds) || !exercise) return;
-      if (confirmedLoad === null) return;
+    confirm: () => {
+      if (!canConfirm || !exercise || loadGrams === null) return;
       let values: SetValues;
       if (measure === 'time') {
-        if (confirmedSeconds === null) return;
-        values = { kind, measure: 'time', loadGrams: confirmedLoad, seconds: confirmedSeconds };
+        if (seconds === null) return;
+        values = { kind, measure: 'time', loadGrams, seconds };
       } else {
-        if (confirmedReps === null) return;
-        values = { kind, measure: 'reps', loadGrams: confirmedLoad, reps: confirmedReps };
+        if (reps === null) return;
+        values = { kind, measure: 'reps', loadGrams, reps };
       }
       run(
         mode === 'correct' ? 'corrigir série' : 'concluir série',
@@ -543,13 +571,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         { preferKind: kind },
       );
     },
-    uncomplete: () => {
-      if (selectedSet === null || mode !== 'correct') return;
-      run('desfazer série', () => uncompleteSet(db, selectedSet.id));
-    },
-    remove: () => {
-      if (selectedSet === null || mode !== 'record') return;
-      run('remover série', () => removeSet(db, selectedSet.id));
+    removeSet: (setId) => {
+      if (!canRemove || !sets.some((set) => set.id === setId)) return;
+      run('remover série', () => removeSet(db, setId));
     },
   };
 }

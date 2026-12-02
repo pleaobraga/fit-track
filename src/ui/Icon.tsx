@@ -19,6 +19,7 @@ import {
   Disc,
   Download,
   Dumbbell,
+  Ellipsis,
   EllipsisVertical,
   GripVertical,
   History,
@@ -46,6 +47,8 @@ import { colors } from '@/theme/tokens';
 const icons = {
   back: ChevronLeft,
   more: EllipsisVertical,
+  // The exercise menu of the set screen: three dots lying down (mockup 39, icon A).
+  'more-horizontal': Ellipsis,
   plus: Plus,
   minus: Minus,
   search: Search,
@@ -55,7 +58,7 @@ const icons = {
   repeat: Repeat,
   archive: Archive,
   trash: Trash2,
-  // "Desfazer série": a done set goes back to pending.
+  // "Desfazer falta" and the undo of the archive toasts.
   undo: Undo2,
   copy: Copy,
   history: History,

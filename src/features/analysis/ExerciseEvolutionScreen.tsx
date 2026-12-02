@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { NUMBER_HEADERS, type NumberRow } from '@/domain/analysis/comparison';
+import { NUMBER_HEADERS, visibleColumns, type NumberRow } from '@/domain/analysis/comparison';
 import { csvFileName, csvTable, toCsv } from '@/domain/analysis/csv';
 import { inPeriod, PERIOD_OPTIONS } from '@/domain/analysis/period';
 import type { Measure } from '@/domain/measure';
@@ -70,6 +70,7 @@ export default function ExerciseEvolutionScreen() {
   // numbers view; only the one of the view chosen is built.
   const rows = useMemo(() => (view === 'charts' ? workoutRows(points) : []), [view, points]);
   const numberBlocks = useNumberRows(evolution, view === 'numbers');
+  const columns = useMemo(() => visibleColumns(points, measure), [points, measure]);
   const periodSessions = useMemo(
     () => sessions.filter((session) => inPeriod(session.date, period, evolution.today)),
     [sessions, period, evolution.today],
@@ -185,7 +186,9 @@ export default function ExerciseEvolutionScreen() {
           {...listProps}
           data={numberBlocks}
           keyExtractor={(row) => row.workoutId}
-          renderItem={({ item }) => <NumberBlock row={item} headers={NUMBER_HEADERS[measure]} />}
+          renderItem={({ item }) => (
+            <NumberBlock row={item} headers={NUMBER_HEADERS[measure]} columns={columns} />
+          )}
           ListHeaderComponent={header}
         />
       ) : (

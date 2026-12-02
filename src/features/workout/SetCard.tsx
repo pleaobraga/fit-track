@@ -4,7 +4,7 @@ import type { LastTimeLine } from '@/domain/workouts/lastTimeLine';
 import type { SetKind } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Menu } from '@/ui/Menu';
+import { Icon } from '@/ui/Icon';
 import { Segmented } from '@/ui/Segmented';
 
 import { LastTimeRow } from './LastTimeRow';
@@ -18,7 +18,8 @@ const KIND_OPTIONS: { value: SetKind; label: string }[] = [
   { value: 'work', label: 'Trabalho' },
 ];
 
-function kindColor(kind: SetKind): string {
+/** The colour of a kind of set: blue for the warm-up, yellow for the work. */
+export function kindColor(kind: SetKind): string {
   return kind === 'warmup' ? colors.warmup : colors.accent;
 }
 
@@ -31,10 +32,6 @@ export type Editing = {
   /** The last time line with the typed number in place of the field's own. */
   lastTime: LastTimeLine;
   onChange: (value: number) => void;
-  /** Whether the card's button can save with the typed number in place. */
-  canConfirm: boolean;
-  /** What the card's button does while the pad is open: take the typed number, close, save. */
-  onConfirm: () => void;
 };
 
 type Props = {
@@ -47,41 +44,27 @@ type Props = {
 };
 
 /**
- * The set of the turn: its number and kind, and below them the way to write the set down. A set by
+ * The set of the turn: its number and kind, and below them the numbers to write down. A set by
  * repetitions shows the load and the reps; a set by time goes in steps: the stopwatch (or the time
- * typed), then the time and the load together with the button that saves them.
+ * typed), then the time and the load. The button that does the next thing is at the foot of the
+ * screen, not here.
  */
 export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasure }: Props) {
-  const { kind, mode, menu } = logSet;
-  const canConfirm = editing ? editing.canConfirm : logSet.canConfirm;
-  const confirm = editing ? editing.onConfirm : () => logSet.confirm();
+  const { kind } = logSet;
   const color = kindColor(kind);
   const timed = logSet.measure === 'time';
   // The steps of a timed set. Its time is not marked until the stopwatch stops or the typed time
   // is confirmed; until then the card holds only the time, with no load and nothing to save. The
   // choice of measure is not offered while the stopwatch runs or any number is being typed.
   const step =
-    timed && logSet.seconds === null
-      ? logSet.stopwatch.running
-        ? 'running'
-        : editing?.field === 'seconds'
-          ? 'typing'
-          : 'start'
-      : 'fields';
+    logSet.timedStep === 'start' && editing?.field === 'seconds' ? 'typing' : logSet.timedStep;
   const onPressUnit = editing ? undefined : onPressMeasure;
-  const menuItems =
-    menu === 'uncomplete'
-      ? [{ label: 'Desfazer série', icon: 'undo' as const, onPress: logSet.uncomplete }]
-      : menu === 'remove'
-        ? [
-            {
-              label: 'Remover série',
-              icon: 'trash' as const,
-              onPress: logSet.remove,
-              danger: true,
-            },
-          ]
-        : [];
+  // A done set under correction can be taken out of the workout, from under its numbers. Not
+  // while the pad is open: the set would go and the pad would stay on a field of a set that is gone.
+  const removable = logSet.mode === 'correct' && logSet.canRemove;
+  const removeSelected = () => {
+    if (logSet.selectedSetId !== null) logSet.removeSet(logSet.selectedSetId);
+  };
 
   return (
     <View style={styles.card}>
@@ -97,22 +80,12 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
             selectedColor={color}
           />
         </View>
-        {menuItems.length > 0 ? <Menu items={menuItems} /> : null}
       </View>
 
       {step === 'start' ? (
-        <StopwatchStart
-          color={color}
-          onStart={logSet.startStopwatch}
-          onType={() => onPressValue('seconds')}
-          onPressUnit={onPressMeasure}
-        />
+        <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
       ) : step === 'running' ? (
-        <StopwatchRunning
-          color={color}
-          elapsedSeconds={logSet.stopwatch.elapsedSeconds}
-          onStop={logSet.stopStopwatch}
-        />
+        <StopwatchRunning color={color} elapsedSeconds={logSet.stopwatch.elapsedSeconds} />
       ) : step === 'typing' ? (
         <ValueStepper
           mode="seconds"
@@ -166,22 +139,20 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
             )}
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canConfirm }}
-            disabled={!canConfirm}
-            onPress={confirm}
-            style={({ pressed }) => [
-              styles.confirm,
-              { backgroundColor: color },
-              pressed && styles.pressed,
-              !canConfirm && styles.disabled,
-            ]}
-          >
-            <AppText variant="heading" color={colors.background}>
-              {mode === 'correct' ? 'Salvar correção' : 'Concluir série'}
-            </AppText>
-          </Pressable>
+          {logSet.mode === 'correct' && !editing ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={removable ? undefined : { disabled: true }}
+              disabled={!removable}
+              onPress={removeSelected}
+              style={[styles.remove, !removable && styles.removeDisabled]}
+            >
+              <Icon name="close" size={15} color={colors.danger} />
+              <AppText variant="label" color={colors.danger} style={styles.removeLabel}>
+                Remover série
+              </AppText>
+            </Pressable>
+          ) : null}
         </>
       )}
     </View>
@@ -200,13 +171,14 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamilies.semiBold },
   kind: { flex: 1 },
   fields: { gap: spacing.xl },
-  confirm: {
-    minHeight: 54,
-    marginTop: spacing.sm,
-    borderRadius: radius.lg,
+  remove: {
+    minHeight: 44,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: 2, // the card's gap of 16 plus this makes the 18 under the numbers
   },
-  pressed: { opacity: 0.85 },
-  disabled: { opacity: 0.4 },
+  removeDisabled: { opacity: 0.4 },
+  removeLabel: { fontFamily: fontFamilies.semiBold },
 });

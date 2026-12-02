@@ -17,6 +17,7 @@ import {
   formatTotal,
   positionChanges,
   setLine,
+  setsSeparator,
   type SessionSet,
   type EvolutionPoint,
 } from '@/domain/analysis/evolution';
@@ -259,11 +260,11 @@ export function WorkoutRow({ row, measure, onPress }: RowProps) {
 const NO_BREAK_SPACE = '\u00a0';
 
 /**
- * The sets of a workout on one line ("70 × 10, 75 × 8"): the line may break between two sets but
- * never inside one, so a set is never left half on each line ("22 ×" / "8").
+ * The sets of a workout on one line ("70 × 10, 75 × 8", "0:50 · 10 kg × 0:45"): the line may break
+ * between two sets but never inside one, so a set is never left half on each line ("22 ×" / "8").
  */
 export function unbreakableSetsLine(sets: readonly SessionSet[]): string {
-  return sets.map((set) => setLine(set).replace(/ /g, NO_BREAK_SPACE)).join(', ');
+  return sets.map((set) => setLine(set).replace(/ /g, NO_BREAK_SPACE)).join(setsSeparator(sets));
 }
 
 /** The space between two blocks of the list: the tinted ones must not run into each other. */

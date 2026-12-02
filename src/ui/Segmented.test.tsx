@@ -46,9 +46,10 @@ it('fills the selected option with the colour it is given', async () => {
 
 it('draws a compact segmented control', async () => {
   await render(<Segmented options={options} value="interval" onChange={() => {}} compact />);
+  // 9 dp each side of the label: 8 of the option and 1 of the box that sizes the label.
   expect(screen.getByRole('radio', { name: 'Descanso em dias' })).toHaveStyle({
     paddingVertical: 5,
-    paddingHorizontal: 9,
+    paddingHorizontal: 8,
   });
   expect(screen.getByText('Descanso em dias')).toHaveStyle({ fontSize: 11.5 });
   expect(groupOf('Descanso em dias')).toHaveStyle({ alignSelf: 'flex-start' });
@@ -116,6 +117,49 @@ describe('compact option width', () => {
     expect(screen.getAllByText('vez anterior')).toHaveLength(1);
     expect(screen.getByRole('radio', { name: 'vez anterior' })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: 'mesma posição' })).toBeChecked();
+  });
+
+  describe('no label is laid out in a box of exactly its own width', () => {
+    const boxOf = (label: string, which: 'sizing' | 'visible') => {
+      const [hidden, visible] = drawingsOf(label);
+      const box = (which === 'sizing' ? hidden : visible)?.parent;
+      if (box === null || box === undefined) throw new Error('the label has no box');
+      return StyleSheet.flatten(box.props.style);
+    };
+
+    it('stretches the visible label over the whole sizing box and centres its text', async () => {
+      await render(
+        <Segmented options={compareOptions} value="samePosition" onChange={() => {}} compact />,
+      );
+
+      for (const label of ['vez anterior', 'mesma posição']) {
+        const overlay = boxOf(label, 'visible');
+        expect(overlay.position).toBe('absolute');
+        for (const edge of [overlay.top, overlay.bottom, overlay.left, overlay.right]) {
+          expect(edge).toBe(0);
+        }
+        // Stretched (the default), never centred by the parent: the text is a box as wide as the option.
+        expect(overlay.alignItems).toBeUndefined();
+        expect(overlay.justifyContent).toBe('center');
+        expect(screen.getByText(label)).toHaveStyle({ textAlign: 'center' });
+      }
+    });
+
+    it('gives the sizing box slack beyond the heavy label, taken from the option padding', async () => {
+      await render(
+        <Segmented options={compareOptions} value="previous" onChange={() => {}} compact />,
+      );
+
+      const option = StyleSheet.flatten(
+        screen.getByRole('radio', { name: 'vez anterior' }).props.style,
+      );
+      for (const label of ['vez anterior', 'mesma posição']) {
+        const sizing = boxOf(label, 'sizing');
+        expect(sizing.paddingHorizontal).toBeGreaterThanOrEqual(1);
+        // 9 dp each side of the label as before: the control is not wider than it was.
+        expect((option.paddingHorizontal as number) + (sizing.paddingHorizontal as number)).toBe(9);
+      }
+    });
   });
 
   it('leaves the regular control as it was: one label per option', async () => {

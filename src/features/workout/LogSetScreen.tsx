@@ -432,25 +432,22 @@ export default function LogSetScreen() {
               onConfirm={confirmPad}
             />
           </View>
-        ) : action.type === 'pad' ? null : (
-          <View testID="log-set-foot" style={styles.foot}>
-            <LogSetFoot
-              action={action}
-              color={kindColor(logSet.kind)}
-              enabled={
-                action.type === 'conclude' || action.type === 'saveCorrection'
-                  ? logSet.canConfirm
-                  : true
-              }
-              nextName={
-                action.type === 'nextExercise'
-                  ? workout.exercises[action.position]?.exerciseName
-                  : undefined
-              }
-              onPress={pressFoot}
-            />
-          </View>
-        )}
+        ) : null}
+        <LogSetFoot
+          action={action}
+          color={kindColor(logSet.kind)}
+          enabled={
+            action.type === 'conclude' || action.type === 'saveCorrection'
+              ? logSet.canConfirm
+              : true
+          }
+          nextName={
+            action.type === 'nextExercise'
+              ? workout.exercises[action.position]?.exerciseName
+              : undefined
+          }
+          onPress={pressFoot}
+        />
       </PausedDim>
 
       <OptionSheet
@@ -526,8 +523,6 @@ const styles = StyleSheet.create({
   toggleOn: { borderColor: colors.accent },
   bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
   card: { marginTop: spacing.md },
-  // The foot stays pinned at the bottom; the content above scrolls under it.
-  foot: { paddingTop: spacing.md },
   // The pad runs to the edges of the screen, outside the padding of the screen itself.
   pad: { marginHorizontal: -spacing.xl, marginBottom: -spacing.xl },
 });

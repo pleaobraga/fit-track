@@ -123,6 +123,22 @@ describe('LogSetFoot', () => {
       expect(onPress).toHaveBeenCalledTimes(2);
     });
 
+    it('draws nothing for the pad, and guards the action that comes back when it closes', async () => {
+      const onPress = jest.fn();
+      const props = { color: colors.accent, enabled: true, onPress };
+      const view = await render(<LogSetFoot action={conclude} {...props} />);
+      await view.rerender(<LogSetFoot action={{ type: 'pad' }} {...props} />);
+      expect(screen.queryByTestId('log-set-foot')).toBeNull();
+
+      await view.rerender(<LogSetFoot action={conclude} {...props} />);
+      at += 100;
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
+      expect(onPress).not.toHaveBeenCalled();
+      at += ACTION_CHANGE_GUARD_MS;
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
     it('does not guard a new action of the same type', async () => {
       const onPress = jest.fn();
       const props = { color: colors.accent, enabled: true, onPress };

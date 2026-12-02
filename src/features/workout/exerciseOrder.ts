@@ -1,3 +1,4 @@
+import { isDone } from '@/domain/workouts/progress';
 import type { WorkoutExercise } from '@/domain/workouts/types';
 
 /** The closest exercise before `position` that was not skipped; null when there is none. */
@@ -26,4 +27,18 @@ export function positionInProgress(exercises: WorkoutExercise[], current: number
   if (exercises[current] && !exercises[current].skipped) return current;
   const first = exercises.findIndex((exercise) => !exercise.skipped);
   return first === -1 ? null : first;
+}
+
+/**
+ * Where "Próximo exercício" leads: the first exercise after `position`, going on from the top of the
+ * list once it reaches the end, that was not skipped and has a set still to do. Never `position`
+ * itself; null when there is none.
+ */
+export function nextPendingPosition(exercises: WorkoutExercise[], position: number): number | null {
+  for (let step = 1; step < exercises.length; step += 1) {
+    const index = (position + step) % exercises.length;
+    const exercise = exercises[index];
+    if (exercise && !exercise.skipped && !exercise.sets.every(isDone)) return index;
+  }
+  return null;
 }

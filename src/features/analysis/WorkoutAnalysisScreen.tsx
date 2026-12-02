@@ -8,13 +8,14 @@ import { compareWorkText, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { workoutTitle } from '@/domain/workouts/titles';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { colors, fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
 
 import { StatusMark } from '../workout/StatusMark';
+import { FactTile } from './FactTile';
 import { useWorkoutAnalysis } from './useWorkoutAnalysis';
 import { WorkBarRow } from './WorkBarRow';
 
@@ -22,23 +23,6 @@ const SECOND_MS = 1000;
 
 function firstParam(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? '';
-}
-
-/** A card of the pair at the top (mockup 09, ".tile2"): a label, the figure and a line under it. */
-function Tile({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <View style={styles.tile}>
-      <AppText variant="caption" color={colors.textMuted}>
-        {label}
-      </AppText>
-      <AppText variant="number" style={styles.tileValue}>
-        {value}
-      </AppText>
-      <AppText variant="caption" color={colors.textMuted} style={styles.tileNote}>
-        {note}
-      </AppText>
-    </View>
-  );
 }
 
 /** One list of the work, each row as long as its share of the biggest work of the list. */
@@ -91,12 +75,12 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
       </View>
 
       <View style={styles.tiles}>
-        <Tile
+        <FactTile
           label="Duração"
           value={workout.timesKnown ? formatMinutes(workout.elapsedMs / SECOND_MS) : '–'}
           note={durationNote}
         />
-        <Tile
+        <FactTile
           label="Trabalho total"
           value={formatWork(work)}
           note={compareWorkText(work, previousWork, workout)}
@@ -193,15 +177,6 @@ const styles = StyleSheet.create({
   title: { marginTop: spacing.md, fontSize: 28, lineHeight: 30 },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
   tiles: { flexDirection: 'row', gap: 10, marginTop: spacing.md },
-  tile: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    paddingHorizontal: 14,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface1,
-  },
-  tileValue: { fontSize: 26, lineHeight: 31 },
-  tileNote: { fontSize: 11, lineHeight: 15 },
   section: { marginTop: spacing.lg },
   list: { marginTop: spacing.xs },
   note: { marginTop: spacing.sm },

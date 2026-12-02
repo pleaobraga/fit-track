@@ -12,6 +12,8 @@ type Props<T extends string> = {
   selectedColor?: string;
   /** Smaller text and padding, sized to its content: the "Comparar com" control of the numbers view. */
   compact?: boolean;
+  /** Four options in one row of a 360 dp screen (the analyses tab): 2 dp each side of a label instead of 8, and the label on one line. */
+  dense?: boolean;
 };
 
 /** The options of a compact control are short, so each one reaches 48 dp of height by its slop. */
@@ -21,12 +23,16 @@ const COMPACT_HIT_SLOP = { top: 11, bottom: 11 } as const;
 const COMPACT_LABEL_SLACK = 1;
 const COMPACT_OPTION_PADDING = 9 - COMPACT_LABEL_SLACK;
 
+/** A dense option keeps 2 dp each side of its label, so "Exercícios" fits in a quarter of the row. */
+const DENSE_OPTION_PADDING = 2;
+
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
   selectedColor,
   compact,
+  dense,
 }: Props<T>) {
   const textColor = (selected: boolean) =>
     selected ? (selectedColor !== undefined ? colors.background : colors.text) : colors.textMuted;
@@ -49,6 +55,7 @@ export function Segmented<T extends string>({
             style={[
               styles.option,
               compact && styles.compactOption,
+              dense && !compact && styles.denseOption,
               selected && styles.selected,
               selected && selectedColor !== undefined && { backgroundColor: selectedColor },
             ]}
@@ -59,6 +66,7 @@ export function Segmented<T extends string>({
               <AppText
                 variant="label"
                 color={textColor(selected)}
+                numberOfLines={dense ? 1 : undefined}
                 style={[styles.text, selected && styles.textSelected]}
               >
                 {option.label}
@@ -137,6 +145,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  denseOption: { paddingHorizontal: DENSE_OPTION_PADDING },
   selected: { backgroundColor: colors.surface3 },
   text: { textAlign: 'center' },
   textSelected: { fontFamily: fontFamilies.semiBold },

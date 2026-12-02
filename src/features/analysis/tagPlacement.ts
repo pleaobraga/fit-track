@@ -9,8 +9,16 @@ type Measures = {
   tagWidth: number;
 };
 
-/** The tag goes beside the name when the name fits on one line with the gap and the tag after it. */
+/**
+ * The tag goes beside the name when the name fits on one line with the gap and the tag after it.
+ * The measured line width is fractional and the screen draws the line on whole pixels, rounded up:
+ * it is compared as drawn, so a name that only fits by a fraction does not push the tag out.
+ */
 export function tagFitsBeside({ rowWidth, nameLineWidths, tagWidth }: Measures): boolean {
   const [only] = nameLineWidths;
-  return nameLineWidths.length === 1 && only !== undefined && only + TAG_GAP + tagWidth <= rowWidth;
+  return (
+    nameLineWidths.length === 1 &&
+    only !== undefined &&
+    Math.ceil(only) + TAG_GAP + tagWidth <= rowWidth
+  );
 }

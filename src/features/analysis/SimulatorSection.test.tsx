@@ -92,6 +92,25 @@ function dbWithRemada() {
   return { db, id: exerciseId(db, 'Remada curvada com barra') };
 }
 
+/** A finished workout of Remada curvada com barra on 26/11: two work sets, 70 × 10 and 70 × 8. */
+function dbWithUnevenRemada() {
+  const db = seededDb();
+  finishTestWorkout(db, {
+    routineId: saveTestRoutine(db),
+    start: new Date(2026, 10, 26, 18),
+    done: [
+      {
+        exercise: 'Remada curvada com barra',
+        sets: [
+          { kind: 'work', loadGrams: 70_000, reps: 10 },
+          { kind: 'work', loadGrams: 70_000, reps: 8 },
+        ],
+      },
+    ],
+  });
+  return { db, id: exerciseId(db, 'Remada curvada com barra') };
+}
+
 describe('SimulatorSection', () => {
   it('starts with two combinations and the sentence saying they are equal', async () => {
     await renderSection();
@@ -386,6 +405,22 @@ describe('SimulatorSection', () => {
     ).toBeOnTheScreen();
     // B is as it was.
     expect(screen.getByLabelText('Combinação B, 500 kg de trabalho')).toBeOnTheScreen();
+  });
+
+  it('fills combination A with the rounded average of the reps, giving the work of the workout', async () => {
+    const { db, id } = dbWithUnevenRemada();
+    await renderSection(db);
+    await press('Usar a última sessão de um exercício');
+
+    await act(async () => deliverPickedIds([id]));
+
+    expect(
+      screen.getByRole('button', { name: 'Repetições da combinação A, 9, toque para digitar' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Carga da combinação A, 70 kg, toque para digitar' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Combinação A, 1.260 kg de trabalho')).toBeOnTheScreen();
   });
 
   it('clears the caption when a field is changed by hand', async () => {

@@ -4,7 +4,15 @@ Seis mudanças pequenas pedidas pelo usuário em 01/12/2026, depois de usar a ve
 
 Cada item está marcado como "decidido" (dito pelo usuário) ou "proposta" (preenchido pelo Claude, para o usuário confirmar; é construído como está escrito, salvo aviso dele).
 
-Situação: os seis pontos foram conversados e decididos em 01/12/2026; falta escrever o plano. Nada daqui faz parte da entrega 4 (análises); a construção vem depois dela, numa versão seguinte à 1.0.0, salvo aviso do usuário. (proposta)
+Situação: os seis pontos foram conversados e decididos em 01/12/2026. Entram na versão 1.0.0, junto com as análises (decidido: "essas alterações que eu te pedi eu quero nessa versão 1.0"). Plano de construção: `../plans/2026-12-01-fit-track-ajustes-de-uso.md`.
+
+No mesmo dia o usuário aprovou a biblioteca `expo-keep-awake`, para manter a tela acesa enquanto o cronômetro de uma série por tempo está rodando; ela é construída junto com estes ajustes. (decidido: "Sim, pode") Levar os dados de um celular para outro (exportar e importar tudo) foi oferecido e ele respondeu que não precisa. (decidido)
+
+## Regra que vale para os pontos 4 e 5: só série de trabalho conta
+
+- Série de aquecimento não é tratada como série de trabalho. Um exercício em que só foram feitas séries de aquecimento **não foi feito**. (decidido em 01/12/2026: "séries de aquecimento não devem ser tratadas como séries de trabalho, séries de trabalho que realmente contam; se eu fizer só séries de aquecimento no exercício significa que eu não fiz o exercício")
+- "Exercício feito", neste documento, quer dizer: pelo menos uma série de **trabalho** feita.
+- A mesma regra vale nas análises (ver `2026-12-01-analises-design.md`, "A posição" e "Onde ficam as análises").
 
 ## 1. Descanso entre séries, na montagem da ficha
 
@@ -52,12 +60,12 @@ Pedido: "adicionar opção de ajuste da carga (incluindo incremento de +10 kg)."
 
 Pedido: "ao clicar em 'Próximo' sem nenhuma série feita no exercício atual, exibir modal perguntando se realmente deseja pular; se confirmar, pular o exercício normalmente (mesmo tendo acionado pelo botão 'Próximo')."
 
-- Na tela de registrar série, tocar em "Próximo" num exercício sem nenhuma série feita abre uma janela de confirmação. (decidido)
-- A janela é a mesma do "Pular exercício" do lápis: título "Pular <exercício>?", com a linha "Nenhuma série foi feita neste exercício.", e os botões "Cancelar" e "Pular". (decidido: "Pular ou Cancelar", entre isso e uma terceira saída "Só ver o próximo"; a linha de texto é proposta)
+- Na tela de registrar série, tocar em "Próximo" num exercício sem nenhuma série de trabalho feita abre uma janela de confirmação. (decidido)
+- A janela é a mesma do "Pular exercício" do lápis: título "Pular <exercício>?", com a linha "Nenhuma série de trabalho foi feita neste exercício.", e os botões "Cancelar" e "Pular". (decidido: "Pular ou Cancelar", entre isso e uma terceira saída "Só ver o próximo"; a linha de texto é proposta)
 - "Pular" faz o mesmo que o pular do lápis: o exercício fica marcado como pulado, riscado no resumo, e a tela vai para o seguinte. (decidido)
 - "Cancelar" fecha a janela e a tela fica no exercício. (decidido)
 - Consequência aceita: o "Próximo" deixa de servir para passar adiante sem fazer série nem pular. Para fazer fora de ordem usa-se o resumo do treino (tocar no exercício, ou reordenar); um exercício pulado continua podendo ser retomado pelo resumo. (decidido, ao escolher sem a terceira saída)
-- Qualquer série feita no exercício, de aquecimento ou de trabalho, basta para o "Próximo" não perguntar. (proposta)
+- Só uma série de trabalho feita faz o "Próximo" não perguntar; com apenas aquecimento feito, ele pergunta. (decidido, pela regra de que só série de trabalho conta; substitui a proposta anterior, que aceitava qualquer série)
 - "Anterior" nunca pergunta. "Encerrar treino", que ocupa o lugar do "Próximo" quando tudo está feito, não muda. (proposta)
 - Não precisa de tela desenhada: a janela já existe no app.
 
@@ -69,14 +77,14 @@ Pedido: "ao visualizar um dia no calendário, exibir apenas as séries/treinos r
 
 - Hoje, na visão de dia, um treino encerrado mostra todos os exercícios e todas as séries: as feitas, as previstas que não foram feitas (halteres vazados) e os exercícios pulados ou em que nada foi feito.
 - O caso que motivou o pedido: "eu tinha configurado série de aquecimento para um exercício mas eu não fiz e eles ficaram aparecendo lá na lista, eles não devem aparecer se eu não fiz". (decidido)
-- Passa a mostrar só as séries feitas; um exercício sem nenhuma série feita não aparece. (decidido)
-- Os exercícios não feitos ficam num cartão recolhido no fim da lista, "2 exercícios não feitos", que se expande no lugar ao ser tocado, como o cartão de versão do histórico de alterações da ficha; tocar de novo recolhe. (forma do cartão decidida em 01/12/2026: "poderiam abrir como aquele elemento que expande") (decidido em 01/12/2026: "os exercícios não feitos poderíamos ter um botão ou algo pra mostrar a lista dos exercícios não feitos, mas a princípio eles não deveriam aparecer"; tela 35, terceira fileira) A lista aberta traz o nome, a etiqueta do grupo e o motivo, "pulado" ou "não feito"; o nome do exercício pulado não vem riscado (decidido: "não precisa cortar o nome do exercício"). Tocar num deles abre o exercício, como hoje. O botão abre recolhido e não aparece quando todos os exercícios têm série feita. (proposta)
+- Passa a mostrar só as séries feitas, e só os exercícios feitos, isto é, com pelo menos uma série de trabalho feita. Num exercício feito, o aquecimento que foi feito aparece junto. Um exercício em que só o aquecimento foi feito não aparece na lista: vai para o cartão dos não feitos. (decidido, com a regra de que só série de trabalho conta)
+- Os exercícios não feitos ficam num cartão recolhido no fim da lista, "2 exercícios não feitos", que se expande no lugar ao ser tocado, como o cartão de versão do histórico de alterações da ficha; tocar de novo recolhe. (forma do cartão decidida em 01/12/2026: "poderiam abrir como aquele elemento que expande") (decidido em 01/12/2026: "os exercícios não feitos poderíamos ter um botão ou algo pra mostrar a lista dos exercícios não feitos, mas a princípio eles não deveriam aparecer"; tela 35, terceira fileira) A lista aberta traz o nome, a etiqueta do grupo e o motivo: "pulado", "não feito" ou, quando só o aquecimento foi feito, "só aquecimento" (este terceiro texto é proposta); o nome do exercício pulado não vem riscado (decidido: "não precisa cortar o nome do exercício"). Tocar num deles abre o exercício, como hoje. O botão abre recolhido e não aparece quando todos os exercícios têm série feita. (proposta)
 - As séries não feitas de um exercício que teve outras feitas não aparecem em lugar nenhum do dia; continuam à vista ao abrir o exercício. (proposta)
 - Aprovado pelo usuário em 01/12/2026, na forma da terceira fileira da tela 35 ("perfeito, assim está ótimo").
 - A tela "Treino concluído" (a que abre ao encerrar o treino e ao tocar no nome da ficha no dia) usa hoje a mesma lista e segue a mesma regra: só o feito, com o cartão dos não feitos. (proposta: perguntado ao usuário, que aprovou o desenho sem responder a este ponto)
 - Vale para treinos encerrados, concluídos ou não. O treino em andamento, os dias futuros e os dias com falta não mudam. (proposta)
 - Para completar ou corrigir um treino encerrado, abre-se o exercício (tocando nele no dia, ou no cartão dos não feitos): a tela do exercício continua mostrando todas as séries previstas. (proposta)
-- Um treino encerrado sem nenhuma série feita (por exemplo, um treino lançado em data passada e ainda não preenchido) mostra o cabeçalho e a linha "Nenhuma série registrada." (proposta)
+- Um treino encerrado sem nenhum exercício feito (por exemplo, um treino lançado em data passada e ainda não preenchido) mostra o cabeçalho, a linha "Nenhum exercício feito." e o cartão dos não feitos. (proposta)
 
 ## 6. A repetição da ficha esquece o que estava marcado ao trocar de tipo
 

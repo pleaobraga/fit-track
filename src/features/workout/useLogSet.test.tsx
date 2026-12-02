@@ -137,6 +137,90 @@ describe('useLogSet', () => {
     expect(result.current.menu).toBe('remove');
   });
 
+  describe('the exercise with every set done', () => {
+    async function renderComplete() {
+      const db = seededDb();
+      const workoutId = startWorkout(db);
+      const hook = await renderLogSet(db, workoutId);
+      for (let done = 0; done < 4; done += 1) await act(async () => hook.result.current.confirm());
+      return { ...hook, db, workoutId };
+    }
+
+    it('is complete once every set is done, with no current plate and the dashed plate at the end', async () => {
+      const { result, db, workoutId } = await renderComplete();
+
+      const ids = setsOf(db, workoutId).map((set) => set.id);
+      expect(result.current.exerciseComplete).toBe(true);
+      expect(result.current.items.map((item) => item.key)).toEqual([...ids, 'add']);
+      expect(result.current.items.map((item) => item.state)).toEqual([
+        'done',
+        'done',
+        'done',
+        'done',
+        'add',
+      ]);
+      expect(result.current.items.some((item) => item.current)).toBe(false);
+    });
+
+    it('is complete when the screen opens on an exercise with every set done', async () => {
+      const db = seededDb();
+      const workoutId = startWorkout(db);
+      for (const set of setsOf(db, workoutId)) {
+        completeSet(db, set.id, { kind: set.kind, loadGrams: 20_000, reps: 10 });
+      }
+      const { result } = await renderLogSet(db, workoutId);
+
+      expect(result.current.exerciseComplete).toBe(true);
+      expect(result.current.items.at(-1)?.state).toBe('add');
+      expect(result.current.items.some((item) => item.current)).toBe(false);
+    });
+
+    it('leaves the complete state for one more set, and comes back to it once that set is done', async () => {
+      const { result, db, workoutId } = await renderComplete();
+
+      await act(async () => result.current.addSet());
+      expect(result.current.exerciseComplete).toBe(false);
+      expect(result.current.mode).toBe('record');
+      expect(result.current.kind).toBe('work');
+      expect(result.current.items.map((item) => item.state)).toEqual([
+        'done',
+        'done',
+        'done',
+        'done',
+        'pending',
+      ]);
+      expect(result.current.items.at(-1)?.current).toBe(true);
+
+      await act(async () => result.current.confirm());
+      expect(setsOf(db, workoutId)).toHaveLength(5);
+      expect(result.current.exerciseComplete).toBe(true);
+      expect(result.current.items.at(-1)?.state).toBe('add');
+    });
+
+    it('leaves the complete state for the dashed plate, as addSet does', async () => {
+      const { result } = await renderComplete();
+
+      await act(async () => result.current.pressItem('add'));
+
+      expect(result.current.exerciseComplete).toBe(false);
+      expect(result.current.items.at(-1)?.current).toBe(true);
+    });
+
+    it('is not complete while a set is pending, nor while a done set is chosen', async () => {
+      const db = seededDb();
+      const workoutId = startWorkout(db);
+      const { result } = await renderLogSet(db, workoutId);
+      expect(result.current.exerciseComplete).toBe(false);
+
+      for (let done = 0; done < 4; done += 1) await act(async () => result.current.confirm());
+      expect(result.current.exerciseComplete).toBe(true);
+
+      await act(async () => result.current.pressItem(setsOf(db, workoutId)[1]?.id ?? ''));
+      expect(result.current.mode).toBe('correct');
+      expect(result.current.exerciseComplete).toBe(false);
+    });
+  });
+
   it('keeps what the user adjusted until the selection changes', async () => {
     const db = seededDb();
     const { result } = await renderLogSet(db, startWorkout(db));
@@ -1078,10 +1162,10 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
       today: { loadGrams: 6_000, reps: 9, seconds: null },
       last: { measure: 'time', loadGrams: 6_000, reps: null, seconds: 55 },
     });
-    // Both are done, so the set of the turn is a new one at the end (no dashed plate), which
-    // takes the exercise's own measure.
-    expect(items.map((item) => item.state)).toEqual(['done', 'done', 'pending']);
-    expect(items[2]?.current).toBe(true);
+    // Both are done, so there is no set of the turn: the dashed plate follows, with the exercise's
+    // own measure.
+    expect(items.map((item) => item.state)).toEqual(['done', 'done', 'add']);
+    expect(items.some((item) => item.current)).toBe(false);
     expect(items[2]?.measure).toBe('time');
   });
 

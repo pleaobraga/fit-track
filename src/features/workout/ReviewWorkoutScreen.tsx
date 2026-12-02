@@ -10,11 +10,13 @@ import { useDb } from '@/db/DbProvider';
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
 import { startWorkout } from '@/db/repositories/workouts';
 import { todayIsoDate } from '@/domain/dates';
+import { NO_PLACE_LABEL, placeLabel } from '@/domain/places';
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
+import { PlacePicker } from '@/features/places/PlacePicker';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -62,6 +64,7 @@ export default function ReviewWorkoutScreen() {
   const { review } = draft;
 
   const [switching, setSwitching] = useState(false);
+  const [choosingPlace, setChoosingPlace] = useState(false);
   // The row whose exercise the picker is going to replace.
   const swapping = useRef<string | null>(null);
   // Set at the first press and kept: the workout starts (or is launched) once, and the screen is
@@ -112,6 +115,8 @@ export default function ReviewWorkoutScreen() {
   // The rotation continues from the variation of the day: the one after it comes next.
   const upcomingIndex = (review.nextIndex + 1) % review.variationCount;
 
+  const placeId = review.place?.id ?? null;
+
   const launch = (day: string) => {
     if (starting.current) return;
     starting.current = true;
@@ -119,7 +124,10 @@ export default function ReviewWorkoutScreen() {
     const created = attempt('lançar treino', () => {
       id = createPastWorkout(
         db,
-        { ...toStartInput(review.routineId, review.variationIndex, review.list), date: day },
+        {
+          ...toStartInput(review.routineId, review.variationIndex, review.list, placeId),
+          date: day,
+        },
         todayIsoDate(),
       ).id;
     });
@@ -137,7 +145,10 @@ export default function ReviewWorkoutScreen() {
     starting.current = true;
     let id = '';
     const started = attempt('iniciar treino', () => {
-      id = startWorkout(db, toStartInput(review.routineId, review.variationIndex, review.list)).id;
+      id = startWorkout(
+        db,
+        toStartInput(review.routineId, review.variationIndex, review.list, placeId),
+      ).id;
     });
     if (!started) {
       starting.current = false;
@@ -258,6 +269,24 @@ export default function ReviewWorkoutScreen() {
                 </View>
               )}
             </View>
+
+            <AppText variant="caption" color={colors.textMuted} style={styles.placeLabel}>
+              Local
+            </AppText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Local: ${placeLabel(review.place?.name ?? null)}`}
+              onPress={() => setChoosingPlace(true)}
+              style={styles.place}
+            >
+              <Icon name="map-pin" size={16} color={colors.textSecondary} />
+              <View style={styles.placeName}>
+                <AppText variant="body" numberOfLines={1}>
+                  {review.place?.name ?? NO_PLACE_LABEL}
+                </AppText>
+              </View>
+              <Icon name="chevron-down" size={16} color={colors.textMuted} />
+            </Pressable>
           </View>
         }
         ListFooterComponent={
@@ -286,6 +315,14 @@ export default function ReviewWorkoutScreen() {
           onPress={launching ? () => launch(date) : start}
         />
       </View>
+
+      <PlacePicker
+        visible={choosingPlace}
+        value={placeId}
+        screen={SCREEN}
+        onChoose={draft.selectPlace}
+        onClose={() => setChoosingPlace(false)}
+      />
 
       <RoutineSwitchSheet
         visible={switching}
@@ -329,6 +366,19 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: colors.accent },
   facts: { flexDirection: 'row', gap: spacing.xl, marginTop: spacing.md, marginBottom: spacing.sm },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  placeLabel: { marginTop: spacing.md, marginBottom: spacing.xs },
+  place: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    height: 52,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.line2,
+    borderRadius: radius.md,
+    marginBottom: spacing.sm,
+  },
+  placeName: { flex: 1 },
   add: { marginTop: spacing.lg, marginBottom: spacing.lg },
   footer: { gap: spacing.md, paddingTop: spacing.md },
   note: { textAlign: 'center', fontFamily: fontFamilies.regular },

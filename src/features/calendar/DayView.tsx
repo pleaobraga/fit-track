@@ -17,6 +17,7 @@ import type { Db } from '@/db/types';
 import { formatTime } from '@/domain/dates';
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
+import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
@@ -33,6 +34,7 @@ import { PlannedCard } from '../today/PlannedCard';
 import { openWorkoutExercise } from '../today/useToday';
 import { RoutineGroups } from '../routines/RoutineGroups';
 import { MiniPlates } from '../workout/MiniPlates';
+import { NotDoneCard } from '../workout/NotDoneCard';
 import { StatusMark } from '../workout/StatusMark';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { WorkoutExerciseBlock } from '../workout/WorkoutExerciseBlock';
@@ -84,6 +86,45 @@ function timesLine(entry: WorkoutEntry): string {
   return `${formatTime(entry.startedAt)} a ${formatTime(entry.endedAt ?? entry.startedAt)}, ${formatMinutes(entry.durationMs / SECOND_MS)} de ${estimate} previstos`;
 }
 
+/**
+ * What was done of an ended workout: the exercises with a work set done, each with its done sets,
+ * and under them the card of the others. Without any done, a line says so and the card keeps
+ * every exercise at hand.
+ */
+function DoneExercises({
+  workout,
+  onOpen,
+}: {
+  workout: Workout;
+  /** Receives the position of the exercise in the whole workout. */
+  onOpen: (position: number) => void;
+}) {
+  const { done, notDone } = splitDone(workout.exercises);
+  return (
+    <>
+      {done.length === 0 ? (
+        <AppText variant="label" color={colors.textMuted} style={styles.nothingDone}>
+          {NOTHING_DONE_TEXT}
+        </AppText>
+      ) : (
+        <View style={styles.exercises}>
+          {done.map(({ exercise, position }) => (
+            <WorkoutExerciseBlock
+              key={exercise.id}
+              exercise={exercise}
+              highlighted={false}
+              undoableSkip={false}
+              showSetCount={false}
+              onPress={() => onOpen(position)}
+            />
+          ))}
+        </View>
+      )}
+      <NotDoneCard items={notDone} onOpen={onOpen} />
+    </>
+  );
+}
+
 function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workout | undefined }) {
   const router = useRouter();
   const inProgress = entry.status === 'in_progress';
@@ -130,18 +171,12 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
               <StatusMark tone="incomplete" label="não concluído" />
             )}
           </View>
-          <View style={styles.exercises}>
-            {(workout?.exercises ?? []).map((exercise, position) => (
-              <WorkoutExerciseBlock
-                key={exercise.id}
-                exercise={exercise}
-                highlighted={false}
-                undoableSkip={false}
-                showSetCount={false}
-                onPress={() => router.push(`/workout/${entry.workoutId}/exercise/${position}`)}
-              />
-            ))}
-          </View>
+          {workout ? (
+            <DoneExercises
+              workout={workout}
+              onOpen={(position) => router.push(`/workout/${entry.workoutId}/exercise/${position}`)}
+            />
+          ) : null}
         </>
       )}
     </View>
@@ -375,6 +410,7 @@ const styles = StyleSheet.create({
   action: { marginTop: spacing.lg },
   launch: { marginTop: spacing.sm },
   exercises: { marginTop: spacing.md },
+  nothingDone: { marginTop: spacing.md },
   estimate: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
   planned: {
     paddingVertical: spacing.md,

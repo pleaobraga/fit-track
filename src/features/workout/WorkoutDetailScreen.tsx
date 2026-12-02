@@ -11,6 +11,7 @@ import {
 } from '@/db/repositories/workoutLifecycle';
 import { getActiveWorkout } from '@/db/repositories/workouts';
 import { formatDayMonth, formatTime, weekdayName } from '@/domain/dates';
+import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
@@ -28,6 +29,7 @@ import { TopBar } from '@/ui/TopBar';
 
 import { positionInProgress } from './exerciseOrder';
 import { Fact } from './Fact';
+import { NotDoneCard } from './NotDoneCard';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
 import { WorkoutTimesSheet } from './WorkoutTimesSheet';
@@ -46,8 +48,9 @@ function readActive(db: Db): { active: boolean; error: unknown } {
 }
 
 /**
- * A workout that ended, completed or not: when it happened, every exercise with its sets (each
- * one opens to correct them), and the ways out. An incomplete one can be continued or accepted
+ * A workout that ended, completed or not: when it happened, the exercises that were done with
+ * their done sets (each one opens to correct them), the card of the ones not done (each opens
+ * too), and the ways out. An incomplete one can be continued or accepted
  * as completed, unless it was launched for a past day (it can never be continued); either can be
  * deleted, after a confirmation. The time can be set by hand, and is "não informado" until then
  * for a workout launched for a past day.
@@ -66,6 +69,10 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
 
   const completed = workout.status === 'completed';
   const { exercises } = workout;
+  const { done, notDone } = splitDone(exercises);
+  // The route opens an exercise by its position in the whole workout, done or not.
+  const openExercise = (position: number) =>
+    router.push(`/workout/${workout.id}/exercise/${position}`);
 
   // Only one workout runs at a time, so an incomplete one cannot be continued while another does.
   const [activeRead, setActiveRead] = useState(() => readActive(db));
@@ -184,16 +191,23 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
           ) : null}
         </View>
 
-        {exercises.map((exercise, position) => (
-          <WorkoutExerciseBlock
-            key={exercise.id}
-            exercise={exercise}
-            highlighted={false}
-            undoableSkip={false}
-            showSetCount={false}
-            onPress={() => router.push(`/workout/${workout.id}/exercise/${position}`)}
-          />
-        ))}
+        {done.length === 0 ? (
+          <AppText variant="label" color={colors.textMuted} style={styles.nothingDone}>
+            {NOTHING_DONE_TEXT}
+          </AppText>
+        ) : (
+          done.map(({ exercise, position }) => (
+            <WorkoutExerciseBlock
+              key={exercise.id}
+              exercise={exercise}
+              highlighted={false}
+              undoableSkip={false}
+              showSetCount={false}
+              onPress={() => openExercise(position)}
+            />
+          ))
+        )}
+        <NotDoneCard items={notDone} onOpen={openExercise} />
 
         <View style={styles.ways}>
           {completed ? null : (
@@ -261,6 +275,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.line1,
   },
+  nothingDone: { marginTop: spacing.md },
   ways: { marginTop: spacing.lg, gap: spacing.sm },
   // Apart from the other ways out, and quiet: deleting has no way back.
   delete: {

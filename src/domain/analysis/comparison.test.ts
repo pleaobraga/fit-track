@@ -10,7 +10,15 @@ import { evolutionPoints, type EvolutionPoint, type SessionSet } from './evoluti
 import { bench } from './testing/benchSessions';
 
 function timeSet(completedAt: number, seconds: number, loadGrams = 0): SessionSet {
-  return { kind: 'work', measure: 'time', loadGrams, reps: null, seconds, completedAt };
+  return {
+    kind: 'work',
+    measure: 'time',
+    loadGrams,
+    reps: null,
+    seconds,
+    completedAt,
+    loadType: 'total',
+  };
 }
 
 function point(

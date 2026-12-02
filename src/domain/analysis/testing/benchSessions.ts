@@ -1,3 +1,5 @@
+import type { LoadType } from '@/domain/loadType';
+
 import type { ExerciseSession, SessionSet } from '../evolution';
 
 type Day = { month: number; day: number };
@@ -9,6 +11,7 @@ export function repsSet(
   kind: SessionSet['kind'],
   loadKg: number,
   reps: number,
+  loadType: LoadType = 'total',
 ): SessionSet {
   return {
     kind,
@@ -17,6 +20,7 @@ export function repsSet(
     reps,
     seconds: null,
     completedAt: start + order * 120_000,
+    loadType,
   };
 }
 

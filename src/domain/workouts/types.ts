@@ -1,3 +1,4 @@
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 
 export type SetKind = 'warmup' | 'work';
@@ -15,6 +16,11 @@ export type WorkoutSet = {
   reps: number | null;
   seconds: number | null;
   completedAt: number | null;
+  /**
+   * How its `loadGrams` is written. `plannedLoadGrams` is a number nobody converts: it is read in
+   * the exercise's type now.
+   */
+  loadType: LoadType;
 };
 
 export type WorkoutExercise = {
@@ -25,6 +31,8 @@ export type WorkoutExercise = {
   originalExerciseName: string | null;
   /** The exercise's measure now: what its new sets come with. Each set keeps its own. */
   defaultMeasure: Measure;
+  /** The exercise's type now: what its sets to do are written in. */
+  defaultLoadType: LoadType;
   skipped: boolean;
   sets: WorkoutSet[];
 };

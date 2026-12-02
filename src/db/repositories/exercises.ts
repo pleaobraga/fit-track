@@ -1,6 +1,7 @@
 import { and, asc, countDistinct, eq, isNotNull, isNull, max, ne } from 'drizzle-orm';
 
 import { todayIsoDate } from '@/domain/dates';
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { cleanName, normalizeText } from '@/domain/text';
 
@@ -16,6 +17,8 @@ export type ExerciseListItem = {
   group: MuscleGroup;
   /** What a set of the exercise is measured by, as the exercise is now. */
   measure: Measure;
+  /** How the loads of the exercise are written, as the exercise is now. */
+  loadType: LoadType;
   lastDoneOn: string | null;
   archivedAt: number | null;
 };
@@ -32,12 +35,15 @@ export type SaveExerciseInput = {
   group: { id: string } | { newName: string };
   /** Absent: repetitions for a new exercise, and the current measure when editing. */
   measure?: Measure;
+  /** Absent: a total load for a new exercise, and the current type when editing. */
+  loadType?: LoadType;
 };
 
 const exerciseColumns = {
   id: exercises.id,
   name: exercises.name,
   measure: exercises.measure,
+  loadType: exercises.loadType,
   archivedAt: exercises.archivedAt,
   groupId: muscleGroups.id,
   groupName: muscleGroups.name,
@@ -48,6 +54,7 @@ type ExerciseRow = {
   id: string;
   name: string;
   measure: Measure;
+  loadType: LoadType;
   archivedAt: number | null;
   groupId: string;
   groupName: string;
@@ -76,6 +83,7 @@ function toListItem(row: ExerciseRow, lastDoneAt: number | undefined): ExerciseL
     name: row.name,
     group: { id: row.groupId, name: row.groupName, isBuiltin: row.groupIsBuiltin },
     measure: row.measure,
+    loadType: row.loadType,
     lastDoneOn: lastDoneAt === undefined ? null : todayIsoDate(new Date(lastDoneAt)),
     archivedAt: row.archivedAt,
   };
@@ -203,6 +211,7 @@ export function saveExercise(db: Db, input: SaveExerciseInput): { id: string } {
           nameNormalized,
           muscleGroupId,
           measure: input.measure ?? 'reps',
+          loadType: input.loadType ?? 'total',
           createdAt: now,
           updatedAt: now,
         })
@@ -215,6 +224,7 @@ export function saveExercise(db: Db, input: SaveExerciseInput): { id: string } {
           nameNormalized,
           muscleGroupId,
           ...(input.measure === undefined ? {} : { measure: input.measure }),
+          ...(input.loadType === undefined ? {} : { loadType: input.loadType }),
           updatedAt: now,
         })
         .where(eq(exercises.id, id))
@@ -223,6 +233,29 @@ export function saveExercise(db: Db, input: SaveExerciseInput): { id: string } {
 
     removeUnusedUserGroups(tx);
     return { id };
+  });
+}
+
+/**
+ * How the exercise's loads are written from now on. It only stores the type: the planned loads of
+ * every routine with the exercise (archived ones too), the routine versions, the done sets and the
+ * rows of every workout stay exactly as they are, and no routine version is created. The planned
+ * numbers simply start to mean the new type. The same type changes nothing.
+ * Throws for an unknown exercise.
+ */
+export function setExerciseLoadType(db: Db, exerciseId: string, loadType: LoadType): void {
+  db.transaction((tx) => {
+    const existing = tx
+      .select({ loadType: exercises.loadType })
+      .from(exercises)
+      .where(eq(exercises.id, exerciseId))
+      .get();
+    if (!existing) throw new Error(`Exercise not found: ${exerciseId}`);
+    if (existing.loadType === loadType) return;
+    tx.update(exercises)
+      .set({ loadType, updatedAt: Date.now() })
+      .where(eq(exercises.id, exerciseId))
+      .run();
   });
 }
 

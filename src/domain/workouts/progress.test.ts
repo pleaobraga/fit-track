@@ -29,6 +29,7 @@ function exercise(skipped: boolean, ...codes: string[]): WorkoutExercise {
     reps: null,
     seconds: null,
     completedAt: code.endsWith('+') ? 1000 + index : null,
+    loadType: 'total',
   }));
   return {
     id: 'exercise',
@@ -37,6 +38,7 @@ function exercise(skipped: boolean, ...codes: string[]): WorkoutExercise {
     groupName: 'Grupo',
     originalExerciseName: null,
     defaultMeasure: 'reps',
+    defaultLoadType: 'total',
     skipped,
     sets,
   };

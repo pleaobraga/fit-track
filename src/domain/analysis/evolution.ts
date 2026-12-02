@@ -1,5 +1,6 @@
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
+import type { LoadType } from '@/domain/loadType';
 import { formatSetTime, formatTableTime, type Measure } from '@/domain/measure';
 import { formatWork, setWork } from '@/domain/analysis/work';
 import type { SetKind } from '@/domain/workouts/types';
@@ -14,6 +15,8 @@ export type SessionSet = {
   reps: number | null;
   seconds: number | null;
   completedAt: number;
+  /** How `loadGrams` was written. */
+  loadType: LoadType;
 };
 
 /**
@@ -120,7 +123,10 @@ export function evolutionPoints(
         ...common,
         maxValue: heaviest?.loadGrams ?? 0,
         companion: heaviest?.reps ?? 0,
-        total: workSets.reduce((sum, set) => sum + setWork(set.loadGrams, set.reps ?? 0), 0),
+        total: workSets.reduce(
+          (sum, set) => sum + setWork(set.loadGrams, set.reps ?? 0, set.loadType),
+          0,
+        ),
       });
     } else {
       const longest = longestSet(workSets);

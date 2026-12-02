@@ -1,3 +1,4 @@
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 
 import { isDone, setOrdinal } from './progress';
@@ -9,6 +10,8 @@ export type PastSet = {
   measure: Measure;
   done: boolean;
   loadGrams: number | null;
+  /** How `loadGrams` was written. */
+  loadType: LoadType;
   reps: number | null;
   seconds: number | null;
   plannedLoadGrams: number | null;

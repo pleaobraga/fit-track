@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
+import { MAX_LOAD_GRAMS } from '@/domain/loadType';
 import {
   formatSetTime,
   MAX_SET_SECONDS,
@@ -25,7 +26,6 @@ type Props = {
 };
 
 const MIN_LOAD = 0;
-const MAX_LOAD = 999_900;
 const MIN_REPS = 1;
 const MAX_REPS = 999;
 const MINUS = '−';
@@ -47,7 +47,7 @@ type Limits = { min: number; max: number; step: number };
 function limitsOf(mode: PadMode, stepGrams: number): Limits {
   switch (mode) {
     case 'load':
-      return { min: MIN_LOAD, max: MAX_LOAD, step: stepGrams };
+      return { min: MIN_LOAD, max: MAX_LOAD_GRAMS, step: stepGrams };
     case 'reps':
       return { min: MIN_REPS, max: MAX_REPS, step: 1 };
     case 'seconds':

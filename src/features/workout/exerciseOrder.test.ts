@@ -17,6 +17,7 @@ function exercisesOf(letters: string): WorkoutExercise[] {
     groupName: 'Costas',
     originalExerciseName: null,
     defaultMeasure: 'reps',
+    defaultLoadType: 'total',
     skipped: letter === letter.toUpperCase(),
     sets: [],
   }));
@@ -54,6 +55,7 @@ function setOf(id: string): WorkoutExercise['sets'][number] {
     reps: null,
     seconds: null,
     completedAt: null,
+    loadType: 'total',
   };
 }
 

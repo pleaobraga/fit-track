@@ -18,7 +18,7 @@ import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
@@ -31,6 +31,7 @@ import { TopBar } from '@/ui/TopBar';
 import { ExerciseDoneCard } from './ExerciseDoneCard';
 import { ExerciseNav } from './ExerciseNav';
 import { positionAfterSkip, nextPendingPosition } from './exerciseOrder';
+import { exerciseMenuOptions, type ExerciseMenuAction } from './exerciseMenu';
 import { footAction } from './footAction';
 import { LogSetFoot } from './LogSetFoot';
 import { NumberPad } from './NumberPad';
@@ -44,17 +45,9 @@ import { useKeepAwakeWhile } from './useKeepAwakeWhile';
 import { useLogSet, type PadOverride } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
-import { PausedDim, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
+import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Registrar série';
-
-/** What the pencil's sheet offers for the exercise. */
-type EditAction = 'swap' | 'skip';
-
-const EDIT_OPTIONS: Option<EditAction>[] = [
-  { value: 'swap', label: 'Trocar exercício', icon: 'swap' },
-  { value: 'skip', label: 'Pular exercício', icon: 'skip' },
-];
 
 /** How the sheet of "Como medir esta série" names the two measures. */
 const MEASURE_OPTIONS: Option<Measure>[] = [
@@ -118,8 +111,8 @@ export default function LogSetScreen() {
   const { exercise, workout } = logSet;
   const stepGrams = useMemo(() => getSettings(db).loadStepGrams, [db]);
   const [pad, setPad] = useState<Pad | null>(null);
-  // The pencil's sheet, and the question that "Pular exercício" asks before skipping.
-  const [editOpen, setEditOpen] = useState(false);
+  // The exercise menu, and the question that "Pular exercício" asks before skipping.
+  const [menuOpen, setMenuOpen] = useState(false);
   const [skipAsked, setSkipAsked] = useState(false);
   const [endAsked, setEndAsked] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
@@ -258,7 +251,7 @@ export default function LogSetScreen() {
     finishable,
     nextTarget,
   });
-  // "Próximo" on an exercise with no work set done asks before it leaves, the way the pencil's
+  // "Próximo" on an exercise with no work set done asks before it leaves, the way the menu's
   // "Pular exercício" does. An ended workout has no skipping, so it never asks.
   const exerciseDone = isExerciseDone(exercise);
   const asksBeforeNext = !ended && !exerciseDone;
@@ -306,9 +299,19 @@ export default function LogSetScreen() {
     if (target === null) router.back();
     else goTo(target);
   };
-  const chooseEdit = (action: EditAction) => {
-    setEditOpen(false);
-    if (action === 'skip') {
+  const menuItems = exerciseMenuOptions({
+    ended,
+    canCompare: logSet.canToggleLast,
+    comparing: logSet.showLast,
+  });
+  const chooseMenuItem = (item: ExerciseMenuAction) => {
+    // The switch changes at once and the sheet stays open to show it.
+    if (item === 'compare') {
+      logSet.toggleLast();
+      return;
+    }
+    setMenuOpen(false);
+    if (item === 'skip') {
       setSkipAsked(true);
       return;
     }
@@ -345,17 +348,6 @@ export default function LogSetScreen() {
               <Icon name="back" size={17} />
               <AppText variant="label">Resumo do treino</AppText>
             </Pressable>
-          }
-          actions={
-            <TopBarIconButton
-              icon="edit"
-              label="Editar exercício"
-              onPress={() => {
-                // What is typed on the pad belongs to this exercise, which the sheet may replace.
-                setPad(null);
-                setEditOpen(true);
-              }}
-            />
           }
         />
       )}
@@ -394,19 +386,18 @@ export default function LogSetScreen() {
                 <View style={styles.fill}>
                   <SetCountText sets={exercise.sets} variant="label" />
                 </View>
-                {logSet.canToggleLast ? (
+                {menuItems.length > 0 ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={
-                      logSet.showLast ? 'Esconder a última vez' : 'Mostrar a última vez'
-                    }
-                    onPress={logSet.toggleLast}
-                    style={[styles.toggle, logSet.showLast && styles.toggleOn]}
+                    accessibilityLabel="Menu do exercício"
+                    onPress={() => setMenuOpen(true)}
+                    style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
                   >
                     <Icon
-                      name="history"
-                      size={18}
-                      color={logSet.showLast ? colors.accent : colors.textMuted}
+                      name="more-horizontal"
+                      size={20}
+                      color={colors.text}
+                      testID="exercise-menu-icon"
                     />
                   </Pressable>
                 ) : null}
@@ -489,15 +480,17 @@ export default function LogSetScreen() {
         onClose={() => setMeasureOpen(false)}
       />
 
+      <OptionSheet
+        visible={menuOpen}
+        title={exercise.exerciseName}
+        options={menuItems}
+        closeLabel="Fechar"
+        onSelect={chooseMenuItem}
+        onClose={() => setMenuOpen(false)}
+      />
+
       {ended ? null : (
         <>
-          <OptionSheet
-            visible={editOpen}
-            title={exercise.exerciseName}
-            options={EDIT_OPTIONS}
-            onSelect={chooseEdit}
-            onClose={() => setEditOpen(false)}
-          />
           <ConfirmDialog
             visible={skipAsked}
             title={`Pular ${exercise.exerciseName}?`}
@@ -538,16 +531,15 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   counts: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
-  toggle: {
+  menuButton: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.line2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toggleOn: { borderColor: colors.accent },
   bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
   card: { marginTop: spacing.md },
   // The pad runs to the edges of the screen, outside the padding of the screen itself.

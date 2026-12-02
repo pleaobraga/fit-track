@@ -19,6 +19,7 @@ import {
   Disc,
   Download,
   Dumbbell,
+  Ellipsis,
   EllipsisVertical,
   GripVertical,
   History,
@@ -46,6 +47,8 @@ import { colors } from '@/theme/tokens';
 const icons = {
   back: ChevronLeft,
   more: EllipsisVertical,
+  // The exercise menu of the set screen: three dots lying down (mockup 39, icon A).
+  'more-horizontal': Ellipsis,
   plus: Plus,
   minus: Minus,
   search: Search,

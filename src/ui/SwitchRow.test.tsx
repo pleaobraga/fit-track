@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { colors } from '@/theme/tokens';
 
-import { SwitchRow } from './SwitchRow';
+import { SwitchRow, SwitchTrack } from './SwitchRow';
 
 const LABEL = 'Variação de ficha';
 const CAPTION = 'versões diferentes da mesma ficha';
@@ -60,6 +60,27 @@ it('draws the track and the knob of each state', async () => {
   });
 
   await rerender(<SwitchRow label={LABEL} value onChange={() => {}} />);
+  expect(screen.getByTestId('switch-track')).toHaveStyle({ backgroundColor: colors.accent });
+  expect(screen.getByTestId('switch-knob')).toHaveStyle({
+    left: 21,
+    backgroundColor: colors.background,
+  });
+});
+
+it('draws the track and the knob alone, in each state', async () => {
+  const { rerender } = await render(<SwitchTrack value={false} />);
+  expect(screen.getByTestId('switch-track')).toHaveStyle({
+    width: 44,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.surface3,
+  });
+  expect(screen.getByTestId('switch-knob')).toHaveStyle({
+    left: 3,
+    backgroundColor: colors.textMuted,
+  });
+
+  await rerender(<SwitchTrack value />);
   expect(screen.getByTestId('switch-track')).toHaveStyle({ backgroundColor: colors.accent });
   expect(screen.getByTestId('switch-knob')).toHaveStyle({
     left: 21,

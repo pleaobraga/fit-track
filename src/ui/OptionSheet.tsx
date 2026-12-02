@@ -7,11 +7,14 @@ import { AppText } from '@/ui/AppText';
 
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
+import { SwitchTrack } from './SwitchRow';
 
 export type Option<T extends string | number = number> = {
   value: T;
   label: string;
   icon?: IconName;
+  /** Makes the row a switch drawn at its right, in this state. Only in a sheet without `value`. */
+  switchValue?: boolean;
 };
 
 type Props<T extends string | number> = {
@@ -20,6 +23,8 @@ type Props<T extends string | number> = {
   options: Option<T>[];
   /** The chosen option, drawn checked. Left out, the sheet is a list of actions: none is checked. */
   value?: T;
+  /** The button under the list: "Cancelar" when left out. */
+  closeLabel?: string;
   onSelect: (value: T) => void;
   onClose: () => void;
 };
@@ -30,6 +35,7 @@ export function OptionSheet<T extends string | number>({
   title,
   options,
   value,
+  closeLabel,
   onSelect,
   onClose,
 }: Props<T>) {
@@ -57,11 +63,18 @@ export function OptionSheet<T extends string | number>({
         <View accessibilityRole={choosing ? 'radiogroup' : undefined}>
           {options.map((option) => {
             const selected = choosing && option.value === value;
+            const isSwitch = !choosing && option.switchValue !== undefined;
             return (
               <Pressable
                 key={option.value}
-                accessibilityRole={choosing ? 'radio' : 'button'}
-                accessibilityState={choosing ? { checked: selected } : undefined}
+                accessibilityRole={choosing ? 'radio' : isSwitch ? 'switch' : 'button'}
+                accessibilityState={
+                  choosing
+                    ? { checked: selected }
+                    : isSwitch
+                      ? { checked: option.switchValue }
+                      : undefined
+                }
                 onPress={() => onSelect(option.value)}
                 style={({ pressed }) => [styles.option, pressed && styles.pressed]}
               >
@@ -83,12 +96,13 @@ export function OptionSheet<T extends string | number>({
                   {option.label}
                 </AppText>
                 {selected ? <Icon name="check" size={20} color={colors.accent} /> : null}
+                {isSwitch ? <SwitchTrack value={option.switchValue === true} /> : null}
               </Pressable>
             );
           })}
         </View>
         <View style={styles.cancel}>
-          <Button label="Cancelar" variant="tonal" onPress={onClose} />
+          <Button label={closeLabel ?? 'Cancelar'} variant="tonal" onPress={onClose} />
         </View>
       </View>
     </Modal>

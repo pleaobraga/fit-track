@@ -1293,6 +1293,27 @@ describe('RoutineEditorScreen: variation switch', () => {
 
     expect(screen.getByText('Ficha salva')).toBeOnTheScreen();
     expect(getRoutineDraft(db, id)?.draft.variations.map((v) => v.name ?? null)).toEqual([null]);
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expect(screen.getByLabelText('Nome desta variação').props.value).toBe('C');
+  });
+
+  it('shows the custom name again after the switch is turned off and on, and saving changes nothing', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderEditor(db, id);
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expect(screen.getByRole('button', { name: 'Foco peito' })).toBeSelected();
+    expect(screen.getByLabelText('Nome desta variação').props.value).toBe('Foco peito');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expectWarning('Nada mudou');
   });
 
   it('leaves "Nada mudou" after on, off and on again on a routine without names', async () => {

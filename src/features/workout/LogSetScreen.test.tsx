@@ -788,47 +788,89 @@ describe('LogSetScreen', () => {
     expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
   });
 
-  it('returns a done set to pending from the menu', async () => {
+  it('has no three-dots menu on the set card', async () => {
     const setup = fixture();
     await renderLogSet(setup);
+    expect(screen.queryByLabelText('Mais opções')).not.toBeOnTheScreen();
+
     await conclude();
     const [warmup] = setsOf(setup.db, setup.workoutId);
     await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
 
-    await press('Mais opções');
-    expect(screen.queryByText('Remover série')).not.toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Desfazer série'));
-
-    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({
-      completedAt: null,
-      loadGrams: null,
-      reps: null,
-    });
-    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'Aquecimento' })).toBeChecked();
-    expect(screen.getByLabelText('Carga, 20 kg, toque para digitar')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Mais opções')).not.toBeOnTheScreen();
   });
 
-  it('removes a pending set from the menu, and shows the reason when it is the only one', async () => {
+  it('offers "Remover série" under the reps of a done set, and the set leaves the workout', async () => {
     const setup = fixture();
     await renderLogSet(setup);
-    const [, , work2] = setsOf(setup.db, setup.workoutId);
-    await fireEvent.press(screen.getByTestId(`plate-bar-item-${work2?.id}`));
+    // A set that is not done has no such button.
+    expect(screen.queryByRole('button', { name: 'Remover série' })).not.toBeOnTheScreen();
+    await conclude();
+    const [warmup, work1] = setsOf(setup.db, setup.workoutId);
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
 
-    await press('Mais opções');
-    await fireEvent.press(screen.getByText('Remover série'));
+    const remove = screen.getByRole('button', { name: 'Remover série' });
+    expect(remove).toBeEnabled();
+    await fireEvent.press(remove);
 
-    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(3);
-    expect(screen.getByText('3 séries: 1 aquec. + 2 trab.')).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'Aquecimento' })).toBeChecked();
+    const sets = setsOf(setup.db, setup.workoutId);
+    expect(sets).toHaveLength(3);
+    expect(sets.map((set) => set.id)).not.toContain(warmup?.id);
+    expect(screen.getByText('3 séries: 3 trab.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remover série' })).not.toBeOnTheScreen();
+    // Back to the set of the turn, the first of the ones that are left.
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+    expect(screen.getByTestId(`plate-bar-item-${work1?.id}`)).toBeOnTheScreen();
+  });
 
-    await screen.unmount();
+  it('greys out "Remover série" on the only set of an exercise', async () => {
+    const setup = fixture();
     await renderLogSet(setup, 1);
-    await press('Mais opções');
-    await fireEvent.press(screen.getByText('Remover série'));
+    await conclude();
+    const [only] = setsOf(setup.db, setup.workoutId, 1);
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${only?.id}`));
 
-    expect(screen.getByText('O exercício precisa de pelo menos uma série.')).toBeOnTheScreen();
-    expect(setsOf(setup.db, setup.workoutId, 1)).toHaveLength(1);
+    const remove = screen.getByRole('button', { name: 'Remover série' });
+    expect(remove).toBeDisabled();
+    await fireEvent.press(remove);
+
+    expect(setsOf(setup.db, setup.workoutId, 1).map((set) => set.id)).toEqual([only?.id]);
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
+  });
+
+  it('removes a done set of an ended workout without changing its times', async () => {
+    const setup = fixture();
+    const [warmup, work1] = setsOf(setup.db, setup.workoutId);
+    const at = new Date(2026, 10, 30, 18, 30).getTime();
+    completeSet(setup.db, warmup?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 }, at);
+    completeSet(
+      setup.db,
+      work1?.id ?? '',
+      { kind: 'work', loadGrams: 72_500, reps: 10 },
+      at + 60_000,
+    );
+    finishWorkout(setup.db, setup.workoutId);
+    const before = getWorkout(setup.db, setup.workoutId);
+    expect(before?.status).not.toBe('in_progress');
+    await renderLogSet(setup);
+
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${work1?.id}`));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover série' }));
+
+    const after = getWorkout(setup.db, setup.workoutId);
+    expect(after?.exercises[0]?.sets.map((set) => set.id)).not.toContain(work1?.id);
+    expect(after).toMatchObject({
+      status: before?.status,
+      startedAt: before?.startedAt,
+      endedAt: before?.endedAt,
+      elapsedMs: before?.elapsedMs,
+      lastSetAt: before?.lastSetAt,
+      elapsedAtLastSetMs: before?.elapsedAtLastSetMs,
+    });
   });
 
   describe('during the workout', () => {
@@ -1455,24 +1497,21 @@ describe('LogSetScreen', () => {
       expect(foot().getByRole('button', { name: 'Encerrar treino' })).toBeOnTheScreen();
     });
 
-    it('brings "Concluir série" back when a set is undone, and "Encerrar treino" when it is done again', async () => {
+    it('keeps "Encerrar treino" after a done set of a finished workout is removed', async () => {
       const setup = fixture();
       finishAll(setup);
       await renderLogSet(setup, 0);
       expect(endButton()).toBeOnTheScreen();
       const [warmup] = setsOf(setup.db, setup.workoutId);
       await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
-
-      await press('Mais opções');
-      await fireEvent.press(screen.getByText('Desfazer série'));
-
       expect(endButton()).not.toBeOnTheScreen();
-      expect(foot().getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
 
-      await conclude();
+      await fireEvent.press(screen.getByRole('button', { name: 'Remover série' }));
 
+      expect(setsOf(setup.db, setup.workoutId)).toHaveLength(3);
       expect(endButton()).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeOnTheScreen();
     });
 
     it('shows "Concluir série" for one more set of a finished workout, and "Encerrar treino" again after it', async () => {

@@ -5,6 +5,7 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { exercises, workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { finishWorkout } from './workoutLifecycle';
 import {
   addCompletedSet,
   applyWorkoutEdits,
@@ -16,7 +17,6 @@ import {
   replaceWorkoutExercise,
   setCurrentPosition,
   setExerciseSkipped,
-  uncompleteSet,
   type SetValues,
 } from './workouts';
 
@@ -202,7 +202,6 @@ describe('completeSet', () => {
       addCompletedSet(db, 'unknown-exercise', { ...work, index: 0 }, start + minute),
     ).toThrow();
     expect(() => correctSet(db, 'unknown-set', work)).toThrow();
-    expect(() => uncompleteSet(db, 'unknown-set')).toThrow();
     expect(() => removeSet(db, 'unknown-set')).toThrow();
     expect(() => setExerciseSkipped(db, 'unknown-exercise', true)).toThrow();
     expect(() => replaceWorkoutExercise(db, 'unknown-exercise', 'x')).toThrow();
@@ -286,7 +285,7 @@ describe('addCompletedSet', () => {
   });
 });
 
-describe('correctSet, uncompleteSet and removeSet', () => {
+describe('correctSet and removeSet', () => {
   it('corrects a done set without changing when it was done', () => {
     const { db, workoutId } = setup();
     const [warmup] = setIds(db, workoutId);
@@ -313,49 +312,67 @@ describe('correctSet, uncompleteSet and removeSet', () => {
     expect(firstExercise(db, workoutId).sets[0]?.loadGrams).toBeNull();
   });
 
-  it('returns a done set to pending', () => {
-    const { db, workoutId } = setup();
-    const [warmup] = setIds(db, workoutId);
-    completeSet(db, warmup!, work, start + 5 * minute);
-
-    uncompleteSet(db, warmup!);
-
-    expect(firstExercise(db, workoutId).sets[0]).toMatchObject({
-      loadGrams: null,
-      reps: null,
-      completedAt: null,
-      planned: true,
-      plannedLoadGrams: 20_000,
-      plannedReps: 12,
-    });
-    expect(getWorkout(db, workoutId)?.lastSetAt).toBe(start + 5 * minute);
-    expect(getWorkout(db, workoutId)?.elapsedAtLastSetMs).toBe(5 * minute);
-  });
-
-  it('removes a pending set and closes the gap; refuses a done set and the last set', () => {
+  it('removes a pending or a done set and closes the gap; refuses the last set', () => {
     const { db, workoutId } = setup();
     const exercise = firstExercise(db, workoutId);
     const [warmup, first, second] = exercise.sets.map((s) => s.id);
+    const positionsOf = () =>
+      db
+        .select({ position: workoutSets.position })
+        .from(workoutSets)
+        .where(eq(workoutSets.workoutExerciseId, exercise.id))
+        .orderBy(workoutSets.position)
+        .all()
+        .map((row) => row.position);
 
     completeSet(db, warmup!, work, start + minute);
-    expectValidation(() => removeSet(db, warmup!), 'Desfaça a série antes de remover.');
+    removeSet(db, warmup!);
+    expect(firstExercise(db, workoutId).sets.map((s) => s.id)).toEqual([first, second]);
+    expect(positionsOf()).toEqual([0, 1]);
+
+    removeSet(db, second!);
+    expect(firstExercise(db, workoutId).sets.map((s) => s.id)).toEqual([first]);
+    expect(positionsOf()).toEqual([0]);
+
+    expectValidation(() => removeSet(db, first!), 'O exercício precisa de pelo menos uma série.');
+    expect(firstExercise(db, workoutId).sets.map((s) => s.id)).toEqual([first]);
+  });
+
+  it('removes a done set of a running workout without moving its clock', () => {
+    const { db, workoutId } = setup();
+    const [warmup, first] = setIds(db, workoutId);
+    completeSet(db, warmup!, work, start + 5 * minute);
+    completeSet(db, first!, work, start + 9 * minute);
+    removeSet(db, first!);
+
+    const workout = getWorkout(db, workoutId);
+    expect(firstExercise(db, workoutId).sets.map((s) => s.id)).not.toContain(first);
+    expect(workout?.lastSetAt).toBe(start + 9 * minute);
+    expect(workout?.elapsedAtLastSetMs).toBe(9 * minute);
+    expect(workout?.status).toBe('in_progress');
+  });
+
+  it('removes a done set of an ended workout, keeping its status, start, end and duration', () => {
+    const { db, workoutId } = setup();
+    const [warmup, first] = setIds(db, workoutId);
+    completeSet(db, warmup!, work, start + 5 * minute);
+    completeSet(db, first!, work, start + 9 * minute);
+    finishWorkout(db, workoutId);
+    const before = getWorkout(db, workoutId);
 
     removeSet(db, first!);
-    const sets = firstExercise(db, workoutId).sets;
-    expect(sets.map((s) => s.id)).toEqual([warmup, second]);
-    const positions = db
-      .select({ position: workoutSets.position })
-      .from(workoutSets)
-      .where(eq(workoutSets.workoutExerciseId, exercise.id))
-      .orderBy(workoutSets.position)
-      .all()
-      .map((row) => row.position);
-    expect(positions).toEqual([0, 1]);
 
-    uncompleteSet(db, warmup!);
-    removeSet(db, warmup!);
-    expectValidation(() => removeSet(db, second!), 'O exercício precisa de pelo menos uma série.');
-    expect(firstExercise(db, workoutId).sets.map((s) => s.id)).toEqual([second]);
+    const workout = getWorkout(db, workoutId);
+    expect(firstExercise(db, workoutId).sets.map((s) => s.id)).not.toContain(first);
+    expect(workout).toMatchObject({
+      status: before?.status,
+      startedAt: before?.startedAt,
+      endedAt: before?.endedAt,
+      elapsedMs: before?.elapsedMs,
+      lastSetAt: before?.lastSetAt,
+      elapsedAtLastSetMs: before?.elapsedAtLastSetMs,
+    });
+    expect(workout?.status).not.toBe('in_progress');
   });
 });
 
@@ -603,24 +620,6 @@ describe('sets measured by time', () => {
     completeSet(db, warmup!, timed(1), start + 2 * minute);
     correctSet(db, warmup!, timed(5999));
     expect(firstExercise(db, workoutId).sets[0]).toMatchObject({ measure: 'time', seconds: 5999 });
-  });
-
-  it('clears the seconds when a timed set is undone, keeping its measure', () => {
-    const { db, workoutId } = setup();
-    const [warmup] = setIds(db, workoutId);
-    completeSet(db, warmup!, timed(45, 5_000), start + minute);
-
-    uncompleteSet(db, warmup!);
-
-    expect(firstExercise(db, workoutId).sets[0]).toMatchObject({
-      measure: 'time',
-      seconds: null,
-      reps: null,
-      loadGrams: null,
-      completedAt: null,
-      planned: true,
-      plannedReps: 12,
-    });
   });
 
   it('gives swapped and added exercises the measure of their exercise, also through applyWorkoutEdits', () => {

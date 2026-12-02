@@ -8,7 +8,6 @@ import {
   completeSet,
   correctSet,
   removeSet,
-  uncompleteSet,
   type SetValues,
 } from '@/db/repositories/workouts';
 import { dayColumnLabel, formatDayMonth, todayIsoDate } from '@/domain/dates';
@@ -89,7 +88,8 @@ export type LogSet = {
   lastTimeWith(override: PadOverride): LastTimeLine; // the same, as if the override were on the card
   canConfirm: boolean;
   timedStep: TimedStep; // measure 'time' and no time marked: 'running' with the stopwatch on, else 'start'; otherwise 'fields'
-  menu: 'uncomplete' | 'remove' | null; // which action the three-dots menu offers
+  canRemove: boolean; // the exercise has more than one set
+  selectedSetId: string | null; // the stored set the card is on; null for a tentative one
   pressItem(key: string): void;
   addSet(): void; // one more set at the end, as the dashed plate does
   setKind(kind: SetKind): void;
@@ -101,8 +101,7 @@ export type LogSet = {
   stopStopwatch(): void; // marks clampSetSeconds(elapsed) as the time
   timeJustMarked(): boolean; // true for a moment after the stopwatch stops: the time ignores taps
   confirm(): void;
-  uncomplete(): void;
-  remove(): void;
+  removeSet(setId: string): void; // done or pending; nothing for an unknown set or when !canRemove
 };
 
 /** What the user changed in the card of one selection and has not saved yet. */
@@ -357,6 +356,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     );
   };
   const canConfirm = canSave(loadGrams, reps, seconds);
+  const canRemove = sets.length > 1;
   // The step of a timed set: its time is not marked until the stopwatch stops or a time is typed.
   const timedStep: TimedStep =
     measure === 'time' && seconds === null ? (stopwatchRunning ? 'running' : 'start') : 'fields';
@@ -485,7 +485,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       ),
     canConfirm,
     timedStep,
-    menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',
+    canRemove,
+    selectedSetId: selectedSet?.id ?? null,
     addSet,
     pressItem: (key) => {
       if (key === ADD_KEY) {
@@ -568,13 +569,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         { preferKind: kind },
       );
     },
-    uncomplete: () => {
-      if (selectedSet === null || mode !== 'correct') return;
-      run('desfazer série', () => uncompleteSet(db, selectedSet.id));
-    },
-    remove: () => {
-      if (selectedSet === null || mode !== 'record') return;
-      run('remover série', () => removeSet(db, selectedSet.id));
+    removeSet: (setId) => {
+      if (!canRemove || !sets.some((set) => set.id === setId)) return;
+      run('remover série', () => removeSet(db, setId));
     },
   };
 }

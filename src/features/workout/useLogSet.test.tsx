@@ -134,7 +134,6 @@ describe('useLogSet', () => {
       'trab. 3',
       'série',
     ]);
-    expect(result.current.menu).toBe('remove');
   });
 
   describe('the exercise with every set done', () => {
@@ -484,7 +483,6 @@ describe('useLogSet', () => {
 
     await act(async () => result.current.pressItem('add'));
     expect(result.current.mode).toBe('record');
-    expect(result.current.menu).toBeNull();
     await act(async () => result.current.setLoad(50_000));
     await act(async () => result.current.setReps(8));
     await act(async () => {
@@ -506,13 +504,79 @@ describe('useLogSet', () => {
     const [first] = setsOf(db, workoutId);
 
     clock.mockReturnValue(10_000 + WRITE_COOLDOWN_MS - 1);
-    await act(async () => result.current.pressItem(first?.id ?? ''));
-    await act(async () => result.current.uncomplete());
-    expect(setsOf(db, workoutId)[0]?.completedAt).not.toBeNull();
+    await act(async () => result.current.removeSet(first?.id ?? ''));
+    expect(setsOf(db, workoutId)).toHaveLength(4);
 
     clock.mockReturnValue(10_000 + WRITE_COOLDOWN_MS);
-    await act(async () => result.current.uncomplete());
-    expect(setsOf(db, workoutId)[0]?.completedAt).toBeNull();
+    await act(async () => result.current.removeSet(first?.id ?? ''));
+    expect(setsOf(db, workoutId).map((set) => set.id)).not.toContain(first?.id);
+    expect(setsOf(db, workoutId)).toHaveLength(3);
+  });
+
+  it('removes the set under correction and goes back to the set of the turn', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.confirm());
+    const [first, second] = setsOf(db, workoutId);
+
+    await act(async () => result.current.pressItem(first?.id ?? ''));
+    expect(result.current.mode).toBe('correct');
+    expect(result.current.canRemove).toBe(true);
+    expect(result.current.selectedSetId).toBe(first?.id);
+    await act(async () => result.current.setLoad(99_000));
+
+    await act(async () => result.current.removeSet(result.current.selectedSetId ?? ''));
+
+    expect(setsOf(db, workoutId).map((set) => set.id)).not.toContain(first?.id);
+    expect(setsOf(db, workoutId)).toHaveLength(3);
+    expect(result.current.mode).toBe('record');
+    expect(result.current.selectedSetId).toBe(second?.id);
+    expect(result.current.loadGrams).toBe(80_000);
+    expect(listErrors(db)).toEqual([]);
+  });
+
+  it('removes a pending set by its id', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    const [, , work2] = setsOf(db, workoutId);
+
+    await act(async () => result.current.removeSet(work2?.id ?? ''));
+
+    expect(setsOf(db, workoutId).map((set) => set.id)).not.toContain(work2?.id);
+    expect(setsOf(db, workoutId)).toHaveLength(3);
+    expect(result.current.mode).toBe('record');
+    expect(result.current.items.map((item) => item.label)).toEqual([
+      'aquec. 1',
+      'trab. 1',
+      'trab. 2',
+      'série',
+    ]);
+  });
+
+  it('cannot remove the only set of an exercise', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId, 1);
+    const [only] = setsOf(db, workoutId, 1);
+
+    expect(result.current.canRemove).toBe(false);
+    await act(async () => result.current.removeSet(only?.id ?? ''));
+
+    expect(setsOf(db, workoutId, 1)).toHaveLength(1);
+    expect(listErrors(db)).toEqual([]);
+  });
+
+  it('does nothing for a set that is not in the exercise', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    await act(async () => result.current.removeSet('unknown-set'));
+
+    expect(setsOf(db, workoutId)).toHaveLength(4);
+    expect(listErrors(db)).toEqual([]);
   });
 
   it('corrects a done set, changing its kind only when it is saved', async () => {
@@ -526,7 +590,6 @@ describe('useLogSet', () => {
 
     await act(async () => result.current.pressItem(first?.id ?? ''));
     expect(result.current.mode).toBe('correct');
-    expect(result.current.menu).toBe('uncomplete');
     expect(result.current.canConfirm).toBe(false);
 
     await act(async () => result.current.setKind('work'));

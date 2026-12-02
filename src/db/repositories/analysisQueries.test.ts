@@ -34,6 +34,18 @@ const LEG_PRESS = 'Leg press 45°';
 const ROSCA = 'Rosca direta com barra';
 const at = (day: number) => new Date(2026, 10, day, 18);
 
+/** Writes the sets of a workout with exactly this recorded load as "each side". */
+function markPerSide(db: Db, workoutId: string, loadGrams: number): void {
+  const ids = (getWorkout(db, workoutId)?.exercises ?? [])
+    .flatMap((exercise) => exercise.sets)
+    .filter((set) => set.loadGrams === loadGrams)
+    .map((set) => set.id);
+  expect(ids.length).toBeGreaterThan(0);
+  for (const id of ids) {
+    db.update(workoutSets).set({ loadType: 'per_side' }).where(eq(workoutSets.id, id)).run();
+  }
+}
+
 /** Launches a workout for a past day with the clock fixed on 2026-12-01 at noon. */
 function launchPast(db: ReturnType<typeof seededDb>, routineId: string, date: string): string {
   const spy = jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 11, 1, 12).getTime());
@@ -86,6 +98,37 @@ describe('getWorkoutAnalysis', () => {
       { group: 'Costas', work: 0 },
     ]);
     expect(analysis?.hasTimedSets).toBe(false);
+  });
+
+  it('doubles the work of a set recorded per side, in the workout and in the previous one', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const sets = (warmup: number) => [
+      { kind: 'warmup' as const, loadGrams: warmup, reps: 12 },
+      work(20_000, 10),
+      work(30_000, 10),
+    ];
+    const previous = finishTestWorkout(db, {
+      routineId,
+      start: at(20),
+      done: [{ exercise: ROSCA, sets: sets(5_000) }],
+    });
+    const current = finishTestWorkout(db, {
+      routineId,
+      start: at(24),
+      done: [{ exercise: ROSCA, sets: sets(10_000) }],
+    });
+    markPerSide(db, previous, 20_000);
+    markPerSide(db, current, 20_000);
+    markPerSide(db, current, 10_000);
+
+    const analysis = getWorkoutAnalysis(db, current);
+
+    // 20 kg a side × 10 + 30 kg total × 10 = 700 kg; the warm-up is never work.
+    expect(analysis?.work).toBe(700_000);
+    expect(analysis?.byExercise.find((item) => item.name === ROSCA)?.work).toBe(700_000);
+    expect(analysis?.byGroup.find((item) => item.group === 'Bíceps')?.work).toBe(700_000);
+    expect(analysis?.previousWork).toBe(700_000);
   });
 
   it('compares with the previous workout of the same routine and variation only', () => {
@@ -269,6 +312,7 @@ describe('listExerciseSessions', () => {
           reps: 12,
           seconds: null,
           completedAt: at(24).getTime(),
+          loadType: 'total',
         },
         {
           kind: 'work',
@@ -277,9 +321,38 @@ describe('listExerciseSessions', () => {
           reps: 10,
           seconds: null,
           completedAt: at(24).getTime() + MINUTE,
+          loadType: 'total',
         },
       ],
     });
+  });
+
+  it('gives each set of a session the way its load was recorded', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = finishTestWorkout(db, {
+      routineId,
+      start: at(24),
+      done: [
+        {
+          exercise: ROSCA,
+          sets: [
+            { kind: 'warmup', loadGrams: 10_000, reps: 12 },
+            work(20_000, 10),
+            work(30_000, 8),
+          ],
+        },
+      ],
+    });
+    markPerSide(db, id, 20_000);
+
+    const [session] = listExerciseSessions(db, exerciseId(db, ROSCA));
+
+    expect(session?.sets.map((set) => [set.loadGrams, set.loadType])).toEqual([
+      [10_000, 'total'],
+      [20_000, 'per_side'],
+      [30_000, 'total'],
+    ]);
   });
 
   it('reads in three statements, however many workouts there are', () => {
@@ -710,11 +783,27 @@ describe('getLastRepsSession', () => {
     expect(getLastRepsSession(db, prancha)).toEqual({
       date: '2026-11-20',
       sets: [
-        { loadGrams: 0, reps: 15 },
-        { loadGrams: 0, reps: 12 },
+        { loadGrams: 0, reps: 15, loadType: 'total' },
+        { loadGrams: 0, reps: 12, loadType: 'total' },
       ],
     });
     expect(getLastRepsSession(db, exerciseId(db, 'Agachamento livre'))).toBeNull();
+  });
+
+  it('gives the load type of each set of the last session', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = finishTestWorkout(db, {
+      routineId,
+      start: at(20),
+      done: [{ exercise: ROSCA, sets: [work(20_000, 10), work(30_000, 8)] }],
+    });
+    markPerSide(db, id, 20_000);
+
+    expect(getLastRepsSession(db, exerciseId(db, ROSCA))?.sets).toEqual([
+      { loadGrams: 20_000, reps: 10, loadType: 'per_side' },
+      { loadGrams: 30_000, reps: 8, loadType: 'total' },
+    ]);
   });
 });
 
@@ -761,6 +850,24 @@ describe('listWorkSetsBetween', () => {
     expect(rows.every((row) => row.groupName === 'Bíceps' && row.groupId === bíceps)).toBe(true);
     expect(listWorkSetsBetween(db, '2026-12-07', '2026-12-13')).toHaveLength(1);
     expect(listWorkSetsBetween(db, '2026-12-14', '2026-12-20')).toEqual([]);
+  });
+
+  it('gives the load type of each set of the week', () => {
+    const db = seededDb();
+    const routineId = roscaRoutine(db);
+    const id = finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 11, 1, 18),
+      done: [{ exercise: ROSCA, sets: [work(20_000, 10), work(30_000, 10)] }],
+    });
+    markPerSide(db, id, 20_000);
+
+    const rows = listWorkSetsBetween(db, '2026-11-30', '2026-12-06');
+
+    expect(rows.map((row) => [row.loadGrams, row.loadType])).toEqual([
+      [20_000, 'per_side'],
+      [30_000, 'total'],
+    ]);
   });
 
   it('leaves warm-ups, pending sets and the workout in progress out', () => {

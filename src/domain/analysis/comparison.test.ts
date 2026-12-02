@@ -10,7 +10,15 @@ import { evolutionPoints, type EvolutionPoint, type SessionSet } from './evoluti
 import { bench } from './testing/benchSessions';
 
 function timeSet(completedAt: number, seconds: number, loadGrams = 0): SessionSet {
-  return { kind: 'work', measure: 'time', loadGrams, reps: null, seconds, completedAt };
+  return {
+    kind: 'work',
+    measure: 'time',
+    loadGrams,
+    reps: null,
+    seconds,
+    completedAt,
+    loadType: 'total',
+  };
 }
 
 function point(
@@ -33,7 +41,7 @@ function point(
 }
 
 describe('numberRows', () => {
-  const points = evolutionPoints(bench, 'reps');
+  const points = evolutionPoints(bench, 'reps', 'total');
 
   it('compares each workout with the previous one, newest first', () => {
     const rows = numberRows(points, 'reps', 'previous');
@@ -148,7 +156,7 @@ describe('numberRows', () => {
       position: 2,
       sets,
     }));
-    const rows = numberRows(evolutionPoints(sessions, 'time'), 'time', 'previous');
+    const rows = numberRows(evolutionPoints(sessions, 'time', 'total'), 'time', 'previous');
     expect(rows[0]?.values).toEqual([
       { text: '50 s', unit: null },
       { text: '0', unit: 'kg' },
@@ -188,7 +196,7 @@ describe('headers', () => {
 });
 
 describe('positionSummary', () => {
-  const points = evolutionPoints(bench, 'reps');
+  const points = evolutionPoints(bench, 'reps', 'total');
 
   it('summarizes the usual position and the other one with its difference', () => {
     const summary = positionSummary(points, 'reps');
@@ -357,7 +365,7 @@ describe('visibleColumns', () => {
   });
 
   it('keeps the three columns of an exercise by repetitions', () => {
-    expect(visibleColumns(evolutionPoints(bench, 'reps'), 'reps')).toEqual([0, 1, 2]);
+    expect(visibleColumns(evolutionPoints(bench, 'reps', 'total'), 'reps')).toEqual([0, 1, 2]);
   });
 
   it('leaves the "carga" column out of an exercise by time when no work set of the period had a load', () => {

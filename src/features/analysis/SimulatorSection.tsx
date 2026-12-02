@@ -76,14 +76,18 @@ export function SimulatorSection() {
     const [exerciseId] = ids;
     if (exerciseId === undefined) return;
     try {
+      // The exercise is read first: its type now is the one the numbers come in.
+      const exercise = getExercise(db, exerciseId);
       const session = getLastRepsSession(db, exerciseId);
-      const combination = session === null ? null : fromLastSession(session.sets);
-      const name = getExercise(db, exerciseId)?.name;
-      if (session === null || combination === null || name === undefined) {
+      const combination =
+        session === null || exercise === null
+          ? null
+          : fromLastSession(session.sets, exercise.loadType);
+      if (session === null || combination === null || exercise === null) {
         toast.warn({ message: NEVER_DONE });
         return;
       }
-      fill(0, combination, `${name}, ${formatIsoDayMonth(session.date)}`);
+      fill(0, combination, `${exercise.name}, ${formatIsoDayMonth(session.date)}`);
     } catch (error) {
       reportError(error, { screen: SCREEN, action: 'carregar última sessão' });
     }

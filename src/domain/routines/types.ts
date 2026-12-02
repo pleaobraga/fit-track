@@ -1,3 +1,4 @@
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 
 /** Weekdays are numbered 1 = Monday ... 7 = Sunday. */
@@ -18,6 +19,8 @@ export type RoutineExerciseDraft = {
   groupName: string;
   /** The exercise's measure; undefined in drafts made before it means 'reps'. */
   measure?: Measure;
+  /** The exercise's load type, as it is now; undefined in drafts and snapshots made before it means 'total'. */
+  loadType?: LoadType;
   sets: SetDraft[];
 };
 

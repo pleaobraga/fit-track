@@ -183,6 +183,7 @@ export function workOfWorkouts(db: Db, workoutIds: string[]): Map<string, number
       loadGrams: workoutSets.loadGrams,
       reps: workoutSets.reps,
       completedAt: workoutSets.completedAt,
+      loadType: workoutSets.loadType,
     })
     .from(workoutSets)
     .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
@@ -266,6 +267,7 @@ function findLastTime(
       measure: set.measure,
       done: set.completedAt !== null,
       loadGrams: set.loadGrams,
+      loadType: set.loadType,
       reps: set.reps,
       seconds: set.seconds,
       plannedLoadGrams: set.plannedLoadGrams,

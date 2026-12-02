@@ -28,17 +28,18 @@ Onde dois desenhos discordam, vale o de número maior: as telas 36 e 38 ainda mo
 - Com a lista de tempos de descanso aberta, só o campo "Descanso entre séries" fica amarelo: ao abrir a lista, o campo "Nome" perde o cursor e o destaque. (decidido: "Só o descanso amarelo")
 - O "Descanso padrão" das Configurações passa a ser escrito `01:30`, como o campo da ficha. (decidido: "Mudar para 01:30")
 - A edição da ficha lembra o nome próprio da variação enquanto está aberta: desligar a chave "Variação de ficha" e ligar de novo devolve o nome; ele só se perde ao salvar com a chave desligada. (decidido: "Lembrar o nome na tela")
-- Um nome digitado na edição e ainda não salvo também volta ao desligar a chave e ligá-la de novo, não só o nome que já estava salvo. (proposta, do plano)
+- Um nome digitado na edição e ainda não salvo também volta ao desligar a chave e ligá-la de novo, não só o nome que já estava salvo. (decidido pelo usuário em 02/12/2026)
 
 - Na visão em números da evolução de um exercício por tempo, a coluna "carga" some quando nenhum treino do período teve carga no exercício; ficam "maior tempo" e "tempo total". Com carga em algum treino, ela aparece. (decidido: "Esconder quando for tudo zero")
-- A coluna "carga" sai também do resumo por posição ("carga média") quando nenhum treino do período teve carga. "Teve carga" quer dizer uma série de trabalho com carga maior que zero. (proposta, do plano)
+- A coluna "carga" sai também do resumo por posição ("carga média") quando nenhum treino do período teve carga. "Teve carga" quer dizer uma série de trabalho com carga maior que zero. (decidido pelo usuário em 02/12/2026)
 - Na lista "Treinos com este exercício" de um exercício por tempo, as séries são escritas em relógio, separadas por um ponto ("1:00 · 0:45"); o total continua por extenso ("total 1 min 45 s"). (decidido: "Em relógio")
-- Uma série por tempo que tem carga é escrita "10 kg × 0:45". (proposta, do plano)
+- Uma série por tempo que tem carga é escrita "10 kg × 0:45". (decidido pelo usuário em 02/12/2026)
 - A lista de exercícios da aba Análises ganha, embaixo da busca, a mesma fileira de filtros por grupo muscular da aba Exercícios. Os exercícios arquivados que têm treino continuam aparecendo. (decidido: "Acrescentar os filtros por grupo")
-- A fileira tem todos os grupos da aba Exercícios, também os que não têm exercício feito; escolher um grupo sem exercício feito mostra "Nenhum exercício encontrado". (proposta, do plano)
+- A fileira tem todos os grupos da aba Exercícios, também os que não têm exercício feito; escolher um grupo sem exercício feito mostra "Nenhum exercício encontrado". (decidido pelo usuário em 02/12/2026)
 - No Simulador, "Usar a última sessão de um exercício" preenche as repetições com a média das séries de trabalho, arredondada, no lugar das da série mais pesada: para 70 × 10 e 70 × 8, a combinação fica 2 × 9 × 70 = 1.260 kg, igual ao treino. (decidido: "Pela média das repetições") A carga continua sendo a maior do treino. (proposta)
-- A média das repetições arredonda o meio para cima (9,5 → 10). (proposta, do plano)
+- A média das repetições arredonda o meio para cima (9,5 → 10). (decidido pelo usuário em 02/12/2026)
 - Na tabela de comparação sob os halteres, a coluna do treino aberto leva a data dele ("24/11") quando o treino não é de hoje; num treino de hoje continua "hoje". (decidido: "Pela data do treino")
+- Na mesma tabela, um treino em andamento que começou antes da meia-noite mostra a data do começo depois dela, e não "hoje". (decidido pelo usuário em 02/12/2026)
 
 Os três primeiros já estão escritos nos documentos de origem ([ajustes de uso](2026-12-01-ajustes-de-uso-design.md), itens 1 e 2). Os demais pontos em aberto da 1.0.0 foram todos percorridos com ele em 02/12/2026, vendo capturas do emulador, e confirmaram o que está construído; estão marcados como decididos nos documentos de origem ([análises](2026-12-01-analises-design.md), seção "Confirmado depois de construído").
 
@@ -50,6 +51,7 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 
 - "Concluir série" sai de dentro do cartão e passa a ficar preso no pé da tela, maior e com o ícone de visto. (decidido, opção B da tela 36)
 - "Anterior" e "Próximo" deixam o pé da tela e viram duas setas pequenas no alto, uma de cada lado de "Exercício 2 de 3". (decidido) A seta da direita continua perguntando antes de pular um exercício não feito, com a regra da 1.0.0; a da esquerda nunca pergunta. Sem exercício anterior ou seguinte, a seta daquele lado não aparece. (proposta)
+- Do lado sem exercício anterior ou seguinte fica um espaço vazio no lugar da seta, para "Exercício 1 de 4" não pular de lugar. (decidido pelo usuário em 02/12/2026)
 - As setas do alto somem com o teclado de números aberto: o cabeçalho volta a ser o nome do exercício e o número da série, como hoje. (proposta, do plano)
 - O pé da tela tem sempre uma única ação, a próxima coisa a fazer (decidido: "gostei da opção B com os botões que se transformam"):
   - série por fazer: "Concluir série";
@@ -58,26 +60,27 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
   - todas as séries previstas do exercício feitas: "Próximo exercício", com o nome dele embaixo;
   - o treino inteiro feito ou pulado (a condição de hoje para "Encerrar treino"): "Encerrar treino", com a confirmação de hoje.
 - "Próximo exercício" leva ao próximo exercício que ainda tem série por fazer e não foi pulado, procurando para a frente e, chegando ao fim, voltando ao começo da lista. Assim, no último exercício já feito, com um anterior ainda por fazer, o botão aponta para esse anterior, e nunca fica sem ação. (proposta)
-- Num treino encerrado aberto para correção, com o exercício feito, o pé é "Próximo exercício" para o próximo exercício com série por fazer (dando a volta na lista) ou, quando não há nenhum, "Voltar". (proposta, do plano)
+- Num treino encerrado aberto para correção, com o exercício feito, o pé é "Próximo exercício" para o próximo exercício com série por fazer (dando a volta na lista) ou, quando não há nenhum, "Voltar". (decidido pelo usuário em 02/12/2026)
 - Quando todas as séries do exercício estão feitas, o cartão deixa de pedir números e mostra "Séries deste exercício feitas", com o total e um botão "+ Mais uma série". O halter tracejado da barra continua fazendo o mesmo. (proposta, vista por ele no desenho aprovado)
-- O total desse cartão é a contagem das séries, "4 de 4 séries", e, num exercício por tempo, também o tempo total ("· tempo total 2 min 15 s"). Não mostra o trabalho, porque o trabalho não aparece nas telas de registro do treino. (proposta, do plano)
+- O total desse cartão é a contagem das séries, "4 de 4 séries", e, num exercício por tempo, também o tempo total ("· tempo total 2 min 15 s"). Não mostra o trabalho, porque o trabalho não aparece nas telas de registro do treino. (decidido pelo usuário em 02/12/2026)
 - Com o teclado de números aberto, o pé da tela é o teclado, como hoje. Com o treino pausado, a tela esmaece inteira, como hoje. (proposta)
-- Com o teclado de números aberto não há "Concluir série": o pé é só o teclado, e o "OK" vem antes dele. O "OK" grava o número e o pé volta. (proposta, do plano)
-- O pé ignora toques por meio segundo (500 ms) depois de mudar de ação, para um toque duplo não cair na ação nova. A trava vale também quando o pé volta depois que o teclado fecha, para um toque duplo no "OK" não concluir a série. (proposta, do plano)
+- Com o teclado de números aberto não há "Concluir série": o pé é só o teclado, e o "OK" vem antes dele. O "OK" grava o número e o pé volta. (decidido pelo usuário em 02/12/2026)
+- O pé ignora toques por meio segundo (500 ms) depois de mudar de ação, para um toque duplo não cair na ação nova. A trava vale também quando o pé volta depois que o teclado fecha, para um toque duplo no "OK" não concluir a série. (decidido pelo usuário em 02/12/2026)
 - No último exercício, com séries por fazer, o pé mostra "Concluir série"; "Próximo exercício" só aparece quando há um próximo. (proposta)
-- "Iniciar cronômetro" é um botão cheio, na cor do tipo do exercício, como "Parar". (proposta, do plano)
+- "Iniciar cronômetro" é um botão cheio, na cor do tipo do exercício, como "Parar". (decidido pelo usuário em 02/12/2026)
 - Numa série já feita que é passada para tempo durante a correção, o pé é "Iniciar cronômetro". (proposta, do plano)
-- Tocar de novo na série em correção sai da correção e volta à série da vez. (proposta, do plano)
+- Tocar de novo na série em correção sai da correção e volta à série da vez. (decidido pelo usuário em 02/12/2026)
+- Depois de "+ Mais uma série" não há caminho de volta além de tocar num halter já feito ou nas setas do alto; a tela não ganha um botão para isso. (decidido pelo usuário em 02/12/2026)
 
 ### Remover uma série
 
 - O ⋮ sai do cartão da série. (decidido)
 - Segurar o halter de uma série faz aparecer um X vermelho cheio no canto dele; tocar no X remove a série; tocar em qualquer outro lugar cancela. Enquanto o X está à mostra, os outros halteres esmaecem e uma linha explica o gesto. (decidido: X vermelho cheio, opção 1 de sete)
-- Enquanto o X está à mostra, as tabelas sob os halteres dão lugar à linha que explica o gesto ("Toque no X para remover a série · toque fora para cancelar"). (proposta, do plano)
+- Enquanto o X está à mostra, as tabelas sob os halteres dão lugar à linha que explica o gesto ("Toque no X para remover a série · toque fora para cancelar"). (decidido pelo usuário em 02/12/2026)
 - O botão voltar do celular também cancela o gesto. (proposta, do plano)
-- Para o leitor de tela, o halter tem a ação "Remover série", que remove direto, sem passar pelo X. (proposta, do plano)
+- Para o leitor de tela, o halter tem a ação "Remover série", que remove direto, sem passar pelo X. (decidido pelo usuário em 02/12/2026)
 - Vale para qualquer série, feita ou por fazer, e remover tira a série do treino. Não existe mais "Desfazer série". (decidido: "Some do treino") Quem concluiu uma série por engano remove e toca em "+ série".
-- Remover uma série de um treino encerrado não muda a situação nem os horários dele. (proposta, do plano)
+- Remover uma série de um treino encerrado não muda a situação nem os horários dele. (decidido pelo usuário em 02/12/2026)
 - Ao tocar numa série já feita, o cartão de correção mostra, embaixo das repetições, "Remover série" com o X, em vermelho, que faz o mesmo. (decidido)
 - A última série de um exercício não pode ser removida, como hoje: o X não aparece nela e o "Remover série" do cartão fica apagado. (proposta: é a regra que já existe)
 - O texto "pulado, toque para desfazer" do resumo do treino não muda: é sobre o exercício pulado, não sobre a série. (proposta)
@@ -89,7 +92,7 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 - O menu tem, nesta ordem: "Ajustes do aparelho", "Comparar com a última vez" (uma chave), "Trocar exercício" e "Pular exercício". (decidido) Pode ganhar itens depois.
 - Nesta parte o menu tem três itens, "Comparar com a última vez", "Trocar exercício" e "Pular exercício"; "Ajustes do aparelho" e o ponto amarelo do botão chegam com os locais (parte 4). (proposta, do plano)
 - "Comparar com a última vez" mantém a regra de hoje: abre desligada em cada exercício e nada é gravado. (proposta) O item some do menu quando não há treino anterior com que comparar, como o botão some hoje. (proposta)
-- A chave "Comparar com a última vez" muda com a folha do menu aberta; a folha só fecha em "Fechar" ou ao tocar no fundo. (proposta, do plano)
+- A chave "Comparar com a última vez" muda com a folha do menu aberta; a folha só fecha em "Fechar" ou ao tocar no fundo. (decidido pelo usuário em 02/12/2026)
 - O botão ganha um ponto amarelo quando o aparelho tem ajustes anotados para o local do treino. (proposta, vista por ele no desenho aprovado)
 - Num treino encerrado aberto para correção, o menu não tem "Trocar exercício" nem "Pular exercício", como o lápis não aparece hoje. (proposta)
 - O botão do menu não aparece quando o menu não tem nenhum item: um treino encerrado sem vez anterior com que comparar. (proposta, do plano)
@@ -128,6 +131,14 @@ Tela de referência: 38.
 - Na evolução de um exercício "cada lado", uma linha sob o nome diz "carga de cada lado; o trabalho conta os dois lados". (decidido pelo usuário em 02/12/2026)
 - O simulador não tem seletor de tipo: o tipo vem do exercício. (decidido pelo usuário em 02/12/2026)
 - No CSV, a coluna do tipo se chama `tipo_carga` e fica logo depois de `carga_kg`. (decidido pelo usuário em 02/12/2026)
+- Ao converter uma carga de "cada lado" para "peso total", o dobro para no limite de 999,9 kg: 600 kg de cada lado viram 999,9 kg no total. O trabalho, que ninguém digita, conta o dobro sem esse limite. (proposta, do plano)
+- A frase com o seletor não aparece junto do cronômetro de uma série por tempo; só aparece com o tempo marcado. (proposta, do plano)
+- No simulador, o campo da carga de uma combinação "cada lado" se chama "Cada lado" (nas outras, "Carga"). Mudar um número à mão não muda o tipo da combinação: ele vem do exercício. (proposta, do plano)
+- Na ficha, a coluna da carga prevista de um exercício "cada lado" se chama "Cada lado" (nos outros, "Carga"). Trocar um exercício na ficha mantém os números previstos, que passam a valer no tipo do exercício novo. (proposta, do plano)
+- Numa série por fazer de um treino em andamento, a carga prevista, que é uma cópia da ficha, não é convertida quando o tipo muda. Só o número do cartão da série da vez é convertido; as séries seguintes leem o número previsto no tipo novo. (proposta, do plano)
+- Trocar o tipo e voltar, sem mexer no número, devolve o número que estava no cartão (17,5 kg no total vira 8,8 de cada lado e, voltando, 17,5 de novo); se o número foi mexido no meio, vale a conversão normal. (decidido pelo usuário em 02/12/2026)
+- Com a comparação desligada, a tabela sob os halteres mostra cada série como foi anotada, mesmo quando o tipo foi trocado no meio do exercício e séries anotadas como soma ficam ao lado de séries anotadas por lado. (decidido pelo usuário em 02/12/2026)
+- Num exercício "cada lado" com carga zero, a frase mostra só "cada lado", sem a soma; a soma em amarelo aparece com qualquer carga acima de zero. (decidido pelo usuário em 02/12/2026)
 
 ## 4. Análises: o volume da semana
 
@@ -179,6 +190,7 @@ Tela de referência: 39, imagens 1 e 2, e 40.
 - "Comparar com a última vez" compara só com a última vez no mesmo local; no primeiro treino num local, o item sai do menu. (decidido pelo usuário em 02/12/2026)
 - Num treino "sem local", a "última vez" olha os treinos sem local. (proposta)
 - A análise de um treino compara o trabalho com a vez anterior da mesma variação no mesmo local (um treino sem local, com a anterior sem local). O "Usar a última sessão" do simulador continua pegando a última sessão em qualquer local, e o volume da semana soma todos os locais. (decidido pelo usuário em 02/12/2026)
+- Quando a variação já foi feita em outro local, mas nunca neste, a nota do "Trabalho total" da análise diz "primeira vez neste local" (ou "primeira vez sem local", num treino sem local); sem nenhuma vez anterior, a frase de sempre. (decidido pelo usuário em 02/12/2026)
 
 ### A evolução por local
 
@@ -210,6 +222,8 @@ Telas de referência: 39, imagens 3 a 10, e 40, imagens 5 a 12.
 - Um local que ainda não mudou os ajustes de um exercício mostra os do padrão, com o aviso "Do padrão". O que for salvo ali passa a ser daquele local, e o aviso some. (proposta, vista por ele)
 - Tirar todos os ajustes de um aparelho num local deixa aquele local vazio para aquele aparelho, mesmo que o padrão tenha ajustes: ele não volta ao padrão. A folha abre vazia, para ver, com "Editar", sem o aviso "Do padrão", e o botão de menu fica sem o ponto amarelo. (decidido pelo usuário em 02/12/2026)
 - O ponto amarelo do botão de menu aparece sempre que a folha tem algo para mostrar (os ajustes do local ou os do padrão), também num local novo; não aparece sem nenhum ajuste, nem num local deixado vazio. (decidido pelo usuário em 02/12/2026)
+- Num local deixado vazio, a folha mostra "Nenhum ajuste anotado neste local." e a linha do menu diz "nenhum ajuste neste local". (decidido pelo usuário em 02/12/2026)
+- Não há botão para voltar ao padrão um local deixado vazio: o usuário anota os valores de novo ali. (decidido pelo usuário em 02/12/2026)
 - Salvar os ajustes num local guarda a lista inteira daquele exercício para aquele local, não só a linha mexida. Dali em diante, mudar o padrão não mexe naquele local. (proposta)
 - Num treino "sem local", "Ajustes do aparelho" mostra e muda o próprio padrão, sem o aviso "Do padrão"; o ponto amarelo do botão aparece quando o exercício tem padrão. (proposta)
 
@@ -218,11 +232,18 @@ Telas de referência: 39, imagens 3 a 10, e 40, imagens 5 a 12.
 Tela de referência: 40.
 
 - A aba Fichas ganha um botão "Locais" no alto, ao lado de "Nova". Nada disto aparece na tela do exercício. (decidido: "mas não nessa tela, é claro")
+- O botão amarelo da aba Fichas se chama "Nova", como na tela 40, e não mais "Nova ficha". (decidido pelo usuário em 02/12/2026)
 - "Locais" lista os locais, com o número de treinos e a data do último, e "Novo local". (decidido ao aprovar)
-- Um local aberto mostra o nome, com um lápis que troca o nome ou apaga o local, e as fichas que já tiveram treino ali. (decidido ao aprovar) Para preparar um local antes do primeiro treino, abre-se uma ficha por ali e escolhe-se o local no seletor do alto. (proposta)
+- Um local aberto mostra o nome, com um lápis que troca o nome ou apaga o local, e as fichas, como diz a linha seguinte. (decidido ao aprovar) Para preparar um local antes do primeiro treino, abre-se uma ficha por ali e escolhe-se o local no seletor do alto. (proposta)
+- Um local aberto mostra todas as fichas ativas, na mesma ordem da aba Fichas; as que já tiveram treino ali dizem o dia do último treino ali, e as outras não têm data. (decidido pelo usuário em 02/12/2026)
+- A seção das fichas de um local se chama "Fichas"; uma ficha feita ali mostra "5 treinos · último em 30/11", e uma nunca feita ali só o nome. (decidido pelo usuário em 02/12/2026)
+- O lápis de um local abre uma folha com o nome, para trocar, e "Apagar local" em vermelho embaixo; apagar pede confirmação e diz quantos treinos ficam "sem local". (decidido pelo usuário em 02/12/2026)
 - A ficha vista num local é uma lista limpa: só o nome e o grupo muscular de cada exercício. (decidido: "deixe ela mais limpa") Um seletor no alto troca de local sem sair da ficha.
+- A ficha vista num local abre na variação da vez, com uma fileira das variações quando a ficha tem mais de uma. (decidido pelo usuário em 02/12/2026)
 - Tocar num exercício dessa lista abre os "Ajustes do aparelho" dele naquele local, para ver, com "Editar". (decidido ao aprovar)
 - O cadastro do exercício ganha, no fim, "Ajustes do aparelho, por local": a linha do padrão e uma linha para cada local em que ele tem ajustes, com os valores em texto simples. Tocar numa linha abre a mesma folha. (decidido ao aprovar)
+- A linha "Padrão" aparece sempre, com "nenhum ajuste anotado" quando o exercício não tem padrão. (decidido pelo usuário em 02/12/2026)
+- Um local deixado vazio para aquele aparelho também tem a sua linha, com "nenhum ajuste neste local"; tocar nela abre a folha vazia, com "Editar". (decidido pelo usuário em 02/12/2026)
 
 ### A ficha diferente num local
 
@@ -231,12 +252,20 @@ Tela de referência: 40.
 - Tocar num exercício abre a tela dele naquela ficha: "Trocar exercício", "Tirar da ficha", os ajustes do aparelho numa caixa com os valores, e as séries previstas com a carga e as repetições de cada uma. É ali que se cadastram os ajustes, as séries e o peso daquele local. (decidido) Tocar na caixa dos ajustes abre a folha direto nos campos. (proposta, vista por ele)
 - A mesma tela, na ficha normal, mostra os ajustes marcados como "padrão". (decidido)
 - O botão de baixo dessa tela é "Salvar", e não "Pronto". (decidido) Ele grava na hora o que foi mudado naquele exercício e volta para a lista. (decidido ao aprovar: "ficou ótimo") Há um caso em que não dá para gravar na hora: numa ficha que ainda está sendo criada e nunca foi salva. Ali o "Salvar" do exercício guarda as séries no rascunho e volta, e a ficha é criada pelo "Salvar" dela, como hoje; os ajustes do aparelho, que são do exercício e não da ficha, são gravados na hora mesmo assim. (proposta)
+- Na ficha normal, o "Salvar" de um exercício grava a ficha inteira como está na edição: as outras mudanças ainda não salvas da lista vão junto. (decidido pelo usuário em 02/12/2026)
 - Qualquer mudança feita por "Mudar a ficha neste local", seja na lista de exercícios, nas séries ou nas cargas previstas, faz o local passar a ter a sua própria ficha: uma cópia inteira da variação, com todos os exercícios e séries, e não só o que mudou. (proposta)
 - Um local que foi alterado guarda a sua própria lista de exercícios e deixa de acompanhar as mudanças da ficha padrão. A ficha mostra o aviso "Diferente do padrão neste local", com o que mudou e "Voltar ao padrão". Os outros locais continuam acompanhando a ficha padrão. (proposta, vista por ele)
+- "Voltar ao padrão" pede confirmação. (decidido pelo usuário em 02/12/2026)
 - No fim de um treino feito num local, se ele ficou diferente da ficha (exercício trocado, tirado, acrescentado ou em outra ordem), o app oferece "Salvar esta ficha para este local?", mostrando o que mudou, com "Agora não" e "Salvar". (decidido)
+- A oferta aparece só logo depois de encerrar o treino pelo app, uma vez. (decidido pelo usuário em 02/12/2026)
+- A frase da oferta diz "Salvando, esta ficha passa a ser assim em Bluefit Savassi.", e não "a Ficha A", como na tela 40. (decidido pelo usuário em 02/12/2026)
+- A frase da oferta é inteira, com "A ficha padrão e os outros locais não mudam." logo depois de "Salvando, esta ficha passa a ser assim em Bluefit Savassi.". (decidido pelo usuário em 02/12/2026)
 - A oferta aparece depois da confirmação de encerrar, já na tela do treino encerrado, e só para um treino em andamento que tenha local; não aparece ao corrigir um treino antigo nem num treino "sem local". A comparação é entre os exercícios do treino, na ordem em que ficaram, e a ficha mostrada ao começar (a do local, ou a padrão). Um exercício pulado não conta como tirado. Séries a mais ou a menos e cargas diferentes não disparam a oferta. Salvando, os exercícios que já estavam na ficha mantêm as suas séries previstas, e um exercício novo entra com as séries como foram feitas no treino. (proposta)
 - Ao começar um treino num local, a "Conferir o treino" mostra a ficha daquele local, se ele tiver a sua. (proposta)
+- O Hoje, o calendário e a aba Fichas mostram sempre a ficha padrão; a lista de um local só aparece na "Conferir o treino", com o local escolhido. (decidido pelo usuário em 02/12/2026)
+- No primeiro treino de um exercício num local que tem a sua ficha, com carga prevista para ele, essa carga vem antes da última vez em outro lugar. (decidido pelo usuário em 02/12/2026)
 - A ficha de um local é por variação: num local alterado, cada variação da ficha guarda a sua lista. A vez da variação continua sendo uma só, da ficha, qualquer que seja o local. Apagar uma variação da ficha padrão apaga também as listas dela nos locais; arquivar a ficha arquiva tudo junto. (proposta)
+- Duplicar uma ficha ou uma variação não copia as listas dos locais. (decidido pelo usuário em 02/12/2026)
 - As mudanças na ficha de um local não entram no histórico de alterações da ficha, que continua contando só a ficha padrão. (proposta)
 
 ## O que muda no banco
@@ -250,6 +279,11 @@ O que precisa ser guardado, para o plano decidir a forma (proposta):
 - o local de cada treino, vazio nos treinos antigos e nos "sem local";
 - os ajustes do aparelho: exercício, local (vazio para o padrão), ordem, nome e valor;
 - a ficha de um local: para uma variação de uma ficha e um local, a lista de exercícios com as séries previstas, quando ela foi alterada.
+
+Como o plano decidiu guardar o tipo de carga (proposta, do plano):
+
+- O tipo fica em `exercises.load_type` e em cada linha de `workout_sets.load_type`. Na série feita, a coluna diz como a carga anotada foi escrita. Uma série por fazer guarda o tipo do exercício do dia em que a linha nasceu, e ninguém lê esse valor até ela ser feita: a tela usa o tipo atual do exercício.
+- As séries previstas das fichas não têm coluna de tipo, e a carga prevista não tem tipo próprio: é um número que vale no tipo que o exercício tem na hora em que é lido.
 
 O que não muda: as fichas, os treinos e as séries já gravados continuam valendo como estão; nenhum valor antigo é recalculado.
 

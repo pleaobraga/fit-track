@@ -1,3 +1,5 @@
+import { eq } from 'drizzle-orm';
+
 import { finishTestWorkout } from '@/testing/analysisFixtures';
 import { exerciseDraft, seededDb, exerciseId, saveTestRoutine } from '@/testing/routineFixtures';
 import {
@@ -6,6 +8,7 @@ import {
   withSecondWorkoutOn,
 } from '@/testing/workoutFixtures';
 
+import { workoutSets } from '../schema';
 import { archiveExercise, saveExercise } from './exercises';
 import { archiveRoutine } from './routines';
 import { updateSettings } from './settings';
@@ -21,6 +24,18 @@ import { completeSet, getWorkout } from './workouts';
 import type { Db } from '../types';
 
 const minute = 60_000;
+
+/** Writes the sets of a workout with exactly this recorded load as "each side". */
+function markPerSide(db: Db, workoutId: string, loadGrams: number): void {
+  const ids = (getWorkout(db, workoutId)?.exercises ?? [])
+    .flatMap((exercise) => exercise.sets)
+    .filter((set) => set.loadGrams === loadGrams)
+    .map((set) => set.id);
+  expect(ids.length).toBeGreaterThan(0);
+  for (const id of ids) {
+    db.update(workoutSets).set({ loadType: 'per_side' }).where(eq(workoutSets.id, id)).run();
+  }
+}
 const day = (d: number, h = 18) => new Date(2026, 10, d, h, 0).getTime();
 
 /**
@@ -217,6 +232,7 @@ describe('getLastTimes', () => {
         loadGrams: 60_000,
         reps: 9,
         seconds: null,
+        loadType: 'total',
         plannedLoadGrams: 20_000,
         plannedReps: 12,
         plannedSeconds: null,
@@ -228,6 +244,7 @@ describe('getLastTimes', () => {
         loadGrams: 60_000,
         reps: 9,
         seconds: null,
+        loadType: 'total',
         plannedLoadGrams: 80_000,
         plannedReps: 10,
         plannedSeconds: null,
@@ -239,6 +256,7 @@ describe('getLastTimes', () => {
         loadGrams: 60_000,
         reps: 9,
         seconds: null,
+        loadType: 'total',
         plannedLoadGrams: 80_000,
         plannedReps: 10,
         plannedSeconds: null,
@@ -247,6 +265,34 @@ describe('getLastTimes', () => {
     expect(last.anywhere?.startedAt).toBe(day(25));
     expect(last.anywhere?.sets.map((set) => set.loadGrams)).toEqual([80_000, 80_000, 80_000]);
     expect(sameVariation).not.toBe(anywhere);
+  });
+
+  it('gives each set of the last time the way its load was recorded', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = finishedWorkout(db, { routineId, at: day(20), count: 3 });
+    const second = (getWorkout(db, id)?.exercises ?? [])
+      .flatMap((exercise) => exercise.sets)
+      .find((set) => set.kind === 'work');
+    db.update(workoutSets)
+      .set({ loadType: 'per_side' })
+      .where(eq(workoutSets.id, second?.id ?? ''))
+      .run();
+    const current = startTestWorkout(db, { routineId, now: day(30) });
+
+    const last = getLastTimes(db, {
+      exerciseId: legPress(db),
+      routineId,
+      variationIndex: 0,
+      excludeWorkoutId: current,
+    });
+
+    expect(last.sameVariation?.sets.map((set) => set.loadType)).toEqual([
+      'total',
+      'per_side',
+      'total',
+    ]);
+    expect(last.anywhere?.sets.map((set) => set.loadType)).toEqual(['total', 'per_side', 'total']);
   });
 
   it('fills the sets that were not done with their plan and no values', () => {
@@ -270,6 +316,7 @@ describe('getLastTimes', () => {
         loadGrams: 50_000,
         reps: 10,
         seconds: null,
+        loadType: 'total',
         plannedLoadGrams: 20_000,
         plannedReps: 12,
         plannedSeconds: null,
@@ -281,6 +328,7 @@ describe('getLastTimes', () => {
         loadGrams: 50_000,
         reps: 10,
         seconds: null,
+        loadType: 'total',
         plannedLoadGrams: 80_000,
         plannedReps: 10,
         plannedSeconds: null,
@@ -292,6 +340,7 @@ describe('getLastTimes', () => {
         loadGrams: null,
         reps: null,
         seconds: null,
+        loadType: 'total',
         plannedLoadGrams: 80_000,
         plannedReps: 10,
         plannedSeconds: null,
@@ -491,6 +540,32 @@ describe('listWorkoutHistory', () => {
       timesKnown: true,
       groups: ['Quadríceps', 'Costas', 'Bíceps'],
     });
+  });
+
+  it('counts a set recorded per side twice in the work of the history', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 24, 18),
+      done: [
+        {
+          exercise: rosca,
+          sets: [
+            { kind: 'warmup', loadGrams: 10_000, reps: 12 },
+            { kind: 'work', loadGrams: 20_000, reps: 10 },
+            { kind: 'work', loadGrams: 30_000, reps: 10 },
+          ],
+        },
+      ],
+    });
+    expect(listWorkoutHistory(db, 'all')[0]?.work).toBe(500_000);
+
+    markPerSide(db, id, 20_000);
+    markPerSide(db, id, 10_000);
+
+    // 20 kg a side × 10 + 30 kg total × 10; the warm-up is never work.
+    expect(listWorkoutHistory(db, 'all')[0]?.work).toBe(700_000);
   });
 
   it('filters completed and incomplete workouts', () => {

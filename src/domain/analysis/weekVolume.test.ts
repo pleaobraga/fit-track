@@ -1,3 +1,5 @@
+import type { LoadType } from '@/domain/loadType';
+
 import {
   previousWeekNote,
   setCountText,
@@ -18,13 +20,20 @@ const NAMES: Record<string, string> = {
   core: 'Core',
 };
 
-function set(groupId: string, loadKg: number, reps: number, workoutId = 'w1'): WeekWorkSet {
+function set(
+  groupId: string,
+  loadKg: number,
+  reps: number,
+  workoutId = 'w1',
+  loadType: LoadType = 'total',
+): WeekWorkSet {
   return {
     kind: 'work',
     measure: 'reps',
     loadGrams: Math.round(loadKg * 1000),
     reps,
     completedAt: 1,
+    loadType,
     workoutId,
     groupId,
     groupName: NAMES[groupId] ?? groupId,
@@ -39,6 +48,7 @@ function timed(groupId: string, seconds: number, workoutId = 'w1'): WeekWorkSet 
     loadGrams: 0,
     reps: null,
     completedAt: 1,
+    loadType: 'total',
     workoutId,
     groupId,
     groupName: NAMES[groupId] ?? groupId,
@@ -135,6 +145,22 @@ describe('weekVolume', () => {
   it('gives every bar a share of 0 when every load is zero', () => {
     const volume = weekVolume([set('quad', 0, 10), set('peito', 0, 12)], []);
     expect(volume.groups.map((group) => group.fraction)).toEqual([0, 0]);
+  });
+
+  it('counts a set recorded per side twice in the week, in its group and in the total', () => {
+    const volume = weekVolume([set('quad', 20, 12, 'w1', 'per_side')], []);
+    expect(volume.groups[0]?.work).toBe(480_000);
+    expect(volume.work).toBe(480_000);
+    expect(weekVolume([set('quad', 20, 12)], []).work).toBe(240_000);
+
+    // A side and its total are one weight: the same work against the week before.
+    const against = weekVolume(
+      [set('quad', 20, 12, 'w1', 'per_side')],
+      [set('quad', 40, 12, 'w1', 'total')],
+    );
+    expect(against.work).toBe(480_000);
+    expect(against.diff?.direction).toBe('same');
+    expect(against.groups[0]?.diff?.direction).toBe('same');
   });
 
   it('compares a group that is new this week with nothing', () => {

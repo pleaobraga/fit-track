@@ -1,3 +1,4 @@
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import type { SetKind, WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 
@@ -12,6 +13,7 @@ type SetSpec = {
   reps?: number | null;
   seconds?: number | null;
   completedAt?: number | null;
+  loadType?: LoadType;
 };
 
 let nextId = 0;
@@ -29,6 +31,7 @@ const makeSet = (spec: SetSpec): WorkoutSet => {
     reps: spec.reps ?? null,
     seconds: spec.seconds ?? null,
     completedAt: spec.completedAt ?? null,
+    loadType: spec.loadType ?? 'total',
   };
 };
 
@@ -44,6 +47,7 @@ const exercise = (
   groupName,
   originalExerciseName: null,
   defaultMeasure: 'reps',
+  defaultLoadType: 'total',
   skipped,
   sets: sets.map(makeSet),
 });
@@ -248,6 +252,30 @@ describe('workoutBreakdown', () => {
       ...breakdown.byGroup.map((item) => item.work),
     ];
     expect(numbers.every(Number.isFinite)).toBe(true);
+  });
+
+  it('counts the per-side sets twice, in the exercise, in its group and in the total', () => {
+    const perSide = (loadKg: number, reps: number, completedAt: number): SetSpec => ({
+      ...repsSet(loadKg, reps, completedAt),
+      loadType: 'per_side',
+    });
+    const breakdown = workoutBreakdown({
+      pastEntry: false,
+      exercises: [
+        exercise('Crucifixo', 'Peito', [
+          perSide(20, 12, at(18, 10)),
+          repsSet(40, 10, at(18, 15)),
+          { ...perSide(20, 12, at(18, 5)), kind: 'warmup' },
+        ]),
+        exercise('Supino', 'Peito', [repsSet(60, 10, at(18, 30))]),
+      ],
+    });
+    expect(breakdown.byExercise.map((item) => [item.name, item.work])).toEqual([
+      ['Crucifixo', 880_000],
+      ['Supino', 600_000],
+    ]);
+    expect(breakdown.byGroup).toEqual([{ group: 'Peito', work: 1_480_000 }]);
+    expect(breakdown.work).toBe(1_480_000);
   });
 
   it('is empty for a workout without exercises', () => {

@@ -12,6 +12,7 @@ import {
 } from '@/db/repositories/exercises';
 import type { MuscleGroup } from '@/db/repositories/muscleGroups';
 import { ValidationError } from '@/db/types';
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -46,6 +47,11 @@ const MEASURE_OPTIONS: { value: Measure; label: string }[] = [
   { value: 'time', label: 'Tempo' },
 ];
 
+const LOAD_TYPE_OPTIONS: { value: LoadType; label: string }[] = [
+  { value: 'total', label: 'Peso total' },
+  { value: 'per_side', label: 'Cada lado' },
+];
+
 type Errors = { name?: string; group?: string };
 
 function sameChoice(a: GroupChoice, b: GroupChoice): boolean {
@@ -68,9 +74,11 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
 
   const savedName = exercise?.name ?? '';
   const savedMeasure: Measure = exercise?.measure ?? 'reps';
+  const savedLoadType: LoadType = exercise?.loadType ?? 'total';
   const savedChoice: GroupChoice = exercise ? { type: 'group', id: exercise.group.id } : null;
   const [name, setName] = useState(exercise?.name ?? initialName);
   const [measure, setMeasure] = useState<Measure>(savedMeasure);
+  const [loadType, setLoadType] = useState<LoadType>(savedLoadType);
   const [choice, setChoice] = useState<GroupChoice>(savedChoice);
   const [newGroupName, setNewGroupName] = useState('');
   const [errors, setErrors] = useState<Errors>({});
@@ -78,7 +86,10 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   const [pendingExit, setPendingExit] = useState<'back' | 'archive' | null>(null);
 
   const hasChanges =
-    name !== savedName || measure !== savedMeasure || !sameChoice(choice, savedChoice);
+    name !== savedName ||
+    measure !== savedMeasure ||
+    loadType !== savedLoadType ||
+    !sameChoice(choice, savedChoice);
 
   useEffect(() => {
     if (!hasChanges) return undefined;
@@ -104,6 +115,7 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
         id: exercise?.id,
         name,
         measure,
+        loadType,
         group: groupInput(choice, newGroupName),
       });
     } catch (error) {
@@ -182,6 +194,17 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
             Como se mede
           </AppText>
           <Segmented options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
+        </View>
+        <View style={styles.measure}>
+          <AppText variant="caption" color={colors.textMuted}>
+            Tipo de carga
+          </AppText>
+          <Segmented options={LOAD_TYPE_OPTIONS} value={loadType} onChange={setLoadType} />
+          {loadType === 'per_side' ? (
+            <AppText variant="caption" color={colors.textMuted}>
+              Você anota o peso de um lado só; o app conta em dobro no trabalho.
+            </AppText>
+          ) : null}
         </View>
         <GroupPicker
           groups={groups}

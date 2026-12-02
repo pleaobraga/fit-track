@@ -1,3 +1,4 @@
+import { convertLoad, type LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 
 import { isDone, setOrdinal } from './progress';
@@ -9,6 +10,8 @@ export type PastSet = {
   measure: Measure;
   done: boolean;
   loadGrams: number | null;
+  /** How `loadGrams` was written. */
+  loadType: LoadType;
   reps: number | null;
   seconds: number | null;
   plannedLoadGrams: number | null;
@@ -145,9 +148,16 @@ export function prefillSeconds(input: PrefillInput): number | null {
   return timedSeconds(lastSameVariation) ?? timedSeconds(lastAnywhere) ?? planned.seconds;
 }
 
+/** The done load of a set written in `to`; a null load stays null. */
+function doneLoadIn(grams: number | null, from: LoadType | undefined, to: LoadType): number | null {
+  return grams === null ? null : convertLoad(grams, from ?? 'total', to);
+}
+
 /** What a set was last time, in the measure it was done by. */
 export type LastValues = {
   measure: Measure;
+  /** How `loadGrams` is written. Absent: 'total'. */
+  loadType?: LoadType;
   loadGrams: number | null;
   reps: number | null;
   seconds: number | null;
@@ -163,9 +173,37 @@ export function lastTimeValues(
     if (!equivalent || !equivalent.done) return null;
     return {
       measure: equivalent.measure,
+      loadType: equivalent.loadType,
       loadGrams: equivalent.loadGrams,
       reps: equivalent.reps,
       seconds: equivalent.seconds,
     };
   });
+}
+
+/** A last-time value with its load written in `to`. */
+export function valuesIn(values: LastValues, to: LoadType): LastValues {
+  return { ...values, loadType: to, loadGrams: doneLoadIn(values.loadGrams, values.loadType, to) };
+}
+
+/** The last time with the done load of each of its sets written in `to` (planned loads are left as they are). */
+export function lastTimeIn(last: LastTime | null, to: LoadType): LastTime | null {
+  if (!last) return null;
+  return {
+    ...last,
+    sets: last.sets.map((set) => ({
+      ...set,
+      loadType: to,
+      loadGrams: doneLoadIn(set.loadGrams, set.loadType, to),
+    })),
+  };
+}
+
+/** Today's sets with the done load of each written in `to` (planned loads are left as they are). */
+export function setsIn(sets: readonly WorkoutSet[], to: LoadType): WorkoutSet[] {
+  return sets.map((set) => ({
+    ...set,
+    loadType: to,
+    loadGrams: doneLoadIn(set.loadGrams, set.loadType, to),
+  }));
 }

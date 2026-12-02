@@ -7,7 +7,7 @@ import { csvFileName, csvTable, toCsv } from '@/domain/analysis/csv';
 import { inPeriod, PERIOD_OPTIONS } from '@/domain/analysis/period';
 import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
-import { spacing } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
@@ -135,6 +135,11 @@ export default function ExerciseEvolutionScreen() {
       <View style={styles.tag}>
         <Tag label={exercise.groupName} />
       </View>
+      {exercise.loadType === 'per_side' ? (
+        <AppText variant="caption" color={colors.textMuted} style={styles.loadNote}>
+          carga de cada lado; o trabalho conta os dois lados
+        </AppText>
+      ) : null}
       <View
         style={[styles.period, neverDone && styles.off]}
         pointerEvents={neverDone ? 'none' : 'auto'}
@@ -201,6 +206,7 @@ export default function ExerciseEvolutionScreen() {
             <WorkoutRow
               row={item}
               measure={measure}
+              loadType={exercise.loadType}
               onPress={() => router.push(`/analysis/workout/${item.point.workoutId}`)}
             />
           )}
@@ -227,6 +233,7 @@ const styles = StyleSheet.create({
   // Mockup 32: the name at 34 px, 12 under the bar; the group 8 under the name.
   name: { marginTop: spacing.md, lineHeight: 36 },
   tag: { marginTop: spacing.sm },
+  loadNote: { marginTop: spacing.sm },
   period: { marginTop: spacing.md },
   // Mockup 15, ".seg4.off".
   off: { opacity: 0.4 },

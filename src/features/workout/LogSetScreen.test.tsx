@@ -3,6 +3,8 @@ import { eq } from 'drizzle-orm';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { BackHandler, StyleSheet } from 'react-native';
 
+import { getWorkoutAnalysis } from '@/db/repositories/analysisQueries';
+import { setExerciseLoadType } from '@/db/repositories/exercises';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { applyWorkoutEdits, completeSet, getWorkout } from '@/db/repositories/workouts';
 import * as workouts from '@/db/repositories/workouts';
@@ -1795,6 +1797,36 @@ describe('LogSetScreen', () => {
         expect(written(setup)).toBe(true);
       });
 
+      it('ignores a tap on "Concluir série" 100 ms after "Cancelar" of the load type sheet', async () => {
+        const setup = fixture();
+        const clock = await openPastTheGuard(setup);
+        await press('Tipo de carga: peso total');
+
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        clock.wait(100);
+        await conclude();
+        expect(written(setup)).toBe(false);
+
+        clock.wait(ACTION_CHANGE_GUARD_MS - 100);
+        await conclude();
+        expect(written(setup)).toBe(true);
+      });
+
+      it('ignores a tap on "Concluir série" 100 ms after a choice of the load type sheet', async () => {
+        const setup = fixture();
+        const clock = await openPastTheGuard(setup);
+        await press('Tipo de carga: peso total');
+
+        await fireEvent.press(screen.getByRole('radio', { name: 'Cada lado' }));
+        clock.wait(100);
+        await conclude();
+        expect(written(setup)).toBe(false);
+
+        clock.wait(ACTION_CHANGE_GUARD_MS - 100);
+        await conclude();
+        expect(written(setup)).toBe(true);
+      });
+
       it('ignores a tap on "Concluir série" 100 ms after "Cancelar" of "Pular ...?"', async () => {
         const setup = fixture();
         const clock = await openPastTheGuard(setup);
@@ -1846,6 +1878,144 @@ describe('LogSetScreen', () => {
       expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
       await fireEvent.press(screen.getByRole('button', { name: 'Concluir série', ...hidden }));
       expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+    });
+  });
+
+  describe('the load type', () => {
+    const REMADA = 'Remada curvada com barra';
+    const SUBTITLE = 'Como você anota o peso deste exercício.';
+    const perSideFixture = (): Fixture => {
+      const setup = fixture();
+      setExerciseLoadType(setup.db, exerciseId(setup.db, REMADA), 'per_side');
+      return setup;
+    };
+    const defaultType = (db: Db) =>
+      db
+        .select({ loadType: exercises.loadType })
+        .from(exercises)
+        .where(eq(exercises.id, exerciseId(db, REMADA)))
+        .get()?.loadType;
+    const typeButton = (name: string) => screen.getByRole('button', { name });
+
+    it('shows "peso total" under the load of an exercise as registered today', async () => {
+      await renderLogSet(fixture());
+
+      expect(typeButton('Tipo de carga: peso total')).toBeOnTheScreen();
+      expect(screen.getByText('peso total')).toBeOnTheScreen();
+      expect(screen.queryByText('no total', { exact: false })).not.toBeOnTheScreen();
+    });
+
+    it('shows "cada lado" and the sum under the load of a per-side exercise, and the sum follows the pad', async () => {
+      await renderLogSet(perSideFixture());
+
+      // The first set is the warm-up of 20 kg.
+      expect(typeButton('Tipo de carga: cada lado, 40 kg no total')).toBeOnTheScreen();
+      expect(screen.getByText('40 kg')).toHaveStyle({ color: colors.accent });
+
+      await press('Carga, 20 kg, toque para digitar');
+      await press('2');
+      await press('5');
+
+      expect(screen.getByText('50 kg')).toBeOnTheScreen();
+      expect(screen.queryByText('40 kg')).not.toBeOnTheScreen();
+    });
+
+    it('opens "Tipo de carga" from the phrase, with both choices, their lines and the current one checked', async () => {
+      await renderLogSet(perSideFixture());
+
+      await press('Tipo de carga: cada lado, 40 kg no total');
+
+      expect(screen.getByText('Tipo de carga')).toBeOnTheScreen();
+      expect(screen.getByText(SUBTITLE)).toBeOnTheScreen();
+      expect(screen.getByText('o número é a soma: conta uma vez')).toBeOnTheScreen();
+      expect(screen.getByText('o número é o peso de um lado: conta em dobro')).toBeOnTheScreen();
+      expect(screen.getByRole('radio', { name: 'Cada lado' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'Peso total' })).not.toBeChecked();
+    });
+
+    it('switches a set to do to "Cada lado": the number becomes half, the next workout comes that way, the done sets stay', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+      await conclude();
+      // The second set is a work set of 80 kg.
+      expect(screen.getByLabelText('Carga, 80 kg, toque para digitar')).toBeOnTheScreen();
+
+      await press('Tipo de carga: peso total');
+      await fireEvent.press(screen.getByRole('radio', { name: 'Cada lado' }));
+
+      expect(screen.queryByText('Tipo de carga')).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('Carga, 40 kg, toque para digitar')).toBeOnTheScreen();
+      expect(typeButton('Tipo de carga: cada lado, 80 kg no total')).toBeOnTheScreen();
+      // Only the type of the exercise is written: no number of any set moves.
+      expect(defaultType(setup.db)).toBe('per_side');
+      const [done, next] = setsOf(setup.db, setup.workoutId);
+      expect(done).toMatchObject({ loadType: 'total', loadGrams: 20_000 });
+      expect(next).toMatchObject({ plannedLoadGrams: 80_000, completedAt: null });
+
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[1]).toMatchObject({
+        loadType: 'per_side',
+        loadGrams: 40_000,
+      });
+      expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({
+        loadType: 'total',
+        loadGrams: 20_000,
+      });
+    });
+
+    it('switches only a done set under correction, keeping its number, and saves it with "Salvar correção"', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+      await conclude();
+      await conclude();
+      const [, work] = setsOf(setup.db, setup.workoutId);
+      await fireEvent.press(screen.getByTestId(`plate-bar-item-${work?.id}`));
+
+      await press('Tipo de carga: peso total');
+      // The same sheet, the same words, as in the workout.
+      expect(screen.getByText(SUBTITLE)).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('radio', { name: 'Cada lado' }));
+
+      expect(screen.getByLabelText('Carga, 80 kg, toque para digitar')).toBeOnTheScreen();
+      expect(typeButton('Tipo de carga: cada lado, 160 kg no total')).toBeOnTheScreen();
+      // Nothing is written until the correction is saved, and the exercise keeps its type.
+      expect(setsOf(setup.db, setup.workoutId)[1]?.loadType).toBe('total');
+      expect(defaultType(setup.db)).toBe('total');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar correção' }));
+
+      expect(setsOf(setup.db, setup.workoutId)[1]).toMatchObject({
+        loadType: 'per_side',
+        loadGrams: 80_000,
+        reps: 10,
+      });
+      expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadType: 'total' });
+      expect(defaultType(setup.db)).toBe('total');
+      // The work of the set counts twice once the workout is ended.
+      finishWorkout(setup.db, setup.workoutId);
+      expect(getWorkoutAnalysis(setup.db, setup.workoutId)?.work).toBe(2 * 80_000 * 10);
+    });
+
+    it('offers no selector while the number pad is open', async () => {
+      await renderLogSet(perSideFixture());
+
+      await press('Carga, 20 kg, toque para digitar');
+
+      expect(screen.queryByRole('button', { name: /^Tipo de carga/ })).not.toBeOnTheScreen();
+      expect(screen.getByText('cada lado')).toBeOnTheScreen();
+      expect(screen.getByText('40 kg')).toBeOnTheScreen();
+
+      await press('OK');
+      expect(typeButton('Tipo de carga: cada lado, 40 kg no total')).toBeOnTheScreen();
+    });
+
+    it('keeps the phrase inside the scrolling card', async () => {
+      await renderLogSet(perSideFixture());
+
+      expect(within(screen.getByTestId('log-set-scroll')).getByText('cada lado')).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId('log-set-foot')).queryByText('cada lado'),
+      ).not.toBeOnTheScreen();
     });
   });
 
@@ -2470,6 +2640,21 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(screen.getByTestId('plate-bar')).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Ir para o próximo exercício/)).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+  });
+
+  it('keeps the phrase out of the stopwatch steps of a timed exercise, and shows it once the time is marked', async () => {
+    const setup = timedFixture();
+    setExerciseLoadType(setup.db, exerciseId(setup.db, 'Abdominal infra'), 'per_side');
+    await renderLogSet(setup);
+
+    expect(screen.queryByText('cada lado')).not.toBeOnTheScreen();
+    await startStopwatch();
+    expect(screen.queryByText('cada lado')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Parar' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Tipo de carga: cada lado, 10 kg no total' }),
+    ).toBeOnTheScreen();
   });
 
   it('starts and stops the stopwatch from the foot, then concludes the set from it', async () => {

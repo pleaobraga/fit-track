@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatLoad, parseLoad } from '@/domain/load';
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import type { SetDraft } from '@/domain/routines/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
@@ -17,6 +18,8 @@ type Props = {
   label: string;
   /** What the exercise is measured by: the second field plans repetitions or seconds. */
   measure: Measure;
+  /** How the exercise's load is written: with "cada lado" the field says so to a screen reader. */
+  loadType: LoadType;
   onChange: (patch: SetPatch) => void;
   onRemove: () => void;
 };
@@ -31,7 +34,7 @@ const MAX_SECONDS_LENGTH = 4;
  * measure is shown; the other one may be left over in the draft and stays untouched. The load keeps the text as typed ("62,5"), and the draft gets the grams whenever the text
  * is a valid load; while it is not, the draft stays as it was and the field shows the error.
  */
-export function PlannedSetRow({ set, label, measure, onChange, onRemove }: Props) {
+export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemove }: Props) {
   // The text the user typed in the load field, kept only for this row's own set: the screen gives
   // the row a new key whenever the exercise or the number of sets changes, which drops the text.
   const [typed, setTyped] = useState<string | null>(null);
@@ -66,7 +69,7 @@ export function PlannedSetRow({ set, label, measure, onChange, onRemove }: Props
         </AppText>
       </View>
       <SetNumberField
-        label={`Carga do ${label}`}
+        label={loadType === 'per_side' ? `Carga de cada lado do ${label}` : `Carga do ${label}`}
         value={loadText}
         onChangeText={changeLoad}
         keyboardType="decimal-pad"
@@ -96,8 +99,17 @@ export function PlannedSetRow({ set, label, measure, onChange, onRemove }: Props
   );
 }
 
-/** The column titles above the rows, lined up with the marker, the two fields and the X. */
-export function PlannedSetsColumns({ measure }: { measure: Measure }) {
+/**
+ * The column titles above the rows, lined up with the marker, the two fields and the X. The load
+ * column reads "Cada lado" for an exercise whose load is written per side.
+ */
+export function PlannedSetsColumns({
+  measure,
+  loadType,
+}: {
+  measure: Measure;
+  loadType: LoadType;
+}): ReactElement {
   return (
     <View style={styles.columns}>
       <View style={styles.markerColumn}>
@@ -107,7 +119,7 @@ export function PlannedSetsColumns({ measure }: { measure: Measure }) {
       </View>
       <View style={styles.fieldColumn}>
         <AppText variant="caption" color={colors.textMuted}>
-          Carga
+          {loadType === 'per_side' ? 'Cada lado' : 'Carga'}
         </AppText>
       </View>
       <View style={styles.fieldColumn}>

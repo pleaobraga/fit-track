@@ -80,6 +80,7 @@ describe('useEvolution', () => {
       name: 'Supino reto',
       groupName: 'Peito',
       measure: 'reps',
+      loadType: 'total',
     });
     expect(evolution.failed).toBe(false);
     // The clock stands on 2026-12-01 when no day is given.

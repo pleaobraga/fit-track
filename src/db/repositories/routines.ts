@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, max, ne } from 'drizzle-orm';
 
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import {
   describeRecurrence,
@@ -89,6 +90,7 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
             exerciseName: exercises.name,
             groupName: muscleGroups.name,
             measure: exercises.measure,
+            loadType: exercises.loadType,
           })
           .from(routineExercises)
           .innerJoin(exercises, eq(routineExercises.exerciseId, exercises.id))
@@ -123,6 +125,7 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
         exerciseName: e.exerciseName,
         groupName: e.groupName,
         measure: e.measure,
+        loadType: e.loadType,
         sets: setRows
           .filter((s) => s.routineExerciseId === e.id)
           .map((s): SetDraft => ({
@@ -145,7 +148,8 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
 
 /**
  * What counts as a change: everything the user planned and the variation names, but not the
- * routine's start date. The measure is not part of it: it belongs to the exercise, not to the routine.
+ * routine's start date. The measure and the load type are not part of it: they belong to the
+ * exercise, not to the routine.
  */
 function contentKey(draft: RoutineDraft): string {
   const { recurrence } = draft;
@@ -170,30 +174,37 @@ function sortedWeekdays(weekdays: number[]): number[] {
   return [...new Set(weekdays)].sort((a, b) => a - b);
 }
 
-/** The exercises' measure as it is now, by exercise id. */
-function currentMeasures(db: Db, draft: RoutineDraft): Map<string, Measure> {
+/** The exercises' measure and load type as they are now, by exercise id. */
+function currentKinds(
+  db: Db,
+  draft: RoutineDraft,
+): Map<string, { measure: Measure; loadType: LoadType }> {
   const ids = [...new Set(draft.variations.flatMap((v) => v.exercises.map((e) => e.exerciseId)))];
   if (ids.length === 0) return new Map();
   return new Map(
     db
-      .select({ id: exercises.id, measure: exercises.measure })
+      .select({ id: exercises.id, measure: exercises.measure, loadType: exercises.loadType })
       .from(exercises)
       .where(inArray(exercises.id, ids))
       .all()
-      .map((row) => [row.id, row.measure]),
+      .map((row) => [row.id, { measure: row.measure, loadType: row.loadType }]),
   );
 }
 
-/** The draft with each exercise carrying the measure it has now, and sets that fit it. */
+/** The draft with each exercise carrying the measure and load type it has now, and sets that fit the measure. */
 function fitToMeasures(draft: RoutineDraft, db: Db): RoutineDraft {
-  const measureOf = currentMeasures(db, draft);
+  const kindOf = currentKinds(db, draft);
   return {
     ...draft,
     variations: draft.variations.map((variation) => ({
       ...variation,
-      exercises: variation.exercises.map((exercise) =>
-        withMeasure(exercise, measureOf.get(exercise.exerciseId) ?? exercise.measure ?? 'reps'),
-      ),
+      exercises: variation.exercises.map((exercise) => {
+        const current = kindOf.get(exercise.exerciseId);
+        return {
+          ...withMeasure(exercise, current?.measure ?? exercise.measure ?? 'reps'),
+          loadType: current?.loadType ?? exercise.loadType ?? 'total',
+        };
+      }),
     })),
   };
 }
@@ -219,7 +230,7 @@ function withMeasure(exercise: RoutineExerciseDraft, measure: Measure): RoutineE
  * suggestion leaves a trailing space), each variation name cleaned the same way (null when it
  * is missing or is the automatic label) and the weekdays sorted without repeats. `saveRoutine`
  * uses only this form for validation, rows, snapshot, comparison and summary (once
- * `fitToMeasures` has put the exercises' measure in it).
+ * `fitToMeasures` has put the exercises' measure and load type in it).
  */
 function normalizeDraft(draft: RoutineDraft): RoutineDraft {
   const { recurrence } = draft;

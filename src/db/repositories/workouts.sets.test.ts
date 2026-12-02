@@ -5,6 +5,7 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { exercises, workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { getExercise, setExerciseLoadType } from './exercises';
 import { finishWorkout } from './workoutLifecycle';
 import {
   addCompletedSet,
@@ -673,5 +674,137 @@ describe('sets measured by time', () => {
       ['reps', 'reps'],
     ]);
     expect(after[1]?.sets.every((s) => s.plannedSeconds === null)).toBe(true);
+  });
+});
+
+describe('load type of a set', () => {
+  const legPress = (db: Db) => exerciseId(db, 'Leg press 45°');
+
+  function setById(db: Db, workoutId: string, setId: string) {
+    const found = getWorkout(db, workoutId)
+      ?.exercises.flatMap((e) => e.sets)
+      .find((s) => s.id === setId);
+    if (!found) throw new Error('No set');
+    return found;
+  }
+
+  it('records a set with the load type given, else with the one the exercise has now', () => {
+    const { db, workoutId } = setup();
+    const [first, second, third] = setIds(db, workoutId);
+    setExerciseLoadType(db, legPress(db), 'per_side');
+
+    // none given: the exercise's type now, not the one the row was born with
+    expect(setById(db, workoutId, first!).loadType).toBe('total');
+    completeSet(db, first!, work, start + minute);
+    expect(setById(db, workoutId, first!)).toMatchObject({
+      loadGrams: 82_500,
+      loadType: 'per_side',
+    });
+
+    // given: the given one wins over the exercise's
+    completeSet(db, second!, { ...work, loadType: 'total' }, start + 2 * minute);
+    expect(setById(db, workoutId, second!)).toMatchObject({ loadGrams: 82_500, loadType: 'total' });
+
+    // an extra set: the same two rules
+    const added = addCompletedSet(db, firstExercise(db, workoutId).id, { ...work, index: 3 });
+    expect(setById(db, workoutId, added.id).loadType).toBe('per_side');
+    const addedTotal = addCompletedSet(db, firstExercise(db, workoutId).id, {
+      ...work,
+      loadType: 'total',
+      index: 4,
+    });
+    expect(setById(db, workoutId, addedTotal.id).loadType).toBe('total');
+
+    // the set left pending keeps the type it was born with
+    expect(setById(db, workoutId, third!).loadType).toBe('total');
+  });
+
+  it('leaves the planned load of a set alone when it is recorded the other way', () => {
+    const { db, workoutId } = setup();
+    const [, second] = setIds(db, workoutId);
+    expect(setById(db, workoutId, second!).plannedLoadGrams).toBe(80_000);
+
+    completeSet(db, second!, { kind: 'work', loadGrams: 40_000, reps: 10, loadType: 'per_side' });
+
+    expect(setById(db, workoutId, second!)).toMatchObject({
+      plannedLoadGrams: 80_000,
+      loadGrams: 40_000,
+      loadType: 'per_side',
+    });
+  });
+
+  it('corrects only the load type of a done set, without converting its load nor touching the exercise', () => {
+    const { db, workoutId } = setup();
+    const [first] = setIds(db, workoutId);
+    completeSet(db, first!, { kind: 'warmup', loadGrams: 20_000, reps: 12 }, start + minute);
+    const before = setById(db, workoutId, first!);
+
+    correctSet(db, first!, { kind: 'warmup', loadGrams: 20_000, reps: 12, loadType: 'per_side' });
+
+    expect(setById(db, workoutId, first!)).toMatchObject({
+      loadGrams: 20_000,
+      loadType: 'per_side',
+      plannedLoadGrams: before.plannedLoadGrams,
+      completedAt: before.completedAt,
+    });
+    expect(getExercise(db, legPress(db))?.loadType).toBe('total');
+  });
+
+  it('keeps the load type of a done set when a correction does not say it', () => {
+    const { db, workoutId } = setup();
+    const [first] = setIds(db, workoutId);
+    completeSet(
+      db,
+      first!,
+      { kind: 'warmup', loadGrams: 20_000, reps: 12, loadType: 'per_side' },
+      start + minute,
+    );
+    // the exercise is a total load now: the correction still keeps the set's own type
+    expect(getExercise(db, legPress(db))?.loadType).toBe('total');
+
+    correctSet(db, first!, { kind: 'warmup', loadGrams: 22_500, reps: 10 });
+
+    expect(setById(db, workoutId, first!)).toMatchObject({
+      loadGrams: 22_500,
+      loadType: 'per_side',
+    });
+  });
+
+  it('gives swapped and added exercises the load type of their exercise, also through applyWorkoutEdits', () => {
+    const { db, workoutId } = setup();
+    const fly = exerciseId(db, 'Voador');
+    const squat = exerciseId(db, 'Agachamento livre');
+    setExerciseLoadType(db, fly, 'per_side');
+    setExerciseLoadType(db, squat, 'per_side');
+    const [a, b, c, d] = getWorkout(db, workoutId)?.exercises ?? [];
+    const typesOf = () =>
+      getWorkout(db, workoutId)?.exercises.map((e) => e.sets.map((s) => s.loadType));
+
+    replaceWorkoutExercise(db, a!.id, fly);
+    addWorkoutExercises(db, workoutId, [squat]);
+    expect(typesOf()).toEqual([
+      ['per_side', 'per_side', 'per_side'],
+      ['total', 'total', 'total'],
+      ['total', 'total', 'total'],
+      ['total', 'total', 'total'],
+      ['per_side', 'per_side'],
+    ]);
+
+    // swapped to a total exercise again: the rows follow the new exercise
+    replaceWorkoutExercise(db, a!.id, a!.exerciseId);
+    expect(typesOf()?.[0]).toEqual(['total', 'total', 'total']);
+
+    applyWorkoutEdits(db, workoutId, [
+      { workoutExerciseId: null, exerciseId: fly },
+      { workoutExerciseId: b!.id, exerciseId: squat },
+      { workoutExerciseId: c!.id, exerciseId: c!.exerciseId },
+      { workoutExerciseId: d!.id, exerciseId: d!.exerciseId },
+    ]);
+    expect(typesOf()).toEqual([
+      ['per_side', 'per_side'],
+      ['per_side', 'per_side', 'per_side'],
+      ['total', 'total', 'total'],
+      ['total', 'total', 'total'],
+    ]);
   });
 });

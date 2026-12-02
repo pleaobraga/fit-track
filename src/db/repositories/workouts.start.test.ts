@@ -13,6 +13,7 @@ import { workoutTitle } from '@/domain/workouts/titles';
 
 import { exercises, workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { setExerciseLoadType } from './exercises';
 import { registerAbsence } from './planning';
 import { archiveRoutine, getRoutineDraft, saveRoutine } from './routines';
 import { updateSettings } from './settings';
@@ -258,6 +259,61 @@ describe('startWorkout', () => {
         sets.every((s) => s.measure === 'reps' && s.plannedSeconds === null && s.seconds === null),
       ).toBe(true);
       expect(sets.every((s) => s.plannedReps !== null)).toBe(true);
+    });
+  });
+
+  describe('load type of each exercise', () => {
+    it('copies the load type of each exercise into a started workout, and gives swapped and added exercises their own', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const legPress = exerciseId(db, 'Leg press 45°');
+      const swappedIn = exerciseId(db, 'Voador');
+      setExerciseLoadType(db, legPress, 'per_side');
+      setExerciseLoadType(db, swappedIn, 'per_side');
+
+      const id = startWorkout(
+        db,
+        {
+          routineId,
+          variationIndex: 0,
+          exercises: [
+            // planned 80 kg, copied as it is: it is a number that means the type of the exercise
+            { exerciseId: legPress, originalExerciseId: null, sets: [workSet, workSet] },
+            {
+              exerciseId: swappedIn,
+              originalExerciseId: exerciseId(db, 'Remada curvada com barra'),
+              sets: [workSet],
+            },
+            {
+              exerciseId: exerciseId(db, 'Rosca direta com barra'),
+              originalExerciseId: null,
+              sets: [workSet],
+            },
+          ],
+        },
+        at,
+      ).id;
+
+      const [perSide, swapped, total] = getWorkout(db, id)?.exercises ?? [];
+      expect(perSide?.defaultLoadType).toBe('per_side');
+      expect(perSide?.sets.map((s) => [s.plannedLoadGrams, s.loadType])).toEqual([
+        [80_000, 'per_side'],
+        [80_000, 'per_side'],
+      ]);
+      expect(swapped?.sets.map((s) => [s.plannedLoadGrams, s.loadType])).toEqual([
+        [80_000, 'per_side'],
+      ]);
+      expect(total?.defaultLoadType).toBe('total');
+      expect(total?.sets.map((s) => [s.plannedLoadGrams, s.loadType])).toEqual([[80_000, 'total']]);
+    });
+
+    it('starts a routine of total loads exactly as before', () => {
+      const db = seededDb();
+      const id = startTestWorkout(db, { now: at });
+      const sets = getWorkout(db, id)?.exercises.flatMap((e) => e.sets) ?? [];
+      expect(sets.length).toBeGreaterThan(0);
+      expect(sets.every((s) => s.loadType === 'total')).toBe(true);
+      expect(sets.map((s) => s.plannedLoadGrams).slice(0, 3)).toEqual([20_000, 80_000, 80_000]);
     });
   });
 

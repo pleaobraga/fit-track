@@ -218,11 +218,16 @@ Telas de referência: 39, imagens 3 a 10, e 40, imagens 5 a 12.
 Tela de referência: 40.
 
 - A aba Fichas ganha um botão "Locais" no alto, ao lado de "Nova". Nada disto aparece na tela do exercício. (decidido: "mas não nessa tela, é claro")
+- O botão amarelo da aba Fichas se chama "Nova", como na tela 40, e não mais "Nova ficha". (decidido pelo usuário em 02/12/2026)
 - "Locais" lista os locais, com o número de treinos e a data do último, e "Novo local". (decidido ao aprovar)
-- Um local aberto mostra o nome, com um lápis que troca o nome ou apaga o local, e as fichas que já tiveram treino ali. (decidido ao aprovar) Para preparar um local antes do primeiro treino, abre-se uma ficha por ali e escolhe-se o local no seletor do alto. (proposta)
+- Um local aberto mostra o nome, com um lápis que troca o nome ou apaga o local, e as fichas, como diz a linha seguinte. (decidido ao aprovar) Para preparar um local antes do primeiro treino, abre-se uma ficha por ali e escolhe-se o local no seletor do alto. (proposta)
+- Um local aberto mostra todas as fichas ativas, na mesma ordem da aba Fichas; as que já tiveram treino ali dizem o dia do último treino ali, e as outras não têm data. (decidido pelo usuário em 02/12/2026)
+- O lápis de um local abre uma folha com o nome, para trocar, e "Apagar local" em vermelho embaixo; apagar pede confirmação e diz quantos treinos ficam "sem local". (decidido pelo usuário em 02/12/2026)
 - A ficha vista num local é uma lista limpa: só o nome e o grupo muscular de cada exercício. (decidido: "deixe ela mais limpa") Um seletor no alto troca de local sem sair da ficha.
+- A ficha vista num local abre na variação da vez, com uma fileira das variações quando a ficha tem mais de uma. (decidido pelo usuário em 02/12/2026)
 - Tocar num exercício dessa lista abre os "Ajustes do aparelho" dele naquele local, para ver, com "Editar". (decidido ao aprovar)
 - O cadastro do exercício ganha, no fim, "Ajustes do aparelho, por local": a linha do padrão e uma linha para cada local em que ele tem ajustes, com os valores em texto simples. Tocar numa linha abre a mesma folha. (decidido ao aprovar)
+- A linha "Padrão" aparece sempre, com "nenhum ajuste anotado" quando o exercício não tem padrão. (decidido pelo usuário em 02/12/2026)
 
 ### A ficha diferente num local
 
@@ -231,12 +236,19 @@ Tela de referência: 40.
 - Tocar num exercício abre a tela dele naquela ficha: "Trocar exercício", "Tirar da ficha", os ajustes do aparelho numa caixa com os valores, e as séries previstas com a carga e as repetições de cada uma. É ali que se cadastram os ajustes, as séries e o peso daquele local. (decidido) Tocar na caixa dos ajustes abre a folha direto nos campos. (proposta, vista por ele)
 - A mesma tela, na ficha normal, mostra os ajustes marcados como "padrão". (decidido)
 - O botão de baixo dessa tela é "Salvar", e não "Pronto". (decidido) Ele grava na hora o que foi mudado naquele exercício e volta para a lista. (decidido ao aprovar: "ficou ótimo") Há um caso em que não dá para gravar na hora: numa ficha que ainda está sendo criada e nunca foi salva. Ali o "Salvar" do exercício guarda as séries no rascunho e volta, e a ficha é criada pelo "Salvar" dela, como hoje; os ajustes do aparelho, que são do exercício e não da ficha, são gravados na hora mesmo assim. (proposta)
+- Na ficha normal, o "Salvar" de um exercício grava a ficha inteira como está na edição: as outras mudanças ainda não salvas da lista vão junto. (decidido pelo usuário em 02/12/2026)
 - Qualquer mudança feita por "Mudar a ficha neste local", seja na lista de exercícios, nas séries ou nas cargas previstas, faz o local passar a ter a sua própria ficha: uma cópia inteira da variação, com todos os exercícios e séries, e não só o que mudou. (proposta)
 - Um local que foi alterado guarda a sua própria lista de exercícios e deixa de acompanhar as mudanças da ficha padrão. A ficha mostra o aviso "Diferente do padrão neste local", com o que mudou e "Voltar ao padrão". Os outros locais continuam acompanhando a ficha padrão. (proposta, vista por ele)
+- "Voltar ao padrão" pede confirmação. (decidido pelo usuário em 02/12/2026)
 - No fim de um treino feito num local, se ele ficou diferente da ficha (exercício trocado, tirado, acrescentado ou em outra ordem), o app oferece "Salvar esta ficha para este local?", mostrando o que mudou, com "Agora não" e "Salvar". (decidido)
+- A oferta aparece só logo depois de encerrar o treino pelo app, uma vez. (decidido pelo usuário em 02/12/2026)
+- A frase da oferta diz "Salvando, esta ficha passa a ser assim em Bluefit Savassi.", e não "a Ficha A", como na tela 40. (decidido pelo usuário em 02/12/2026)
 - A oferta aparece depois da confirmação de encerrar, já na tela do treino encerrado, e só para um treino em andamento que tenha local; não aparece ao corrigir um treino antigo nem num treino "sem local". A comparação é entre os exercícios do treino, na ordem em que ficaram, e a ficha mostrada ao começar (a do local, ou a padrão). Um exercício pulado não conta como tirado. Séries a mais ou a menos e cargas diferentes não disparam a oferta. Salvando, os exercícios que já estavam na ficha mantêm as suas séries previstas, e um exercício novo entra com as séries como foram feitas no treino. (proposta)
 - Ao começar um treino num local, a "Conferir o treino" mostra a ficha daquele local, se ele tiver a sua. (proposta)
+- O Hoje, o calendário e a aba Fichas mostram sempre a ficha padrão; a lista de um local só aparece na "Conferir o treino", com o local escolhido. (decidido pelo usuário em 02/12/2026)
+- No primeiro treino de um exercício num local que tem a sua ficha, com carga prevista para ele, essa carga vem antes da última vez em outro lugar. (decidido pelo usuário em 02/12/2026)
 - A ficha de um local é por variação: num local alterado, cada variação da ficha guarda a sua lista. A vez da variação continua sendo uma só, da ficha, qualquer que seja o local. Apagar uma variação da ficha padrão apaga também as listas dela nos locais; arquivar a ficha arquiva tudo junto. (proposta)
+- Duplicar uma ficha ou uma variação não copia as listas dos locais. (decidido pelo usuário em 02/12/2026)
 - As mudanças na ficha de um local não entram no histórico de alterações da ficha, que continua contando só a ficha padrão. (proposta)
 
 ## O que muda no banco

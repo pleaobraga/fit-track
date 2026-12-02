@@ -13,6 +13,7 @@ export const CSV_HEADER: readonly string[] = [
   'serie',
   'tipo',
   'carga_kg',
+  'tipo_carga',
   'repeticoes',
   'tempo_s',
 ];
@@ -44,6 +45,7 @@ export function csvTable(sessions: readonly ExerciseSession[], exerciseName: str
         String(index + 1),
         set.kind === 'warmup' ? 'aquecimento' : 'trabalho',
         formatLoad(set.loadGrams),
+        set.loadType === 'per_side' ? 'cada_lado' : 'total',
         set.reps === null ? '' : String(set.reps),
         set.seconds === null ? '' : String(set.seconds),
       ]);

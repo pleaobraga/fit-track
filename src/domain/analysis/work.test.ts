@@ -48,6 +48,18 @@ describe('work of a list of sets', () => {
     expect(setsWork(sets)).toBe(500000);
   });
 
+  it('leaves a timed set out of the work even when it carries reps', () => {
+    const timedWithReps = {
+      kind: 'work',
+      measure: 'time',
+      loadGrams: 50000,
+      reps: 10,
+      completedAt: 1,
+    } as const;
+    expect(setsWork([timedWithReps])).toBe(0);
+    expect(setsWork([timedWithReps, done('work', 50000, 10)])).toBe(500000);
+  });
+
   it('gives zero for a bodyweight set', () => {
     expect(setsWork([done('work', 0, 15)])).toBe(0);
   });

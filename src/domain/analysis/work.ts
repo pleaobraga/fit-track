@@ -56,15 +56,14 @@ export function formatWork(work: number): string {
  * a "Ficha X" with several variations is named ("na A1 anterior"); any other case says "vez".
  *
  * With `previous` null and `firstWhere` given (the variation was done before, only elsewhere), the
- * first time is "neste local" ('place': the workout has a place) or "sem local" ('none'). Without
- * `firstWhere`, a null `previous` means the variation was never done and the sentences are the
- * plain ones of the first time.
+ * first time is "neste local" ('place': the workout has a place) or "sem local" ('none'). Absent or
+ * null: today's sentences, the plain ones of the first time (the variation was never done).
  */
 export function compareWorkText(
   current: number,
   previous: number | null,
   source: TitleSource,
-  firstWhere?: 'place' | 'none',
+  firstWhere?: 'place' | 'none' | null,
 ): string {
   const mentionsLabel =
     !hasCustomVariationName(source) &&

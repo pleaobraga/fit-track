@@ -29,10 +29,17 @@ import { getWorkout } from './workouts';
 
 export type WorkoutAnalysis = WorkoutBreakdown & {
   workout: Workout;
-  /** The work of the previous ended workout of the same routine and variation; null if none. */
+  /**
+   * The work of the previous ended workout of the same routine and variation AT THE SAME PLACE (for
+   * a workout without place, the previous one without place); null if none.
+   */
   previousWork: number | null;
-  /** `previousWork` is the previous time of the variation AT THE SAME PLACE; this says, when there is none, that the variation was ended before at another place. */
-  doneElsewhere: boolean;
+  /**
+   * `previousWork` is the previous time of the variation AT THE SAME PLACE. When there is none but the
+   * variation was ended before at another place: 'place' (this workout has a place) or 'none' (it has
+   * none); null otherwise (there is a previous time here, or none anywhere). Passed as is to compareWorkText.
+   */
+  firstWhere: 'place' | 'none' | null;
 };
 
 /**
@@ -70,7 +77,12 @@ export function getWorkoutAnalysis(db: Db, id: string): WorkoutAnalysis | null {
     workout,
     previousWork:
       previousId === null ? null : (workOfWorkouts(db, [previousId]).get(previousId) ?? 0),
-    doneElsewhere: previousId === null && previousWorkoutId(db, workout, true) !== null,
+    firstWhere:
+      previousId !== null || previousWorkoutId(db, workout, true) === null
+        ? null
+        : workout.placeId === null
+          ? 'none'
+          : 'place',
   };
 }
 

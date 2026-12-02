@@ -210,23 +210,23 @@ describe('getWorkoutAnalysis', () => {
       const analysis = getWorkoutAnalysis(db, third);
 
       expect(analysis?.previousWork).toBe(1_000_000);
-      expect(analysis?.doneElsewhere).toBe(false);
+      expect(analysis?.firstWhere).toBeNull();
     });
 
     it('compares a workout without place with the previous one without place', () => {
       const db = seededDb();
       const routineId = saveTestRoutine(db);
       const smartFit = createPlace(db, 'Smart Fit Centro');
-      const first = legPress(db, routineId, 20, 100_000);
+      legPress(db, routineId, 20, 100_000);
       const second = legPress(db, routineId, 22, 80_000);
       const third = legPress(db, routineId, 24, 90_000);
       setWorkoutPlace(db, second, smartFit.id);
-      expect(first).not.toBe(third);
 
       const analysis = getWorkoutAnalysis(db, third);
 
+      // The one at Smart Fit in between is not taken: 100 kg × 10 of the first, without place.
       expect(analysis?.previousWork).toBe(1_000_000);
-      expect(analysis?.doneElsewhere).toBe(false);
+      expect(analysis?.firstWhere).toBeNull();
     });
 
     it('gives no previous work, and says the variation was done elsewhere, at a place where it never was', () => {
@@ -242,15 +242,29 @@ describe('getWorkoutAnalysis', () => {
 
       const atBluefit = getWorkoutAnalysis(db, second);
       expect(atBluefit?.previousWork).toBeNull();
-      expect(atBluefit?.doneElsewhere).toBe(true);
+      expect(atBluefit?.firstWhere).toBe('place');
       // A workout without place does not take one at a place as its previous time either.
       const without = getWorkoutAnalysis(db, unplaced);
       expect(without?.previousWork).toBeNull();
-      expect(without?.doneElsewhere).toBe(true);
+      expect(without?.firstWhere).toBe('none');
       // The very first workout was done nowhere before.
       const veryFirst = getWorkoutAnalysis(db, first);
       expect(veryFirst?.previousWork).toBeNull();
-      expect(veryFirst?.doneElsewhere).toBe(false);
+      expect(veryFirst?.firstWhere).toBeNull();
+    });
+
+    it('gives no previous work at a place when the only previous time has no place', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const smartFit = createPlace(db, 'Smart Fit Centro');
+      legPress(db, routineId, 20, 100_000);
+      const second = legPress(db, routineId, 24, 90_000);
+      setWorkoutPlace(db, second, smartFit.id);
+
+      const analysis = getWorkoutAnalysis(db, second);
+
+      expect(analysis?.previousWork).toBeNull();
+      expect(analysis?.firstWhere).toBe('place');
     });
 
     it('follows a change of the place of the previous workout', () => {
@@ -266,7 +280,7 @@ describe('getWorkoutAnalysis', () => {
 
       const analysis = getWorkoutAnalysis(db, second);
       expect(analysis?.previousWork).toBe(1_000_000);
-      expect(analysis?.doneElsewhere).toBe(false);
+      expect(analysis?.firstWhere).toBeNull();
     });
   });
 

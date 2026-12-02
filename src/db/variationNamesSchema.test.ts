@@ -54,7 +54,7 @@ describe('routine_variations.name', () => {
       expect(db.all(sql`SELECT hash FROM __drizzle_migrations`)).toHaveLength(
         migrationFolders.length,
       );
-      expect(rowCounts(db)).toEqual(before);
+      expect(rowCounts(db)).toEqual({ ...before, places: 0, machine_settings: 0 });
       expect(db.all(sql`PRAGMA foreign_key_check`)).toEqual([]);
 
       const variations = db

@@ -1,0 +1,39 @@
+import { normalizeText } from './text';
+
+/** The key of "Sem local" wherever a place is chosen by a string (the sheet, the row of the evolution). Ids are UUIDs, never this. */
+export const NO_PLACE_KEY = 'none';
+
+/** "Sem local": the choice, in the sheet of the place and in the row of the evolution. */
+export const NO_PLACE_LABEL = 'Sem local';
+
+/** The longest name a place takes. */
+export const PLACE_NAME_MAX = 40;
+
+export const PLACE_NAME_EMPTY = 'Informe o nome do local.';
+export const PLACE_NAME_TAKEN = 'Já existe um local com esse nome.';
+
+/** The place of a workout in a sentence or a fact: its name, or "sem local". */
+export function placeLabel(name: string | null): string {
+  return name ?? 'sem local';
+}
+
+/** `placeId`, or NO_PLACE_KEY for none. */
+export function placeKey(placeId: string | null): string {
+  return placeId ?? NO_PLACE_KEY;
+}
+
+/** The place id a key stands for: null for NO_PLACE_KEY. */
+export function placeIdOf(key: string): string | null {
+  return key === NO_PLACE_KEY ? null : key;
+}
+
+/**
+ * What is wrong with a new name: PLACE_NAME_EMPTY when it is blank, PLACE_NAME_TAKEN when it equals
+ * one of `takenNames` after normalizeText; null when it can be saved.
+ */
+export function placeNameError(name: string, takenNames: readonly string[]): string | null {
+  const normalized = normalizeText(name);
+  if (normalized === '') return PLACE_NAME_EMPTY;
+  if (takenNames.some((taken) => normalizeText(taken) === normalized)) return PLACE_NAME_TAKEN;
+  return null;
+}

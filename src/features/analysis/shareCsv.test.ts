@@ -1,6 +1,10 @@
 import { File } from 'expo-file-system';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
 
+import { createTestDb } from '@/db/testing/createTestDb';
+import { listErrors } from '@/errors/errorLog';
+import { registerErrorSink } from '@/errors/reportError';
+
 import { shareCsv } from './shareCsv';
 
 const mockCreate = jest.fn();
@@ -111,13 +115,28 @@ describe('shareCsv', () => {
 
   it('reports a stale file that cannot be deleted and exports anyway', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const db = createTestDb();
+    const showError = jest.fn();
+    const unregister = registerErrorSink({ db, showError });
     mockDelete.mockImplementation(() => {
       throw new Error('busy');
     });
     mockList.mockReturnValue([cached('old.csv', '.csv')]);
 
-    await shareCsv('a.csv', 'x');
+    try {
+      await shareCsv('a.csv', 'x');
 
+      // The failure went through `reportError`: recorded in the log and shown as the error toast.
+      expect(listErrors(db)).toHaveLength(1);
+      expect(listErrors(db)[0]).toMatchObject({
+        screen: 'Evolução',
+        action: 'exportar CSV',
+        message: 'busy',
+      });
+      expect(showError).toHaveBeenCalledTimes(1);
+    } finally {
+      unregister();
+    }
     expect(mockWrite).toHaveBeenCalledWith('x');
     expect(mockedShare).toHaveBeenCalledTimes(1);
   });

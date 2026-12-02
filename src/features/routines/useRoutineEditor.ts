@@ -152,6 +152,7 @@ export function useRoutineEditor(id?: string): RoutineEditor {
           name: exercise.name,
           groupName: exercise.group.name,
           measure: exercise.measure,
+          loadType: exercise.loadType,
         });
       });
       changeDraft((draft, selected) => appendExercises(draft, selected, added));
@@ -168,6 +169,7 @@ export function useRoutineEditor(id?: string): RoutineEditor {
         name: exercise.name,
         groupName: exercise.group.name,
         measure: exercise.measure,
+        loadType: exercise.loadType,
       });
       changeDraft((draft, selected) => replaceExerciseAt(draft, selected, index, replacement));
     },

@@ -12,7 +12,8 @@ import { parsePadValue } from '../workout/numberPadInput';
 /** A combination and, when it was filled from the last session of an exercise, where from. */
 export type SimulatorItem = Combination & { source: string | null }; // "Remada curvada com barra, 26/11"
 
-export type SimulatorField = keyof Combination;
+/** The three numbers of a combination that a tap opens on the number pad. */
+export type SimulatorField = 'sets' | 'reps' | 'loadGrams';
 
 const MAX_SETS = 99;
 

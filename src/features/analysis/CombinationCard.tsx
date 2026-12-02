@@ -120,11 +120,13 @@ export function CombinationCard({
           const open = editing?.field === field;
           const value = shown(field, combination);
           const unit = field === 'loadGrams' ? ' kg' : '';
+          const perSide = field === 'loadGrams' && combination.loadType === 'per_side';
+          const name = perSide ? 'Carga de cada lado' : label;
           return (
             <Pressable
               key={field}
               accessibilityRole="button"
-              accessibilityLabel={`${label} da combinação ${letter}, ${value}${unit}, toque para digitar`}
+              accessibilityLabel={`${name} da combinação ${letter}, ${value}${unit}, toque para digitar`}
               onPress={() => onPressField(field)}
               style={[
                 styles.field,
@@ -134,7 +136,7 @@ export function CombinationCard({
               ]}
             >
               <AppText variant="caption" color={colors.textMuted} style={styles.fieldLabel}>
-                {label}
+                {perSide ? 'Cada lado' : label}
               </AppText>
               <View style={styles.valueLine}>
                 <AppText

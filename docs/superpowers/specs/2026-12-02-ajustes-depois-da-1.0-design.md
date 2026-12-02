@@ -72,6 +72,7 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 - Tocar de novo na série em correção sai da correção e volta à série da vez. (decidido pelo usuário em 02/12/2026)
 - Depois de "+ Mais uma série" não há caminho de volta além de tocar num halter já feito ou nas setas do alto; a tela não ganha um botão para isso. (decidido pelo usuário em 02/12/2026)
 - O botão do pé tem 56 de altura, com letra 18 e ícone 20 (era 64, com letra 20); no celular o de 64 ficou grande demais. Tela 41, opção B. (decidido pelo usuário em 02/12/2026)
+- Com o treino pausado, o "Continuar" do alto da tela é só o ícone de play, num botão amarelo quadrado de 44 (o leitor de tela ainda diz "Continuar"); com a palavra ele saía da tela no celular. O "Encerrar" segue com a palavra. (decidido pelo usuário em 02/12/2026: "deixe só o ícone", "o ícone de play"; visto no emulador)
 - No cartão da série, "Aquecimento" e "Trabalho" têm 34 de altura (eram 44); o toque continua alcançando 44. Só nesse cartão: o mesmo controle nas outras telas fica como está. Tela 42, opção C. (decidido pelo usuário em 02/12/2026)
 - O nome do exercício na tela de registrar série tem letra 30 (era 34, o tamanho dos títulos das outras telas, que continuam em 34). Tela 43, opção B; ele viu a opção C (26) no emulador e preferiu a B. (decidido pelo usuário em 02/12/2026)
 

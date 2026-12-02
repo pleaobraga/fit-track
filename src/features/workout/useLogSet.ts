@@ -11,7 +11,7 @@ import {
   uncompleteSet,
   type SetValues,
 } from '@/db/repositories/workouts';
-import { formatDayMonth } from '@/domain/dates';
+import { dayColumnLabel, formatDayMonth, todayIsoDate } from '@/domain/dates';
 import {
   clampSetSeconds,
   elapsedSeconds,
@@ -70,6 +70,7 @@ export type LogSet = {
   exercise: WorkoutExercise | null;
   items: PlateBarItem[]; // slots + the dashed plate, ready for PlateBar
   lastLabel: string | undefined; // "26/11"; undefined when there is no last time or the comparison is hidden
+  todayLabel: string; // "hoje", or "24/11" when the workout is not today's; "hoje" while it is not loaded
   canToggleLast: boolean; // false when the exercise has no last time
   showLast: boolean; // screen state only: starts false on every exercise, never stored
   toggleLast(): void;
@@ -277,6 +278,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // The comparison row shows the same variation when there is one, else the last time anywhere.
   const last = lastRead.sameVariation ?? lastRead.anywhere;
   const lastLabel = last && view.showLast ? formatDayMonth(last.startedAt) : undefined;
+  const todayLabel = workoutDate ? dayColumnLabel(workoutDate, todayIsoDate()) : 'hoje';
 
   const selection = usableSelection(sets, view.selection, view.preferKind);
   const selectionKey = selectionKeyOf(selection);
@@ -439,6 +441,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     exercise,
     items,
     lastLabel,
+    todayLabel,
     canToggleLast: last !== null,
     showLast: view.showLast,
     toggleLast: () => update({ showLast: !view.showLast }),

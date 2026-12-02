@@ -1556,6 +1556,34 @@ describe('LogSetScreen', () => {
       expect(mockBack).toHaveBeenCalledTimes(1);
     });
 
+    it('heads the column of an ended workout of another day with its date once the comparison is on', async () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db, {
+        variations: [{ exercises: [exerciseDraft(db, 'Voador', [workSet])] }],
+      });
+      let ended = '';
+      for (const day of [10, 24]) {
+        const startedAt = new Date(2026, 10, day, 18).getTime();
+        ended = startTestWorkout(db, { routineId, now: startedAt });
+        const [set] = setsOf(db, ended);
+        completeSet(
+          db,
+          set?.id ?? '',
+          { kind: 'work', loadGrams: 30_000, reps: 12 },
+          startedAt + 60_000,
+        );
+        finishWorkout(db, ended);
+      }
+      await renderLogSet({ db, workoutId: ended });
+
+      await press('Mostrar a última vez');
+
+      const [set] = setsOf(db, ended);
+      expect(column(set?.id ?? '').getByText('10/11')).toBeOnTheScreen();
+      expect(column(set?.id ?? '').getByText('24/11')).toBeOnTheScreen();
+      expect(screen.queryByText('hoje')).not.toBeOnTheScreen();
+    });
+
     it('never asks on "Próximo" in an ended workout opened to be corrected', async () => {
       const setup = fixture();
       const voador = getWorkout(setup.db, setup.workoutId)?.exercises[1]?.sets[0];

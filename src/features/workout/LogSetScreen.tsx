@@ -363,6 +363,7 @@ export default function LogSetScreen() {
                   items={logSet.items}
                   size="large"
                   lastLabel={logSet.lastLabel}
+                  todayLabel={logSet.todayLabel}
                   onPressItem={logSet.pressItem}
                 />
               </View>

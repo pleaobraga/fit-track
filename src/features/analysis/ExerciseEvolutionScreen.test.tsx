@@ -3,7 +3,9 @@ import { StyleSheet } from 'react-native';
 
 import * as analysisQueries from '@/db/repositories/analysisQueries';
 import type { Db } from '@/db/types';
+import { saveExercise } from '@/db/repositories/exercises';
 import { listErrors } from '@/errors/errorLog';
+import { finishTestWorkout } from '@/testing/analysisFixtures';
 import {
   benchWorkouts,
   doExercise,
@@ -12,11 +14,18 @@ import {
   timeSets,
 } from '@/testing/evolutionFixtures';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { exerciseId, seededDb } from '@/testing/routineFixtures';
+import {
+  exerciseDraft,
+  exerciseId,
+  saveTestRoutine,
+  seededDb,
+  workSet,
+} from '@/testing/routineFixtures';
 import { colors } from '@/theme/tokens';
 
 import { paint, propOf, svgText } from './charts/chartTestHelpers';
 import ExerciseEvolutionScreen from './ExerciseEvolutionScreen';
+import { shareCsv } from './shareCsv';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -30,7 +39,11 @@ jest.mock('expo-router', () => {
   };
 });
 
+jest.mock('./shareCsv', () => ({ shareCsv: jest.fn() }));
+const mockShareCsv = jest.mocked(shareCsv);
+
 beforeEach(() => {
+  mockShareCsv.mockReset().mockResolvedValue(undefined);
   mockPush.mockReset();
   mockBack.mockReset();
   mockParams = {};
@@ -666,5 +679,223 @@ describe('ExerciseEvolutionScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Supino reto')).not.toBeOnTheScreen();
+  });
+  describe('export', () => {
+    const BOM_AND_HEADER =
+      '﻿data;ficha;variacao;posicao_no_treino;exercicio;serie;tipo;carga_kg;repeticoes;tempo_s\r\n';
+
+    /** The bench workouts plus one on 10/05, which is out of the 3 months and the 6 months. */
+    function benchWithOldWorkout() {
+      const bench = benchWorkouts();
+      doExercise(
+        bench.db,
+        bench.routineId,
+        bench.name,
+        new Date(2026, 4, 10, 18),
+        repSets([60, 12]),
+      );
+      return bench;
+    }
+
+    async function openSheet() {
+      await fireEvent.press(screen.getByRole('button', { name: 'Exportar dados' }));
+    }
+
+    async function pressExport() {
+      await fireEvent.press(screen.getByRole('button', { name: 'Exportar' }));
+    }
+
+    /** A workout of "Ficha A" with an exercise whose name and routine name are typed text. */
+    function workoutWithNames(exerciseName: string, routineName: string) {
+      const db = seededDb();
+      const { id } = saveExercise(db, {
+        name: exerciseName,
+        group: { newName: 'Peito' },
+        measure: 'reps',
+      });
+      const routineId = saveTestRoutine(db, {
+        name: routineName,
+        variations: [{ name: 'Foco', exercises: [exerciseDraft(db, exerciseName, [workSet])] }],
+      });
+      finishTestWorkout(db, {
+        routineId,
+        start: new Date(2026, 10, 26, 18),
+        done: [{ exercise: exerciseName, sets: repSets([70, 10]) }],
+      });
+      return { db, id };
+    }
+
+    it('exports the sets of the period of the screen, named after the exercise and the day', async () => {
+      const { db, exerciseId } = benchWithOldWorkout();
+      await renderEvolution(db, exerciseId);
+
+      await openSheet();
+      expect(screen.getByText('Exportar Supino reto')).toBeOnTheScreen();
+      expect(screen.getByRole('radio', { name: 'O período da tela (3 meses)' })).toBeChecked();
+      await pressExport();
+
+      expect(mockShareCsv).toHaveBeenCalledTimes(1);
+      const [fileName, content] = mockShareCsv.mock.calls[0] ?? [];
+      expect(fileName).toBe('supino-reto-2026-12-01.csv');
+      expect(content).toEqual(expect.stringContaining(BOM_AND_HEADER));
+      expect(String(content).startsWith(BOM_AND_HEADER)).toBe(true);
+      // Newest first: 26/11 (a warm-up and two work sets), then 18/11 and 11/11, two sets each.
+      const lines = String(content).split('\r\n');
+      expect(lines[1]).toBe('26/11/2026;Ficha A;Foco peito;1;Supino reto;1;aquecimento;40;12;');
+      expect(lines.filter((line) => line.includes('10/05/2026'))).toEqual([]);
+      expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1);
+      expect(screen.queryByText('Exportar Supino reto')).not.toBeOnTheScreen();
+    });
+
+    it('exports the whole history when chosen', async () => {
+      const { db, exerciseId } = benchWithOldWorkout();
+      await renderEvolution(db, exerciseId);
+
+      await openSheet();
+      await fireEvent.press(screen.getByRole('radio', { name: 'Todo o histórico' }));
+      await pressExport();
+
+      const [fileName, content] = mockShareCsv.mock.calls[0] ?? [];
+      expect(fileName).toBe('supino-reto-2026-12-01.csv');
+      const lines = String(content).split('\r\n');
+      expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1 + 1);
+      expect(lines.at(-2)).toBe('10/05/2026;Ficha A;Foco peito;1;Supino reto;1;trabalho;60;12;');
+    });
+
+    it('exports the period the screen shows after it is changed', async () => {
+      const { db, exerciseId } = benchWithOldWorkout();
+      await renderEvolution(db, exerciseId);
+
+      await fireEvent.press(screen.getByRole('radio', { name: '1 mês' }));
+      await openSheet();
+      expect(screen.getByRole('radio', { name: 'O período da tela (1 mês)' })).toBeChecked();
+      await pressExport();
+
+      // 01/11 to 01/12: all three workouts of November.
+      expect(String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n')).toHaveLength(1 + 3 + 2 + 2 + 1);
+    });
+
+    it('offers only the whole history when the screen shows everything', async () => {
+      const { db, exerciseId } = benchWithOldWorkout();
+      await renderEvolution(db, exerciseId);
+
+      await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
+      await openSheet();
+
+      expect(screen.queryByRole('radio', { name: /O período da tela/u })).not.toBeOnTheScreen();
+      expect(screen.getByRole('radio', { name: 'Todo o histórico' })).toBeChecked();
+      await pressExport();
+      expect(String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n')).toHaveLength(
+        1 + 3 + 2 + 2 + 1 + 1,
+      );
+    });
+
+    it('starts on the whole history when the period has no sets', async () => {
+      const bench = evolutionDb('reps');
+      doExercise(
+        bench.db,
+        bench.routineId,
+        bench.name,
+        new Date(2026, 4, 10, 18),
+        repSets([60, 12]),
+      );
+      await renderEvolution(bench.db, bench.exerciseId);
+
+      await openSheet();
+
+      expect(screen.getByRole('radio', { name: 'O período da tela (3 meses)' })).toBeDisabled();
+      expect(screen.getByRole('radio', { name: 'Todo o histórico' })).toBeChecked();
+      await pressExport();
+      expect(String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n')).toHaveLength(1 + 1 + 1);
+    });
+
+    it('does not open the sheet for an exercise never done', async () => {
+      const { db, exerciseId } = evolutionDb('reps');
+      await renderEvolution(db, exerciseId);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Exportar dados' }));
+
+      expect(screen.queryByText('Exportar Supino reto')).not.toBeOnTheScreen();
+    });
+
+    it('exports a name with a semicolon and quotes as quoted fields', async () => {
+      const { db, id } = workoutWithNames('Supino reto', 'Ficha "A"; nova');
+      await renderEvolution(db, id);
+
+      await openSheet();
+      await pressExport();
+
+      const content = String(mockShareCsv.mock.calls[0]?.[1]);
+      expect(content.split('\r\n')[1]).toBe(
+        '26/11/2026;"Ficha ""A""; nova";Foco;1;Supino reto;1;trabalho;70;10;',
+      );
+    });
+
+    it('names the file from the exercise name when it has characters a file name cannot hold', async () => {
+      const { db, id } = workoutWithNames('Supino/Inclinado: "Reto" ç', 'Ficha A');
+      await renderEvolution(db, id);
+
+      await openSheet();
+      await pressExport();
+
+      expect(mockShareCsv.mock.calls[0]?.[0]).toBe('supino-inclinado-reto-c-2026-12-01.csv');
+    });
+
+    it('exports once for a double press, with no success toast', async () => {
+      let finish: () => void = () => undefined;
+      mockShareCsv.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+      const { db, exerciseId } = benchWorkouts();
+      await renderEvolution(db, exerciseId);
+
+      await openSheet();
+      await pressExport();
+      // The share panel is still open: a second press, even reopening the sheet, does nothing.
+      await openSheet();
+      await pressExport();
+      expect(mockShareCsv).toHaveBeenCalledTimes(1);
+
+      finish();
+      await openSheet();
+      await pressExport();
+      expect(mockShareCsv).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText(/exportad/iu)).not.toBeOnTheScreen();
+      expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+      expect(listErrors(db)).toHaveLength(0);
+    });
+
+    it('shows the error toast when the export fails, and lets a new export go', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      mockShareCsv.mockRejectedValueOnce(new Error('Sharing is not available'));
+      const { db, exerciseId } = benchWorkouts();
+      await renderEvolution(db, exerciseId);
+
+      await openSheet();
+      await pressExport();
+
+      expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+      expect(listErrors(db)).toHaveLength(1);
+      expect(listErrors(db)[0]).toMatchObject({
+        message: 'Sharing is not available',
+        screen: 'Evolução',
+        action: 'exportar CSV',
+      });
+      // The file's content is not in the error.
+      expect(JSON.stringify(listErrors(db))).not.toContain('Supino reto;');
+
+      await openSheet();
+      await pressExport();
+      expect(mockShareCsv).toHaveBeenCalledTimes(2);
+    });
+
+    it('closes the sheet with "Cancelar" and exports nothing', async () => {
+      const { db, exerciseId } = benchWorkouts();
+      await renderEvolution(db, exerciseId);
+
+      await openSheet();
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+      expect(screen.queryByText('Exportar Supino reto')).not.toBeOnTheScreen();
+      expect(mockShareCsv).not.toHaveBeenCalled();
+    });
   });
 });

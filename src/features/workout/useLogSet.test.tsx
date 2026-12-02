@@ -1641,6 +1641,31 @@ describe('useLogSet: the load type of the set card', () => {
     expect(storedType(db)).toBe('total');
   });
 
+  it('writes "última vez" in the type chosen on the card of a done total set under correction in a per-side exercise', async () => {
+    const db = seededDb();
+    const workoutId = startWorkSets(db, { afterEarlier: true }); // last time: 40 kg total x 10
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.setLoad(40_000));
+    await act(async () => result.current.confirm());
+    perSide(db); // the exercise is per side now; the set stays recorded as total
+    await act(async () => notifyWorkoutsChanged());
+    const [first] = setsOf(db, workoutId);
+    await act(async () => result.current.pressItem(first?.id ?? ''));
+    expect(result.current.mode).toBe('correct');
+    expect(result.current.exercise?.defaultLoadType).toBe('per_side');
+
+    // The card is in the type the set was recorded in, so the phrase is a total.
+    expect(result.current.loadType).toBe('total');
+    expect(result.current.lastTime.lastText).toBe('última vez 40 kg × 10');
+
+    // Switched on the card, the phrase goes to each side, whatever the exercise says.
+    await act(async () => result.current.setLoadType('per_side'));
+    expect(result.current.lastTime.lastText).toBe('última vez 20 kg × 10');
+
+    await act(async () => result.current.setLoadType('total'));
+    expect(result.current.lastTime.lastText).toBe('última vez 40 kg × 10');
+  });
+
   it('changes nothing when the switch of a set to do cannot be saved', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const db = seededDb();

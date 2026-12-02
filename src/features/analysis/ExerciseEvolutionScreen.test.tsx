@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import * as analysisQueries from '@/db/repositories/analysisQueries';
 import type { Db } from '@/db/types';
-import { saveExercise } from '@/db/repositories/exercises';
+import { saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
 import { listErrors } from '@/errors/errorLog';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
 import {
@@ -88,6 +88,19 @@ function rowIds(): string[] {
     .map((row) => String(row.props.testID).replace('evolution-row-', ''));
 }
 
+/**
+ * 11/11: 40 kg × 12 recorded as the total; then the exercise becomes "each side" and 18/11 has
+ * 22,5 kg × 10 a side, recorded per side by default.
+ */
+function totalThenPerSide() {
+  const bench = evolutionDb('reps');
+  const { db, routineId, name } = bench;
+  const nov11 = doExercise(db, routineId, name, new Date(2026, 10, 11, 18), repSets([40, 12]));
+  setExerciseLoadType(db, bench.exerciseId, 'per_side');
+  const nov18 = doExercise(db, routineId, name, new Date(2026, 10, 18, 18), repSets([22.5, 10]));
+  return { ...bench, nov11, nov18 };
+}
+
 describe('ExerciseEvolutionScreen', () => {
   it('shows the name, the group tag, the view switch and the export button, and no pencil', async () => {
     const { db, exerciseId } = benchWorkouts();
@@ -106,6 +119,53 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getByRole('radio', { name: '3 meses' })).toBeChecked();
     expect(screen.getByRole('radio', { name: '1 mês' })).not.toBeChecked();
     expect(screen.queryByRole('radio', { name: 'Repetições' })).not.toBeOnTheScreen();
+  });
+
+  it('says the loads are per side under the name of a per-side exercise', async () => {
+    const { db, exerciseId } = totalThenPerSide();
+    await renderEvolution(db, exerciseId);
+
+    expect(
+      screen.getByText('carga de cada lado; o trabalho conta os dois lados'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('carga de cada lado; o trabalho conta os dois lados')).toHaveStyle({
+      color: colors.textMuted,
+    });
+  });
+
+  it('does not say it for a total exercise', async () => {
+    const { db, exerciseId } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.queryByText(/carga de cada lado/u)).not.toBeOnTheScreen();
+  });
+
+  it('halves the heaviest load of the workouts recorded as total in a per-side exercise', async () => {
+    const { db, exerciseId, nov11, nov18 } = totalThenPerSide();
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByText('2,5 kg a mais em 3 meses')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+    const newest = within(screen.getByTestId(`number-block-${nov18}`));
+    expect(newest.getByText('22,5')).toBeOnTheScreen();
+    expect(newest.getByText('2,5 kg')).toBeOnTheScreen();
+    expect(newest.getByLabelText(/2,5 kg a mais/u)).toBeOnTheScreen();
+    const older = within(screen.getByTestId(`number-block-${nov11}`));
+    expect(older.getByText('20')).toBeOnTheScreen();
+  });
+
+  it('lists the sets of each workout in the current type of the exercise, with no mark', async () => {
+    const { db, exerciseId, nov11, nov18 } = totalThenPerSide();
+    await renderEvolution(db, exerciseId);
+
+    const older = within(screen.getByTestId(`evolution-row-${nov11}`));
+    expect(older.getByText('20 × 12')).toBeOnTheScreen();
+    expect(older.getByText('trabalho 480 kg')).toBeOnTheScreen();
+    const newest = within(screen.getByTestId(`evolution-row-${nov18}`));
+    expect(newest.getByText('22,5 × 10')).toBeOnTheScreen();
+    expect(newest.getByText('trabalho 450 kg')).toBeOnTheScreen();
+    expect(screen.queryByText(/peso total/u)).not.toBeOnTheScreen();
   });
 
   it('keeps a long name to two lines', async () => {
@@ -742,7 +802,7 @@ describe('ExerciseEvolutionScreen', () => {
   });
   describe('export', () => {
     const BOM_AND_HEADER =
-      '﻿data;ficha;variacao;posicao_no_treino;exercicio;serie;tipo;carga_kg;repeticoes;tempo_s\r\n';
+      '﻿data;ficha;variacao;posicao_no_treino;exercicio;serie;tipo;carga_kg;tipo_carga;repeticoes;tempo_s\r\n';
 
     /** The bench workouts plus one on 10/05, which is out of the 3 months and the 6 months. */
     function benchWithOldWorkout() {
@@ -801,7 +861,9 @@ describe('ExerciseEvolutionScreen', () => {
       expect(String(content).startsWith(BOM_AND_HEADER)).toBe(true);
       // Newest first: 26/11 (a warm-up and two work sets), then 18/11 and 11/11, two sets each.
       const lines = String(content).split('\r\n');
-      expect(lines[1]).toBe('26/11/2026;Ficha A;Foco peito;1;Supino reto;1;aquecimento;40;12;');
+      expect(lines[1]).toBe(
+        '26/11/2026;Ficha A;Foco peito;1;Supino reto;1;aquecimento;40;total;12;',
+      );
       expect(lines.filter((line) => line.includes('10/05/2026'))).toEqual([]);
       expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1);
       expect(screen.queryByText('Exportar Supino reto')).not.toBeOnTheScreen();
@@ -823,6 +885,20 @@ describe('ExerciseEvolutionScreen', () => {
       expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1);
     });
 
+    it('exports the load as recorded with its type', async () => {
+      const { db, exerciseId } = totalThenPerSide();
+      await renderEvolution(db, exerciseId);
+
+      await openSheet();
+      await pressExport();
+
+      const lines = String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n');
+      expect(lines[1]).toBe(
+        '18/11/2026;Ficha A;Foco peito;1;Supino reto;1;trabalho;22,5;cada_lado;10;',
+      );
+      expect(lines[2]).toBe('11/11/2026;Ficha A;Foco peito;1;Supino reto;1;trabalho;40;total;12;');
+    });
+
     it('exports the whole history when chosen', async () => {
       const { db, exerciseId } = benchWithOldWorkout();
       await renderEvolution(db, exerciseId);
@@ -835,7 +911,9 @@ describe('ExerciseEvolutionScreen', () => {
       expect(fileName).toBe('supino-reto-2026-12-01.csv');
       const lines = String(content).split('\r\n');
       expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1 + 1);
-      expect(lines.at(-2)).toBe('10/05/2026;Ficha A;Foco peito;1;Supino reto;1;trabalho;60;12;');
+      expect(lines.at(-2)).toBe(
+        '10/05/2026;Ficha A;Foco peito;1;Supino reto;1;trabalho;60;total;12;',
+      );
     });
 
     it('exports the period the screen shows after it is changed', async () => {
@@ -903,7 +981,7 @@ describe('ExerciseEvolutionScreen', () => {
 
       const content = String(mockShareCsv.mock.calls[0]?.[1]);
       expect(content.split('\r\n')[1]).toBe(
-        '26/11/2026;"Ficha ""A""; nova";Foco;1;Supino reto;1;trabalho;70;10;',
+        '26/11/2026;"Ficha ""A""; nova";Foco;1;Supino reto;1;trabalho;70;total;10;',
       );
     });
 

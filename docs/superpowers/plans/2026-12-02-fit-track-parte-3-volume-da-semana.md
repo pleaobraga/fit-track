@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Nenhuma migração.** O volume da semana só lê o que já está gravado: uma consulta nova em `analysisQueries.ts` (as séries de trabalho feitas dos treinos encerrados entre duas datas, com o grupo muscular), funções puras no domínio e uma seção nova na aba Análises. A semana escolhida vive no estado da tela. `git diff --stat v1.0.0 -- drizzle src/db/schema.ts` sai vazio no fim de cada tarefa.
+**Nenhuma migração.** O volume da semana só lê o que já está gravado: uma consulta nova em `analysisQueries.ts` (as séries de trabalho feitas dos treinos encerrados entre duas datas, com o grupo muscular), funções puras no domínio e uma seção nova na aba Análises. A semana escolhida vive no estado da tela. `git status --short -- drizzle src/db/schema.ts` sai vazio antes de cada commit.
 
 **Goal:** Construir a parte 3 dos ajustes pedidos depois da 1.0.0 (seção 4 do desenho, "Análises: o volume da semana"): a quarta escolha "Semana" no seletor da aba Análises, com o trabalho da semana (segunda a domingo) por grupo muscular, as séries de trabalho e as diferenças para a semana anterior. Esta parte não libera versão: o orquestrador decide com qual versão ela sai.
 
@@ -20,7 +20,7 @@ As outras seções do desenho são das partes 1, 2, 4 e 5. Duas consequências d
 ## Global Constraints
 
 - Plataforma: só Android (Samsung Galaxy S23 e Redmi Note 15 Pro 5G). Tudo local: nenhuma chamada de rede.
-- **Os celulares têm dados reais e este plano não mexe no banco.** Nenhum arquivo novo ou alterado em `drizzle/`, nenhuma mudança em `src/db/schema.ts`, nenhuma migração. `git diff --stat v1.0.0 -- drizzle src/db/schema.ts` sai vazio no fim de cada tarefa. O APK é assinado com a mesma chave e instalado com `adb install -r`, nunca desinstalando. Os treinos, fichas e configurações gravados pela 0.4.0 e pela 1.0.0 abrem como estavam: treinos encerrados de outros dias, séries por tempo com e sem carga, exercícios com séries a mais, "Descanso padrão" fora da lista.
+- **Os celulares têm dados reais e este plano não mexe no banco.** Nenhum arquivo novo ou alterado em `drizzle/`, nenhuma mudança em `src/db/schema.ts`, nenhuma migração. `git status --short -- drizzle src/db/schema.ts` sai vazio antes de cada commit (a parte 2 pode já ter mexido no banco: o que conta é esta tarefa não mexer). O APK é assinado com a mesma chave e instalado com `adb install -r`, nunca desinstalando. Os treinos, fichas e configurações gravados pela 0.4.0 e pela 1.0.0 abrem como estavam: treinos encerrados de outros dias, séries por tempo com e sem carga, exercícios com séries a mais, "Descanso padrão" fora da lista.
 - Repositório público: nenhum dado pessoal, chave ou dado real de treino no git. `.superpowers/`, `android/` e `dist/` ficam fora.
 - Interface em português do Brasil, com vírgula decimal; código inteiro em inglês (identificadores, comentários, nomes de testes, mensagens de commit).
 - Tema escuro único; nenhuma cor escrita à mão fora de `src/theme/tokens.ts`. Os nomes `Plate`, `PlateBar` e `MiniPlates` ficam, embora desenhem halteres deitados.
@@ -40,7 +40,7 @@ As outras seções do desenho são das partes 1, 2, 4 e 5. Duas consequências d
 
 ## Review Focus
 
-1. **As bordas da semana.** Um treino de domingo 6/12 é da semana de 30/11; um de segunda 7/12, da seguinte; um treino lançado depois para um dia passado entra pela data dele; o treino em andamento não entra até ser encerrado; um treino que começou no domingo às 23h30 conta no domingo (a data do treino é a do começo). Testes nas tarefas 1 e 3.
+1. **As bordas da semana.** Um treino de domingo 6/12 é da semana de 30/11; um de segunda 7/12, da seguinte; um treino lançado depois para um dia passado entra pela data dele; o treino em andamento não entra até ser encerrado; um treino que começou no domingo às 23h59, com uma série feita depois da meia-noite, conta no domingo (a data do treino é a do começo). Testes nas tarefas 1 e 3.
 2. **A aba aberta na virada de domingo para segunda.** Com "esta semana" na tela (nenhuma semana escolhida), voltar à aba depois da meia-noite mostra a semana nova; uma semana escolhida pelas setas continua a mesma, agora com a seta da direita. Testes na tarefa 5 (`useWeekVolume.test.tsx`).
 3. **A semana anterior vazia, e grupos que aparecem ou somem.** Sem treino na semana anterior, nenhuma seta inventada ("▲ 39.260 kg") e a frase "nenhum treino na semana anterior"; um grupo que só existe nesta semana ganha a seta com o valor inteiro; um que só existiu na anterior não ganha linha. Testes nas tarefas 2 e 5.
 4. **Grupos sem trabalho.** Um grupo só com séries de peso do corpo (carga 0) aparece com "0 kg" e sem barra, nunca com barra `NaN`; um grupo só com séries por tempo vai para a frase do fim; um grupo com repetições e tempo fica na lista, contando as séries por tempo. Testes nas tarefas 2 e 5.
@@ -348,9 +348,10 @@ Regras:
 // analysisQueries.test.ts, describe 'listWorkSetsBetween' — a routine with only Rosca [workSet, workSet]
 // (saveTestRoutine(db, { variations: [{ exercises: [exerciseDraft(db, ROSCA, [workSet, workSet])] }] }))
 it('gives the done work sets of the ended workouts dated in the days asked, both ends included');
-// finishTestWorkout on Sun 29/11 (one set), Mon 30/11 (one set: not concluded), Sun 6/12 (both sets:
-// concluded) and Mon 7/12 → listWorkSetsBetween(db, '2026-11-30', '2026-12-06'): the workout ids are those of
-// 30/11 and 6/12 (three rows), every groupName 'Bíceps', groupId the id of the 'Bíceps' group
+// finishTestWorkout on Sun 29/11 (one set), Mon 30/11 (one set: not concluded), Sun 6/12 started at 23h59 (both
+// sets: concluded; the second one is done after midnight, on Monday) and Mon 7/12 →
+// listWorkSetsBetween(db, '2026-11-30', '2026-12-06'): the workout ids are those of 30/11 and 6/12 (three rows),
+// every groupName 'Bíceps', groupId the id of the 'Bíceps' group
 it('leaves warm-ups, pending sets and the workout in progress out');
 // default "Ficha A": 30/11 Rosca done [{ kind: 'warmup', loadGrams: 20_000, reps: 12 }, work(30_000, 10)], its
 // third set pending; then startTestWorkout on 2/12 (now: new Date(2026, 11, 2, 18).getTime()) with completeSet on
@@ -370,7 +371,7 @@ it('reads in one statement, however many workouts there are'); // statementsOf(.
 
 - [ ] **Step 3: Implementar `listWorkSetsBetween`**
 
-- [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck && pnpm format:check` e `git diff --stat v1.0.0 -- drizzle src/db/schema.ts`. Expected: PASS, e o `diff` vazio.
+- [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck && pnpm format:check` e `git status --short -- drizzle src/db/schema.ts`. Expected: PASS, e a saída vazia.
 
 - [ ] **Step 5: Commit**
 
@@ -403,7 +404,7 @@ export function FactTile(props: {
   note: string;
   /** Drawn before the note, on the same line, when it says up or down ("▲ 1.440 kg que na semana anterior"). */
   diff?: Diff;
-}): JSX.Element;
+}): ReactElement; // a type import from 'react' (there is no global JSX), or no return type, as the other components
 
 // WorkBarRow.tsx — new optional prop
 /** A second line under the bar (mockup 37, ".l2"): a note on the left, the difference on the right. */
@@ -494,12 +495,12 @@ export function WeekSection(props: {
   /** The Monday chosen with the arrows; null follows the week of today. */
   week: string | null;
   onWeekChange: (week: string | null) => void;
-}): JSX.Element;
+}): ReactElement; // a type import from 'react' (there is no global JSX), or no return type, as the other components
 ```
 
 Regras do gancho:
 
-- O modelo é `useWorkoutAnalysis`/`useHistory`: um `useMemo` em `[db, chosenMonday, version]` que calcula `today = todayIsoDate()`, `monday = chosenMonday ?? mondayOf(today)` e chama `listWorkSetsBetween(db, monday, weekEnd(monday))` e `listWorkSetsBetween(db, shiftWeek(monday, -1), weekEnd(shiftWeek(monday, -1)))`, dentro de um `try`. Uma falha é reportada uma vez por leitura, `reportError(error, { screen: 'Análises', action: 'carregar semana' })`, e dá `volume: null`. O foco e o aviso de treino mudado leem de novo, como nos outros ganchos das Análises.
+- O modelo é `useWorkoutAnalysis`/`useHistory`: um `useMemo` em `[db, chosenMonday, version]` que calcula `today = todayIsoDate()`, `monday = chosenMonday ?? mondayOf(today)` e chama `listWorkSetsBetween(db, monday, weekEnd(monday))` e `listWorkSetsBetween(db, shiftWeek(monday, -1), weekEnd(shiftWeek(monday, -1)))`, dentro de um `try`. Uma falha é reportada uma vez por leitura, `reportError(error, { screen: 'Análises', action: 'carregar semana' })`, e dá `volume: null`. O foco e o aviso de treino mudado leem de novo, como nos outros ganchos das Análises; também lê de novo quando o app volta para a frente (`AppState.addEventListener('change', …)` com `state === 'active'`, só com a aba em foco, e o `remove` na saída), como `useEvolution`, para "esta semana" seguir a meia-noite com o app aberto na aba.
 
 Regras da tela (de cima para baixo, numa `ScrollView` com `testID` `week-scroll`, `paddingBottom` `spacing.xl`):
 
@@ -508,13 +509,13 @@ Regras da tela (de cima para baixo, numa `ScrollView` com `testID` `week-scroll`
 - **Os dois cartões** (fileira com `gap` 10, `marginTop` `spacing.md`, como na análise do treino): `FactTile` "Trabalho da semana", `formatWork(volume.work)`, `note` `previousWeekNote(volume.diff)`, `diff` `volume.diff ?? undefined`; `FactTile` "Treinos", `String(volume.workoutCount)`, `` `${setCountText(volume.setCount)} de trabalho` ``.
 - **Semana sem treino** (`workoutCount === 0`): os cartões em zero ("0 kg", "0", "0 séries de trabalho") e, embaixo, "Nenhum treino nesta semana." (`body`, `colors.textMuted`, centrado, `paddingVertical` `spacing.xxl`). Nada mais.
 - **Por grupo muscular**: com `groups` não vazio, o rótulo "Por grupo muscular" (`label`, `colors.textMuted`, `marginTop` `spacing.lg`) e um `WorkBarRow` por grupo, na ordem de `groups`, com `label` o nome, `work`, `fraction` e `footer` `{ note: setCountText(sets), diff, spoken }`, onde `spoken` é `setCountText(sets)` mais, com `diff`, `` `, ${spokenAgainstPreviousWeek(diff)}` ``.
-- **Os grupos só com tempo**: uma linha por `timedGroups` (`caption`, `colors.textMuted`, `marginTop` `spacing.sm`): `` `${name}: ${sets} ${sets === 1 ? 'série' : 'séries'} por tempo, ${formatSetTime(seconds)}.` ``, com `accessibilityLabel` igual, mas com `spokenSeconds(seconds)` e sem o ponto final. Depois delas, com `hasTimedSets`, `TIMED_SETS_NOTE` no mesmo estilo.
+- **Os grupos só com tempo**: uma linha por `timedGroups` (`caption`, `colors.textMuted`, `marginTop` `spacing.sm`): `` `${name}: ${setCountText(sets)} por tempo, ${formatSetTime(seconds)}.` `` (a mesma regra do singular e do plural, sem repeti-la), com `accessibilityLabel` igual, mas com `spokenSeconds(seconds)` e sem o ponto final. Depois delas, com `hasTimedSets`, `TIMED_SETS_NOTE` no mesmo estilo.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
 // useWeekVolume.test.tsx — expo-router mocked with useFocusEffect from '@/testing/screenFocus', as in
-// useEvolution.test.tsx; a Probe that pushes every value the hook returns; clock Wed 2/12/2026 12:00
+// useEvolution.test.tsx (the two AppState tests also spy AppState.addEventListener); a Probe that pushes every value the hook returns; clock Wed 2/12/2026 12:00
 it('reads this week and the one before when no week is chosen');
 // spy on analysisQueries.listWorkSetsBetween: two calls, (db, '2026-11-30', '2026-12-06') and
 // (db, '2026-11-23', '2026-11-29'); latest().monday '2026-11-30', today '2026-12-02'
@@ -526,6 +527,12 @@ it('moves on to the new week on a focus after midnight on Sunday when no week is
 // clock Sun 6/12 23:50 → monday '2026-11-30'; setScreenFocused(false); jest.setSystemTime(Mon 7/12 00:10);
 // setScreenFocused(true) → monday '2026-12-07', today '2026-12-07'
 it('keeps a chosen week after midnight'); // chosenMonday '2026-11-23', same steps → monday '2026-11-23'
+it('moves on to the new week when the app comes back to the front after midnight on Sunday');
+// as the AppState test of useEvolution.test.tsx (spyOn AppState.addEventListener, keep the 'change' listener): clock
+// Sun 6/12 23:50, no week chosen → monday '2026-11-30'; jest.setSystemTime(Mon 7/12 00:10); listener('background') →
+// still '2026-11-30'; listener('active') → monday '2026-12-07', today '2026-12-07'; unmount → remove called
+it('does not read again on the app coming back to the front while another screen is on top');
+// same setup; setScreenFocused(false); listener('active') → listWorkSetsBetween calls still 2; setScreenFocused(true) → 4
 it('reports a failed read once and gives no volume');
 // listWorkSetsBetween throws 'disk full' → volume null; listErrors(db) has one entry
 // { message: 'disk full', screen: 'Análises', action: 'carregar semana' }
@@ -553,6 +560,9 @@ it('lists the groups from the biggest work, each one element with its sets and i
 it('writes a group with only timed sets in a line under the bars, then the line about timed sets');
 // 'Abdômen: 2 séries por tempo, 1 min 30 s.' (label 'Abdômen: 2 séries por tempo, 1 minuto e 30 segundos'),
 // TIMED_SETS_NOTE after it; no label matching /^Abdômen,/
+it('shows a group with only body-weight sets as "0 kg", with no bar, and counts its sets');
+// its own data: one workout this week with Abdominal supra done by reps at 0 kg, twice → label 'Abdômen, 0 kg, 2 séries'
+// in 'Por grupo muscular' (no 'por tempo' line), no work-bar for it
 it('goes to the week before, with "semana passada", no arrows in it and the arrow back');
 // press 'Semana anterior' → onWeekChange('2026-11-23'); '23 a 29 nov', 'semana passada', button 'Próxima semana';
 // '2.600 kg', 'nenhum treino na semana anterior', no diff-up/diff-down anywhere; label 'Quadríceps, 2.000 kg, 2 séries';
@@ -618,7 +628,7 @@ it('draws the four options of the selector dense');
 
 - [ ] **Step 3: Implementar a quarta escolha, o `dense` e a semana guardada**
 
-- [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck && pnpm format:check` e `git diff --stat v1.0.0 -- drizzle src/db/schema.ts`. Expected: PASS, e o `diff` vazio.
+- [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck && pnpm format:check` e `git status --short -- drizzle src/db/schema.ts`. Expected: PASS, e a saída vazia.
 
 - [ ] **Step 5: Commit**
 
@@ -629,7 +639,7 @@ git commit -m "feat: add the week to the selector of the analyses tab"
 
 ### Task 7: O desenho registra o que o plano decidiu
 
-Só texto. Leia o desenho no HEAD (ele pode ter mudado desde este plano, inclusive pelos planos das partes 1 e 2) e só acrescente linhas na seção 4, marcadas "(proposta, do plano)", sem reescrever as que estão lá.
+Só texto. Leia o desenho no HEAD (ele pode ter mudado desde este plano, inclusive pelos planos das partes 1 e 2) e só acrescente linhas na seção 4 (e uma em "Para quem for construir"), marcadas "(proposta, do plano)", sem reescrever as que estão lá.
 
 **Files:**
 

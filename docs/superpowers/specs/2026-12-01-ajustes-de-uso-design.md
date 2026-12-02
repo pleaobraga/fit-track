@@ -1,10 +1,10 @@
-# fit-track — cinco ajustes de uso
+# fit-track — ajustes de uso
 
-Cinco mudanças pequenas pedidas pelo usuário em 01/12/2026, depois de usar a versão 0.4.0 no celular. São conversadas uma por vez; este documento é preenchido à medida que cada uma é decidida.
+Seis mudanças pequenas pedidas pelo usuário em 01/12/2026, depois de usar a versão 0.4.0 no celular (cinco de uma vez e uma sexta ao fim da conversa). São conversadas uma por vez; este documento é preenchido à medida que cada uma é decidida.
 
 Cada item está marcado como "decidido" (dito pelo usuário) ou "proposta" (preenchido pelo Claude, para o usuário confirmar; é construído como está escrito, salvo aviso dele).
 
-Situação: os cinco pontos foram conversados e decididos em 01/12/2026; falta escrever o plano. Nada daqui faz parte da entrega 4 (análises); a construção vem depois dela, numa versão seguinte à 1.0.0, salvo aviso do usuário. (proposta)
+Situação: os seis pontos foram conversados e decididos em 01/12/2026; falta escrever o plano. Nada daqui faz parte da entrega 4 (análises); a construção vem depois dela, numa versão seguinte à 1.0.0, salvo aviso do usuário. (proposta)
 
 ## 1. Descanso entre séries, na montagem da ficha
 
@@ -77,3 +77,12 @@ Pedido: "ao visualizar um dia no calendário, exibir apenas as séries/treinos r
 - Vale para treinos encerrados, concluídos ou não. O treino em andamento, os dias futuros e os dias com falta não mudam. (proposta)
 - Para completar ou corrigir um treino encerrado, abre-se o exercício (tocando nele no dia, ou no cartão dos não feitos): a tela do exercício continua mostrando todas as séries previstas. (proposta)
 - Um treino encerrado sem nenhuma série feita (por exemplo, um treino lançado em data passada e ainda não preenchido) mostra o cabeçalho e a linha "Nenhuma série registrada." (proposta)
+
+## 6. A repetição da ficha esquece o que estava marcado ao trocar de tipo
+
+Pedido, nas palavras do usuário: "quando edita uma ficha cadastrada e muda o descanso de dias da semana para tempo de descanso e volta pra dia da semana a marcação que existia some, e acho que o mesmo acontece no caso de dias de descanso".
+
+- Conferido no código: em "Quando ela se repete", trocar de "Dias da semana" para "Descanso em dias" e voltar apaga os dias marcados; trocar de "Descanso em dias" para "Dias da semana" e voltar faz o número de dias voltar para 3. É um defeito. (decidido: deve parar de acontecer)
+- Enquanto a tela de edição está aberta, cada tipo guarda o que tinha: voltar a "Dias da semana" traz de volta os dias que estavam marcados, e voltar a "Descanso em dias" traz de volta o número que estava escolhido. (decidido para os dias da semana; o mesmo para os dias de descanso é proposta, pela frase dele)
+- Só o tipo que está escolhido ao salvar é gravado; o outro é esquecido ao sair da tela. Um tipo que a ficha nunca teve começa como hoje: nenhum dia marcado, ou 3 dias de descanso. (proposta)
+- Não precisa de tela desenhada: nada muda na aparência.

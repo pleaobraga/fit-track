@@ -11,6 +11,8 @@ type Props = {
   exercises: WorkoutExercise[];
   position: number;
   onGo: (position: number) => void;
+  /** Given, "Próximo ›" calls it with its target instead of `onGo`. "‹ Anterior" always calls `onGo`. */
+  onNext?: (position: number) => void;
   /** Given, the right place holds "Encerrar treino" instead of "Próximo ›". */
   onFinish?: () => void;
 };
@@ -21,7 +23,7 @@ type Props = {
  * button stays where the thumb expects it. With `onFinish` the right place is "Encerrar treino",
  * whether or not there is a next exercise.
  */
-export function ExerciseNav({ exercises, position, onGo, onFinish }: Props) {
+export function ExerciseNav({ exercises, position, onGo, onNext, onFinish }: Props) {
   const previous = previousPosition(exercises, position);
   const next = nextPosition(exercises, position);
   return (
@@ -43,7 +45,7 @@ export function ExerciseNav({ exercises, position, onGo, onFinish }: Props) {
         <NavButton
           label="Próximo ›"
           target={exercises[next]?.exerciseName ?? ''}
-          onPress={() => onGo(next)}
+          onPress={() => (onNext ?? onGo)(next)}
         />
       )}
     </View>

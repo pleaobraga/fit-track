@@ -62,6 +62,43 @@ function endedWorkout(
   return id;
 }
 
+/** A workout of Ficha A1 that ends with every set done of the exercises at `positions`, and nothing else. */
+function endedWorkoutDoing(db: Db, routineId: string, start: number, positions: number[]): string {
+  const id = startTestWorkout(db, { routineId, now: start });
+  (getWorkout(db, id)?.exercises ?? []).forEach((item, position) => {
+    if (!positions.includes(position)) return;
+    item.sets.forEach((set, index) => {
+      completeSet(
+        db,
+        set.id,
+        { kind: set.kind, loadGrams: 50_000, reps: 10 },
+        start + (position * 3 + index + 1) * MINUTE,
+      );
+    });
+  });
+  finishWorkout(db, id);
+  return id;
+}
+
+/** A workout of Ficha A1 launched for a past day: not concluded, every set pending. */
+function launchedWorkout(db: Db, routineId: string, date: string): string {
+  const variation = getRoutineDraft(db, routineId)?.draft.variations[0];
+  return createPastWorkout(
+    db,
+    {
+      routineId,
+      variationIndex: 0,
+      date,
+      exercises: (variation?.exercises ?? []).map((exercise) => ({
+        exerciseId: exercise.exerciseId,
+        originalExerciseId: null,
+        sets: exercise.sets,
+      })),
+    },
+    TODAY,
+  ).id;
+}
+
 function dayOf(db: Db, date: string, today = TODAY): CalendarDay {
   const [first] = getCalendarDays(db, date, date, today);
   if (!first) throw new Error(`No day: ${date}`);
@@ -105,33 +142,128 @@ describe('DayView', () => {
     expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
     expect(screen.getByText(/^18:20 a 18:30, 10 min de \d+ previstos$/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
+    // The only set done is a warm-up: no exercise is done, all of them wait in the card.
+    expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('workout-exercise-Leg press 45°')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '4 exercícios não feitos' })).toBeOnTheScreen();
   });
 
   it('says the times were not informed for a workout created on a past day', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
-    const stored = getRoutineDraft(db, routineId);
-    const variation = stored?.draft.variations[0];
-    createPastWorkout(
-      db,
-      {
-        routineId,
-        variationIndex: 0,
-        date: '2026-11-25',
-        exercises: (variation?.exercises ?? []).map((exercise) => ({
-          exerciseId: exercise.exerciseId,
-          originalExerciseId: null,
-          sets: exercise.sets,
-        })),
-      },
-      TODAY,
-    );
+    launchedWorkout(db, routineId, '2026-11-25');
     await renderDay(db, dayOf(db, '2026-11-25'));
 
     expect(screen.getByText('horário não informado')).toBeOnTheScreen();
     expect(screen.queryByText(/previstos/)).not.toBeOnTheScreen();
     expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
+  });
+
+  it('shows only the done exercises with their done sets, warm-ups included, and the others in a closed card', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    // The warm-up and the first work set of the first exercise: 50 × 10 twice; its second work set is pending.
+    endedWorkout(db, routineId, at(11, 26, 18, 20), 10, 2);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    const first = within(screen.getByTestId('workout-exercise-Leg press 45°'));
+    expect(first.getAllByText('50', { includeHiddenElements: true })).toHaveLength(2);
+    for (const name of A1_EXERCISES.slice(1)) {
+      expect(screen.queryByTestId(`workout-exercise-${name}`)).not.toBeOnTheScreen();
+    }
+    expect(screen.queryByText('Nenhum exercício feito.')).not.toBeOnTheScreen();
+    const card = screen.getByRole('button', { name: '3 exercícios não feitos' });
+    expect(card).toBeCollapsed();
+    expect(screen.queryByTestId('not-done-Remada curvada com barra')).not.toBeOnTheScreen();
+  });
+
+  it('puts an exercise with only the warm-up done in the card as "só aquecimento"', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    // Every set of the first exercise, then only the warm-up of the second.
+    endedWorkout(db, routineId, at(11, 26, 18, 20), 10, 4);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.getByTestId('workout-exercise-Leg press 45°')).toBeOnTheScreen();
+    expect(screen.queryByTestId('workout-exercise-Remada curvada com barra')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: '3 exercícios não feitos' }));
+
+    const row = within(screen.getByTestId('not-done-Remada curvada com barra'));
+    expect(row.getByText('só aquecimento')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('not-done-Puxada alta pela frente')).getByText('não feito'),
+    ).toBeOnTheScreen();
+  });
+
+  it('opens a done exercise and a not-done one by their positions in the whole workout', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = endedWorkoutDoing(db, routineId, at(11, 26, 18, 20), [1]);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.queryByTestId('workout-exercise-Leg press 45°')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('workout-exercise-Remada curvada com barra'));
+    expect(mockPush).toHaveBeenLastCalledWith(`/workout/${id}/exercise/1`);
+
+    await fireEvent.press(screen.getByRole('button', { name: '3 exercícios não feitos' }));
+    await fireEvent.press(screen.getByTestId('not-done-Leg press 45°'));
+    expect(mockPush).toHaveBeenLastCalledWith(`/workout/${id}/exercise/0`);
+    await fireEvent.press(screen.getByTestId('not-done-Rosca direta com barra'));
+    expect(mockPush).toHaveBeenLastCalledWith(`/workout/${id}/exercise/3`);
+  });
+
+  it('shows "Nenhum exercício feito." and the card for a workout launched for a past day and not filled', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = launchedWorkout(db, routineId, '2026-11-25');
+    await renderDay(db, dayOf(db, '2026-11-25'));
+
+    expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
+    expect(screen.queryByTestId(/^workout-exercise-/)).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: '4 exercícios não feitos' }));
+
+    for (const name of [...A1_EXERCISES, 'Rosca direta com barra']) {
+      expect(
+        within(screen.getByTestId(`not-done-${name}`)).getByText('não feito'),
+      ).toBeOnTheScreen();
+    }
+    // The exercises stay at hand: they are how a workout launched for a past day gets filled.
+    await fireEvent.press(screen.getByTestId('not-done-Leg press 45°'));
+    expect(mockPush).toHaveBeenLastCalledWith(`/workout/${id}/exercise/0`);
+  });
+
+  it('shows neither a list nor "Nenhum exercício feito." for a workout that could not be read', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
+    const day = dayOf(db, '2026-11-26');
+    // The entry is there, the workout is not: what a failed read of it leaves.
+    const unread: CalendarDay = {
+      ...day,
+      entries: day.entries.map((entry) =>
+        entry.kind === 'workout' ? { ...entry, workoutId: 'gone' } : entry,
+      ),
+    };
+    await renderDay(db, unread);
+
+    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.queryByText('Nenhum exercício feito.')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId(/^workout-exercise-/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /não feitos?$/ })).not.toBeOnTheScreen();
+  });
+
+  it('has no card when every exercise is done', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    expect(screen.queryByRole('button', { name: /não feitos?$/ })).not.toBeOnTheScreen();
+    expect(screen.queryByText('Nenhum exercício feito.')).not.toBeOnTheScreen();
   });
 
   it('opens the workout from its title and an exercise for correction', async () => {
@@ -470,6 +602,9 @@ describe('DayView', () => {
     expect(screen.getByText('08:00 a 08:42, 42 min de', { exact: false })).toBeOnTheScreen();
     expect(screen.getByText('19:00 a 19:05, 5 min de', { exact: false })).toBeOnTheScreen();
     expect(screen.getByTestId('workout-exercise-Leg press 45°')).toBeOnTheScreen();
-    expect(screen.getByTestId('workout-exercise-Voador')).toBeOnTheScreen();
+    // The second one only has a warm-up done: its exercise waits in the card.
+    expect(screen.queryByTestId('workout-exercise-Voador')).not.toBeOnTheScreen();
+    expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '1 exercício não feito' })).toBeOnTheScreen();
   });
 });

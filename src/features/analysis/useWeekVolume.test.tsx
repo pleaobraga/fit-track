@@ -79,7 +79,7 @@ describe('useWeekVolume', () => {
     expect(spy).toHaveBeenNthCalledWith(2, db, '2026-11-23', '2026-11-25');
     expect(latest().monday).toBe('2026-11-30');
     expect(latest().today).toBe('2026-12-02');
-    expect(latest().until).toBe('quarta');
+    expect(latest().sameWeekday).toBe(true);
     expect(latest().volume).not.toBeNull();
     expect(latest().volume?.workoutCount).toBe(0);
   });
@@ -93,7 +93,7 @@ describe('useWeekVolume', () => {
     expect(spy).toHaveBeenNthCalledWith(1, db, '2025-12-29', '2026-01-04');
     expect(spy).toHaveBeenNthCalledWith(2, db, '2025-12-22', '2025-12-28');
     expect(latest().monday).toBe('2025-12-29');
-    expect(latest().until).toBeNull();
+    expect(latest().sameWeekday).toBe(false);
   });
 
   describe('the week before, up to the same weekday', () => {
@@ -126,7 +126,7 @@ describe('useWeekVolume', () => {
     it('counts the Tuesday and not the Thursday of the week before on a Wednesday', async () => {
       await renderWithProviders(<Probe chosen={null} />, { db: twoWeeks() });
 
-      expect(latest().until).toBe('quarta');
+      expect(latest().sameWeekday).toBe(true);
       expect(latest().volume?.work).toBe(1_200_000);
       expect(latest().volume?.diff).toEqual({
         direction: 'up',
@@ -139,7 +139,7 @@ describe('useWeekVolume', () => {
       setClock(new Date(2026, 11, 6, 12, 0));
       await renderWithProviders(<Probe chosen={null} />, { db: twoWeeks() });
 
-      expect(latest().until).toBeNull();
+      expect(latest().sameWeekday).toBe(false);
       expect(latest().volume?.diff).toEqual({
         direction: 'down',
         text: '300 kg',
@@ -152,7 +152,7 @@ describe('useWeekVolume', () => {
       const db = twoWeeks();
       await renderWithProviders(<Probe chosen="2026-11-23" />, { db });
       expect(spy).toHaveBeenNthCalledWith(2, db, '2026-11-16', '2026-11-22');
-      expect(latest().until).toBeNull();
+      expect(latest().sameWeekday).toBe(false);
     });
   });
 
@@ -247,7 +247,7 @@ describe('useWeekVolume', () => {
     await renderWithProviders(<Probe chosen={null} />, { db });
 
     expect(latest().volume).toBeNull();
-    expect(latest().until).toBe('quarta');
+    expect(latest().sameWeekday).toBe(true);
     expect(latest().monday).toBe('2026-11-30');
     const errors = listErrors(db);
     expect(errors).toHaveLength(1);

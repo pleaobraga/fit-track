@@ -145,7 +145,7 @@ Tela de referência: 37, opção A.
 - O grupo de uma série é o do exercício hoje, como na análise do treino, e o treino entra na semana pela sua data, o dia do começo: um treino que passa da meia-noite de domingo conta na semana em que começou. (proposta, do plano)
 - Se a leitura dos treinos falha, ficam só as setas e a semana, sem números. (proposta, do plano)
 - Na semana de hoje, de segunda a sábado, a comparação é com a semana anterior até o mesmo dia da semana (numa quarta, de segunda a quarta da semana anterior); no domingo e nas semanas passadas, com a semana anterior inteira. (decidido pelo usuário em 02/12/2026)
-- Nesse caso os textos dizem até que dia vai a comparação: "que na semana anterior até quarta", "igual à semana anterior até quarta", "nenhum treino na semana anterior até quarta". (proposta)
+- Nesse caso o cartão diz "em 7 dias" ao lado da seta ("igual a 7 dias atrás" sem diferença, "nenhum treino 7 dias atrás" sem treino para comparar). (decidido pelo usuário em 02/12/2026, vendo quatro opções)
 
 ## 5. O local do treino
 

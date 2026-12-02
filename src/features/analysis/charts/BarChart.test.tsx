@@ -73,6 +73,18 @@ describe('BarChart', () => {
     expect(propOf('bar-label', 'fill')).toEqual(paint(colors.text));
   });
 
+  it('keeps the tallest bar, hollow or not, out from under the label of the selection', async () => {
+    const { props } = setup({ marks: marksOf([1400, 700], [0]), months: [null, null] });
+    const { rerender } = await render(<BarChart {...props} selected={0} />);
+    const labelBottom = numberProp('bar-label-box', 'y') + numberProp('bar-label-box', 'height');
+    // Half of the outline of a hollow bar is drawn above the top of its path.
+    const tallest = barOf(0).top - (propOf('bar-shape-0', 'strokeWidth') as number) / 2;
+    expect(tallest).toBeGreaterThan(labelBottom);
+    // The same for a bar that overshoots the highest tick, and a full one.
+    await rerender(<BarChart {...props} marks={marksOf([9000, 700])} selected={0} />);
+    expect(barOf(0).top).toBeGreaterThan(labelBottom);
+  });
+
   it('reads a hollow mark as done outside the usual position', async () => {
     const { ui } = setup();
     await render(ui);
@@ -92,9 +104,9 @@ describe('BarChart', () => {
     const { ui } = setup({ marks: marksOf([1400, 700]), months: [null, null] });
     await render(ui);
     await layOut('bar-chart', 280);
-    expect(propOf('bar-shape-0', 'd')).toBe('M31 76V14a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V76z');
+    expect(propOf('bar-shape-0', 'd')).toBe('M31 91V29a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4V91z');
     const second = barOf(1);
-    expect(second.top).toBeCloseTo(43);
+    expect(second.top).toBeCloseTo(58);
     expect(second.width).toBe(18);
     expect(propOf('bar-baseline', 'stroke')).toEqual(paint(colors.line2));
     expect(propOf('bar-baseline', 'y1')).toBe(BAR_FRAME.bottom);
@@ -115,7 +127,7 @@ describe('BarChart', () => {
       expect(propOf(id, 'stroke')).toEqual(paint(colors.line1));
       expect(propOf(id, 'x1')).toBe(28);
     });
-    expect(propOf('bar-grid-1', 'y1')).toBe(43);
+    expect(propOf('bar-grid-1', 'y1')).toBe(58);
     expect(propOf('bar-grid-2', 'y1')).toBe(BAR_FRAME.top);
     expect(svgText('bar-tick-0')).toBe('0 kg');
     expect(svgText('bar-tick-2')).toBe('1400 kg');

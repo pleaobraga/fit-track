@@ -5,8 +5,27 @@ import { xPositions, yPosition } from '@/domain/analysis/chartScale';
 export const AXIS_WIDTH = 28; // the tick labels
 export const EDGE = 12; // first and last point from the plot edges
 export const LINE_FRAME = { height: 112, top: 10, bottom: 88, monthsY: 106 };
-export const BAR_FRAME = { height: 94, top: 10, bottom: 76, monthsY: 90 };
 export const DEFAULT_CHART_WIDTH = 320; // until onLayout gives the real one
+
+/** The label above a selected mark: the drawing's 72 × 21 box holds 12 characters of 11 pt text. */
+export const LABEL_HEIGHT = 21;
+export const LABEL_TOP = 1;
+export const LABEL_TEXT_BASELINE = 15;
+const LABEL_CHAR_WIDTH = 5;
+const LABEL_PADDING = 12;
+
+/**
+ * The bars reach the top of their plot, so the bar chart keeps a band of its own for the label:
+ * the label box plus the room for half of a hollow bar's outline, and no bar is drawn under it.
+ * The line chart keeps the drawing's frame: its points never reach the label.
+ */
+const BAR_LABEL_BAND = LABEL_TOP + LABEL_HEIGHT + 3 - LINE_FRAME.top;
+export const BAR_FRAME = {
+  height: 94 + BAR_LABEL_BAND,
+  top: 10 + BAR_LABEL_BAND,
+  bottom: 76 + BAR_LABEL_BAND,
+  monthsY: 90 + BAR_LABEL_BAND,
+};
 
 export type ChartFrame = typeof LINE_FRAME;
 
@@ -19,13 +38,6 @@ export type ChartProps = {
   selected: number | null;
   onSelect: (index: number | null) => void;
 };
-
-/** The label above a selected mark: the drawing's 72 × 21 box holds 12 characters of 11 pt text. */
-export const LABEL_HEIGHT = 21;
-export const LABEL_TOP = 1;
-export const LABEL_TEXT_BASELINE = 15;
-const LABEL_CHAR_WIDTH = 5;
-const LABEL_PADDING = 12;
 
 /** The measured width, or the default one before the layout (and for anything unusable). */
 export function chartWidth(measured: number): number {

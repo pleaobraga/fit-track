@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { NUMBER_HEADERS, type NumberRow } from '@/domain/analysis/comparison';
-import { PERIOD_OPTIONS } from '@/domain/analysis/period';
+import { csvFileName, csvTable, toCsv } from '@/domain/analysis/csv';
+import { inPeriod, PERIOD_OPTIONS } from '@/domain/analysis/period';
 import type { Measure } from '@/domain/measure';
+import { reportError } from '@/errors/reportError';
 import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Screen } from '@/ui/Screen';
@@ -15,8 +17,10 @@ import { TopBar } from '@/ui/TopBar';
 import { TopBarIconButton } from '../workout/WorkoutTopBar';
 import { ChartsView, RowGap, WorkoutRow, workoutRows, type WorkoutRowData } from './ChartsView';
 import { EmptyState } from './EmptyState';
+import { ExportSheet, type ExportScope } from './ExportSheet';
 import { NumberBlock } from './NumberBlock';
 import { NumbersHeader, useNumberRows } from './NumbersView';
+import { shareCsv } from './shareCsv';
 import { useEvolution } from './useEvolution';
 import { ViewSwitch } from './ViewSwitch';
 
@@ -37,13 +41,20 @@ function firstParam(value: string | string[] | undefined): string {
  * group, the period (and, for an exercise with sets of both measures, the measure), and the view
  * chosen. The charts and the list of workouts go in one virtualized list, so a history of years
  * does not draw hundreds of rows at once. An exercise that does not exist has no evolution: the
- * screen goes back, once, and draws nothing meanwhile.
+ * screen goes back, once, and draws nothing meanwhile. The export button opens the sheet (mockup
+ * 31) that picks the period of the screen or the whole history; the file goes out through
+ * Android's share panel and nothing says it worked.
  */
 export default function ExerciseEvolutionScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const evolution = useEvolution(firstParam(params.id));
   const { exercise, failed, sessions, points, measure, measures, period, view } = evolution;
+  const [exportOpen, setExportOpen] = useState(false);
+  // True from the press of "Exportar" until the share promise settles (it stays pending while the
+  // panel is open). A ref, not state: nothing is drawn from it, and no update reaches an unmounted
+  // screen.
+  const exporting = useRef(false);
 
   const missing = exercise === null && !failed;
   const left = useRef(false);
@@ -59,6 +70,10 @@ export default function ExerciseEvolutionScreen() {
   // numbers view; only the one of the view chosen is built.
   const rows = useMemo(() => (view === 'charts' ? workoutRows(points) : []), [view, points]);
   const numberBlocks = useNumberRows(evolution, view === 'numbers');
+  const periodSessions = useMemo(
+    () => sessions.filter((session) => inPeriod(session.date, period, evolution.today)),
+    [sessions, period, evolution.today],
+  );
 
   // A failed read leaves the way back and nothing else; the error was reported.
   if (failed) {
@@ -69,6 +84,23 @@ export default function ExerciseEvolutionScreen() {
     );
   }
   if (exercise === null) return null;
+
+  const exportCsv = async (scope: ExportScope) => {
+    setExportOpen(false);
+    if (exporting.current) return;
+    exporting.current = true;
+    try {
+      const chosen = scope === 'period' ? periodSessions : sessions;
+      await shareCsv(
+        csvFileName(exercise.name, evolution.today),
+        toCsv(csvTable(chosen, exercise.name)),
+      );
+    } catch (error) {
+      reportError(error, { screen: 'Evolução', action: 'exportar CSV' });
+    } finally {
+      exporting.current = false;
+    }
+  };
 
   const neverDone = sessions.length === 0;
   let body;
@@ -141,8 +173,7 @@ export default function ExerciseEvolutionScreen() {
               icon="download"
               label="Exportar dados"
               disabled={neverDone}
-              // The export sheet is opened here (task 17).
-              onPress={() => undefined}
+              onPress={() => setExportOpen(true)}
             />
           </>
         }
@@ -173,6 +204,14 @@ export default function ExerciseEvolutionScreen() {
           ListHeaderComponent={header}
         />
       )}
+      <ExportSheet
+        visible={exportOpen}
+        exerciseName={exercise.name}
+        period={period}
+        periodHasSets={periodSessions.length > 0}
+        onExport={(scope) => void exportCsv(scope)}
+        onClose={() => setExportOpen(false)}
+      />
     </Screen>
   );
 }

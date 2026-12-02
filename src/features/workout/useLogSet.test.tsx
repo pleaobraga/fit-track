@@ -246,6 +246,7 @@ describe('useLogSet', () => {
     expect(result.current.lastLabel).toBe('26/11');
     expect(result.current.items[0]?.last).toEqual({
       measure: 'reps',
+      loadType: 'total',
       loadGrams: 25_000,
       reps: 10,
       seconds: null,

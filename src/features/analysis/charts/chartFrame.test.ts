@@ -1,7 +1,10 @@
 import {
   AXIS_WIDTH,
+  BAR_FRAME,
   DEFAULT_CHART_WIDTH,
   EDGE,
+  LABEL_HEIGHT,
+  LABEL_TOP,
   LINE_FRAME,
   activeIndex,
   chartWidth,
@@ -21,6 +24,26 @@ describe('chartWidth', () => {
 
   it('keeps a measured width', () => {
     expect(chartWidth(280)).toBe(280);
+  });
+});
+
+describe('the frames', () => {
+  it('keeps the line chart as the drawing has it', () => {
+    expect(LINE_FRAME).toEqual({ height: 112, top: 10, bottom: 88, monthsY: 106 });
+  });
+
+  it('gives the bar chart a band above the plot for the label', () => {
+    expect(BAR_FRAME).toEqual({ height: 109, top: 25, bottom: 91, monthsY: 105 });
+    // The band moves the whole drawing down: the plot (66) and the room under it (18) are as before.
+    expect(BAR_FRAME.bottom - BAR_FRAME.top).toBe(66);
+    expect(BAR_FRAME.monthsY - BAR_FRAME.bottom).toBe(14);
+    expect(BAR_FRAME.height - BAR_FRAME.bottom).toBe(18);
+  });
+
+  it('puts the label box clear of the tallest possible bar', () => {
+    const labelBottom = LABEL_TOP + LABEL_HEIGHT;
+    // The tallest bar starts at the top of the plot; its outline reaches 0,9 higher.
+    expect(BAR_FRAME.top - 0.9).toBeGreaterThan(labelBottom);
   });
 });
 

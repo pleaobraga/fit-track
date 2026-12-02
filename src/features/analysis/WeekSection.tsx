@@ -33,14 +33,21 @@ type Props = {
 };
 
 /** The cards, the bars by muscle group and the lines about timed sets of one week. */
-function Volume({ volume }: { volume: WeekVolume }): ReactElement {
+function Volume({
+  volume,
+  until,
+}: {
+  volume: WeekVolume;
+  /** The weekday the week before is compared up to; null for the whole week. */
+  until: string | null;
+}): ReactElement {
   return (
     <>
       <View style={styles.tiles}>
         <FactTile
           label="Trabalho da semana"
           value={formatWork(volume.work)}
-          note={previousWeekNote(volume.diff)}
+          note={previousWeekNote(volume.diff, until)}
           diff={volume.diff ?? undefined}
         />
         <FactTile
@@ -73,7 +80,7 @@ function Volume({ volume }: { volume: WeekVolume }): ReactElement {
                     spoken:
                       group.diff === null
                         ? setCountText(group.sets)
-                        : `${setCountText(group.sets)}, ${spokenAgainstPreviousWeek(group.diff)}`,
+                        : `${setCountText(group.sets)}, ${spokenAgainstPreviousWeek(group.diff, until)}`,
                   }}
                 />
               ))}
@@ -109,7 +116,7 @@ function Volume({ volume }: { volume: WeekVolume }): ReactElement {
  * true. The rounded groups may not add up to the rounded total, and nothing here says they do.
  */
 export function WeekSection({ week, onWeekChange }: Props): ReactElement {
-  const { monday, today, volume } = useWeekVolume(week);
+  const { monday, today, until, volume } = useWeekVolume(week);
   const caption = weekCaption(monday, today);
 
   return (
@@ -144,7 +151,7 @@ export function WeekSection({ week, onWeekChange }: Props): ReactElement {
           <View style={styles.arrowSpace} />
         )}
       </View>
-      {volume !== null ? <Volume volume={volume} /> : null}
+      {volume !== null ? <Volume volume={volume} until={until} /> : null}
     </ScrollView>
   );
 }

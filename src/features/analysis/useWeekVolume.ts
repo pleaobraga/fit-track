@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { listWorkSetsBetween } from '@/db/repositories/analysisQueries';
-import { shiftWeek, weekEnd } from '@/domain/analysis/week';
+import { previousWeekRange, weekEnd } from '@/domain/analysis/week';
 import { weekVolume, type WeekVolume } from '@/domain/analysis/weekVolume';
 import { todayIsoDate } from '@/domain/dates';
 import { mondayOf } from '@/domain/planning/calendar';
@@ -17,6 +17,8 @@ export type WeekVolumeRead = {
   monday: string;
   /** Today, taken with the read: a focus after midnight on Sunday moves "esta semana" on. */
   today: string;
+  /** The weekday the week before is compared up to ("quarta"); null when the whole week is. */
+  until: string | null;
   /** Null when the read failed; it was reported. */
   volume: WeekVolume | null;
 };
@@ -24,7 +26,7 @@ export type WeekVolumeRead = {
 type Read = WeekVolumeRead & { error: unknown };
 
 /**
- * The week and the one before it, read while rendering (no blank frame, no loading state), again
+ * The week and the one before it (up to the same weekday while the week of today is on), read while rendering (no blank frame, no loading state), again
  * on focus and on `notifyWorkoutsChanged` while focused and when the app comes back to the front
  * (so "esta semana" follows midnight), but not right after the first render, which has just read
  * it. A failed read is reported once and gives no volume.
@@ -38,13 +40,13 @@ export function useWeekVolume(chosenMonday: string | null): WeekVolumeRead {
     void version;
     const today = todayIsoDate();
     const monday = chosenMonday ?? mondayOf(today);
+    const { from, to, until } = previousWeekRange(monday, today);
     try {
-      const before = shiftWeek(monday, -1);
       const current = listWorkSetsBetween(db, monday, weekEnd(monday));
-      const previous = listWorkSetsBetween(db, before, weekEnd(before));
-      return { monday, today, volume: weekVolume(current, previous), error: null };
+      const previous = listWorkSetsBetween(db, from, to);
+      return { monday, today, until, volume: weekVolume(current, previous), error: null };
     } catch (error) {
-      return { monday, today, volume: null, error };
+      return { monday, today, until, volume: null, error };
     }
   }, [db, chosenMonday, version]);
 
@@ -85,5 +87,8 @@ export function useWeekVolume(chosenMonday: string | null): WeekVolumeRead {
     return () => subscription.remove();
   }, [reload]);
 
-  return useMemo(() => ({ monday: read.monday, today: read.today, volume: read.volume }), [read]);
+  return useMemo(
+    () => ({ monday: read.monday, today: read.today, until: read.until, volume: read.volume }),
+    [read],
+  );
 }

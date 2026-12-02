@@ -4,8 +4,10 @@ import { StyleSheet, View } from 'react-native';
 import {
   NUMBER_HEADERS,
   numberRows,
+  pickColumns,
   positionSummary,
   SUMMARY_HEADERS,
+  visibleColumns,
   type CompareMode,
   type NumberRow,
 } from '@/domain/analysis/comparison';
@@ -39,11 +41,12 @@ export function useNumberRows(evolution: Evolution, enabled = true): NumberRow[]
 /**
  * What the numbers view puts above its blocks (mockup 30, frames 2 to 4): the summary per
  * position when the period has more than one, the line that says what the workouts are compared
- * with, and the names of the three columns. The screen puts it at the head of its list.
+ * with, and the names of the columns shown (three, or two for a timed exercise with no load). The screen puts it at the head of its list.
  */
 export function NumbersHeader({ evolution }: { evolution: Evolution }) {
   const { points, measure, compare, setCompare } = evolution;
   const summary = useMemo(() => positionSummary(points, measure), [points, measure]);
+  const columns = useMemo(() => visibleColumns(points, measure), [points, measure]);
 
   return (
     <View>
@@ -57,6 +60,7 @@ export function NumbersHeader({ evolution }: { evolution: Evolution }) {
           cards={summary.cards}
           caption={summary.caption}
           headers={SUMMARY_HEADERS[measure]}
+          columns={columns}
         />
       ) : null}
       <View style={styles.compare}>
@@ -67,7 +71,7 @@ export function NumbersHeader({ evolution }: { evolution: Evolution }) {
       </View>
       <View style={styles.headers}>
         <View style={styles.dateSpace} />
-        {NUMBER_HEADERS[measure].map((header) => (
+        {pickColumns(NUMBER_HEADERS[measure], columns).map((header) => (
           <AppText
             key={header}
             variant="caption"
@@ -91,13 +95,17 @@ export function NumbersHeader({ evolution }: { evolution: Evolution }) {
 export function NumbersView({ evolution }: { evolution: Evolution }) {
   const rows = useNumberRows(evolution);
   const headers = NUMBER_HEADERS[evolution.measure];
+  const columns = useMemo(
+    () => visibleColumns(evolution.points, evolution.measure),
+    [evolution.points, evolution.measure],
+  );
   return (
     <View>
       <NumbersHeader evolution={evolution} />
       {rows.map((row, index) => (
         <View key={row.workoutId}>
           {index > 0 ? <RowGap /> : null}
-          <NumberBlock row={row} headers={headers} />
+          <NumberBlock row={row} headers={headers} columns={columns} />
         </View>
       ))}
     </View>

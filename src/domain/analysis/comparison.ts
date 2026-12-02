@@ -30,6 +30,25 @@ export const SUMMARY_HEADERS: Record<Measure, Triple<string>> = {
   time: ['tempo médio', 'carga média', 'total médio'],
 };
 
+export type ColumnIndex = 0 | 1 | 2;
+
+/**
+ * The columns the numbers view shows: all three, except for an exercise by time when no work set
+ * of any workout in `points` (the period) had a load: then the "carga" column (1) is left out.
+ */
+export function visibleColumns(
+  points: readonly EvolutionPoint[],
+  measure: Measure,
+): readonly ColumnIndex[] {
+  const hadLoad = points.some((point) => point.workSets.some((set) => set.loadGrams > 0));
+  return measure === 'time' && !hadLoad ? [0, 2] : [0, 1, 2];
+}
+
+/** The entries of a triple at those columns, in order. */
+export function pickColumns<T>(triple: readonly [T, T, T], columns: readonly ColumnIndex[]): T[] {
+  return columns.map((column) => triple[column]);
+}
+
 /** The three numbers of a workout, or the averages of several: load or time, its companion, the total. */
 type Numbers = { maxValue: number; companion: number; total: number };
 

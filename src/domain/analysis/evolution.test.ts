@@ -357,6 +357,14 @@ describe('the evolution in a load type', () => {
     }
   });
 
+  it('counts the work on the sets as recorded, not on the converted ones', () => {
+    // 17,5 kg total converts to 8,8 per side, whose double is 17,6: the work must stay 17,5 x 10.
+    const odd = session(10, [total(17.5, 10)]);
+    const point = evolutionPoints([odd], 'reps', 'per_side')[0];
+    expect(point?.total).toBe(175_000);
+    expect(point?.maxValue).toBe(8_800);
+  });
+
   it('converts the load of a timed set before choosing the longest, with the same tie-break', () => {
     const timed = session(10, [
       { ...plank(45, 'total'), loadGrams: 40_000 },

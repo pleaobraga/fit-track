@@ -1,4 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import { fontFamilies } from '@/theme/tokens';
 
 import { Segmented } from './Segmented';
 
@@ -59,4 +62,66 @@ it('keeps the regular size when it is not compact', async () => {
   });
   expect(screen.getByText('Descanso em dias')).toHaveStyle({ fontSize: 13 });
   expect(groupOf('Descanso em dias')).not.toHaveStyle({ alignSelf: 'flex-start' });
+});
+
+describe('compact option width', () => {
+  const compareOptions = [
+    { value: 'previous', label: 'vez anterior' },
+    { value: 'samePosition', label: 'mesma posição' },
+  ];
+  const HIDDEN = { includeHiddenElements: true };
+
+  /** Every drawing of a label: the visible one and, in a compact control, the hidden one that sizes it. */
+  const drawingsOf = (label: string) => screen.getAllByText(label, HIDDEN);
+
+  it('sizes each option for its heavier label, so the width does not depend on the selection', async () => {
+    const { rerender } = await render(
+      <Segmented options={compareOptions} value="previous" onChange={() => {}} compact />,
+    );
+    const reserved = (label: string) => {
+      const [first, second] = drawingsOf(label);
+      expect(second).toBeDefined();
+      return StyleSheet.flatten(first?.props.style);
+    };
+    const selectedFirst = reserved('vez anterior');
+    const unselectedSecond = reserved('mesma posição');
+    await rerender(
+      <Segmented options={compareOptions} value="samePosition" onChange={() => {}} compact />,
+    );
+
+    // The label that sizes the option is the heavy one whichever way the control is set.
+    for (const style of [selectedFirst, unselectedSecond]) {
+      expect(style.fontFamily).toBe(fontFamilies.semiBold);
+      expect(style.fontSize).toBe(11.5);
+    }
+    expect(reserved('vez anterior')).toEqual(selectedFirst);
+    expect(reserved('mesma posição')).toEqual(unselectedSecond);
+  });
+
+  it('draws the visible label whole, on one line, in the weight of its state', async () => {
+    await render(
+      <Segmented options={compareOptions} value="samePosition" onChange={() => {}} compact />,
+    );
+
+    const unselected = screen.getByText('vez anterior');
+    const selected = screen.getByText('mesma posição');
+    expect(unselected).toHaveStyle({ fontFamily: fontFamilies.medium });
+    expect(selected).toHaveStyle({ fontFamily: fontFamilies.semiBold });
+    for (const label of [unselected, selected]) {
+      expect(label).toHaveProp('numberOfLines', 1);
+      expect(label).toHaveProp('ellipsizeMode', 'clip');
+    }
+    // The hidden label that sizes the option is not read out, and the option is named once.
+    expect(drawingsOf('vez anterior')).toHaveLength(2);
+    expect(screen.getAllByText('vez anterior')).toHaveLength(1);
+    expect(screen.getByRole('radio', { name: 'vez anterior' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'mesma posição' })).toBeChecked();
+  });
+
+  it('leaves the regular control as it was: one label per option', async () => {
+    await render(<Segmented options={compareOptions} value="previous" onChange={() => {}} />);
+
+    expect(drawingsOf('vez anterior')).toHaveLength(1);
+    expect(screen.getByText('vez anterior')).not.toHaveProp('numberOfLines');
+  });
 });

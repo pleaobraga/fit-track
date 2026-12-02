@@ -307,9 +307,11 @@ describe('NumbersView', () => {
 
     await renderNumbers(db, exerciseId);
 
-    for (const header of ['maior tempo', 'carga', 'tempo total']) {
+    // No workout of the period had a load: the "carga" column is not there.
+    for (const header of ['maior tempo', 'tempo total']) {
       expect(screen.getByText(header)).toBeOnTheScreen();
     }
+    expect(screen.queryByText('carga')).not.toBeOnTheScreen();
     expect(screen.queryByText('maior carga')).not.toBeOnTheScreen();
     expect(
       screen.getByText('Séries por tempo não entram no trabalho (carga × repetições).'),
@@ -317,12 +319,60 @@ describe('NumbersView', () => {
     const latest = block(newer);
     expect(latest.getByText('1 min 10 s')).toBeOnTheScreen();
     expect(latest.getByText('1 min 55 s')).toBeOnTheScreen();
-    expect(latest.getByText('0')).toBeOnTheScreen();
+    expect(latest.queryByText('0')).not.toBeOnTheScreen();
     // 70 s against 45 s of the longest set, 115 s against 85 s in all.
     expect(latest.getByText('25 s')).toBeOnTheScreen();
     expect(latest.getByText('30 s')).toBeOnTheScreen();
-    expect(latest.getByText('=')).toBeOnTheScreen();
+    expect(latest.queryByText('=')).not.toBeOnTheScreen();
     expect(block(older).getByText('primeiro treino do período')).toBeOnTheScreen();
+  });
+
+  it('keeps the "carga" column of a plank when a workout of the period had a load', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb('time');
+    const older = doExercise(db, routineId, name, new Date(2026, 10, 11, 18), [
+      { kind: 'work', measure: 'time', loadGrams: 10_000, seconds: 45 },
+    ]);
+    const newer = doExercise(db, routineId, name, new Date(2026, 10, 26, 18), timeSets(45, 70));
+
+    await renderNumbers(db, exerciseId);
+
+    for (const header of ['maior tempo', 'carga', 'tempo total']) {
+      expect(screen.getByText(header)).toBeOnTheScreen();
+    }
+    expect(block(older).getByText('10')).toBeOnTheScreen();
+    expect(block(newer).getByText('0')).toBeOnTheScreen();
+  });
+
+  it('leaves "carga média" out of the summary per position of a plank with no load', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb('time');
+    doExercise(db, routineId, name, new Date(2026, 10, 11, 18), timeSets(40));
+    doExercise(db, routineId, name, new Date(2026, 10, 18, 18), timeSets(35), true);
+    doExercise(db, routineId, name, new Date(2026, 10, 26, 18), timeSets(50));
+
+    await renderNumbers(db, exerciseId);
+
+    const third = within(screen.getByTestId('position-card-3'));
+    expect(third.getByText('tempo médio')).toBeOnTheScreen();
+    expect(third.getByText('total médio')).toBeOnTheScreen();
+    expect(screen.queryByText('carga média')).not.toBeOnTheScreen();
+    expect(third.queryByText('kg')).not.toBeOnTheScreen();
+    expect(third.getAllByTestId('diff-down')).toHaveLength(2);
+    expect(screen.getByTestId('position-card-3')).toHaveAccessibleName(
+      '3º do treino, 1 treino. tempo médio 35 s, 10 segundos a menos. total médio 35 s, 10 segundos a menos',
+    );
+  });
+
+  it('does not read the "carga" of a plank with no load to the screen reader', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb('time');
+    doExercise(db, routineId, name, new Date(2026, 10, 11, 18), timeSets(40, 45));
+    const newer = doExercise(db, routineId, name, new Date(2026, 10, 26, 18), timeSets(45, 70));
+
+    await renderNumbers(db, exerciseId);
+
+    const label = String(screen.getByTestId(`number-block-${newer}`).props.accessibilityLabel);
+    expect(label).toContain('maior tempo 1 min 10 s');
+    expect(label).toContain('tempo total 1 min 55 s');
+    expect(label).not.toContain('carga');
   });
 
   it('does not say anything about timed sets for an exercise by repetitions', async () => {

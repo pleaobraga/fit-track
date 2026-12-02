@@ -32,6 +32,13 @@ describe('Icon', () => {
     expect(svg.props.className).toBe('lucide lucide-chevron-down');
   });
 
+  it('has the "chevron-up" that closes the card of the not-done exercises', async () => {
+    const { toJSON } = await render(<Icon name="chevron-up" />);
+    const svg = toJSON();
+    if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+    expect(svg.props.className).toBe('lucide lucide-chevron-up');
+  });
+
   it('draws "stop" as the circled stop, for the stopwatch and the paused bar', async () => {
     const { toJSON } = await render(<Icon name="stop" />);
     const svg = toJSON();

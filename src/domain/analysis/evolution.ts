@@ -1,6 +1,6 @@
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
-import { formatSetTime, type Measure } from '@/domain/measure';
+import { formatSetTime, formatTableTime, type Measure } from '@/domain/measure';
 import { formatWork, setWork } from '@/domain/analysis/work';
 import type { SetKind } from '@/domain/workouts/types';
 
@@ -179,16 +179,21 @@ export function formatTotal(value: number, measure: Measure): string {
   return measure === 'reps' ? formatWork(value) : formatSetTime(value);
 }
 
-/** One set as the screens write it: "70 × 10" by reps, "50 s" or "10 kg × 45 s" by time. */
+/** One set as the list writes it: "70 × 10" by reps, "0:50" or "10 kg × 0:45" by time. */
 export function setLine(set: SessionSet): string {
   if (set.measure === 'reps') return `${formatLoad(set.loadGrams)} × ${set.reps ?? 0}`;
-  const time = formatSetTime(set.seconds ?? 0);
+  const time = formatTableTime(set.seconds ?? 0);
   return set.loadGrams > 0 ? `${formatLoad(set.loadGrams)} kg × ${time}` : time;
 }
 
-/** "70 × 10, 75 × 8" by reps (load without unit, as the screens do); "50 s, 10 kg × 45 s" by time. */
+/** What goes between two sets of a line: ", " by reps, " · " by time (the sets of a line share a measure). */
+export function setsSeparator(sets: readonly SessionSet[]): string {
+  return sets[0]?.measure === 'time' ? ' · ' : ', ';
+}
+
+/** "70 × 10, 75 × 8" by reps (load without unit, as the screens do); "0:50 · 10 kg × 0:45" by time. */
 export function setsLine(sets: readonly SessionSet[]): string {
-  return sets.map(setLine).join(', ');
+  return sets.map(setLine).join(setsSeparator(sets));
 }
 
 export const CHART_TITLES: Record<Measure, { max: string; total: string; totalPrefix: string }> = {

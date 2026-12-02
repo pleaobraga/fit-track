@@ -38,6 +38,8 @@ function session(
     date: `2026-11-${String(day).padStart(2, '0')}`,
     startedAt: new Date(2026, 10, day, 18, 0).getTime(),
     title: 'Ficha B',
+    placeId: null,
+    placeName: null,
     routineName: 'Ficha B',
     variationLabel: 'B',
     position: 2,
@@ -85,6 +87,21 @@ describe('evolutionPoints by reps', () => {
   it('keeps only the work sets, in order, leaving the warm-up out', () => {
     expect(pointAt(7, points).workSets).toHaveLength(2);
     expect(pointAt(7, points).workSets.every((set) => set.kind === 'work')).toBe(true);
+  });
+
+  it('carries the place of each session into its point', () => {
+    const [first, second] = bench;
+    if (!first || !second) throw new Error('bench has sessions');
+    const points = evolutionPoints(
+      [
+        { ...first, placeId: 'p1', placeName: 'Smart Fit Centro' },
+        { ...second, placeId: null, placeName: null },
+      ],
+      'reps',
+      'total',
+    );
+
+    expect(points.map((point) => point.placeName)).toEqual(['Smart Fit Centro', null]);
   });
 
   it('orders the points by date even when the sessions come in another order', () => {

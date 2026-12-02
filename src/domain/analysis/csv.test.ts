@@ -22,6 +22,8 @@ function session(overrides: Partial<ExerciseSession>, sets: SessionSet[]): Exerc
     date: '2026-11-26',
     startedAt: new Date(2026, 10, 26, 18, 0).getTime(),
     title: 'Ficha A, Foco peito',
+    placeId: null,
+    placeName: null,
     routineName: 'Ficha A',
     variationLabel: 'Foco peito',
     position: 1,

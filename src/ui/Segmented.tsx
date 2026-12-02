@@ -17,6 +17,10 @@ type Props<T extends string> = {
 /** The options of a compact control are short, so each one reaches 48 dp of height by its slop. */
 const COMPACT_HIT_SLOP = { top: 11, bottom: 11 } as const;
 
+/** Mockup 30 puts 9 dp each side of a compact label: 1 dp of slack in the label box, the rest here. */
+const COMPACT_LABEL_SLACK = 1;
+const COMPACT_OPTION_PADDING = 9 - COMPACT_LABEL_SLACK;
+
 export function Segmented<T extends string>({
   options,
   value,
@@ -68,12 +72,15 @@ export function Segmented<T extends string>({
 }
 
 /**
- * The label of a compact option. The option is as wide as its label, and the selected label is
- * heavier, hence wider, than the others: sized by whichever was drawn, the width changed with the
- * selection, and a label drawn into a box a fraction narrower than itself broke its last word onto
- * a second line the one-line option clips ("vez anterior" read "vez"). So the box is sized by a
- * hidden copy in the heavy weight, the same in every state, and the visible label is laid over it,
- * on one line, in the weight of its state.
+ * The label of a compact option. The option is as wide as its label, and two things made the label
+ * read "vez" for "vez anterior": (1) the selected label is heavier, hence wider, than the others, so
+ * an option sized by whichever label was drawn changed its width with the selection; (2) a label
+ * laid out in a box of exactly its own measured width can end up a fraction narrower than the text
+ * Android draws (pixel rounding), and then breaks at the space onto a second line that the
+ * one-line option clips. The remedies: (1) the box is sized by a hidden copy in the heavy weight,
+ * the same in every state; (2) that box carries 1 dp of slack on each side (taken from the option's
+ * own padding, so the control is not wider), and the visible label is stretched over all of it, its
+ * text centred by `textAlign`, so no label is ever laid out in a box of exactly its own width.
  */
 function CompactLabel({
   label,
@@ -139,9 +146,10 @@ const styles = StyleSheet.create({
     flex: 0,
     minHeight: 0,
     paddingVertical: 5,
-    paddingHorizontal: 9,
+    paddingHorizontal: COMPACT_OPTION_PADDING,
   },
   compactText: { fontSize: 11.5, lineHeight: 16 },
-  sizing: { opacity: 0 },
-  overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  sizing: { opacity: 0, paddingHorizontal: COMPACT_LABEL_SLACK },
+  // No `alignItems`: the label is stretched over the whole box and centres its own text.
+  overlay: { ...StyleSheet.absoluteFill, justifyContent: 'center' },
 });

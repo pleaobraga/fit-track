@@ -6,7 +6,7 @@ An Android app for logging weight-training workouts: routines with variations, w
 
 ## Project status
 
-Released as `v1.2.1`. The five deliveries:
+Released as `v1.2.2`. The five deliveries:
 
 1. App foundation, exercises and routines (done, released as `v0.1.0`)
 2. Workout logging (done, released as `v0.2.0`)

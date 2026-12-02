@@ -392,7 +392,7 @@ export default function LogSetScreen() {
 
           {pad ? null : (
             <>
-              <AppText variant="title" numberOfLines={2}>
+              <AppText variant="title" numberOfLines={2} style={styles.exerciseName}>
                 {exercise.exerciseName}
               </AppText>
               <View style={styles.counts}>
@@ -540,6 +540,8 @@ export default function LogSetScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Mockup 43, option B: a little smaller than the title of the other screens.
+  exerciseName: { fontSize: 30, lineHeight: 34 },
   fill: { flex: 1 },
   // The room between the end of the card and the foot; taller content scrolls under the foot.
   scrollContent: { paddingBottom: spacing.lg },

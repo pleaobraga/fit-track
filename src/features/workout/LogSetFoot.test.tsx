@@ -41,14 +41,14 @@ describe('LogSetFoot', () => {
     expect(within(button).getByTestId(testID, hidden)).toBeOnTheScreen();
   });
 
-  it('draws the button 64 high, with 20 pt text and a 22 pt icon', async () => {
+  it('draws the button 56 high, with 18 pt text and a 20 pt icon', async () => {
     await renderFoot(conclude);
     expect(screen.getByRole('button', { name: 'Concluir série' })).toHaveStyle({
-      minHeight: 64,
+      minHeight: 56,
       borderRadius: 14,
     });
-    expect(screen.getByText('Concluir série')).toHaveStyle({ fontSize: 20 });
-    expect(screen.getByTestId('foot-icon-check', hidden).props.width).toBe(22);
+    expect(screen.getByText('Concluir série')).toHaveStyle({ fontSize: 18 });
+    expect(screen.getByTestId('foot-icon-check', hidden).props.width).toBe(20);
   });
 
   it('fills the set actions with the colour of the kind and writes them in the background colour', async () => {

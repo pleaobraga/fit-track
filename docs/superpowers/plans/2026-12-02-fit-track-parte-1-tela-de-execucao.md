@@ -255,7 +255,8 @@ expect(pickColumns(['a', 'b', 'c'], [0, 2])).toEqual(['a', 'c']);
 
 // NumbersView.test.tsx
 // 'shows the timed columns and the sentence about timed sets for a plank' (timeSets have no load) changes:
-// headers 'maior tempo' and 'tempo total' only, no 'carga'; the latest block has no '0' value
+// headers 'maior tempo' and 'tempo total' only, no 'carga'; the latest block has no '0' value and no '='
+// (the '=' was the difference of the load column)
 it('keeps the "carga" column of a plank when a workout of the period had a load');
 // one doExercise with { kind: 'work', measure: 'time', loadGrams: 10_000, seconds: 45 } → 'carga' header,
 // '10' in that block and '0' in the other
@@ -315,13 +316,15 @@ Regras:
 // evolution.test.ts — the existing expectation '50 s, 10 kg × 45 s' becomes:
 expect(setsLine(pointAt(0, plank).workSets)).toBe('0:50 · 10 kg × 0:45');
 expect(setsLine(pointAt(7, points).workSets)).toBe('70 × 10, 75 × 8'); // by reps, unchanged
-expect(setLine(timedSet(60, 0))).toBe('1:00');
+expect(setLine(timeSet(1, 60))).toBe('1:00'); // the file's timeSet(completedAt, seconds, loadGrams = 0); import setLine
 expect(setsSeparator([])).toBe(', ');
 
 // ExerciseEvolutionScreen.test.tsx, 'shows the time charts and the line about timed sets for a plank':
 // row.getByText('1:00 · 0:50') (was '1 min, 50 s'); 'total 1 min 50 s' unchanged
 it('breaks a long line of timed sets only at the dots');
-// eight timed sets: the text has no plain space inside '0:45' runs (NO_BREAK_SPACE), and ' · ' between them
+// eight timed sets with a load ({ kind: 'work', measure: 'time', loadGrams: 10_000, seconds: 45 }; timeSets has
+// no load, so its sets have no space to protect): inside each '10 kg × 0:45' the spaces are NO_BREAK_SPACE, and
+// ' · ' (plain spaces) between them
 ```
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/domain/analysis/evolution.test.ts src/features/analysis/ExerciseEvolutionScreen.test.tsx`. Expected: FAIL.
@@ -344,7 +347,7 @@ Desenho, seção 1, item 6. A fileira é a da aba Exercícios (`GroupFilterStrip
 **Files:**
 
 - Modify: `src/db/repositories/analysisQueries.ts`, `src/features/analysis/ExercisesSection.tsx`
-- Test: `src/db/repositories/analysisQueries.test.ts`, `src/features/analysis/ExercisesSection.test.tsx` (e as fixtures que montam um `AnalysisExerciseItem` à mão, como em `AnalysisExerciseRow.test.tsx`, ganham `groupId`)
+- Test: `src/db/repositories/analysisQueries.test.ts`, `src/features/analysis/ExercisesSection.test.tsx`, `src/features/analysis/AnalysisExerciseRow.test.tsx` (as fixtures `squat` e `press`, que montam um `AnalysisExerciseItem` à mão, ganham `groupId`; é o único teste que faz isso no HEAD)
 
 **Interfaces:**
 
@@ -381,11 +384,9 @@ it('says "Nenhum exercício encontrado" for a group with no exercise done');
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/db/repositories/analysisQueries.ts src/db/repositories/analysisQueries.test.ts src/features/analysis/ExercisesSection.tsx src/features/analysis/ExercisesSection.test.tsx
+git add src/db/repositories/analysisQueries.ts src/db/repositories/analysisQueries.test.ts src/features/analysis/ExercisesSection.tsx src/features/analysis/ExercisesSection.test.tsx src/features/analysis/AnalysisExerciseRow.test.tsx
 git commit -m "feat: filter the exercises of the analyses by muscle group"
 ```
-
-(Acrescente ao `git add` cada arquivo de teste cuja fixture ganhou `groupId`.)
 
 ### Task 6: O simulador usa a média das repetições da última sessão
 
@@ -505,7 +506,8 @@ O treino pausado não é entrada: o pé mostra a mesma ação, esmaecida e sem t
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
-// exerciseOrder.test.ts — exercises built with the file's helpers: P = has a pending set, D = every set done, S = skipped
+// exerciseOrder.test.ts — the file's `exercisesOf(letters)` only knows skipped (upper case) and gives no sets: add a
+// helper beside it that builds P = has a pending set, D = every set done, S = skipped; * marks the one at `position`
 it('leads to the next exercise with a set to do'); // [D, D*, P, P] at 1 → 2
 it('goes on from the top when the end is reached'); // [P, D, D*] at 2 → 0  (the last one done, an earlier one pending)
 it('passes over skipped and fully done exercises'); // [D*, S(P), D, P] at 0 → 3
@@ -618,7 +620,7 @@ Desenho, seção 2, "O pé da tela", quinto item; tela 36, quadros 5 e 7 (`.v36-
 
 **Interfaces:**
 
-- Consumes: `isDone`, `formatSetTime`; `selectNewAtEnd` de `selection.ts`; `Button` (`variant="outline"`).
+- Consumes: `isDone`, `formatSetTime`; `selectNewAtEnd` de `src/domain/workouts/selection.ts`; `Button` (`variant="outline"`).
 - Produces:
 
 ```ts
@@ -639,7 +641,7 @@ Regras:
 
 - `exerciseComplete` = `view.selection === null && sets.length > 0 && sets.every(isDone)`: o estado em que a tela abre, ou volta depois de concluir a última série, quando não há série por fazer. Escolher qualquer halter, o tracejado ou "+ Mais uma série" sai dele; concluir a série a mais volta a ele.
 - Nesse estado a fileira de halteres não tem série da vez: o halter provisório que `initialSelection` põe no fim (chave `'tentative'`) sai dos `items`, e o halter tracejado aparece depois do último, como no quadro 5. O resto do hook (o tipo, o número, a "última vez") continua calculado da seleção provisória e não aparece.
-- `addSet()` faz o mesmo que `pressItem('add')`: `selectNewAtEnd(sets, kind)`, com a série preenchida como a anterior (o `prefillSet` de hoje).
+- `addSet()` faz o mesmo que `pressItem('add')`: `selectNewAtEnd(sets, kind)`, com a série preenchida como a anterior (o `prefillSet` de hoje). No estado do exercício feito a seleção provisória já é essa mesma série a mais no fim (mesma chave `tentative:${kind}:${n}`), e `choose()` não faz nada com uma chave igual: `addSet()` e o `pressItem('add')` gravam a seleção com `update({ selection: selectNewAtEnd(sets, kind) })` direto, para `view.selection` deixar de ser `null` e o estado sair.
 - `ExerciseDoneCard`, no lugar do `SetCard`, com a mesma caixa (`colors.surface1`, raio `radius.xl`, `padding` `spacing.lg`), conteúdo centrado, `paddingTop` 20: "Séries deste exercício feitas" (`body`, `fontFamilies.semiBold`, `colors.text`); embaixo, a 6, `exerciseDoneLine(sets)` (`caption`, `colors.textMuted`); a 14 dele, o `Button` `label="+ Mais uma série"` `variant="outline"`. Não aparece o trabalho: ver as perguntas em aberto.
 
 - [ ] **Step 1: Escrever os testes que falham**
@@ -741,7 +743,7 @@ Regras do pé (`LogSetFoot`, quadros 3, 5, 6 e 7, `.v36-go.big`):
 Regras da tela:
 
 - `LogSetScreen` calcula `footAction({ padOpen: pad !== null, ended, exerciseComplete: logSet.exerciseComplete, timedStep: logSet.timedStep, mode: logSet.mode, finishable, nextTarget: nextPendingPosition(workout.exercises, position) })`. `pad` → o `NumberPad` de hoje, no lugar do pé. Senão `LogSetFoot`, num `View` `testID="log-set-foot"` fora da `ScrollView` e dentro do `PausedDim`: `conclude`/`saveCorrection` → `logSet.confirm()` com `enabled={logSet.canConfirm}`; `startStopwatch` → `logSet.startStopwatch()`; `stopStopwatch` → `logSet.stopStopwatch()`; `nextExercise` → `goTo(position)` (nunca pergunta: o exercício está com todas as séries feitas); `finish` → `setEndAsked(true)` (o `EndWorkoutDialog` de hoje); `back` → `router.back()`.
-- Com o teclado aberto não há "Concluir série": "OK" grava o número no campo e o pé volta. Saem `padOverride`, `confirmWithPad` e os campos `canConfirm`/`onConfirm` de `Editing`; `lastTimeWith` continua (a linha "última vez" acompanha o número digitado). `confirm(override?)`, `canConfirmWith` e `PadOverride` ficam no hook, que os testa e usa no `lastTimeWith`.
+- Com o teclado aberto não há "Concluir série": "OK" grava o número no campo e o pé volta. Saem `confirmWithPad` e os campos `canConfirm`/`onConfirm` de `Editing`; `padOverride` fica, só para o `lastTimeWith` (a linha "última vez" acompanha o número digitado). O parâmetro `override` de `confirm` e `canConfirmWith` saem do hook (o pé chama `confirm()`); `PadOverride` fica, só para `lastTimeWith`. Em `useLogSet.test.tsx`: sai 'confirms with the numbers of the pad in place of the ones on the card'; 'saves a timed set with the seconds on the pad' passa a marcar o tempo com `setSeconds` e a olhar `canConfirm` (0 e 6000 recusados, 45 aceito); 'writes nothing while the stopwatch runs' troca `canConfirmWith` / `confirm({ seconds })` por `setSeconds`, `canConfirm` e `confirm()`; e os que usam `confirm({ seconds })` ou `confirm({ reps })` só como atalho ('saves a set switched to time on a repetitions exercise…', 'opens a done timed set with its stored time and load…', 'corrects a done timed set to repetitions…', 'offers the seconds of the last time, else the planned ones, to type', 'gives each plate the measure and the seconds of its own set') chamam `setSeconds` / `setReps` antes de `confirm()`.
 - `SetCard` perde o botão de concluir: no passo dos campos, a "última vez" e os dois valores; no passo do cronômetro, `StopwatchStart` (o relógio em `0:00`, o seletor da unidade e "digitar o tempo") e `StopwatchRunning` (só o tempo correndo). `SetCard` deriva `'typing'` de `logSet.timedStep === 'start'` com o teclado aberto no tempo; `useLogSet.timedStep` é a única conta do passo.
 - `ExerciseNav` vira a fileira do alto, no lugar de "Exercício 2 de 3" do cabeçalho (o `Tag` do grupo continua à direita): seta, texto, seta, com `gap` 8. Cada seta é uma caixa de 30 × 30, borda 1 `colors.line2`, raio `radius.sm`, ícone `back` / `chevron-right` 16 em `colors.textSecondary`, `hitSlop` 7 (44 de toque); `accessibilityLabel` `` `Ir para o exercício anterior, ${nome}` `` e `` `Ir para o próximo exercício, ${nome}` ``. Sem exercício anterior ou seguinte (`previousPosition` / `nextPosition`, que pulam os pulados), a seta daquele lado não aparece e fica um espaço vazio de 30, para o texto não pular. A da direita continua com `onNext={asksBeforeNext ? () => setSkipAsked(true) : undefined}` (regra da 1.0.0); a da esquerda nunca pergunta. Com o teclado aberto o cabeçalho continua sendo o nome do exercício e o número da série, sem setas. `onFinish` e o `EndButton` saem de `ExerciseNav`.
 - Sair da correção: em `useLogSet.pressItem`, tocar no halter da série feita que está em correção (`mode === 'correct'` e a mesma `setId`) volta à série da vez (`update({ selection: null })`), largando o que foi mexido. Tocar de novo numa série por fazer já escolhida continua não fazendo nada.
@@ -805,7 +807,11 @@ it('never offers "Encerrar treino": "Próximo exercício" to the next one with a
 // the pad together with the load already on the card', 'disables "Concluir série" while the pad text is empty',
 // 'saves the typed seconds when "Concluir série" is pressed with the pad open', 'records the load typed on the
 // pad together with the time on the card'; every other test finds "Concluir série", "Salvar correção",
-// "Iniciar cronômetro" and "Parar" at the foot
+// "Iniciar cronômetro" and "Parar" at the foot. 'brings "Próximo ›" back when a set is undone, and takes
+// "Encerrar treino" back when it is done again' (still through "Mais opções" → "Desfazer série" until task 11)
+// now reads the foot: "Concluir série" after the undo, "Encerrar treino" again after concluding it. The tests
+// 'shows where "Anterior" and "Próximo" lead…' and 'leads "Anterior" and "Próximo" by the new order…' move to
+// the arrow labels
 ```
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/features/workout`. Expected: FAIL.
@@ -853,22 +859,28 @@ Regras:
 
 - `removeSet` deixa de recusar uma série feita (sai a mensagem "Desfaça a série antes de remover."); continua recusando a última série do exercício com "O exercício precisa de pelo menos uma série.". Num treino em andamento, `lastSetAt` e `elapsedAtLastSetMs` ficam como estão (como fazia `uncompleteSet`); num encerrado, a situação (`completed` / `incomplete`), o início, o fim e a duração ficam.
 - O hook remove pelo `run` de hoje (trava contra toque duplo, `useAttempt`, `notifyWorkoutsChanged`, volta à série da vez). Remover a série em correção, ou com o cronômetro rodando, volta à série da vez sem gravar nada além da remoção.
-- `SetCard`: o `Menu` (⋮) sai do cabeçalho. Em `mode === 'correct'`, no passo dos campos, abaixo das repetições (ou do tempo), a 18: um `Pressable` centrado de altura mínima 44, `accessibilityRole="button"`, com o ícone `close` 15 e "Remover série" (`label`, `fontFamilies.semiBold`) em `colors.danger`, que chama `logSet.removeSet(logSet.selectedSetId)`. Com `!canRemove`, `accessibilityState={{ disabled: true }}`, sem toque e opacidade 0,4.
+- `SetCard`: o `Menu` (⋮) sai do cabeçalho. Em `mode === 'correct'`, no passo dos campos, abaixo das repetições (ou do tempo), a 18: um `Pressable` centrado de altura mínima 44, `accessibilityRole="button"`, com o ícone `close` 15 e "Remover série" (`label`, `fontFamilies.semiBold`) em `colors.danger`, que chama `logSet.removeSet(id)` com `id = logSet.selectedSetId` (`string | null`; em correção nunca é `null`, e com `null` o toque não faz nada). Com `!canRemove`, `accessibilityState={{ disabled: true }}`, sem toque e opacidade 0,4.
 - Não sobra nenhum "Desfazer série" no app: era só o ⋮ do cartão. Continuam como estão os outros "Desfazer", que são de outras coisas: "pulado, toque para desfazer" do resumo (o pulo do exercício, proposta do desenho), "Desfazer falta" do dia e de Hoje, e o "Desfazer" dos avisos de arquivar. O ícone `undo` fica (é deles); o comentário dele em `Icon.tsx` passa a dizer "Desfazer falta and the undo of the archive toasts".
 
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
 // workouts.sets.test.ts — describe 'correctSet, uncompleteSet and removeSet' becomes 'correctSet and removeSet'
-// 'returns a done set to pending' and 'clears the seconds when a timed set is undone, keeping its measure' go away
-// with uncompleteSet; the unknown-set test keeps only removeSet
+// 'returns a done set to pending' (in that describe) and 'clears the seconds when a timed set is undone, keeping its
+// measure' (in a later describe) go away with uncompleteSet; 'leaves nothing half written when a step fails' loses
+// only its `uncompleteSet(db, 'unknown-set')` line; 'removes a pending set and closes the gap; refuses a done set and
+// the last set' is replaced by the first test below
 it('removes a pending or a done set and closes the gap; refuses the last set');
 // complete the warm-up, removeSet(warmup) → gone, positions [0, 1]; … the last one →
 // 'O exercício precisa de pelo menos uma série.'
 it('removes a done set of a running workout without moving its clock'); // lastSetAt and elapsedAtLastSetMs unchanged
 it('removes a done set of an ended workout, keeping its status, start, end and duration');
 
-// useLogSet.test.tsx — the menu tests ('menu' 'remove' / null / 'uncomplete') become:
+// useLogSet.test.tsx — the `menu` assertions ('remove' in 'opens on the first pending set, with the planned numbers',
+// null in 'records only one tentative set…', 'uncomplete' in 'corrects a done set, changing its kind…') go away;
+// 'ignores every write for the cooldown after one went through, then accepts them again' writes with
+// `result.current.removeSet(first.id)` in place of `uncomplete()` (the set stays inside the cooldown, leaves after it);
+// and these are added:
 it('removes the set under correction and goes back to the set of the turn');
 it('removes a pending set by its id');
 it('cannot remove the only set of an exercise'); // canRemove false; removeSet changes nothing, no error logged
@@ -1034,7 +1046,8 @@ Regras:
 - `OptionSheet`: uma opção com `switchValue` é uma linha `accessibilityRole="switch"`, `accessibilityState={{ checked: switchValue }}`, com o ícone e o texto como as outras e o `SwitchTrack` à direita no lugar do visto; tocar chama `onSelect(value)`, como em qualquer linha (a folha não decide nada). O botão de baixo usa `closeLabel ?? 'Cancelar'`. As folhas de hoje não mudam.
 - `LogSetScreen`: saem o lápis do alto (o `actions` de `WorkoutTopBar`, que fica com "Resumo do treino" e o pausar) e o botão do relógio da linha das séries. Na linha "4 séries: 1 aquec. + 3 trab.", à direita, o botão do menu, só quando `exerciseMenuOptions(...)` tem algum item: 44 × 44, raio `radius.md`, borda 1 `colors.line2`, ícone `more-horizontal` 20 em `colors.text`, `accessibilityRole="button"`, `accessibilityLabel="Menu do exercício"`. Ele abre a `OptionSheet` com o título do nome do exercício, os itens e `closeLabel="Fechar"` (quadro "aberto").
 - Escolher `compare` chama `logSet.toggleLast()` e a folha fica aberta, com a chave mudando na hora; "Fechar" ou o fundo fecham. Escolher `swap` ou `skip` fecha a folha e faz o que o lápis fazia (o aviso `SWAP_REFUSED_MESSAGE` num exercício com série feita; a pergunta "Pular …?" com a linha de hoje).
-- A comparação continua abrindo desligada em cada exercício e nunca é gravada (o `useFocusEffect` de `useLogSet`). Sem vez anterior, o item some. Num treino encerrado aberto para correção, só a comparação; sem ela, nenhum botão.
+- A comparação continua abrindo desligada em cada exercício e nunca é gravada (o `useFocusEffect` de `useLogSet`). Sem vez anterior, o item some. Num treino encerrado aberto para correção, só a comparação; sem ela, nenhum botão. Por isso a `OptionSheet` do menu sai do bloco `{ended ? null : …}` de hoje (onde ficava a do lápis); a pergunta "Pular …?" e o `EndWorkoutDialog` continuam nele.
+- O fundo da `OptionSheet` já é um botão com `accessibilityLabel="Fechar"`: com `closeLabel="Fechar"` a folha tem dois botões com esse nome, e os testes acham o de baixo por `getByText('Fechar')`, não por `getByRole('button', { name: 'Fechar' })`.
 - `TopBarIconButton` e a prop `actions` de `WorkoutTopBar` continuam (o resumo do treino usa o lápis dele). `EDIT_OPTIONS`, `EditAction` e o estado `editOpen` saem de `LogSetScreen`; o estado da folha passa a ser `menuOpen`.
 
 - [ ] **Step 1: Escrever os testes que falham**
@@ -1071,7 +1084,9 @@ it('takes no touch on the menu button while paused');
 // 'starts with the comparison hidden and shows the last-time column after the button is pressed',
 // 'opens the sheet from the pencil with the exercise name, …', 'closes the sheet on "Cancelar" without doing
 // anything' (now "Fechar"), 'shows no pencil while paused or when correcting a set of an ended workout',
-// 'shows no pause, pencil, swap or skip in an ended workout', the 'when the exercise is swapped' describe;
+// 'shows no pause, pencil, swap or skip in an ended workout', the 'when the exercise is swapped' describe,
+// 'has no comparison button for an exercise that was never done', and task 8's 'heads the column of an ended
+// workout of another day with its date once the comparison is on' (turns it on from the menu switch now);
 // 'closes the number pad when the pencil opens, …' becomes 'hides the menu button while the number pad is open'
 ```
 
@@ -1110,7 +1125,7 @@ export const UNIT_TEXT_INSET = 7;
 
 Regras:
 
-- Linha de valor: a caixa do número e da unidade (`testID` `` `${mode}-value` ``) passa de `alignItems: 'baseline'` para `'center'`, e também `numberPress`; a coluna da unidade centra o que tem na vertical; o seletor perde `alignSelf: 'flex-start'`. Os números continuam terminando no mesmo eixo (`numberColumn` à direita, `UNIT_WIDTH` igual em todas as linhas).
+- Linha de valor: a caixa do número e da unidade (o estilo `value`, no `View` com seletor e no `Pressable` sem ele; ganha o `testID` `` `${mode}-value` ``, que não existe no HEAD) passa de `alignItems: 'baseline'` para `'center'`, e também `numberPress`; a coluna da unidade centra o que tem na vertical; o seletor perde `alignSelf: 'flex-start'`. Os números continuam terminando no mesmo eixo (`numberColumn` à direita, `UNIT_WIDTH` igual em todas as linhas).
 - A unidade simples ("kg", e "reps"/"s" sem seletor ou com o teclado aberto) ganha `marginLeft: UNIT_TEXT_INSET`; o seletor fica com borda 1 e `paddingLeft` 6 (soma 7). Assim "kg" e "reps" começam na mesma coluna.
 - Respiro: a `ScrollView` `log-set-scroll` ganha `contentContainerStyle` com `paddingBottom: spacing.lg` (16) e o pé (`log-set-foot`, fora da rolagem) `paddingTop: spacing.sm`: no fim da rolagem sobram 24 entre o cartão e o botão, e um conteúdo maior que a tela rola e some sob a borda de cima do pé, nunca encostando no botão. Vale também com o cartão do exercício feito e com o cronômetro.
 
@@ -1208,6 +1223,7 @@ No emulador (passo 3) e depois no aparelho (passo 5), cada linha OK / PROBLEMA /
 Cada linha: o que este plano decidiu, e o que mudaria se a resposta fosse outra.
 
 - **Teclado de números aberto:** o pé é só o teclado (desenho); não dá mais para "Concluir série" com o número ainda no teclado, é preciso "OK" antes (na 1.0.0 o botão do cartão gravava o número digitado). Se quiser concluir direto, o pé põe o botão acima do teclado e volta o `confirm(padOverride)` em `LogSetScreen`.
+  Isso também traz de volta o parâmetro `override` de `confirm` e o `canConfirmWith` no hook, tirados na tarefa 10.
 - **Pé num treino encerrado aberto para correção, com o exercício feito:** "Próximo exercício" para o próximo com série por fazer, dando a volta, e "Voltar" (ao dia ou ao treino encerrado) quando não há nenhum. Se preferir só as setas do alto, a regra 2 de `footAction` devolve outra coisa num treino encerrado.
 - **Cartão do exercício feito:** "4 de 4 séries", e "· tempo total 2 min 15 s" num exercício por tempo; sem o trabalho que a tela 36 mostra ("trabalho 1.762 kg"), porque o desenho geral decidiu que o trabalho não aparece nas telas de registro do treino. Se quiser o trabalho ali, muda `exerciseDoneLine`.
 - **Sair da correção:** tocar de novo no halter da série em correção volta à série da vez (o cartão do exercício feito, e "Próximo exercício" no pé). Sem isso, a saída seria pelas setas ou pelo resumo. Se não quiser, sai um `if` de `pressItem`.

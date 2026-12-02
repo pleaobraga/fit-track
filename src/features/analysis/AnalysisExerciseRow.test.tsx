@@ -9,6 +9,7 @@ import { AnalysisExerciseRow, metaText } from './AnalysisExerciseRow';
 const squat: AnalysisExerciseItem = {
   id: 'squat',
   name: 'Agachamento livre',
+  groupId: 'legs',
   groupName: 'Quadríceps',
   workoutCount: 5,
   lastDate: '2026-11-28',
@@ -17,6 +18,7 @@ const squat: AnalysisExerciseItem = {
 const press: AnalysisExerciseItem = {
   id: 'press',
   name: 'Crucifixo inclinado com halteres',
+  groupId: 'chest',
   groupName: 'Peito',
   workoutCount: 6,
   lastDate: '2026-11-24',

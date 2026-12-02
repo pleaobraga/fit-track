@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 
-import { exercises, workoutSets } from '@/db/schema';
+import { exercises, muscleGroups, workoutSets } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { finishTestWorkout, type DoneExercise } from '@/testing/analysisFixtures';
 import { exerciseId, seededDb, saveTestRoutine } from '@/testing/routineFixtures';
@@ -426,6 +426,25 @@ describe('listExerciseSessions', () => {
 });
 
 describe('listAnalysisExercises', () => {
+  it('gives the muscle group id of each exercise', () => {
+    const db = seededDb();
+    finishTestWorkout(db, {
+      start: at(20),
+      done: [
+        { exercise: ROSCA, sets: [work(30_000, 10)] },
+        { exercise: LEG_PRESS, sets: [work(100_000, 10)] },
+      ],
+    });
+
+    const groupIdOf = (name: string) =>
+      db.select().from(muscleGroups).where(eq(muscleGroups.name, name)).get()?.id;
+    const items = listAnalysisExercises(db);
+
+    expect(groupIdOf('Bíceps')).toBeDefined();
+    expect(items.find((item) => item.name === ROSCA)?.groupId).toBe(groupIdOf('Bíceps'));
+    expect(items.find((item) => item.name === LEG_PRESS)?.groupId).toBe(groupIdOf('Quadríceps'));
+  });
+
   it('lists the exercises with workouts, with the count and the last date, archived ones included', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
@@ -453,11 +472,14 @@ describe('listAnalysisExercises', () => {
     archiveExercise(db, archived);
 
     const items = listAnalysisExercises(db);
+    const groupIdOf = (name: string) =>
+      db.select().from(muscleGroups).where(eq(muscleGroups.name, name)).get()?.id;
 
     expect(items).toEqual([
       {
         id: exerciseId(db, LEG_PRESS),
         name: LEG_PRESS,
+        groupId: groupIdOf('Quadríceps'),
         groupName: 'Quadríceps',
         workoutCount: 1,
         lastDate: '2026-11-22',
@@ -465,11 +487,19 @@ describe('listAnalysisExercises', () => {
       {
         id: archived,
         name: 'Remada curvada com barra',
+        groupId: groupIdOf('Costas'),
         groupName: 'Costas',
         workoutCount: 1,
         lastDate: '2026-11-20',
       },
-      { id: rosca, name: ROSCA, groupName: 'Bíceps', workoutCount: 2, lastDate: '2026-11-26' },
+      {
+        id: rosca,
+        name: ROSCA,
+        groupId: groupIdOf('Bíceps'),
+        groupName: 'Bíceps',
+        workoutCount: 2,
+        lastDate: '2026-11-26',
+      },
     ]);
     // An exercise never done is absent.
     expect(items.find((item) => item.name === 'Agachamento livre')).toBeUndefined();
@@ -555,7 +585,14 @@ describe('only work sets count', () => {
     expect(sessions[0]?.sets.map((set) => set.kind)).toEqual(['warmup', 'work']);
     expect(listExerciseSessions(db, legPress)).toEqual([]);
     expect(listAnalysisExercises(db)).toEqual([
-      { id: rosca, name: ROSCA, groupName: 'Bíceps', workoutCount: 1, lastDate: '2026-11-20' },
+      {
+        id: rosca,
+        name: ROSCA,
+        groupId: db.select().from(exercises).where(eq(exercises.id, rosca)).get()?.muscleGroupId,
+        groupName: 'Bíceps',
+        workoutCount: 1,
+        lastDate: '2026-11-20',
+      },
     ]);
     expect(getLastRepsSession(db, rosca)?.date).toBe('2026-11-20');
     expect(getLastRepsSession(db, legPress)).toBeNull();

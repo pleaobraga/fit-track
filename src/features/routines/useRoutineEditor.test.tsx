@@ -710,7 +710,100 @@ describe('useRoutineEditor', () => {
 
       await act(async () => result.current.turnVariationsOn());
       expect(result.current.variationsOn).toBe(true);
+      expect(result.current.draft.variations[0]?.name).toBe('Foco peito');
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it('brings back a name typed before the switch was turned off', async () => {
+      const db = seededDb();
+      const { result } = await renderEditor(db);
+      await act(async () => result.current.turnVariationsOn());
+      await act(async () => result.current.setVariationName(0, 'Peito'));
+
+      await act(async () => {
+        result.current.turnVariationsOff();
+      });
       expect(result.current.draft.variations[0]?.name ?? null).toBeNull();
+
+      await act(async () => result.current.turnVariationsOn());
+      expect(result.current.draft.variations[0]?.name).toBe('Peito');
+    });
+
+    it('forgets the name once the routine is saved with the switch off', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, {
+        name: 'Ficha C',
+        variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      const { result } = await renderEditor(db, id);
+      await act(async () => {
+        result.current.turnVariationsOff();
+      });
+
+      await act(async () => {
+        result.current.save();
+      });
+      await act(async () => result.current.turnVariationsOn());
+
+      expect(result.current.draft.variations[0]?.name ?? null).toBeNull();
+      expect(getRoutineDraft(db, id)?.draft.variations[0]?.name ?? null).toBeNull();
+    });
+
+    it('keeps the name through a save made with the switch on', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, {
+        name: 'Ficha C',
+        variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      const { result } = await renderEditor(db, id);
+      await act(async () => {
+        result.current.turnVariationsOff();
+      });
+      await act(async () => result.current.turnVariationsOn());
+      await act(async () => result.current.setName('Ficha C2'));
+
+      await act(async () => {
+        result.current.save();
+      });
+      await act(async () => {
+        result.current.turnVariationsOff();
+      });
+      await act(async () => result.current.turnVariationsOn());
+
+      expect(result.current.draft.variations[0]?.name).toBe('Foco peito');
+    });
+
+    it('does not carry the name to another routine when it is asked for one', async () => {
+      const db = seededDb();
+      const first = saveTestRoutine(db, {
+        name: 'Ficha C',
+        variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      const second = saveTestRoutine(db, {
+        name: 'Ficha D',
+        variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      const { result, rerender } = await renderHook(
+        ({ id }: { id: string }) => useRoutineEditor(id),
+        { wrapper: dbWrapper(db), initialProps: { id: first } },
+      );
+      await act(async () => {
+        result.current.turnVariationsOff();
+      });
+
+      await rerender({ id: second });
+      await act(async () => result.current.turnVariationsOn());
+      expect(result.current.draft.variations[0]?.name ?? null).toBeNull();
+
+      await rerender({ id: first });
+      expect(result.current.draft.variations[0]?.name).toBe('Foco peito');
+      await act(async () => {
+        result.current.turnVariationsOff();
+      });
+      await rerender({ id: second });
+      await rerender({ id: first });
+      await act(async () => result.current.turnVariationsOn());
+      expect(result.current.draft.variations[0]?.name).toBe('Foco peito');
     });
 
     it('turns off a variation without a name leaving the routine clean', async () => {

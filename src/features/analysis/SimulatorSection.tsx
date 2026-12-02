@@ -1,0 +1,262 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  BackHandler,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
+
+import { useDb } from '@/db/DbProvider';
+import { getLastRepsSession } from '@/db/repositories/analysisQueries';
+import { getExercise, listExercises } from '@/db/repositories/exercises';
+import {
+  barFraction,
+  combinationLetter,
+  combinationWork,
+  describeDifference,
+  fromLastSession,
+  MAX_COMBINATIONS,
+  MIN_COMBINATIONS,
+  type Combination,
+} from '@/domain/analysis/simulator';
+import { formatWork, roundedKilograms } from '@/domain/analysis/work';
+import { formatIsoDayMonth } from '@/domain/dates';
+import { formatLoad } from '@/domain/load';
+import { reportError } from '@/errors/reportError';
+import { colors, spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
+import { useToast } from '@/ui/toast/useToast';
+
+import { usePickerResult } from '../exercises/pickerResult';
+import { NumberPad } from '../workout/NumberPad';
+import { pressKey, type PadKey, type PadMode } from '../workout/numberPadInput';
+import { CombinationCard } from './CombinationCard';
+import { parseSimulatorValue, useSimulator, type SimulatorField } from './useSimulator';
+
+const SCREEN = 'Análises';
+const PICKER_TITLE = 'Escolher exercício';
+const NEVER_DONE = 'Este exercício ainda não foi feito.';
+/** More than this many combinations and the cards are drawn smaller (mockup 15, frame 2). */
+const CARDS_BEFORE_TIGHT = MIN_COMBINATIONS;
+/** A card scrolled to under the top of the list leaves its own margin visible above it. */
+const SCROLL_MARGIN = 8;
+
+/** The number pad open for one field of one combination, with what is typed and the first key's rule. */
+type Pad = { index: number; field: SimulatorField; text: string; fresh: boolean };
+
+function padMode(field: SimulatorField): PadMode {
+  return field === 'loadGrams' ? 'load' : 'reps';
+}
+
+function padText(field: SimulatorField, combination: Combination): string {
+  return field === 'loadGrams' ? formatLoad(combination.loadGrams) : String(combination[field]);
+}
+
+/**
+ * The "Simulador" section of the analyses: two to six combinations of sets × repetitions × load,
+ * the work each generates, and the difference between the biggest and the smallest. The numbers
+ * are typed on the number pad of the set screen; "Usar a última sessão de um exercício" fills
+ * combination A. Nothing here is saved: the combinations only last while the app is open.
+ */
+export function SimulatorSection() {
+  const db = useDb();
+  const toast = useToast();
+  const { items, update, add, remove, fill } = useSimulator();
+  const [pad, setPad] = useState<Pad | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const cardTops = useRef<number[]>([]);
+
+  const picker = usePickerResult((ids) => {
+    const [exerciseId] = ids;
+    if (exerciseId === undefined) return;
+    try {
+      const session = getLastRepsSession(db, exerciseId);
+      const combination = session === null ? null : fromLastSession(session.sets);
+      const name = getExercise(db, exerciseId)?.name;
+      if (session === null || combination === null || name === undefined) {
+        toast.warn({ message: NEVER_DONE });
+        return;
+      }
+      fill(0, combination, `${name}, ${formatIsoDayMonth(session.date)}`);
+    } catch (error) {
+      reportError(error, { screen: SCREEN, action: 'carregar última sessão' });
+    }
+  });
+
+  const padOpen = pad !== null;
+  useFocusEffect(
+    useCallback(() => {
+      if (!padOpen) return undefined;
+      // The hardware back button closes the pad without writing the number.
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        setPad(null);
+        return true;
+      });
+      return () => subscription.remove();
+    }, [padOpen]),
+  );
+
+  // The pad takes the bottom of the section: the card being typed in is brought to the top.
+  const padIndex = pad?.index;
+  useEffect(() => {
+    const top = padIndex === undefined ? undefined : cardTops.current[padIndex];
+    if (top !== undefined) scroll.current?.scrollTo({ y: Math.max(0, top - SCROLL_MARGIN) });
+  }, [padIndex]);
+
+  const padValue = pad ? parseSimulatorValue(pad.field, pad.text) : null;
+
+  const openPad = (index: number, field: SimulatorField) => {
+    // Moving to another number takes what was typed on the open one, as OK would; text that is
+    // not a valid number leaves that field as it was.
+    if (pad && padValue !== null) update(pad.index, { [pad.field]: padValue });
+    const combination = items[index];
+    if (combination === undefined) return;
+    setPad({ index, field, text: padText(field, combination), fresh: true });
+  };
+  const pressPadKey = (key: PadKey) =>
+    setPad((open) =>
+      open
+        ? { ...open, text: pressKey(open.text, key, padMode(open.field), open.fresh), fresh: false }
+        : open,
+    );
+  const confirmPad = () => {
+    if (!pad || padValue === null) return;
+    update(pad.index, { [pad.field]: padValue });
+    setPad(null);
+  };
+
+  const openPicker = () => {
+    let timed: string[];
+    try {
+      // A timed exercise has no work to simulate: it is shown in the picker, but cannot be chosen.
+      timed = listExercises(db)
+        .filter((exercise) => exercise.measure === 'time')
+        .map((exercise) => exercise.id);
+    } catch (error) {
+      reportError(error, { screen: SCREEN, action: 'carregar exercícios' });
+      return;
+    }
+    setPad(null);
+    picker.open({ mode: 'single', exclude: timed, title: PICKER_TITLE });
+  };
+
+  // The bar, the work on the card and the sentence must tell the same story: the bar is the
+  // share of the whole kilograms the card shows (the sentence compares those too), so two cards
+  // that both read "0 kg" never have bars of different lengths.
+  const shownWork = items.map((item): Combination => ({
+    sets: 1,
+    reps: 1,
+    loadGrams: roundedKilograms(combinationWork(item)) * 1000,
+  }));
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        ref={scroll}
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <AppText variant="caption" color={colors.textMuted} style={styles.hint}>
+          Compare combinações de séries, repetições e carga pelo trabalho.
+        </AppText>
+        <View style={styles.useLast}>
+          <Button
+            variant="outline"
+            icon="dumbbell"
+            label="Usar a última sessão de um exercício"
+            onPress={openPicker}
+          />
+        </View>
+        {items.map((item, index) => (
+          <CombinationCard
+            key={combinationLetter(index)}
+            letter={combinationLetter(index)}
+            combination={item}
+            work={formatWork(combinationWork(item))}
+            fraction={barFraction(shownWork, index)}
+            source={item.source}
+            tight={items.length > CARDS_BEFORE_TIGHT}
+            onRemove={
+              items.length > MIN_COMBINATIONS
+                ? () => {
+                    // The pad is open for a position that is about to change.
+                    setPad(null);
+                    remove(index);
+                  }
+                : null
+            }
+            editing={pad?.index === index ? { field: pad.field, text: pad.text } : null}
+            onPressField={(field) => openPad(index, field)}
+            onLayoutY={(y) => {
+              cardTops.current[index] = y;
+            }}
+          />
+        ))}
+        <View style={styles.verdict}>
+          <AppText variant="body">{describeDifference(items)}</AppText>
+        </View>
+        {items.length < MAX_COMBINATIONS ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Adicionar combinação"
+            onPress={add}
+            style={({ pressed }) => [styles.add, pressed && styles.addPressed]}
+          >
+            <Icon name="plus" size={17} color={colors.accent} />
+            <AppText variant="label" color={colors.accent}>
+              Adicionar combinação
+            </AppText>
+          </Pressable>
+        ) : null}
+      </ScrollView>
+      {pad ? (
+        <View style={styles.pad}>
+          <NumberPad
+            mode={padMode(pad.field)}
+            canConfirm={padValue !== null}
+            onKey={pressPadKey}
+            onConfirm={confirmPad}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  list: { flex: 1 },
+  listContent: { paddingBottom: spacing.xl },
+  hint: { marginTop: 10 },
+  useLast: { marginTop: 10 },
+  // The sentence of mockup 09 ".verdict": the accent's tint and its dimmed line.
+  verdict: {
+    marginTop: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.accentDim,
+    backgroundColor: colors.accentSurface,
+  },
+  add: {
+    minHeight: 44,
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: 11,
+  },
+  addPressed: { opacity: 0.8 },
+  // Full width, down to the tab bar: cancels the screen's side padding.
+  pad: { marginHorizontal: -spacing.xl },
+});

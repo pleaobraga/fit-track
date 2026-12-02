@@ -14,7 +14,8 @@ import { usePickerResult, type PickerMode } from './pickerResult';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-let mockParams: { mode?: string; exclude?: string; id?: string; name?: string } = {};
+let mockParams: { mode?: string; exclude?: string; title?: string; id?: string; name?: string } =
+  {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
@@ -47,14 +48,19 @@ function Opener({
   onPick,
   mode,
   exclude,
+  title,
 }: {
   onPick: (ids: string[]) => void;
   mode: PickerMode;
   exclude: string[];
+  title?: string;
 }) {
   const { open } = usePickerResult(onPick);
   return (
-    <Pressable accessibilityRole="button" onPress={() => open({ mode, exclude })}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => open({ mode, exclude, ...(title !== undefined ? { title } : {}) })}
+    >
       <Text>Abrir seletor</Text>
     </Pressable>
   );
@@ -63,13 +69,21 @@ function Opener({
 /** Opens the picker the way a caller does, then shows the picker with the parameters it got. */
 async function openPicker(
   db: Db,
-  { mode = 'multiple', exclude = [] }: { mode?: PickerMode; exclude?: string[] } = {},
+  {
+    mode = 'multiple',
+    exclude = [],
+    title,
+  }: { mode?: PickerMode; exclude?: string[]; title?: string } = {},
 ) {
   const onPick = jest.fn();
-  mockParams = { mode, ...(exclude.length > 0 ? { exclude: exclude.join(',') } : {}) };
+  mockParams = {
+    mode,
+    ...(title !== undefined ? { title } : {}),
+    ...(exclude.length > 0 ? { exclude: exclude.join(',') } : {}),
+  };
   await renderWithProviders(
     <>
-      <Opener onPick={onPick} mode={mode} exclude={exclude} />
+      <Opener onPick={onPick} mode={mode} exclude={exclude} title={title} />
       <ExercisePickerScreen />
     </>,
     { db },
@@ -102,6 +116,27 @@ describe('ExercisePickerScreen', () => {
     await openPicker(seededDb(), { mode: 'single' });
     expect(screen.getByText('Trocar exercício')).toBeOnTheScreen();
     expect(screen.queryByText('Adicionar exercício')).not.toBeOnTheScreen();
+  });
+
+  it('shows the given title, and "Trocar exercício" / "Adicionar exercício" without one', async () => {
+    await openPicker(seededDb(), { mode: 'single', title: 'Escolher exercício' });
+    expect(screen.getByText('Escolher exercício')).toBeOnTheScreen();
+    expect(screen.queryByText('Trocar exercício')).not.toBeOnTheScreen();
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/pick-exercise',
+      params: { mode: 'single', title: 'Escolher exercício' },
+    });
+  });
+
+  it('shows the given title in multiple mode too', async () => {
+    await openPicker(seededDb(), { mode: 'multiple', title: 'Escolher exercícios' });
+    expect(screen.getByText('Escolher exercícios')).toBeOnTheScreen();
+    expect(screen.queryByText('Adicionar exercício')).not.toBeOnTheScreen();
+  });
+
+  it('keeps the usual title when the title parameter is empty', async () => {
+    await openPicker(seededDb(), { mode: 'single', title: '' });
+    expect(screen.getByText('Trocar exercício')).toBeOnTheScreen();
   });
 
   it('lets a drag on the list close the keyboard', async () => {

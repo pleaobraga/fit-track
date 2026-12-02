@@ -9,6 +9,7 @@ import { Segmented } from '@/ui/Segmented';
 
 import { ExercisesSection } from './ExercisesSection';
 import { HistorySection } from './HistorySection';
+import { SimulatorSection } from './SimulatorSection';
 
 export type AnalysisSection = 'workouts' | 'exercises' | 'simulator';
 
@@ -35,7 +36,7 @@ export default function AnalysisScreen() {
           <HistorySection filter={historyFilter} onFilterChange={setHistoryFilter} />
         ) : null}
         {section === 'exercises' ? <ExercisesSection /> : null}
-        {section === 'simulator' ? <AppText variant="body">Simulador</AppText> : null}
+        {section === 'simulator' ? <SimulatorSection /> : null}
       </View>
     </Screen>
   );

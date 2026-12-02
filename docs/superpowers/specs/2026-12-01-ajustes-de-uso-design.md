@@ -41,12 +41,37 @@ Pedido, nas palavras do usuário: "Variação da ficha: desabilitar a ativação
 
 ## 3. Ajuste da carga
 
-A conversar. Pedido: "adicionar opção de ajuste da carga (incluindo incremento de +10 kg)."
+Pedido: "adicionar opção de ajuste da carga (incluindo incremento de +10 kg)."
+
+- Hoje os botões − e + da carga andam de um passo só, escolhido em Configurações, "Passo da carga": 0,5, 1, 2, 2,5 ou 5 kg. Tocar no número deixa digitar o valor.
+- A mudança é só nas Configurações: a lista do "Passo da carga" ganha **10 kg**. (decidido em 01/12/2026: "Só nas Configurações", entre essa opção, um salto maior na tela do treino, ou os dois)
+- A tela de registrar série não muda: continua um par de botões, andando do passo escolhido. (decidido, pela mesma escolha)
+- Não precisa de tela desenhada: é uma linha a mais numa lista que já existe.
 
 ## 4. "Próximo" sem nenhuma série feita
 
-A conversar. Pedido: "ao clicar em 'Próximo' sem nenhuma série feita no exercício atual, exibir modal perguntando se realmente deseja pular; se confirmar, pular o exercício normalmente (mesmo tendo acionado pelo botão 'Próximo')."
+Pedido: "ao clicar em 'Próximo' sem nenhuma série feita no exercício atual, exibir modal perguntando se realmente deseja pular; se confirmar, pular o exercício normalmente (mesmo tendo acionado pelo botão 'Próximo')."
+
+- Na tela de registrar série, tocar em "Próximo" num exercício sem nenhuma série feita abre uma janela de confirmação. (decidido)
+- A janela é a mesma do "Pular exercício" do lápis: título "Pular <exercício>?", com a linha "Nenhuma série foi feita neste exercício.", e os botões "Cancelar" e "Pular". (decidido: "Pular ou Cancelar", entre isso e uma terceira saída "Só ver o próximo"; a linha de texto é proposta)
+- "Pular" faz o mesmo que o pular do lápis: o exercício fica marcado como pulado, riscado no resumo, e a tela vai para o seguinte. (decidido)
+- "Cancelar" fecha a janela e a tela fica no exercício. (decidido)
+- Consequência aceita: o "Próximo" deixa de servir para passar adiante sem fazer série nem pular. Para fazer fora de ordem usa-se o resumo do treino (tocar no exercício, ou reordenar); um exercício pulado continua podendo ser retomado pelo resumo. (decidido, ao escolher sem a terceira saída)
+- Qualquer série feita no exercício, de aquecimento ou de trabalho, basta para o "Próximo" não perguntar. (proposta)
+- "Anterior" nunca pergunta. "Encerrar treino", que ocupa o lugar do "Próximo" quando tudo está feito, não muda. (proposta)
+- Não precisa de tela desenhada: a janela já existe no app.
 
 ## 5. Dia do calendário: só o que foi feito
 
-A conversar. Pedido: "ao visualizar um dia no calendário, exibir apenas as séries/treinos realmente executados, ocultando as séries planejadas que não foram feitas."
+Tela de referência: [35-dia-so-com-o-feito](telas/35-dia-so-com-o-feito.html).
+
+Pedido: "ao visualizar um dia no calendário, exibir apenas as séries/treinos realmente executados, ocultando as séries planejadas que não foram feitas."
+
+- Hoje, na visão de dia, um treino encerrado mostra todos os exercícios e todas as séries: as feitas, as previstas que não foram feitas (halteres vazados) e os exercícios pulados ou em que nada foi feito.
+- O caso que motivou o pedido: "eu tinha configurado série de aquecimento para um exercício mas eu não fiz e eles ficaram aparecendo lá na lista, eles não devem aparecer se eu não fiz". (decidido)
+- Passa a mostrar só as séries feitas; um exercício sem nenhuma série feita não aparece. (decidido)
+- Os exercícios não feitos ficam atrás de um botão no fim da lista, "2 exercícios não feitos": tocar abre a lista deles, tocar de novo recolhe. (decidido em 01/12/2026: "os exercícios não feitos poderíamos ter um botão ou algo pra mostrar a lista dos exercícios não feitos, mas a princípio eles não deveriam aparecer"; tela 35, terceira fileira) A lista aberta traz o nome, a etiqueta do grupo e o motivo, "pulado" ou "não feito", e tocar num deles abre o exercício, como hoje. O botão abre recolhido e não aparece quando todos os exercícios têm série feita. (proposta)
+- As séries não feitas de um exercício que teve outras feitas não aparecem em lugar nenhum do dia; continuam à vista ao abrir o exercício. (proposta)
+- Vale para treinos encerrados, concluídos ou não. O treino em andamento, os dias futuros e os dias com falta não mudam. (proposta)
+- Tocar no nome da ficha continua abrindo o treino inteiro, com tudo o que estava previsto; é por ali que se completa ou corrige um treino. (proposta)
+- Um treino encerrado sem nenhuma série feita (por exemplo, um treino lançado em data passada e ainda não preenchido) mostra o cabeçalho e a linha "Nenhuma série registrada." (proposta)

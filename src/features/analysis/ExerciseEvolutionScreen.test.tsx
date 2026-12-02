@@ -468,20 +468,17 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(1);
   });
 
-  it('keeps saying there is no workout when the only ones have just a warm-up, even for everything', async () => {
+  it('treats an exercise with only a warm-up done as never done, for every period', async () => {
     const { db, routineId, exerciseId, name } = evolutionDb();
     doExercise(db, routineId, name, new Date(2026, 10, 26, 18), [
       { kind: 'warmup', loadGrams: 20_000, reps: 12 },
     ]);
     await renderEvolution(db, exerciseId);
 
-    expect(screen.getByText('Nenhum treino neste período')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
-
-    expect(screen.getByText('Nenhum treino neste período')).toBeOnTheScreen();
-    expect(screen.queryByText('Este exercício ainda não foi feito')).not.toBeOnTheScreen();
+    expect(screen.getByText('Este exercício ainda não foi feito')).toBeOnTheScreen();
+    expect(screen.queryByText('Nenhum treino neste período')).not.toBeOnTheScreen();
     expect(screen.queryByText('Maior carga por treino')).not.toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Exportar dados' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Exportar dados' })).toBeDisabled();
   });
 
   it('shows the empty state and a disabled export for an exercise never done', async () => {
@@ -745,6 +742,22 @@ describe('ExerciseEvolutionScreen', () => {
       expect(lines.filter((line) => line.includes('10/05/2026'))).toEqual([]);
       expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1);
       expect(screen.queryByText('Exportar Supino reto')).not.toBeOnTheScreen();
+    });
+
+    it('leaves a workout with only a warm-up of the exercise out of the charts and the file', async () => {
+      const { db, routineId, name, exerciseId } = benchWithOldWorkout();
+      doExercise(db, routineId, name, new Date(2026, 10, 30, 18), [
+        { kind: 'warmup', loadGrams: 20_000, reps: 12 },
+      ]);
+      await renderEvolution(db, exerciseId);
+
+      expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(3);
+      await openSheet();
+      await pressExport();
+
+      const lines = String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n');
+      expect(lines.filter((line) => line.startsWith('30/11/2026'))).toEqual([]);
+      expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1);
     });
 
     it('exports the whole history when chosen', async () => {

@@ -1,7 +1,7 @@
 import type { Workout } from '@/domain/workouts/types';
 import { isDone } from '@/domain/workouts/progress';
 
-import { exercisePositions, firstDoneAt } from './position';
+import { exercisePositions, exerciseStartedAt } from './position';
 import { setsWork } from './work';
 
 export type ExerciseWork = {
@@ -22,8 +22,8 @@ export type WorkoutBreakdown = {
 };
 
 /**
- * The work of a workout by exercise (in the order they were done, then the ones with nothing done
- * in list order) and by muscle group. Timed sets stay out of the work; a group whose exercises have
+ * The work of a workout by exercise (in the order they were done, then the ones with no done work
+ * set, a warm-up alone included, in list order) and by muscle group. Timed sets stay out of the work; a group whose exercises have
  * only timed sets is left out of `byGroup`.
  */
 export function workoutBreakdown(
@@ -33,7 +33,7 @@ export function workoutBreakdown(
     workout.exercises.map((exercise, index) => ({
       key: exercise.id,
       listPosition: index,
-      firstDoneAt: firstDoneAt(exercise.sets),
+      firstDoneAt: exerciseStartedAt(exercise.sets),
     })),
     workout.pastEntry,
   );

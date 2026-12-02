@@ -16,7 +16,10 @@ export type SessionSet = {
   completedAt: number;
 };
 
-/** One ended workout with at least one done set of the exercise. */
+/**
+ * One ended workout with at least one done work set of the exercise: a workout where only its
+ * warm-up was done is not a session, because the exercise was not done.
+ */
 export type ExerciseSession = {
   workoutId: string;
   date: string; // yyyy-mm-dd
@@ -91,7 +94,7 @@ export function measuresIn(sessions: readonly ExerciseSession[]): Measure[] {
 
 /**
  * One point per session that has a done work set of the measure, oldest first. A session with only
- * warm-up sets (of that measure) gives no point. A bodyweight session is a point at 0 kg and 0 work.
+ * warm-up sets of that measure, or whose work sets are of the other measure, gives no point. A bodyweight session is a point at 0 kg and 0 work.
  */
 export function evolutionPoints(
   sessions: readonly ExerciseSession[],

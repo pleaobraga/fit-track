@@ -26,7 +26,10 @@ function textCell(value: string): string {
   return FORMULA_START.test(value) ? `'${value}` : value;
 }
 
-/** Header plus one row per done set, newest workout first, sets in list order. */
+/**
+ * Header plus one row per done set, newest workout first, sets in list order. A session already
+ * has a done work set; its done warm-up sets are written too, with the kind in the `tipo` column.
+ */
 export function csvTable(sessions: readonly ExerciseSession[], exerciseName: string): string[][] {
   const newestFirst = [...sessions].sort((a, b) => b.startedAt - a.startedAt);
   const rows: string[][] = [[...CSV_HEADER]];

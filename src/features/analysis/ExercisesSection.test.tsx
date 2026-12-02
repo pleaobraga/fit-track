@@ -87,6 +87,28 @@ describe('ExercisesSection', () => {
     expect(screen.queryByText('Puxada alta pela frente')).not.toBeOnTheScreen();
   });
 
+  it('does not count a workout with only a warm-up, and leaves out an exercise done only so', async () => {
+    const { db, routineId } = someWorkouts();
+    finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 11, 1, 9),
+      done: [
+        { exercise: 'Leg press 45°', sets: [{ kind: 'warmup', loadGrams: 40_000, reps: 12 }] },
+        {
+          exercise: 'Rosca direta com barra',
+          sets: [{ kind: 'warmup', loadGrams: 10_000, reps: 12 }],
+        },
+      ],
+    });
+    await renderWithProviders(<ExercisesSection />, { db });
+
+    expect(rowIds()).toEqual(
+      idsOf(db, 'Agachamento livre', 'Leg press 45°', 'Remada curvada com barra'),
+    );
+    expect(screen.getByText('2 treinos · última vez em 29/11')).toBeOnTheScreen();
+    expect(screen.queryByText('Rosca direta com barra')).not.toBeOnTheScreen();
+  });
+
   it('lists an archived exercise that has workouts', async () => {
     const { db } = someWorkouts();
     archiveExercise(db, exerciseId(db, 'Remada curvada com barra'));

@@ -22,8 +22,8 @@ type Props = {
 
 /**
  * What a held plate shows: a red X at its corner. The X removes the set; a press anywhere else, or
- * the back button, cancels. The plate itself is drawn by the bar underneath, so the X stays
- * invisible (but pressable) until the plate has been measured.
+ * the back button, cancels. The plate itself is drawn by the bar underneath. Until the plate has
+ * been measured there is no X at all: an X that cannot be seen must not be pressable.
  */
 export function RemoveSetOverlay({ anchor, label, onRemove, onCancel }: Props) {
   return (
@@ -41,20 +41,20 @@ export function RemoveSetOverlay({ anchor, label, onRemove, onCancel }: Props) {
         onPress={onCancel}
         style={StyleSheet.absoluteFill}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Remover ${label}`}
-        hitSlop={9}
-        onPress={onRemove}
-        style={[
-          styles.badge,
-          anchor === null
-            ? styles.unmeasured
-            : { left: anchor.x + anchor.width - BEFORE_RIGHT_EDGE, top: anchor.y - ABOVE },
-        ]}
-      >
-        <Icon name="close" size={15} color={colors.background} testID="remove-set-icon" />
-      </Pressable>
+      {anchor === null ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Remover ${label}`}
+          hitSlop={9}
+          onPress={onRemove}
+          style={[
+            styles.badge,
+            { left: anchor.x + anchor.width - BEFORE_RIGHT_EDGE, top: anchor.y - ABOVE },
+          ]}
+        >
+          <Icon name="close" size={15} color={colors.background} testID="remove-set-icon" />
+        </Pressable>
+      )}
     </Modal>
   );
 }
@@ -71,5 +71,4 @@ const styles = StyleSheet.create({
     // The ring of the screen's own colour, outside the circle like the mockup's.
     boxShadow: `0 0 0 ${RING}px ${colors.background}`,
   },
-  unmeasured: { left: 0, top: 0, opacity: 0 },
 });

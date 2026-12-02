@@ -31,13 +31,16 @@ it('places the X at the top right corner of the measured plate', async () => {
   expect(style.opacity).not.toBe(0);
 });
 
-it('keeps the X invisible but pressable until the plate is measured', async () => {
-  const { onRemove } = await setup({ anchor: null });
-  expect(StyleSheet.flatten(theX().props.style)).toMatchObject({ opacity: 0 });
+it('does not offer the X until the plate is measured', async () => {
+  const { onRemove, onCancel } = await setup({ anchor: null });
 
-  await fireEvent.press(theX());
+  expect(screen.queryByRole('button', { name: 'Remover trab. 3' })).not.toBeOnTheScreen();
+  expect(screen.queryByTestId('remove-set-icon', { includeHiddenElements: true })).toBeNull();
+  // A press where the X would be is a press on the backdrop: it cancels and removes nothing.
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancelar remoção' }));
 
-  expect(onRemove).toHaveBeenCalledTimes(1);
+  expect(onRemove).not.toHaveBeenCalled();
+  expect(onCancel).toHaveBeenCalledTimes(1);
 });
 
 it('draws the X as a full red circle of 26 with the close icon in the background colour', async () => {

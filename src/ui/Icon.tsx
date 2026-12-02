@@ -25,6 +25,7 @@ import {
   History,
   Info,
   List,
+  MapPin,
   Minus,
   Pause,
   Pencil,
@@ -34,6 +35,7 @@ import {
   Search,
   Settings2,
   SkipForward,
+  SlidersHorizontal,
   Trash2,
   TriangleAlert,
   Undo2,
@@ -96,6 +98,10 @@ const icons = {
   clock: Clock,
   // A rest day: the charging battery chosen in the mockups, never picked per screen.
   rest: BatteryCharging,
+  // The place of a workout (the pin of the place mockups).
+  'map-pin': MapPin,
+  // "Ajustes do aparelho" in the exercise menu.
+  adjust: SlidersHorizontal,
   // The backspace key of the number pad.
   backspace: Delete,
 } satisfies Record<string, LucideIcon>;

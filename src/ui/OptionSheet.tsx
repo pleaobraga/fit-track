@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
@@ -29,6 +29,8 @@ type Props<T extends string | number> = {
   value?: T;
   /** The button under the list: "Cancelar" when left out. */
   closeLabel?: string;
+  /** A row under the options, in the accent colour with its icon, that is not a choice (mockup 39, "+ Novo local"). */
+  action?: { label: string; icon: IconName; onPress: () => void };
   onSelect: (value: T) => void;
   onClose: () => void;
 };
@@ -41,12 +43,15 @@ export function OptionSheet<T extends string | number>({
   options,
   value,
   closeLabel,
+  action,
   onSelect,
   onClose,
 }: Props<T>) {
   const choosing = value !== undefined;
   // The app root provides the insets; without them (tests) the sheet has no extra room below.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  // A long list (many places) scrolls inside this height, so the title never leaves the screen.
+  const listMaxHeight = useWindowDimensions().height * LIST_MAX_SHARE;
   return (
     <Modal
       visible={visible}
@@ -70,61 +75,84 @@ export function OptionSheet<T extends string | number>({
             {subtitle}
           </AppText>
         ) : null}
-        <View accessibilityRole={choosing ? 'radiogroup' : undefined}>
-          {options.map((option) => {
-            const selected = choosing && option.value === value;
-            const isSwitch = !choosing && option.switchValue !== undefined;
-            return (
-              <Pressable
-                key={option.value}
-                accessibilityRole={choosing ? 'radio' : isSwitch ? 'switch' : 'button'}
-                // The line under the label is a hint, so the name of the row stays its label.
-                accessibilityLabel={option.description ? option.label : undefined}
-                accessibilityHint={option.description}
-                accessibilityState={
-                  choosing
-                    ? { checked: selected }
-                    : isSwitch
-                      ? { checked: option.switchValue }
-                      : undefined
-                }
-                onPress={() => onSelect(option.value)}
-                style={({ pressed }) => [
-                  styles.option,
-                  option.description !== undefined && styles.optionWithLine,
-                  pressed && styles.pressed,
-                ]}
-              >
-                {option.icon ? (
-                  <View style={styles.tile}>
-                    <Icon
-                      name={option.icon}
-                      size={20}
-                      color={colors.textSecondary}
-                      testID={`option-icon-${option.icon}`}
-                    />
-                  </View>
-                ) : null}
-                <View style={styles.text}>
-                  <AppText
-                    variant="body"
-                    style={selected && styles.selectedText}
-                    color={selected ? colors.accent : colors.text}
-                  >
-                    {option.label}
-                  </AppText>
-                  {option.description ? (
-                    <AppText variant="caption" color={colors.textMuted}>
-                      {option.description}
-                    </AppText>
+        <ScrollView
+          testID="option-list"
+          showsVerticalScrollIndicator={false}
+          style={{ maxHeight: listMaxHeight }}
+        >
+          <View accessibilityRole={choosing ? 'radiogroup' : undefined}>
+            {options.map((option) => {
+              const selected = choosing && option.value === value;
+              const isSwitch = !choosing && option.switchValue !== undefined;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole={choosing ? 'radio' : isSwitch ? 'switch' : 'button'}
+                  // The line under the label is a hint, so the name of the row stays its label.
+                  accessibilityLabel={option.description ? option.label : undefined}
+                  accessibilityHint={option.description}
+                  accessibilityState={
+                    choosing
+                      ? { checked: selected }
+                      : isSwitch
+                        ? { checked: option.switchValue }
+                        : undefined
+                  }
+                  onPress={() => onSelect(option.value)}
+                  style={({ pressed }) => [
+                    styles.option,
+                    option.description !== undefined && styles.optionWithLine,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  {option.icon ? (
+                    <View style={styles.tile}>
+                      <Icon
+                        name={option.icon}
+                        size={20}
+                        color={colors.textSecondary}
+                        testID={`option-icon-${option.icon}`}
+                      />
+                    </View>
                   ) : null}
-                </View>
-                {selected ? <Icon name="check" size={20} color={colors.accent} /> : null}
-                {isSwitch ? <SwitchTrack value={option.switchValue === true} /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
+                  <View style={styles.text}>
+                    <AppText
+                      variant="body"
+                      style={selected && styles.selectedText}
+                      color={selected ? colors.accent : colors.text}
+                    >
+                      {option.label}
+                    </AppText>
+                    {option.description ? (
+                      <AppText variant="caption" color={colors.textMuted}>
+                        {option.description}
+                      </AppText>
+                    ) : null}
+                  </View>
+                  {selected ? <Icon name="check" size={20} color={colors.accent} /> : null}
+                  {isSwitch ? <SwitchTrack value={option.switchValue === true} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+          {action ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={action.onPress}
+              style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+            >
+              <Icon
+                name={action.icon}
+                size={20}
+                color={colors.accent}
+                testID={`option-icon-${action.icon}`}
+              />
+              <AppText variant="body" color={colors.accent}>
+                {action.label}
+              </AppText>
+            </Pressable>
+          ) : null}
+        </ScrollView>
         <View style={styles.cancel}>
           <Button label={closeLabel ?? 'Cancelar'} variant="tonal" onPress={onClose} />
         </View>
@@ -132,6 +160,9 @@ export function OptionSheet<T extends string | number>({
     </Modal>
   );
 }
+
+/** The share of the window height that the options may take before they scroll. */
+const LIST_MAX_SHARE = 0.6;
 
 const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },

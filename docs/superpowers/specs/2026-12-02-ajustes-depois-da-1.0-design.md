@@ -132,6 +132,18 @@ Tela de referência: 37, opção A.
 - O trabalho da semana soma todos os treinos, de qualquer local. (proposta)
 - Entram os treinos encerrados, concluídos ou não; aquecimento não conta, pela regra "só série de trabalho conta". (proposta)
 - Semana sem treino: os dois números em zero e a frase "Nenhum treino nesta semana." (proposta)
+- O rótulo da semana é "30 nov a 6 dez", e "7 a 13 dez" quando a semana cabe num mês só. Embaixo dele vai "esta semana", "semana passada" ou, mais para trás, o ano da semana (a semana de 29 dez a 4 jan é de 2026, o ano da quinta-feira). (proposta, do plano)
+- A seta da esquerda sempre aparece, também nas semanas antes do primeiro treino. (proposta, do plano)
+- A semana escolhida, e a escolha de "Semana" no seletor, ficam lembradas enquanto a aba vive. Sem escolha, a seção mostra a semana de hoje, também depois da meia-noite de domingo. (proposta, do plano)
+- "Treinos" conta os treinos encerrados com pelo menos uma série de trabalho feita na semana; um treino encerrado sem nada feito, ou só com aquecimento, não conta. (proposta, do plano)
+- As séries de trabalho do alto contam também as séries por tempo (os "65" da tela somam as 62 das barras e as 3 por tempo do abdômen). Numa linha de grupo, as séries contam as por repetições e as por tempo. (proposta, do plano)
+- Um grupo em que só houve peso do corpo aparece com "0 kg" e sem barra. (proposta, do plano)
+- Empate de trabalho vai pela ordem do nome. Os grupos só com tempo vão do maior tempo para o menor, cada um numa frase, seguidos da frase de sempre sobre séries por tempo. (proposta, do plano)
+- As diferenças para a semana anterior são tiradas entre os quilos como aparecem na tela. (proposta, do plano)
+- Um grupo que não existia na semana anterior ganha a seta com o valor inteiro; um grupo que só existiu na semana anterior não ganha linha, e a queda aparece só no total. (proposta, do plano)
+- Sem treino na semana anterior não há seta, nem no total nem nos grupos, e o cartão diz "nenhum treino na semana anterior". Trabalho igual ao da semana anterior diz "igual à semana anterior". (proposta, do plano)
+- O grupo de uma série é o do exercício hoje, como na análise do treino, e o treino entra na semana pela sua data, o dia do começo: um treino que passa da meia-noite de domingo conta na semana em que começou. (proposta, do plano)
+- Se a leitura dos treinos falha, ficam só as setas e a semana, sem números. (proposta, do plano)
 
 ## 5. O local do treino
 
@@ -245,3 +257,4 @@ O que não muda: as fichas, os treinos e as séries já gravados continuam valen
 - Os títulos de treino continuam saindo de `workoutTitle` e companhia; o local não entra no título, aparece ao lado. (proposta)
 - Nenhuma cor nova fora de `src/theme/tokens.ts`; os ícones novos (três pontos deitados, o alfinete do local) entram por `src/ui/Icon.tsx`.
 - O teclado de números, o cronômetro, a tela acesa e a pausa não mudam de comportamento; só mudam de lugar na tela.
+- O trabalho da semana passa por `setsWork`, e o dobro dos exercícios "cada lado" da parte 2 chega a ele sem mudança na conta. (proposta, do plano)

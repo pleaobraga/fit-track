@@ -16,6 +16,11 @@ type Props = {
   screen: string;
   /** A place picked, created (it comes chosen), or null for "Sem local". The picker closes itself first. */
   onChoose: (place: Place | null) => void;
+  /**
+   * Asks to close: "Cancelar", the backdrop or back. It also fires right before `onChoose` after a
+   * choice or a save, and when saving fails for a reason other than the name (so the error toast
+   * is seen), so it does not mean "cancelled".
+   */
   onClose: () => void;
 };
 
@@ -23,6 +28,13 @@ type Props = {
 export function PlacePicker({ visible, value, screen, onChoose, onClose }: Props): ReactElement {
   const [creating, setCreating] = useState(false);
   const { places, create } = usePlaces(screen, visible);
+
+  // Closed from outside while the new place sheet was open: the next opening starts at the list.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (!visible) setCreating(false);
+  }
 
   const options: Option<string>[] = [
     ...places.map((place) => ({
@@ -44,11 +56,19 @@ export function PlacePicker({ visible, value, screen, onChoose, onClose }: Props
   };
 
   const save = (name: string) => {
-    const place = create(name);
-    if (place === null) return;
+    const result = create(name);
+    if ('failed' in result) {
+      // A name taken meanwhile is said on the sheet, which stays open. Any other failure closes both
+      // sheets: the error toast is under them (they are Modals).
+      if (result.failed === 'other') {
+        setCreating(false);
+        onClose();
+      }
+      return;
+    }
     setCreating(false);
     onClose();
-    onChoose(place);
+    onChoose(result.place);
   };
 
   return (

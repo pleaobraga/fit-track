@@ -1,12 +1,13 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
+import * as placesRepository from '@/db/repositories/places';
 import { createPlace, listPlaces, setWorkoutPlace } from '@/db/repositories/places';
+import { listErrors } from '@/errors/errorLog';
 import { seededDb } from '@/testing/routineFixtures';
 import type { Db } from '@/db/types';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
-import { expectWarning } from '@/testing/toastAssertions';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 
 import { PlacePicker } from './PlacePicker';
@@ -133,7 +134,7 @@ describe('PlacePicker', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('warns when the name was taken meanwhile, keeping the sheet open and choosing nothing', async () => {
+  it('says on the sheet that the name was taken meanwhile, keeping it open with the name and choosing nothing', async () => {
     const db = seededDb();
     const { onChoose, onClose, render } = setup(db, null);
     await render();
@@ -144,11 +145,107 @@ describe('PlacePicker', () => {
     await fireEvent.changeText(screen.getByLabelText('Nome do local'), 'Bluefit Savassi');
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
-    expectWarning('Já existe um local com esse nome.');
-    expect(screen.getByLabelText('Nome do local')).toBeOnTheScreen();
+    // The toast sits under the sheet on a phone, so the message must be on the sheet itself.
+    const sheet = screen.getByTestId('new-place-sheet');
+    expect(within(sheet).getByText('Já existe um local com esse nome.')).toBeOnTheScreen();
+    expect(within(sheet).getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    expect(screen.getByLabelText('Nome do local').props.value).toBe('Bluefit Savassi');
+    expect(screen.getByTestId('toast').props['data-kind']).toBe('warning');
     expect(onChoose).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(listPlaces(db)).toHaveLength(1);
+  });
+
+  it('closes both sheets and chooses nothing when the place cannot be created for another reason', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    const onChoose = jest.fn();
+    function Harness() {
+      const [visible, setVisible] = useState(true);
+      return (
+        <PlacePicker
+          visible={visible}
+          value={null}
+          screen="Teste"
+          onChoose={onChoose}
+          onClose={() => setVisible(false)}
+        />
+      );
+    }
+    await renderWithProviders(<Harness />, { db });
+    const failing = jest.spyOn(placesRepository, 'createPlace').mockImplementation(() => {
+      throw new Error('disk');
+    });
+
+    try {
+      await fireEvent.press(screen.getByRole('button', { name: 'Novo local' }));
+      await fireEvent.changeText(screen.getByLabelText('Nome do local'), 'Bluefit Savassi');
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    } finally {
+      failing.mockRestore();
+    }
+
+    // Neither sheet is left over the error toast.
+    expect(screen.queryByLabelText('Nome do local')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
+    expect(onChoose).not.toHaveBeenCalled();
+    expect(listPlaces(db)).toHaveLength(0);
+    expect(listErrors(db)[0]).toMatchObject({
+      message: 'disk',
+      screen: 'Teste',
+      action: 'criar local',
+    });
+    consoleError.mockRestore();
+  });
+
+  it('creates one place and chooses once when "Salvar" is pressed twice', async () => {
+    const db = seededDb();
+    const { onChoose, render } = setup(db, null);
+    await render();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Novo local' }));
+    await fireEvent.changeText(screen.getByLabelText('Nome do local'), 'Bluefit Savassi');
+    const save = screen.getByRole('button', { name: 'Salvar' });
+    await fireEvent.press(save);
+    await fireEvent.press(save);
+
+    expect(listPlaces(db)).toHaveLength(1);
+    expect(onChoose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the list, not the new place sheet, when it opens again after the parent closed it while creating', async () => {
+    const db = seededDb();
+    createPlace(db, 'Smart Fit Centro');
+    function Harness() {
+      const [visible, setVisible] = useState(true);
+      return (
+        <>
+          <Pressable accessibilityRole="button" onPress={() => setVisible(false)}>
+            <Text>fechar de fora</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setVisible(true)}>
+            <Text>abrir</Text>
+          </Pressable>
+          <PlacePicker
+            visible={visible}
+            value={null}
+            screen="Teste"
+            onChoose={jest.fn()}
+            onClose={() => setVisible(false)}
+          />
+        </>
+      );
+    }
+    await renderWithProviders(<Harness />, { db });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Novo local' }));
+    expect(screen.getByLabelText('Nome do local')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'fechar de fora' }));
+    expect(screen.queryByLabelText('Nome do local')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'abrir' }));
+
+    expect(screen.getByText('Local do treino')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Nome do local')).not.toBeOnTheScreen();
   });
 
   it('reads the places again each time it opens', async () => {

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 
 import { colors } from '@/theme/tokens';
 
@@ -216,5 +217,39 @@ describe('OptionSheet', () => {
       .getAllByText(/^(Sem local|Novo local|Cancelar)$/)
       .map((node) => String(node.props.children));
     expect(order).toEqual(['Sem local', 'Novo local', 'Cancelar']);
+  });
+
+  it('keeps the title and the close button out of the scrolling options', async () => {
+    const options = Array.from({ length: 10 }, (_, index) => ({
+      value: `place-${index}`,
+      label: `Local ${index}`,
+    }));
+    await render(
+      <OptionSheet
+        visible
+        title="Local do treino"
+        subtitle="Vem marcado o último local em que você treinou."
+        options={options}
+        value="place-0"
+        action={{ label: 'Novo local', icon: 'plus', onPress: jest.fn() }}
+        onSelect={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+
+    const list = screen.getByTestId('option-list');
+    // The options and the action scroll; the title, the subtitle and the close button do not.
+    expect(within(list).getAllByRole('radio')).toHaveLength(10);
+    expect(within(list).getByRole('button', { name: 'Novo local' })).toBeOnTheScreen();
+    expect(within(list).queryByText('Local do treino')).not.toBeOnTheScreen();
+    expect(
+      within(list).queryByText('Vem marcado o último local em que você treinou.'),
+    ).not.toBeOnTheScreen();
+    expect(within(list).queryByRole('button', { name: 'Cancelar' })).not.toBeOnTheScreen();
+    expect(screen.getByText('Local do treino')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeOnTheScreen();
+    // At most 60% of the window, and without the scroll bar.
+    expect(list).toHaveStyle({ maxHeight: Dimensions.get('window').height * 0.6 });
+    expect(list.props.showsVerticalScrollIndicator).toBe(false);
   });
 });

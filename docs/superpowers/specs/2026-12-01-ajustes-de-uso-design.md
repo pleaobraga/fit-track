@@ -4,7 +4,7 @@ Cinco mudanças pequenas pedidas pelo usuário em 01/12/2026, depois de usar a v
 
 Cada item está marcado como "decidido" (dito pelo usuário) ou "proposta" (preenchido pelo Claude, para o usuário confirmar; é construído como está escrito, salvo aviso dele).
 
-Situação: em conversa. Nada daqui faz parte da entrega 4 (análises); a construção vem depois dela, numa versão seguinte à 1.0.0, salvo aviso do usuário. (proposta)
+Situação: os cinco pontos foram conversados e decididos em 01/12/2026; falta escrever o plano. Nada daqui faz parte da entrega 4 (análises); a construção vem depois dela, numa versão seguinte à 1.0.0, salvo aviso do usuário. (proposta)
 
 ## 1. Descanso entre séries, na montagem da ficha
 
@@ -70,8 +70,10 @@ Pedido: "ao visualizar um dia no calendário, exibir apenas as séries/treinos r
 - Hoje, na visão de dia, um treino encerrado mostra todos os exercícios e todas as séries: as feitas, as previstas que não foram feitas (halteres vazados) e os exercícios pulados ou em que nada foi feito.
 - O caso que motivou o pedido: "eu tinha configurado série de aquecimento para um exercício mas eu não fiz e eles ficaram aparecendo lá na lista, eles não devem aparecer se eu não fiz". (decidido)
 - Passa a mostrar só as séries feitas; um exercício sem nenhuma série feita não aparece. (decidido)
-- Os exercícios não feitos ficam atrás de um botão no fim da lista, "2 exercícios não feitos": tocar abre a lista deles, tocar de novo recolhe. (decidido em 01/12/2026: "os exercícios não feitos poderíamos ter um botão ou algo pra mostrar a lista dos exercícios não feitos, mas a princípio eles não deveriam aparecer"; tela 35, terceira fileira) A lista aberta traz o nome, a etiqueta do grupo e o motivo, "pulado" ou "não feito", e tocar num deles abre o exercício, como hoje. O botão abre recolhido e não aparece quando todos os exercícios têm série feita. (proposta)
+- Os exercícios não feitos ficam num cartão recolhido no fim da lista, "2 exercícios não feitos", que se expande no lugar ao ser tocado, como o cartão de versão do histórico de alterações da ficha; tocar de novo recolhe. (forma do cartão decidida em 01/12/2026: "poderiam abrir como aquele elemento que expande") (decidido em 01/12/2026: "os exercícios não feitos poderíamos ter um botão ou algo pra mostrar a lista dos exercícios não feitos, mas a princípio eles não deveriam aparecer"; tela 35, terceira fileira) A lista aberta traz o nome, a etiqueta do grupo e o motivo, "pulado" ou "não feito"; o nome do exercício pulado não vem riscado (decidido: "não precisa cortar o nome do exercício"). Tocar num deles abre o exercício, como hoje. O botão abre recolhido e não aparece quando todos os exercícios têm série feita. (proposta)
 - As séries não feitas de um exercício que teve outras feitas não aparecem em lugar nenhum do dia; continuam à vista ao abrir o exercício. (proposta)
+- Aprovado pelo usuário em 01/12/2026, na forma da terceira fileira da tela 35 ("perfeito, assim está ótimo").
+- A tela "Treino concluído" (a que abre ao encerrar o treino e ao tocar no nome da ficha no dia) usa hoje a mesma lista e segue a mesma regra: só o feito, com o cartão dos não feitos. (proposta: perguntado ao usuário, que aprovou o desenho sem responder a este ponto)
 - Vale para treinos encerrados, concluídos ou não. O treino em andamento, os dias futuros e os dias com falta não mudam. (proposta)
-- Tocar no nome da ficha continua abrindo o treino inteiro, com tudo o que estava previsto; é por ali que se completa ou corrige um treino. (proposta)
+- Para completar ou corrigir um treino encerrado, abre-se o exercício (tocando nele no dia, ou no cartão dos não feitos): a tela do exercício continua mostrando todas as séries previstas. (proposta)
 - Um treino encerrado sem nenhuma série feita (por exemplo, um treino lançado em data passada e ainda não preenchido) mostra o cabeçalho e a linha "Nenhuma série registrada." (proposta)

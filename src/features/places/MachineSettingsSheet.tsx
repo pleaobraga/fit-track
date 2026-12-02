@@ -102,7 +102,6 @@ function EditRow({ draft, onName, onValue, onRemove }: RowProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Tirar ${draft.name === '' ? 'ajuste' : draft.name}`}
-          hitSlop={8}
           onPress={onRemove}
           style={styles.remove}
         >
@@ -119,22 +118,29 @@ type BodyProps = Pick<Props, 'exerciseName' | 'placeName' | 'shown' | 'onSave' |
 
 /** Mounted each time the sheet opens: it starts from the list shown then. */
 function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProps) {
-  const [startedOnFields] = useState(() => !hasSomethingToRead(shown));
+  // Whether "Cancelar" leaves the sheet: only while it is still on the fields it opened on. A save that
+  // went through ends that.
+  const [startedOnFields, setStartedOnFields] = useState(() => !hasSomethingToRead(shown));
   const [mode, setMode] = useState<Mode>(startedOnFields ? 'edit' : 'read');
   const [drafts, setDrafts] = useState<SettingDraft[]>(() => draftsFor(shown));
+  // What the last save that went through wrote, until the next edit.
+  const [savedList, setSavedList] = useState<readonly MachineSetting[]>([]);
 
-  // A save that went through: `shown` was read again together with it, so what is left to show decides
-  // between reading it and closing.
+  // A save that went through: a list was written, so there is something to read, whenever the caller's
+  // `shown` catches up with it; an empty list decides by what `shown` says is left (a place left empty on
+  // purpose is read, otherwise there is nothing and the sheet closes).
   // Closing is asked once per save, whatever else changes while the sheet goes away.
   const closeAsked = useRef(false);
   useEffect(() => {
-    if (mode !== 'saved' || closeAsked.current || hasSomethingToRead(shown)) return;
+    if (mode !== 'saved' || closeAsked.current || savedList.length > 0) return;
+    if (hasSomethingToRead(shown)) return;
     closeAsked.current = true;
     onClose();
-  }, [mode, shown, onClose]);
+  }, [mode, savedList, shown, onClose]);
 
   const edit = () => {
     setDrafts(draftsFor(shown));
+    setSavedList([]);
     setMode('edit');
   };
   const change = (key: string, patch: Partial<Pick<SettingDraft, 'name' | 'value'>>) =>
@@ -142,8 +148,11 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
       current.map((draft) => (draft.key === key ? { ...draft, ...patch } : draft)),
     );
   const save = () => {
-    if (!onSave(draftsToSettings(drafts))) return;
+    const settings = draftsToSettings(drafts);
+    if (!onSave(settings)) return;
     closeAsked.current = false;
+    setSavedList(settings);
+    setStartedOnFields(false);
     setMode('saved');
   };
   const cancel = () => {
@@ -152,6 +161,12 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
   };
 
   const editing = mode === 'edit';
+  // Reading right after a save, before the caller's `shown` has the new list: what was saved stands in, so
+  // the sheet never says the place has nothing noted.
+  const reading: ShownSettings =
+    mode === 'saved' && savedList.length > 0 && !hasSomethingToRead(shown)
+      ? { settings: [...savedList], fromDefault: false, leftEmpty: false }
+      : shown;
   return (
     <>
       <AppText variant="heading">Ajustes do aparelho</AppText>
@@ -189,13 +204,13 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
               </AppText>
             </Pressable>
           </>
-        ) : shown.settings.length === 0 ? (
+        ) : reading.settings.length === 0 ? (
           <AppText variant="body" color={colors.textMuted} style={styles.empty}>
             Nenhum ajuste anotado neste local.
           </AppText>
         ) : (
           <>
-            {shown.settings.map((setting, index) => (
+            {reading.settings.map((setting, index) => (
               <View key={index} style={styles.readRow}>
                 <AppText variant="body" color={colors.textSecondary} style={styles.readName}>
                   {setting.name}
@@ -205,7 +220,7 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
                 </AppText>
               </View>
             ))}
-            {shown.fromDefault && placeName !== null ? (
+            {reading.fromDefault && placeName !== null ? (
               <AppText variant="caption" color={colors.textMuted} style={styles.fromDefault}>
                 <AppText variant="caption" style={styles.fromDefaultLead}>
                   Do padrão.
@@ -243,8 +258,8 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
  * "Ajustes do aparelho" of an exercise at a place: opens to read (name on one side, value on the other),
  * "Editar" shows the fields. With nothing to show (and the place not left empty on purpose) it opens
  * straight on the fields. It knows nothing of workouts: the screen that opens it reads and saves.
- * `onSave` has to hand the sheet the list read again in the same update that says it went through:
- * the sheet then decides between reading it and closing.
+ * After a save that went through it reads the list it saved (whenever the caller's `shown` catches up) or,
+ * when the list saved is empty, closes unless `shown` says the place was left empty on purpose.
  */
 export function MachineSettingsSheet({ visible, onClose, ...body }: Props): ReactElement {
   // The app root provides the insets; without them (tests) the sheet has no extra room below.
@@ -301,7 +316,12 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line1,
   },
   readName: { flex: 1 },
-  readValue: { fontFamily: fontFamilies.semiBold, flexShrink: 0, maxWidth: '50%' },
+  readValue: {
+    fontFamily: fontFamilies.semiBold,
+    flexShrink: 0,
+    maxWidth: '50%',
+    textAlign: 'right',
+  },
   fromDefault: { marginTop: spacing.md },
   fromDefaultLead: { fontFamily: fontFamilies.semiBold },
   empty: { paddingVertical: spacing.md },
@@ -321,7 +341,15 @@ const styles = StyleSheet.create({
   nameField: { flex: 1 },
   valueField: { width: 86, textAlign: 'center' },
   focused: { borderColor: colors.accent },
-  remove: { width: 24, height: 48, alignItems: 'center', justifyContent: 'center' },
+  // 40 wide inside the row (a touch outside the list's content is not delivered), the icon where it was: at
+  // the right, 4 in from the edge.
+  remove: {
+    width: 40,
+    height: 48,
+    paddingRight: spacing.xs,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
   add: {
     minHeight: 48,
     flexDirection: 'row',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getMachineSettings, saveMachineSettings } from '@/db/repositories/machineSettings';
@@ -42,17 +42,15 @@ export function useMachineSettings(
     if (read.failed) reportError(read.error, { screen, action: 'ler os ajustes do aparelho' });
   }, [read, screen]);
 
-  const save = useCallback(
-    (settings: readonly MachineSetting[]): boolean => {
-      if (exerciseId === null) return false;
-      const done = attempt('gravar os ajustes do aparelho', () =>
-        saveMachineSettings(db, { exerciseId, placeId, settings }),
-      );
-      if (done) setVersion((current) => current + 1);
-      return done;
-    },
-    [attempt, db, exerciseId, placeId],
-  );
+  // Not memoised: `attempt` is a new function every render, so `save` would change with it anyway.
+  const save = (settings: readonly MachineSetting[]): boolean => {
+    if (exerciseId === null) return false;
+    const done = attempt('gravar os ajustes do aparelho', () =>
+      saveMachineSettings(db, { exerciseId, placeId, settings }),
+    );
+    if (done) setVersion((current) => current + 1);
+    return done;
+  };
 
   return { shown: read.shown, save };
 }

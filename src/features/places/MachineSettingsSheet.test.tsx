@@ -1,11 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Keyboard, StyleSheet } from 'react-native';
 
+import { createPlace } from '@/db/repositories/places';
+import type { Db } from '@/db/types';
 import type { MachineSetting, ShownSettings } from '@/domain/machineSettings';
+import { exerciseId, seededDb } from '@/testing/routineFixtures';
+import { renderWithProviders } from '@/testing/renderWithProviders';
 import { colors, spacing } from '@/theme/tokens';
 
 import { MachineSettingsSheet } from './MachineSettingsSheet';
+import { useMachineSettings } from './useMachineSettings';
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -26,6 +31,8 @@ type Overrides = {
   placeName?: string | null;
   /** What the screen reads again after a save that went through. */
   afterSave?: ShownSettings;
+  /** The screen refreshes late: `afterSave` reaches the sheet one render after the save went through. */
+  late?: boolean;
   onSave?: (settings: MachineSetting[]) => boolean;
   onClose?: () => void;
 };
@@ -37,6 +44,7 @@ type Overrides = {
 async function renderSheet({
   shown = shownOf([seat, back]),
   afterSave,
+  late = false,
   ...overrides
 }: Overrides = {}) {
   const onSave = overrides.onSave ?? jest.fn(() => true);
@@ -44,6 +52,12 @@ async function renderSheet({
   const placeName = overrides.placeName === undefined ? 'Smart Fit Centro' : overrides.placeName;
   function Screen() {
     const [current, setCurrent] = useState(shown);
+    // With `late`, the save only marks the list to read; it reaches the sheet in a render of its own, after
+    // the render that already shows the save went through.
+    const [arriving, setArriving] = useState<ShownSettings | null>(null);
+    useEffect(() => {
+      if (arriving) setCurrent(arriving);
+    }, [arriving]);
     return (
       <MachineSettingsSheet
         visible
@@ -52,7 +66,10 @@ async function renderSheet({
         shown={current}
         onSave={(settings) => {
           const done = onSave(settings);
-          if (done && afterSave) setCurrent(afterSave);
+          if (done && afterSave) {
+            if (late) setArriving(afterSave);
+            else setCurrent(afterSave);
+          }
           return done;
         }}
         onClose={onClose}
@@ -61,6 +78,26 @@ async function renderSheet({
   }
   const view = await render(<Screen />);
   return { ...view, onSave, onClose };
+}
+
+/** The sheet driven by the real hook and a real database, as the screens that open it will do. */
+async function renderWithHook(db: Db, place: string | null, onClose = jest.fn()) {
+  const exercise = exerciseId(db, 'Voador');
+  function Screen() {
+    const machine = useMachineSettings(exercise, place, 'Teste');
+    return (
+      <MachineSettingsSheet
+        visible
+        exerciseName="Voador"
+        placeName={place === null ? null : 'Smart Fit Centro'}
+        shown={machine.shown}
+        onSave={machine.save}
+        onClose={onClose}
+      />
+    );
+  }
+  await renderWithProviders(<Screen />, { db });
+  return { onClose };
 }
 
 describe('MachineSettingsSheet', () => {
@@ -359,6 +396,97 @@ describe('MachineSettingsSheet', () => {
     expect(StyleSheet.flatten(screen.getByText('Adicionar ajuste').props.style).color).toBe(
       colors.accent,
     );
+  });
+
+  describe('the first save on a machine with nothing noted', () => {
+    it('shows the new list to read, through the real hook, and does not close', async () => {
+      const db = seededDb();
+      const place = createPlace(db, 'Smart Fit Centro').id;
+      const { onClose } = await renderWithHook(db, place);
+      expect(screen.getByText('Salvar')).toBeOnTheScreen();
+
+      await fireEvent.changeText(screen.getByLabelText('Valor de Altura do banco'), '4');
+      await fireEvent.changeText(screen.getByLabelText('Valor de Encosto'), '2');
+      await fireEvent.press(screen.getByText('Salvar'));
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByText('Editar')).toBeOnTheScreen();
+      expect(screen.queryByText('Salvar')).toBeNull();
+      expect(screen.getByText('Altura do banco')).toBeOnTheScreen();
+      expect(screen.getByText('4')).toBeOnTheScreen();
+      expect(screen.getByText('Encosto')).toBeOnTheScreen();
+      expect(screen.getByText('2')).toBeOnTheScreen();
+      expect(screen.queryByText('Nenhum ajuste anotado neste local.')).toBeNull();
+    });
+
+    it('shows the new list to read when the screen refreshes one render after the save', async () => {
+      const afterSave = shownOf([seat, back]);
+      const { onClose } = await renderSheet({ shown: NOTHING, afterSave, late: true });
+      await fireEvent.changeText(screen.getByLabelText('Valor de Altura do banco'), '4');
+      await fireEvent.changeText(screen.getByLabelText('Valor de Encosto'), '2');
+
+      await fireEvent.press(screen.getByText('Salvar'));
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByText('Editar')).toBeOnTheScreen();
+      expect(screen.getByText('Altura do banco')).toBeOnTheScreen();
+      expect(screen.getByText('4')).toBeOnTheScreen();
+      expect(screen.getByText('Encosto')).toBeOnTheScreen();
+      expect(screen.getByText('2')).toBeOnTheScreen();
+      expect(screen.queryByText('Nenhum ajuste anotado neste local.')).toBeNull();
+    });
+
+    it('still closes when nothing was typed and the screen refreshes late', async () => {
+      const onClose = jest.fn();
+      await renderSheet({ shown: NOTHING, onClose, afterSave: NOTHING, late: true });
+
+      await fireEvent.press(screen.getByText('Salvar'));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('goes back to reading, not out of the sheet, on "Cancelar" after a save from the fields', async () => {
+    const onClose = jest.fn();
+    await renderSheet({ shown: NOTHING, onClose, afterSave: shownOf([seat, back]) });
+    await fireEvent.changeText(screen.getByLabelText('Valor de Encosto'), '2');
+    await fireEvent.press(screen.getByText('Salvar'));
+    expect(screen.getByText('Editar')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Editar'));
+    await fireEvent.press(screen.getByText('Cancelar'));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText('Editar')).toBeOnTheScreen();
+    expect(screen.queryByText('Salvar')).toBeNull();
+  });
+
+  it('gives the X at least 40 dp of width inside the row, at the right, without hitSlop', async () => {
+    await renderSheet({ shown: NOTHING });
+
+    const remove = screen.getByLabelText('Tirar ajuste');
+    const style = StyleSheet.flatten(remove.props.style);
+    expect(style.width).toBeGreaterThanOrEqual(40);
+    expect(style.alignItems).toBe('flex-end');
+    expect(remove.props.hitSlop).toBeUndefined();
+  });
+
+  it('keeps a 320 dp wide list holding the fields, the X and the gaps, with room left for the name', async () => {
+    await renderSheet({ shown: NOTHING });
+
+    const remove = StyleSheet.flatten(screen.getByLabelText('Tirar ajuste').props.style);
+    const value = StyleSheet.flatten(screen.getByLabelText('Valor de Encosto').props.style);
+    const gaps = 2 * spacing.sm;
+    const left = 320 - (value.width as number) - (remove.width as number) - gaps;
+    expect(left).toBeGreaterThanOrEqual(150);
+    expect(StyleSheet.flatten(screen.getByLabelText('Nome do ajuste').props.style).flex).toBe(1);
+  });
+
+  it('right-aligns a value that wraps', async () => {
+    await renderSheet({ shown: shownOf([{ name: 'Pegada', value: 'larga com os cotovelos' }]) });
+
+    const style = StyleSheet.flatten(screen.getByText('larga com os cotovelos').props.style);
+    expect(style.textAlign).toBe('right');
   });
 
   describe('with the keyboard open', () => {

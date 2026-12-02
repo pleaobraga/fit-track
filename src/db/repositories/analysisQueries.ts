@@ -162,6 +162,7 @@ export function listExerciseSessions(db: Db, exerciseId: string): ExerciseSessio
 export type AnalysisExerciseItem = {
   id: string;
   name: string;
+  groupId: string;
   groupName: string;
   workoutCount: number; // ended workouts with a done work set of it
   lastDate: string; // yyyy-mm-dd of the latest of them
@@ -173,6 +174,7 @@ export function listAnalysisExercises(db: Db): AnalysisExerciseItem[] {
     .select({
       id: exercises.id,
       name: exercises.name,
+      groupId: muscleGroups.id,
       groupName: muscleGroups.name,
       workoutCount: countDistinct(workouts.id),
       lastDate: sql<string>`max(${workouts.date})`,

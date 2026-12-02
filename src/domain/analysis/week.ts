@@ -1,4 +1,4 @@
-import { MONTH_NAMES, parseIsoDate, weekdayName } from '../dates';
+import { MONTH_NAMES, parseIsoDate } from '../dates';
 import { addDays, isoWeekday, MONTH_ABBREVIATIONS, mondayOf } from '../planning/calendar';
 
 /** The Monday `weeks` weeks after `monday` (before, when negative). */
@@ -64,8 +64,8 @@ export function nextWeekChoice(monday: string, today: string): string | null {
 export type PreviousWeekRange = {
   from: string;
   to: string;
-  /** The weekday of today ("quarta") when the range stops there; null when it is the whole week. */
-  until: string | null;
+  /** True when the range stops at the same weekday as today; false when it is the whole week. */
+  sameWeekday: boolean;
 };
 
 /**
@@ -76,7 +76,7 @@ export type PreviousWeekRange = {
 export function previousWeekRange(monday: string, today: string): PreviousWeekRange {
   const from = shiftWeek(monday, -1);
   if (monday === mondayOf(today) && isoWeekday(today) < 7) {
-    return { from, to: addDays(today, -7), until: weekdayName(parseIsoDate(today)) };
+    return { from, to: addDays(today, -7), sameWeekday: true };
   }
-  return { from, to: weekEnd(from), until: null };
+  return { from, to: weekEnd(from), sameWeekday: false };
 }

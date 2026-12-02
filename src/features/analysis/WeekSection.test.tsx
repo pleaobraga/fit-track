@@ -120,9 +120,8 @@ function twoWeeks() {
   return { db, routineId };
 }
 
-const QUADRICEPS =
-  'Quadríceps, 3.400 kg, 3 séries, 1.400 kg a mais que na semana anterior até quarta';
-const PEITO = 'Peito, 550 kg, 2 séries, 50 kg a menos que na semana anterior até quarta';
+const QUADRICEPS = 'Quadríceps, 3.400 kg, 3 séries, 1.400 kg a mais em 7 dias';
+const PEITO = 'Peito, 550 kg, 2 séries, 50 kg a menos em 7 dias';
 
 beforeEach(() => onWeekChange.mockClear());
 
@@ -148,7 +147,7 @@ describe('WeekSection', () => {
     expect(screen.getByText('3.950 kg')).toBeOnTheScreen();
     expect(screen.getByText('1.350 kg')).toBeOnTheScreen();
     expect(screen.getAllByTestId('diff-up').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('que na semana anterior até quarta')).toHaveLength(1);
+    expect(screen.getAllByText('em 7 dias')).toHaveLength(1);
     expect(screen.getByText('Treinos')).toBeOnTheScreen();
     expect(screen.getByText('2')).toBeOnTheScreen();
     expect(screen.getByText('7 séries de trabalho')).toBeOnTheScreen();
@@ -222,7 +221,7 @@ describe('WeekSection', () => {
     expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('diff-down')).not.toBeOnTheScreen();
     expect(screen.getByLabelText('Quadríceps, 2.000 kg, 2 séries')).toBeOnTheScreen();
-    expect(screen.queryByText(/até quarta/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/7 dias/)).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Próxima semana' }));
     expect(onWeekChange).toHaveBeenLastCalledWith(null);
@@ -240,13 +239,13 @@ describe('WeekSection', () => {
     });
     await renderWithProviders(<Harness />, { db });
 
-    expect(screen.getByText('que na semana anterior até quarta')).toBeOnTheScreen();
+    expect(screen.getByText('em 7 dias')).toBeOnTheScreen();
     expect(screen.getByLabelText(QUADRICEPS)).toBeOnTheScreen();
-    expect(screen.getByLabelText(QUADRICEPS).props.accessibilityLabel).toMatch(/até quarta$/);
+    expect(screen.getByLabelText(QUADRICEPS).props.accessibilityLabel).toMatch(/em 7 dias$/);
     expect(screen.getByText('1.350 kg')).toBeOnTheScreen();
   });
 
-  it('says "nenhum treino na semana anterior até quarta" when that range has no workout', async () => {
+  it('says "nenhum treino 7 dias atrás" when that range has no workout', async () => {
     const db = seededDb();
     const routineId = routineWithThreeExercises(db);
     // Only the Thursday of the week before, which Wednesday leaves out.
@@ -262,8 +261,36 @@ describe('WeekSection', () => {
     });
     await renderWithProviders(<Harness />, { db });
 
-    expect(screen.getByText('nenhum treino na semana anterior até quarta')).toBeOnTheScreen();
+    expect(screen.getByText('nenhum treino 7 dias atrás')).toBeOnTheScreen();
     expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
+  });
+
+  it('speaks a group equal to the same weekday of the week before as "igual a 7 dias atrás"', async () => {
+    const db = seededDb();
+    const routineId = routineWithThreeExercises(db);
+    // Tuesday 24/11 and Tuesday 1/12: the same 1.000 kg of Leg press; the Thursday is left out.
+    finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 24, 18, 0),
+      done: [{ exercise: 'Leg press 45°', sets: [warmup, work(100)] }],
+    });
+    finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 26, 18, 0),
+      done: [{ exercise: 'Leg press 45°', sets: [warmup, work(300)] }],
+    });
+    finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 11, 1, 18, 0),
+      done: [{ exercise: 'Leg press 45°', sets: [warmup, work(100)] }],
+    });
+    await renderWithProviders(<Harness />, { db });
+
+    expect(
+      screen.getByLabelText('Quadríceps, 1.000 kg, 1 série, igual a 7 dias atrás'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('igual a 7 dias atrás')).toBeOnTheScreen();
+    expect(screen.queryByText(/semana anterior/)).not.toBeOnTheScreen();
   });
 
   it('says "Nenhum treino nesta semana." with both numbers at zero', async () => {

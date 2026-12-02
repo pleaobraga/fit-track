@@ -19,6 +19,18 @@ describe('tagFitsBeside', () => {
     expect(tagFitsBeside({ rowWidth: 300, nameLineWidths: [exact + 1], tagWidth: 70 })).toBe(false);
   });
 
+  it('compares the name as the screen draws it, rounded up to a whole pixel', () => {
+    const exact = 300 - TAG_GAP - 70;
+    expect(tagFitsBeside({ rowWidth: 300, nameLineWidths: [exact - 0.4], tagWidth: 70 })).toBe(
+      true,
+    );
+    expect(tagFitsBeside({ rowWidth: 300, nameLineWidths: [exact + 0.4], tagWidth: 70 })).toBe(
+      false,
+    );
+    // 221,2 fits a row of 299,5 on paper, but is drawn on 222: with the gap and the tag, 300.
+    expect(tagFitsBeside({ rowWidth: 299.5, nameLineWidths: [221.2], tagWidth: 70 })).toBe(false);
+  });
+
   it('sends the tag down when there are no lines to go by', () => {
     expect(tagFitsBeside({ rowWidth: 300, nameLineWidths: [], tagWidth: 70 })).toBe(false);
   });

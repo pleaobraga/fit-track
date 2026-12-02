@@ -168,4 +168,53 @@ describe('OptionSheet', () => {
     await fireEvent.press(total);
     expect(onSelect).toHaveBeenCalledWith('total');
   });
+
+  it('draws an action row under the options, not a choice, and reports its press without closing', async () => {
+    const onSelect = jest.fn();
+    const onClose = jest.fn();
+    const onPress = jest.fn();
+    await render(
+      <OptionSheet
+        visible
+        title="Local do treino"
+        options={[
+          { value: 'a', label: 'Smart Fit Centro' },
+          { value: 'none', label: 'Sem local' },
+        ]}
+        value="a"
+        action={{ label: 'Novo local', icon: 'plus', onPress }}
+        onSelect={onSelect}
+        onClose={onClose}
+      />,
+    );
+
+    // Not a radio: the group keeps its two choices, one of them checked.
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    const action = screen.getByRole('button', { name: 'Novo local' });
+    expect(within(action).getByText('Novo local')).toHaveStyle({ color: colors.accent });
+    expect(within(action).getByTestId('option-icon-plus', hidden)).toBeOnTheScreen();
+    await fireEvent.press(action);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('draws the action row between the last option and the close button', async () => {
+    await render(
+      <OptionSheet
+        visible
+        title="Local do treino"
+        options={[{ value: 'none', label: 'Sem local' }]}
+        value="none"
+        action={{ label: 'Novo local', icon: 'plus', onPress: jest.fn() }}
+        onSelect={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+
+    const order = screen
+      .getAllByText(/^(Sem local|Novo local|Cancelar)$/)
+      .map((node) => String(node.props.children));
+    expect(order).toEqual(['Sem local', 'Novo local', 'Cancelar']);
+  });
 });

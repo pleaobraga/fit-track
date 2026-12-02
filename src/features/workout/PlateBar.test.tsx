@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { answerMeasureInWindow } from '@/testing/measureInWindow';
 import { colors } from '@/theme/tokens';
 
 import { PlateBar, type PlateBarItem } from './PlateBar';
@@ -413,13 +414,7 @@ describe('removing', () => {
   });
 
   it('reports where the plate is once it is measured', async () => {
-    const measure = jest
-      .spyOn(View.prototype, 'measureInWindow')
-
-      .mockImplementation((...args: unknown[]) => {
-        const [callback] = args;
-        if (typeof callback === 'function') callback(120, 340, 50, 34);
-      });
+    const measure = answerMeasureInWindow({ x: 120, y: 340, width: 50, height: 34 });
     const onLongPressItem = jest.fn();
     await render(
       <PlateBar items={stored} size="large" onPressItem={noop} onLongPressItem={onLongPressItem} />,

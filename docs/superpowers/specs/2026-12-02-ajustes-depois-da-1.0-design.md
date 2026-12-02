@@ -136,6 +136,9 @@ Tela de referência: 38.
 - No simulador, o campo da carga de uma combinação "cada lado" se chama "Cada lado" (nas outras, "Carga"). Mudar um número à mão não muda o tipo da combinação: ele vem do exercício. (proposta, do plano)
 - Na ficha, a coluna da carga prevista de um exercício "cada lado" se chama "Cada lado" (nos outros, "Carga"). Trocar um exercício na ficha mantém os números previstos, que passam a valer no tipo do exercício novo. (proposta, do plano)
 - Numa série por fazer de um treino em andamento, a carga prevista, que é uma cópia da ficha, não é convertida quando o tipo muda. Só o número do cartão da série da vez é convertido; as séries seguintes leem o número previsto no tipo novo. (proposta, do plano)
+- Trocar o tipo e voltar, sem mexer no número, devolve o número que estava no cartão (17,5 kg no total vira 8,8 de cada lado e, voltando, 17,5 de novo); se o número foi mexido no meio, vale a conversão normal. (decidido pelo usuário em 02/12/2026)
+- Com a comparação desligada, a tabela sob os halteres mostra cada série como foi anotada, mesmo quando o tipo foi trocado no meio do exercício e séries anotadas como soma ficam ao lado de séries anotadas por lado. (decidido pelo usuário em 02/12/2026)
+- Num exercício "cada lado" com carga zero, a frase mostra só "cada lado", sem a soma; a soma em amarelo aparece com qualquer carga acima de zero. (decidido pelo usuário em 02/12/2026)
 
 ## 4. Análises: o volume da semana
 

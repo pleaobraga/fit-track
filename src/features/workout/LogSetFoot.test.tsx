@@ -20,6 +20,15 @@ async function renderFoot(action: Action, props: Partial<Parameters<typeof LogSe
 }
 
 describe('LogSetFoot', () => {
+  // The guard reads `Date.now` through `footClock`; a test moves it by itself.
+  let now: jest.SpyInstance<number, []>;
+  let at = 1_000_000;
+  beforeEach(() => {
+    at = 1_000_000;
+    now = jest.spyOn(Date, 'now').mockImplementation(() => at);
+  });
+  afterEach(() => now.mockRestore());
+
   it.each<[string, Action, string, string]>([
     ['Concluir série', { type: 'conclude' }, 'check', 'foot-icon-check'],
     ['Salvar correção', { type: 'saveCorrection' }, 'check', 'foot-icon-check'],
@@ -62,6 +71,7 @@ describe('LogSetFoot', () => {
     });
     expect(within(button).getByText('Voador')).toBeOnTheScreen();
     expect(screen.queryByTestId(/^foot-icon-/, hidden)).toBeNull();
+    at += ACTION_CHANGE_GUARD_MS;
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -91,20 +101,39 @@ describe('LogSetFoot', () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  describe('after the action changes', () => {
-    let now: jest.SpyInstance<number, []>;
-    let at = 1_000_000;
-    beforeEach(() => {
-      at = 1_000_000;
-      now = jest.spyOn(Date, 'now').mockImplementation(() => at);
-    });
-    afterEach(() => now.mockRestore());
+  describe('the guard', () => {
+    it('ignores presses for 500 ms after mounting, whatever the action', async () => {
+      const actions: Action[] = [
+        { type: 'conclude' },
+        { type: 'saveCorrection' },
+        { type: 'startStopwatch' },
+        { type: 'stopStopwatch' },
+        { type: 'nextExercise', position: 1 },
+        { type: 'finish' },
+        { type: 'back' },
+      ];
+      for (const action of actions) {
+        at = 1_000_000;
+        const { onPress, unmount } = await renderFoot(action, { nextName: 'Voador' });
+        const button = screen.getByRole('button');
+        at += 100;
+        await fireEvent.press(button);
+        at += ACTION_CHANGE_GUARD_MS - 100 - 1;
+        await fireEvent.press(button);
+        expect(onPress).not.toHaveBeenCalled();
 
-    it('ignores presses for 500 ms after the action changes, and not on the first action', async () => {
+        at += 1;
+        await fireEvent.press(button);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        await unmount();
+      }
+    });
+
+    it('ignores presses for 500 ms after the action changes', async () => {
       const onPress = jest.fn();
       const props = { color: colors.accent, enabled: true, nextName: 'Voador', onPress };
       const view = await render(<LogSetFoot action={conclude} {...props} />);
-      // The first action after mounting has no guard.
+      at += ACTION_CHANGE_GUARD_MS;
       await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
       expect(onPress).toHaveBeenCalledTimes(1);
 
@@ -127,6 +156,7 @@ describe('LogSetFoot', () => {
       const onPress = jest.fn();
       const props = { color: colors.accent, enabled: true, onPress };
       const view = await render(<LogSetFoot action={conclude} {...props} />);
+      at += ACTION_CHANGE_GUARD_MS;
       await view.rerender(<LogSetFoot action={{ type: 'pad' }} {...props} />);
       expect(screen.queryByTestId('log-set-foot')).toBeNull();
 
@@ -143,6 +173,7 @@ describe('LogSetFoot', () => {
       const onPress = jest.fn();
       const props = { color: colors.accent, enabled: true, onPress };
       const view = await render(<LogSetFoot action={conclude} {...props} />);
+      at += ACTION_CHANGE_GUARD_MS;
       await view.rerender(<LogSetFoot action={{ type: 'conclude' }} {...props} />);
       await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
       expect(onPress).toHaveBeenCalledTimes(1);

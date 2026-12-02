@@ -1713,6 +1713,22 @@ describe('LogSetScreen', () => {
       expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
     });
 
+    it('ignores a tap on the foot for 500 ms after the screen opens, then takes it', async () => {
+      let now = 50_000;
+      footTime.mockImplementation(() => now);
+      const setup = fixture();
+      await renderLogSet(setup);
+
+      // The second tap of a double tap on the button that opened this screen.
+      now += 100;
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+
+      now += ACTION_CHANGE_GUARD_MS - 100;
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
+    });
+
     it('dims the foot with the rest of the screen while paused, and it takes no touch', async () => {
       const setup = fixture();
       await renderLogSet(setup);
@@ -2380,6 +2396,8 @@ describe('LogSetScreen: sets measured by time', () => {
     footTime.mockImplementation(() => now);
     const setup = timedFixture();
     await renderLogSet(setup);
+    // Past the guard of the screen just opened.
+    now += ACTION_CHANGE_GUARD_MS;
     await startStopwatch();
     await elapse(30_000);
     now += 1_000;

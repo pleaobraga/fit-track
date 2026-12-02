@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getExercise } from '@/db/repositories/exercises';
+import { lastUsedPlace, type Place } from '@/db/repositories/places';
 import { getNextPlannedDates } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { getSettings } from '@/db/repositories/settings';
@@ -109,10 +110,12 @@ export function toStartInput(
   routineId: string,
   variationIndex: number,
   list: ReviewExercise[],
+  placeId: string | null,
 ): StartWorkoutInput {
   return {
     routineId,
     variationIndex,
+    placeId,
     exercises: list.map((item) => ({
       exerciseId: item.exerciseId,
       originalExerciseId:
@@ -135,6 +138,8 @@ export type Review = {
   restSeconds: number;
   secondsPerSet: number;
   list: ReviewExercise[];
+  /** Where the workout is going to be done; null for "Sem local". Kept when the routine or variation changes. */
+  place: Place | null;
 };
 
 /** The routine as stored, to start a variation over, and what is on the screen from it. */
@@ -142,9 +147,14 @@ type Opened = { draft: RoutineDraft; review: Review };
 
 /**
  * The routine opened on its next variation, or on the one due on `date` (a past day a workout is
- * launched for); `null` when it does not exist.
+ * launched for), at `place`; `null` when it does not exist.
  */
-function openRoutine(db: Db, routineId: string, date: string | null): Opened | null {
+function openRoutine(
+  db: Db,
+  routineId: string,
+  date: string | null,
+  place: Place | null,
+): Opened | null {
   const stored = getRoutineDraft(db, routineId);
   if (!stored) return null;
   const { draft } = stored;
@@ -164,6 +174,7 @@ function openRoutine(db: Db, routineId: string, date: string | null): Opened | n
     restSeconds: draft.restSeconds ?? settings.defaultRestSeconds,
     secondsPerSet: settings.secondsPerSet,
     list: reviewExercises(draft, nextIndex),
+    place,
   };
   return { draft, review };
 }
@@ -184,6 +195,11 @@ export type ReviewDraftApi = {
   /** Drags the exercise at position `from` to position `to`. */
   move(from: number, to: number): void;
   add(exerciseIds: string[]): void;
+  /**
+   * Changes the place. In this part the list stays as it is; part 5 puts here the switch to the place's
+   * own routine (and the list back to its start), when the place has one.
+   */
+  selectPlace(place: Place | null): void;
 };
 
 function lookUp(db: Db, id: string): ExerciseInfo {
@@ -208,7 +224,7 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     failure: unknown;
   }>(() => {
     try {
-      const opened = openRoutine(db, routineId, date);
+      const opened = openRoutine(db, routineId, date, lastUsedPlace(db));
       if (opened === null) {
         const failure = new Error(`Routine not found: ${routineId}`);
         return { opened, options: [], nextDates: {}, failure };
@@ -254,14 +270,23 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
   const selectRoutine = useCallback(
     (id: string) => {
       try {
-        const next = openRoutine(db, id, date);
+        const place = opened?.review.place ?? null;
+        const next = openRoutine(db, id, date, place);
         if (next === null) throw new Error(`Routine not found: ${id}`);
         setOpened(next);
       } catch (error) {
         reportError(error, { screen: SCREEN, action: 'trocar ficha' });
       }
     },
-    [db, date],
+    [db, date, opened],
+  );
+
+  const selectPlace = useCallback(
+    (place: Place | null) =>
+      setOpened((current) =>
+        current === null ? current : { draft: current.draft, review: { ...current.review, place } },
+      ),
+    [],
   );
 
   const changeList = useCallback(
@@ -320,5 +345,6 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     remove,
     move,
     add,
+    selectPlace,
   };
 }

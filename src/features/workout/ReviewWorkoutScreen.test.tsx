@@ -6,6 +6,7 @@ import {
 } from 'react-native-gesture-handler';
 
 import { getCalendarDays, registerAbsence } from '@/db/repositories/planning';
+import { createPlace, listPlaces, setWorkoutPlace } from '@/db/repositories/places';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { listStartOptions } from '@/db/repositories/workoutQueries';
 import { deleteWorkout, finishWorkout } from '@/db/repositories/workoutLifecycle';
@@ -14,6 +15,7 @@ import { workouts } from '@/db/schema';
 import { todayIsoDate } from '@/domain/dates';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { listErrors } from '@/errors/errorLog';
+import { finishTestWorkout } from '@/testing/analysisFixtures';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';
@@ -1131,5 +1133,185 @@ describe('ReviewWorkoutScreen launching a workout for a past day', () => {
 
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(workoutCount(db)).toBe(0);
+  });
+});
+
+describe('ReviewWorkoutScreen place', () => {
+  const DAY = '2026-11-25';
+
+  /** An ended workout of the routine on a day of November 2026, at the place (or none). */
+  function workoutAt(db: TestDb, routineId: string, day: number, placeId: string | null) {
+    const id = finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, day, 18, 20),
+      done: [{ exercise: 'Leg press 45°', sets: [{ kind: 'work', loadGrams: 80000, reps: 10 }] }],
+    });
+    setWorkoutPlace(db, id, placeId);
+  }
+
+  async function choose(name: string) {
+    await fireEvent.press(screen.getByRole('button', { name: /^Local: / }));
+    await fireEvent.press(screen.getByRole('radio', { name }));
+  }
+
+  it('shows the field "Local" with the place of the last workout', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    workoutAt(db, routineId, 20, smartFit.id);
+    await renderReview(db, routineId);
+
+    expect(screen.getByText('Local')).toBeOnTheScreen();
+    const field = screen.getByRole('button', { name: 'Local: Smart Fit Centro' });
+    expect(within(field).getByText('Smart Fit Centro')).toBeOnTheScreen();
+  });
+
+  it('shows "Sem local" in the field for a database with no place', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+
+    const field = screen.getByRole('button', { name: 'Local: sem local' });
+    expect(within(field).getByText('Sem local')).toBeOnTheScreen();
+  });
+
+  it('shows "sem local" when the last workout had none, although an older one had a place', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    workoutAt(db, routineId, 20, smartFit.id);
+    workoutAt(db, routineId, 22, null);
+    await renderReview(db, routineId);
+
+    expect(screen.getByRole('button', { name: 'Local: sem local' })).toBeOnTheScreen();
+  });
+
+  it('keeps a long place name on one line, cut with an ellipsis', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const name = 'Academia do Condomínio Residencial das Palmeiras Azuis';
+    const place = createPlace(db, name);
+    workoutAt(db, routineId, 20, place.id);
+    await renderReview(db, routineId);
+
+    const text = within(screen.getByRole('button', { name: `Local: ${name}` })).getByText(name);
+    expect(text.props.numberOfLines).toBe(1);
+  });
+
+  it('starts the workout at the place chosen in the sheet', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    workoutAt(db, routineId, 20, smartFit.id);
+    await renderReview(db, routineId);
+
+    await choose('Bluefit Savassi');
+    expect(screen.getByRole('button', { name: 'Local: Bluefit Savassi' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    expect(getActiveWorkout(db)?.placeId).toBe(bluefit.id);
+    expect(listErrors(db)).toHaveLength(0);
+  });
+
+  it('starts the workout at the place that came marked', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    workoutAt(db, routineId, 20, smartFit.id);
+    await renderReview(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    expect(getActiveWorkout(db)?.placeId).toBe(smartFit.id);
+  });
+
+  it('starts the workout without place when "Sem local" is chosen', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    workoutAt(db, routineId, 20, smartFit.id);
+    await renderReview(db, routineId);
+
+    await choose('Sem local');
+    expect(screen.getByRole('button', { name: 'Local: sem local' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    expect(getActiveWorkout(db)?.placeId).toBeNull();
+  });
+
+  it('creates a place from the sheet and starts the workout there', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Local: / }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Novo local' }));
+    await fireEvent.changeText(screen.getByLabelText('Nome do local'), 'Bluefit Savassi');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    const created = listPlaces(db).find((place) => place.name === 'Bluefit Savassi');
+    expect(created).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Local: Bluefit Savassi' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    expect(getActiveWorkout(db)?.placeId).toBe(created?.id);
+  });
+
+  it('keeps the list as changed when the place is chosen', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    createPlace(db, 'Bluefit Savassi');
+    await renderReview(db, routineId);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar Remada curvada com barra do treino de hoje' }),
+    );
+
+    await choose('Bluefit Savassi');
+
+    expect(listedNames()).toEqual([
+      'Leg press 45°',
+      'Puxada alta pela frente',
+      'Rosca direta com barra',
+    ]);
+  });
+
+  it('keeps the place when the variation is changed', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    createPlace(db, 'Bluefit Savassi');
+    await renderReview(db, routineId);
+
+    await choose('Bluefit Savassi');
+    await fireEvent.press(screen.getByRole('button', { name: /A2/ }));
+
+    expect(screen.getByRole('button', { name: 'Local: Bluefit Savassi' })).toBeOnTheScreen();
+  });
+
+  it('launches a past workout at the place chosen', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    await renderReview(db, routineId, DAY);
+
+    await choose('Bluefit Savassi');
+    await fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+
+    const [row] = db.select().from(workouts).all();
+    expect(getWorkout(db, row?.id ?? '')?.placeId).toBe(bluefit.id);
+    expect(listErrors(db)).toHaveLength(0);
+  });
+
+  it('does not change a place the workout leaves from when the sheet is cancelled', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    workoutAt(db, routineId, 20, smartFit.id);
+    await renderReview(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Local: Smart Fit Centro' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.getByRole('button', { name: 'Local: Smart Fit Centro' })).toBeOnTheScreen();
   });
 });

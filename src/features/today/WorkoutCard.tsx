@@ -5,6 +5,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
+import { PlaceLine } from '../places/PlaceLine';
 import { RoutineGroups } from '../routines/RoutineGroups';
 
 type Props = {
@@ -12,6 +13,8 @@ type Props = {
   title: string;
   /** The clock line under the title, such as "início 18:18, 26 min". */
   detail: string;
+  /** The place's name; null or absent: no line. */
+  place?: string | null;
   groups: string[];
   /** Marks a workout that ended without being concluded. */
   notConcluded?: boolean;
@@ -26,6 +29,7 @@ export function WorkoutCard({
   testID,
   title,
   detail,
+  place = null,
   groups,
   notConcluded = false,
   onPress,
@@ -42,6 +46,11 @@ export function WorkoutCard({
           {detail}
         </AppText>
       </View>
+      {place === null ? null : (
+        <View style={styles.place}>
+          <PlaceLine name={place} />
+        </View>
+      )}
       <RoutineGroups groups={groups} />
       {notConcluded ? (
         <View style={styles.flag}>
@@ -83,6 +92,7 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: colors.surface2 },
   detail: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
+  place: { marginTop: spacing.xs },
   flag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md },
   action: { marginTop: spacing.lg },
 });

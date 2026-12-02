@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import { deleteWorkout, finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
@@ -79,6 +80,43 @@ describe('IncompleteWorkoutsScreen', () => {
     await fireEvent.press(screen.getByTestId(`incomplete-row-${older}`));
 
     expect(mockPush).toHaveBeenCalledWith(`/workout/${older}`);
+  });
+
+  it('adds the place to the day line of a workout that had one, and only to that one', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const placed = incompleteWorkout(db, routineId, 0, new Date(2026, 10, 27, 18, 5));
+    incompleteWorkout(db, routineId, 1, new Date(2026, 10, 25, 19, 2));
+    setWorkoutPlace(db, placed, createPlace(db, 'Smart Fit Centro').id);
+    await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
+
+    expect(screen.getByText('sexta, 27/11, 18:05 a 18:41 · Smart Fit Centro')).toBeOnTheScreen();
+    expect(screen.getByText('quarta, 25/11, 19:02 a 19:38')).toBeOnTheScreen();
+  });
+
+  it('adds the place after "horário não informado" for a launched workout that had one', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = launchTestPastWorkout(db, { routineId, date: '2026-11-25', today: '2026-11-30' });
+    setWorkoutPlace(db, id, createPlace(db, 'Bluefit Savassi').id);
+    await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
+
+    expect(
+      screen.getByText('quarta, 25/11, horário não informado · Bluefit Savassi'),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps the day line of a workout with a 40-character place on one line', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = incompleteWorkout(db, routineId, 0, new Date(2026, 10, 27, 18, 5));
+    const name = 'Academia do Bairro Alto da Boa Vista 24h';
+    setWorkoutPlace(db, id, createPlace(db, name).id);
+    await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
+
+    expect(name).toHaveLength(40);
+    const line = screen.getByText(`sexta, 27/11, 18:05 a 18:41 · ${name}`);
+    expect(line.props.numberOfLines).toBe(1);
   });
 
   it('says the time was not informed for a launched workout, and shows the times of the others', async () => {

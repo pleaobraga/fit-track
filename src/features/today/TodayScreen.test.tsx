@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 
 import { listErrors } from '@/errors/errorLog';
+import { createPlace } from '@/db/repositories/places';
 import * as planning from '@/db/repositories/planning';
 import { ensurePlanningSince, registerAbsence } from '@/db/repositories/planning';
 import { absences } from '@/db/schema';
@@ -287,6 +288,57 @@ describe('TodayScreen', () => {
 
     await fireEvent.press(screen.getByTestId(`workout-card-${done}`));
     expect(mockPush).toHaveBeenCalledWith(`/workout/${done}`);
+  });
+
+  it('shows the place of the workout in progress and of the ones done today, and nothing for one without', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const place = createPlace(db, 'Smart Fit Centro');
+    const withPlace = startTestWorkout(db, {
+      routineId,
+      now: startedAt - 40 * minute,
+      placeId: place.id,
+    });
+    doSets(db, withPlace, startedAt - 40 * minute);
+    finishWorkout(db, withPlace);
+    // Older data: a version that allowed two workouts on a day.
+    const without = withSecondWorkoutOn(db, '2026-11-30', () =>
+      startTestWorkout(db, { routineId, variationIndex: 1, now: startedAt }),
+    );
+    doSets(db, without, startedAt, 1);
+    finishWorkout(db, without);
+    await renderWithProviders(<TodayScreen />, { db });
+
+    const placed = within(screen.getByTestId(`workout-card-${withPlace}`));
+    expect(placed.getByLabelText('Local: Smart Fit Centro')).toBeOnTheScreen();
+    expect(placed.getByText('Smart Fit Centro')).toBeOnTheScreen();
+    const plain = within(screen.getByTestId(`workout-card-${without}`));
+    expect(plain.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/^Local:/)).toHaveLength(1);
+  });
+
+  it('shows the place of the workout in progress under the clock line', async () => {
+    jest.setSystemTime(startedAt + 26 * minute);
+    const db = seededDb();
+    const place = createPlace(db, 'Bluefit Savassi');
+    const id = startTestWorkout(db, { now: startedAt, placeId: place.id });
+    resetLaunchResumeForTests();
+    await renderWithProviders(<TodayScreen />, { db });
+
+    const card = within(screen.getByTestId(`workout-card-${id}`));
+    expect(card.getByLabelText('Local: Bluefit Savassi')).toBeOnTheScreen();
+    expect(card.getByText('início 18:18, 26 min')).toBeOnTheScreen();
+  });
+
+  it('shows no place line on any card when no workout has a place', async () => {
+    jest.setSystemTime(startedAt + 26 * minute);
+    const db = seededDb();
+    saveTestRoutine(db);
+    startTestWorkout(db, { now: startedAt });
+    resetLaunchResumeForTests();
+    await renderWithProviders(<TodayScreen />, { db });
+
+    expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
   });
 
   it('closes a workout left open on an earlier day before showing anything', async () => {

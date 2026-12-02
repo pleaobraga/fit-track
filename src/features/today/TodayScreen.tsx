@@ -142,6 +142,7 @@ export default function TodayScreen() {
             detail={`início ${formatTime(active.startedAt)}, ${formatMinutes(
               elapsedNow(active, now.getTime()) / SECOND_MS,
             )}`}
+            place={active.placeName}
             groups={[...new Set(active.exercises.map((item) => item.groupName))]}
           >
             <Button
@@ -165,6 +166,7 @@ export default function TodayScreen() {
                   detail={`${formatTime(item.startedAt)} a ${formatTime(
                     item.endedAt ?? item.startedAt,
                   )}, ${formatMinutes(item.durationMs / SECOND_MS)}`}
+                  place={item.placeName}
                   groups={item.groups}
                   notConcluded={item.status === 'incomplete'}
                   onPress={() => router.push(`/workout/${item.id}`)}

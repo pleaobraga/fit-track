@@ -8,6 +8,8 @@ import { colors, fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
+import { PlaceLine } from '../places/PlaceLine';
+
 const SECOND_MS = 1000;
 
 type Props = { item: HistoryItem; onPress: () => void };
@@ -33,7 +35,7 @@ export function HistoryRow({ item, onPress }: Props) {
         <AppText variant="body" numberOfLines={2} style={styles.title}>
           {item.title}
         </AppText>
-        {item.timesKnown || item.status === 'incomplete' ? (
+        {item.timesKnown || item.status === 'incomplete' || item.placeName !== null ? (
           <View style={styles.meta}>
             {item.timesKnown ? (
               <View style={styles.metaItem}>
@@ -51,6 +53,7 @@ export function HistoryRow({ item, onPress }: Props) {
                 </AppText>
               </View>
             ) : null}
+            {item.placeName === null ? null : <PlaceLine name={item.placeName} variant="caption" />}
           </View>
         ) : null}
       </View>

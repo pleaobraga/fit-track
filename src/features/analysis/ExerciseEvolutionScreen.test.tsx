@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import * as analysisQueries from '@/db/repositories/analysisQueries';
 import type { Db } from '@/db/types';
 import { saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import { listErrors } from '@/errors/errorLog';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
 import {
@@ -802,7 +803,7 @@ describe('ExerciseEvolutionScreen', () => {
   });
   describe('export', () => {
     const BOM_AND_HEADER =
-      '﻿data;ficha;variacao;posicao_no_treino;exercicio;serie;tipo;carga_kg;tipo_carga;repeticoes;tempo_s\r\n';
+      '﻿data;ficha;variacao;local;posicao_no_treino;exercicio;serie;tipo;carga_kg;tipo_carga;repeticoes;tempo_s\r\n';
 
     /** The bench workouts plus one on 10/05, which is out of the 3 months and the 6 months. */
     function benchWithOldWorkout() {
@@ -862,7 +863,7 @@ describe('ExerciseEvolutionScreen', () => {
       // Newest first: 26/11 (a warm-up and two work sets), then 18/11 and 11/11, two sets each.
       const lines = String(content).split('\r\n');
       expect(lines[1]).toBe(
-        '26/11/2026;Ficha A;Foco peito;1;Supino reto;1;aquecimento;40;total;12;',
+        '26/11/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;aquecimento;40;total;12;',
       );
       expect(lines.filter((line) => line.includes('10/05/2026'))).toEqual([]);
       expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1);
@@ -894,9 +895,11 @@ describe('ExerciseEvolutionScreen', () => {
 
       const lines = String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n');
       expect(lines[1]).toBe(
-        '18/11/2026;Ficha A;Foco peito;1;Supino reto;1;trabalho;22,5;cada_lado;10;',
+        '18/11/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;trabalho;22,5;cada_lado;10;',
       );
-      expect(lines[2]).toBe('11/11/2026;Ficha A;Foco peito;1;Supino reto;1;trabalho;40;total;12;');
+      expect(lines[2]).toBe(
+        '11/11/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;trabalho;40;total;12;',
+      );
     });
 
     it('exports the whole history when chosen', async () => {
@@ -912,7 +915,7 @@ describe('ExerciseEvolutionScreen', () => {
       const lines = String(content).split('\r\n');
       expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1 + 1);
       expect(lines.at(-2)).toBe(
-        '10/05/2026;Ficha A;Foco peito;1;Supino reto;1;trabalho;60;total;12;',
+        '10/05/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;trabalho;60;total;12;',
       );
     });
 
@@ -981,7 +984,7 @@ describe('ExerciseEvolutionScreen', () => {
 
       const content = String(mockShareCsv.mock.calls[0]?.[1]);
       expect(content.split('\r\n')[1]).toBe(
-        '26/11/2026;"Ficha ""A""; nova";Foco;1;Supino reto;1;trabalho;70;total;10;',
+        '26/11/2026;"Ficha ""A""; nova";Foco;sem local;1;Supino reto;1;trabalho;70;total;10;',
       );
     });
 
@@ -1051,5 +1054,187 @@ describe('ExerciseEvolutionScreen', () => {
       expect(screen.queryByText('Exportar Supino reto')).not.toBeOnTheScreen();
       expect(mockShareCsv).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ExerciseEvolutionScreen by place', () => {
+  type Where = 'smart' | 'blue' | 'none';
+
+  /** The workouts of the exercise: `[day, place, load in kg]`, each one set of 10 repetitions. */
+  function placedWorkouts(specs: [Date, Where, number][]) {
+    const bench = evolutionDb('reps');
+    const { db, routineId, name } = bench;
+    const ids = {
+      smart: createPlace(db, 'Smart Fit Centro').id,
+      blue: createPlace(db, 'Bluefit Savassi').id,
+      none: null,
+    };
+    const workouts = specs.map(([day, where, load]) => {
+      const id = doExercise(db, routineId, name, day, repSets([load, 10]));
+      setWorkoutPlace(db, id, ids[where]);
+      return id;
+    });
+    return { ...bench, workouts };
+  }
+
+  /** Bluefit on 10/11 at 100 kg, Smart Fit on 18/11 at 70 kg and on 26/11 at 75 kg: all in the three months. */
+  function twoPlaces() {
+    return placedWorkouts([
+      [new Date(2026, 10, 10, 18), 'blue', 100],
+      [new Date(2026, 10, 18, 18), 'smart', 70],
+      [new Date(2026, 10, 26, 18), 'smart', 75],
+    ]);
+  }
+
+  const strip = () => within(screen.getByTestId('place-filter'));
+  const chipLabels = () =>
+    strip()
+      .getAllByRole('button')
+      .map((chip) => within(chip).getByText(/./).props.children);
+
+  it('shows the row of places under the period, with "Todos" last, only with more than one place in the period', async () => {
+    const { db, exerciseId } = twoPlaces();
+    await renderEvolution(db, exerciseId);
+
+    expect(chipLabels()).toEqual(['Smart Fit Centro', 'Bluefit Savassi', 'Todos']);
+    expect(strip().getByRole('button', { name: 'Smart Fit Centro' })).toBeSelected();
+    expect(strip().getByRole('button', { name: 'Bluefit Savassi' })).not.toBeSelected();
+  });
+
+  it('has no row when the period has one place only, or when no workout has a place', async () => {
+    const one = placedWorkouts([
+      [new Date(2026, 7, 10, 18), 'blue', 100],
+      [new Date(2026, 10, 18, 18), 'smart', 70],
+      [new Date(2026, 10, 26, 18), 'smart', 75],
+    ]);
+    const view = await renderEvolution(one.db, one.exerciseId);
+    expect(screen.queryByTestId('place-filter')).not.toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^evolution-row-/)).toHaveLength(2);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
+    expect(chipLabels()).toEqual(['Smart Fit Centro', 'Bluefit Savassi', 'Todos']);
+    await view.unmount();
+
+    const { db, exerciseId } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
+    expect(screen.queryByTestId('place-filter')).not.toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^evolution-row-/)).toHaveLength(3);
+    expect(screen.queryByText(/ · /)).not.toBeOnTheScreen();
+    expect(screen.getByText('75 kg')).toBeOnTheScreen();
+  });
+
+  it('follows the place chosen in both charts, the numbers and the list', async () => {
+    const { db, exerciseId, workouts } = twoPlaces();
+    const [nov10, nov18, nov26] = workouts;
+    await renderEvolution(db, exerciseId);
+    expect(screen.getByText('75 kg')).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(2);
+    expect(rowIds()).toEqual([nov26, nov18]);
+
+    await fireEvent.press(strip().getByRole('button', { name: 'Bluefit Savassi' }));
+
+    expect(strip().getByRole('button', { name: 'Bluefit Savassi' })).toBeSelected();
+    expect(screen.getByText('100 kg')).toBeOnTheScreen();
+    expect(screen.queryByText('75 kg')).not.toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(1);
+    expect(screen.getAllByTestId(/^bar-mark-/)).toHaveLength(1);
+    expect(rowIds()).toEqual([nov10]);
+
+    await fireEvent.press(strip().getByRole('button', { name: 'Todos' }));
+
+    expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(3);
+    expect(rowIds()).toEqual([nov26, nov18, nov10]);
+  });
+
+  it('follows the place chosen in the numbers view too', async () => {
+    const { db, exerciseId, workouts } = twoPlaces();
+    const [nov10] = workouts;
+    await renderEvolution(db, exerciseId);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+    await fireEvent.press(strip().getByRole('button', { name: 'Bluefit Savassi' }));
+
+    expect(screen.getByTestId(`number-block-${nov10}`)).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^number-block-/)).toHaveLength(1);
+  });
+
+  it('writes the place beside the title in the list, and nothing for a workout without one', async () => {
+    const { db, exerciseId, workouts } = placedWorkouts([
+      [new Date(2026, 10, 10, 18), 'none', 100],
+      [new Date(2026, 10, 18, 18), 'smart', 70],
+      [new Date(2026, 10, 26, 18), 'smart', 75],
+    ]);
+    const [nov10, nov18] = workouts;
+    await renderEvolution(db, exerciseId);
+    await fireEvent.press(strip().getByRole('button', { name: 'Todos' }));
+
+    expect(
+      within(screen.getByTestId(`evolution-row-${nov18}`)).getByText(
+        'Ficha A, Foco peito · Smart Fit Centro',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId(`evolution-row-${nov10}`)).getByText('Ficha A, Foco peito'),
+    ).toBeOnTheScreen();
+  });
+
+  it('puts "Sem local" in the row as one more place', async () => {
+    const { db, exerciseId } = placedWorkouts([
+      [new Date(2026, 10, 10, 18), 'none', 100],
+      [new Date(2026, 10, 18, 18), 'smart', 70],
+    ]);
+    await renderEvolution(db, exerciseId);
+
+    expect(chipLabels()).toEqual(['Smart Fit Centro', 'Sem local', 'Todos']);
+    await fireEvent.press(strip().getByRole('button', { name: 'Sem local' }));
+    expect(screen.getByText('100 kg')).toBeOnTheScreen();
+  });
+
+  it('exports only the workouts of the place chosen, with the column "local"', async () => {
+    const { db, exerciseId } = placedWorkouts([
+      [new Date(2026, 4, 10, 18), 'smart', 60],
+      [new Date(2026, 10, 10, 18), 'blue', 100],
+      [new Date(2026, 10, 18, 18), 'smart', 70],
+      [new Date(2026, 10, 26, 18), 'smart', 75],
+    ]);
+    await renderEvolution(db, exerciseId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Exportar dados' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Exportar' }));
+
+    const period = String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n');
+    expect(period[0]).toContain('variacao;local;posicao_no_treino');
+    expect(period.slice(1, -1)).toEqual([
+      '26/11/2026;Ficha A;Foco peito;Smart Fit Centro;1;Supino reto;1;trabalho;75;total;10;',
+      '18/11/2026;Ficha A;Foco peito;Smart Fit Centro;1;Supino reto;1;trabalho;70;total;10;',
+    ]);
+
+    // The whole history is the history of the place too: the one of May, not the one at Bluefit.
+    await fireEvent.press(screen.getByRole('button', { name: 'Exportar dados' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Todo o histórico' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Exportar' }));
+    const everything = String(mockShareCsv.mock.calls[1]?.[1]).split('\r\n');
+    expect(everything.slice(1, -1).map((line) => line.split(';')[0])).toEqual([
+      '26/11/2026',
+      '18/11/2026',
+      '10/05/2026',
+    ]);
+  });
+
+  it('exports every place under "Todos"', async () => {
+    const { db, exerciseId } = twoPlaces();
+    await renderEvolution(db, exerciseId);
+    await fireEvent.press(strip().getByRole('button', { name: 'Todos' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Exportar dados' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Exportar' }));
+
+    const lines = String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n');
+    expect(lines.slice(1, -1).map((line) => line.split(';')[3])).toEqual([
+      'Smart Fit Centro',
+      'Smart Fit Centro',
+      'Bluefit Savassi',
+    ]);
   });
 });

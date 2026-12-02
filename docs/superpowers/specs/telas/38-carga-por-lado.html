@@ -817,6 +817,11 @@ h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
 
 <style>
 /* tela 36: tela de execução */
+/* every frame of the page is numbered, so the user can point at one ("a imagem 14") */
+body { counter-reset: fr; }
+.ft-col { counter-increment: fr; }
+.ft-cap h3:before { content: counter(fr); display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border-radius: 14px; background: #F2B824; color: #000; font-size: 14px; font-weight: 700; margin-right: 9px; vertical-align: 1px; }
+
 .v36-wrap { max-width: 1480px; margin-left: auto; margin-right: auto; }
 .v36-row { margin: 34px 0 6px; font-size: 1.15rem; font-weight: 600; }
 .v36-rowp { color: var(--text-secondary); margin: 0 0 18px; max-width: 900px; font-size: .9rem; line-height: 1.45; }

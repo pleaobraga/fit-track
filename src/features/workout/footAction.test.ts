@@ -6,7 +6,6 @@ const base: FootInput = {
   exerciseComplete: false,
   timedStep: 'fields',
   mode: 'record',
-  finishable: false,
   nextTarget: 2,
 };
 
@@ -34,19 +33,13 @@ describe('footAction', () => {
       { type: 'nextExercise', position: 0 },
     ],
     [
-      'the exercise is complete and the workout can be finished',
-      { exerciseComplete: true, finishable: true, nextTarget: null },
-      { type: 'finish' },
-    ],
-    [
-      'the exercise is complete, nothing is next and the workout is not finishable',
+      'the exercise is complete, nothing is next and the workout is running',
       { exerciseComplete: true, nextTarget: null },
       { type: 'finish' },
     ],
-    ['the last exercise with a set to do', { nextTarget: null }, { type: 'conclude' }],
     [
-      'the workout is finishable and a tentative extra set is chosen',
-      { finishable: true },
+      'the last exercise with a set to do, or a tentative extra set chosen',
+      { nextTarget: null },
       { type: 'conclude' },
     ],
     [

@@ -14,8 +14,14 @@ import { usePickerResult, type PickerMode } from './pickerResult';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-let mockParams: { mode?: string; exclude?: string; title?: string; id?: string; name?: string } =
-  {};
+let mockParams: {
+  mode?: string;
+  exclude?: string;
+  title?: string;
+  excludedNote?: string;
+  id?: string;
+  name?: string;
+} = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
@@ -262,6 +268,18 @@ describe('ExercisePickerScreen', () => {
     await fireEvent.press(row(taken.id));
     expect(row(taken.id)).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Adicionar exercícios' })).toBeDisabled();
+  });
+
+  it('says why an excluded row cannot be chosen when the caller gives the reason', async () => {
+    const db = seededDb();
+    const timed = find(db, 'Remada cavalinho');
+    mockParams = { mode: 'single', exclude: timed.id, excludedNote: 'medido por tempo' };
+    await renderWithProviders(<ExercisePickerScreen />, { db });
+    await fireEvent.changeText(screen.getByPlaceholderText('Buscar exercício'), 'remada');
+
+    expect(within(row(timed.id)).getByText('medido por tempo')).toBeOnTheScreen();
+    expect(screen.queryByText('já está nesta ficha')).not.toBeOnTheScreen();
+    expect(row(timed.id)).toBeDisabled();
   });
 
   it('offers to create the exercise when nothing matches', async () => {

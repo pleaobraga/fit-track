@@ -33,6 +33,20 @@ export function barFraction(list: readonly Combination[], index: number): number
 }
 
 /**
+ * The bar of a card: its share of the whole kilograms shown, over the largest shown. The card, the
+ * bar and the sentence tell one story, so two cards that both read "0 kg" never have bars of
+ * different lengths.
+ */
+export function shownBarFraction(list: readonly Combination[], index: number): number {
+  const shown = list.map((combination): Combination => ({
+    sets: 1,
+    reps: 1,
+    loadGrams: roundedKilograms(combinationWork(combination)) * 1000,
+  }));
+  return barFraction(shown, index);
+}
+
+/**
  * Compares the combination with the most work against the one with the least (a tie goes to the
  * lowest letter). It works on the whole kilograms the screen shows, so that the difference is
  * the difference of the two printed numbers and the percentage is over the printed smallest one.
@@ -52,7 +66,7 @@ export function describeDifference(list: readonly Combination[]): string | null 
   const amount = formatWorkNumber((most - least) * 1000);
   const sentence = `A combinação ${combinationLetter(largest)} gera ${amount} kg a mais de trabalho que a ${combinationLetter(smallest)}`;
   if (least === 0) return `${sentence}.`;
-  return `${sentence}, ${Math.round(((most - least) / least) * 100)}% a mais.`;
+  return `${sentence}, ${Math.round(((most - least) * 100) / least)}% a mais.`;
 }
 
 /** The number of work sets of the last session, with the load and reps of its heaviest set; null for no sets. */

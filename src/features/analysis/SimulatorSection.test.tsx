@@ -233,6 +233,49 @@ describe('SimulatorSection', () => {
     expect(screen.getByRole('button', { name: 'OK' })).toBeEnabled();
   });
 
+  it('reopens a field pressed again showing what was typed, and keeps it on OK', async () => {
+    await renderSection();
+
+    await fireEvent.press(field('sets', 'A'));
+    await pressKeys('1', '2');
+    await fireEvent.press(field('sets', 'A'));
+
+    // The pad is still open for that field, now showing the number it just took.
+    expect(within(field('sets', 'A')).getByText('12')).toBeOnTheScreen();
+    await press('OK');
+    expect(
+      screen.getByRole('button', { name: 'Séries da combinação A, 12, toque para digitar' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Combinação A, 6.000 kg de trabalho')).toBeOnTheScreen();
+  });
+
+  it('takes a valid typed number before opening the picker', async () => {
+    await renderSection();
+
+    await fireEvent.press(field('reps', 'B'));
+    await pressKeys('1', '2');
+    await press('Usar a última sessão de um exercício');
+
+    expect(screen.queryByRole('button', { name: 'OK' })).not.toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Repetições da combinação B, 12, toque para digitar' }),
+    ).toBeOnTheScreen();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the field as it was when what is typed is not a number, as the picker opens', async () => {
+    await renderSection();
+
+    await fireEvent.press(field('reps', 'B'));
+    await pressKeys('Apagar', 'Apagar');
+    await press('Usar a última sessão de um exercício');
+
+    expect(screen.queryByRole('button', { name: 'OK' })).not.toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Repetições da combinação B, 10, toque para digitar' }),
+    ).toBeOnTheScreen();
+  });
+
   it('adds combinations up to six and then hides the button', async () => {
     await renderSection();
 
@@ -311,10 +354,15 @@ describe('SimulatorSection', () => {
 
     await press('Usar a última sessão de um exercício');
 
-    // And it is titled "Escolher exercício".
+    // It is titled "Escolher exercício", and the excluded row says why it cannot be chosen.
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/pick-exercise',
-      params: { mode: 'single', title: 'Escolher exercício', exclude: plank },
+      params: {
+        mode: 'single',
+        title: 'Escolher exercício',
+        excludedNote: 'medido por tempo',
+        exclude: plank,
+      },
     });
   });
 

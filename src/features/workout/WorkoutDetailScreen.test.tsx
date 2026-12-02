@@ -104,26 +104,73 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.getByText('Horário')).toBeOnTheScreen();
     expect(screen.getByText('18:05 a 18:41')).toBeOnTheScreen();
     expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+    // Only a warm-up was done, so no exercise is done: the four wait in the card.
+    expect(screen.queryByTestId(/^workout-exercise-/)).not.toBeOnTheScreen();
+    await press('4 exercícios não feitos');
     for (const name of [
       'Leg press 45°',
       'Remada curvada com barra',
       'Puxada alta pela frente',
       'Rosca direta com barra',
     ]) {
-      expect(screen.getByTestId(`workout-exercise-${name}`)).toBeOnTheScreen();
+      expect(screen.getByTestId(`not-done-${name}`)).toBeOnTheScreen();
     }
-    // What was done is under the first exercise; what was left is still there to see.
-    const first = within(screen.getByTestId('workout-exercise-Leg press 45°'));
-    expect(first.getByText('40', { includeHiddenElements: true })).toBeOnTheScreen();
 
     const ways = ['Continuar treino', 'Marcar como concluído', 'Excluir treino'];
     expect(buttonsAmong(ways)).toEqual(ways);
     expect(screen.queryByLabelText('Pausar treino')).not.toBeOnTheScreen();
   });
 
-  it('shows no "N séries" line under the exercises, and no scroll indicator', async () => {
+  it('shows "Nenhum exercício feito." and every exercise in the card when only a warm-up was done', async () => {
     await renderDetail(incompleteWorkout);
 
+    expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
+    expect(screen.queryByTestId(/^workout-exercise-/)).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '4 exercícios não feitos' })).toBeCollapsed();
+
+    await press('4 exercícios não feitos');
+
+    expect(
+      within(screen.getByTestId('not-done-Leg press 45°')).getByText('só aquecimento'),
+    ).toBeOnTheScreen();
+    for (const name of [
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+      'Rosca direta com barra',
+    ]) {
+      expect(
+        within(screen.getByTestId(`not-done-${name}`)).getByText('não feito'),
+      ).toBeOnTheScreen();
+    }
+  });
+
+  it('lists a done exercise with its done warm-up and work sets, and the others in the card', async () => {
+    await renderDetail((db) => {
+      const id = incompleteWorkout(db);
+      // The first work set of the first exercise: 60 × 8, the second work set stays pending.
+      const [, work] = getWorkout(db, id)?.exercises[0]?.sets ?? [];
+      completeSet(
+        db,
+        work?.id ?? '',
+        { kind: 'work', loadGrams: 60_000, reps: 8 },
+        STARTED_AT + 38 * MINUTE,
+      );
+      return id;
+    });
+
+    const first = within(screen.getByTestId('workout-exercise-Leg press 45°'));
+    expect(first.getByText('40', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(first.getByText('60', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByText('Nenhum exercício feito.')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('workout-exercise-Remada curvada com barra')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '3 exercícios não feitos' })).toBeCollapsed();
+  });
+
+  it('shows no "N séries" line under the exercises, and no scroll indicator', async () => {
+    // A completed workout: it has the blocks to look under.
+    await renderDetail(completedWorkout);
+
+    expect(screen.getByTestId('workout-exercise-Agachamento livre')).toBeOnTheScreen();
     expect(screen.queryByText(/séries:/)).not.toBeOnTheScreen();
     expect(screen.getByTestId('workout-detail-scroll').props.showsVerticalScrollIndicator).toBe(
       false,
@@ -236,7 +283,28 @@ describe('WorkoutDetailScreen', () => {
     expect(mockDismissTo).not.toHaveBeenCalled();
   });
 
-  it('opens an exercise to correct its sets, but not a skipped one', async () => {
+  it('opens a done exercise to correct its sets by its position in the whole workout', async () => {
+    const { id } = await renderDetail((db) => {
+      const workoutId = incompleteWorkout(db);
+      const exercises = getWorkout(db, workoutId)?.exercises ?? [];
+      // The second exercise: its work set done, the first one stays with only a warm-up.
+      const work = exercises[1]?.sets.find((set) => set.kind === 'work');
+      completeSet(
+        db,
+        work?.id ?? '',
+        { kind: 'work', loadGrams: 50_000, reps: 10 },
+        STARTED_AT + 40 * MINUTE,
+      );
+      return workoutId;
+    });
+
+    await fireEvent.press(screen.getByTestId('workout-exercise-Remada curvada com barra'));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(`/workout/${id}/exercise/1`);
+  });
+
+  it('opens a skipped exercise from the card', async () => {
     const { id } = await renderDetail((db) => {
       const workoutId = incompleteWorkout(db);
       const exercises = getWorkout(db, workoutId)?.exercises ?? [];
@@ -244,13 +312,22 @@ describe('WorkoutDetailScreen', () => {
       return workoutId;
     });
 
-    await fireEvent.press(screen.getByTestId('workout-exercise-Remada curvada com barra'));
-    expect(mockPush).toHaveBeenCalledWith(`/workout/${id}/exercise/1`);
+    await press('4 exercícios não feitos');
+    const row = screen.getByTestId('not-done-Puxada alta pela frente');
+    expect(within(row).getByText('pulado')).toBeOnTheScreen();
+    await fireEvent.press(row);
 
-    mockPush.mockReset();
-    await fireEvent.press(screen.getByTestId('workout-exercise-Puxada alta pela frente'));
-    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(`/workout/${id}/exercise/2`);
     expect(screen.queryByText('toque para desfazer')).not.toBeOnTheScreen();
+  });
+
+  it('has no card when every exercise is done', async () => {
+    await renderDetail(completedWorkout);
+
+    expect(screen.getByTestId('workout-exercise-Agachamento livre')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /não feitos?$/ })).not.toBeOnTheScreen();
+    expect(screen.queryByText('Nenhum exercício feito.')).not.toBeOnTheScreen();
   });
 
   describe('a workout launched for a past day', () => {
@@ -305,6 +382,28 @@ describe('WorkoutDetailScreen', () => {
       expect(screen.getByText('não informado')).toBeOnTheScreen();
       expect(screen.queryByText('12:00 a 12:00')).not.toBeOnTheScreen();
       expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+    });
+
+    it('shows "Nenhum exercício feito." for a workout launched for a past day, with every exercise in the card', async () => {
+      const { id } = await renderDetail(launchedWorkout);
+
+      expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
+      expect(screen.queryByTestId(/^workout-exercise-/)).not.toBeOnTheScreen();
+
+      await press('4 exercícios não feitos');
+      for (const name of [
+        'Leg press 45°',
+        'Remada curvada com barra',
+        'Puxada alta pela frente',
+        'Rosca direta com barra',
+      ]) {
+        expect(
+          within(screen.getByTestId(`not-done-${name}`)).getByText('não feito'),
+        ).toBeOnTheScreen();
+      }
+      // They stay at hand: they are how this workout gets filled.
+      await fireEvent.press(screen.getByTestId('not-done-Rosca direta com barra'));
+      expect(mockPush).toHaveBeenCalledWith(`/workout/${id}/exercise/3`);
     });
 
     it('shows no duration for a concluded workout whose times were never informed', async () => {

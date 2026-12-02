@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   ClipboardList,
   Clock,
   Copy,
@@ -61,6 +62,8 @@ const icons = {
   'chevron-right': ChevronRight,
   // The arrow of a selector: the unit beside the number of a set.
   'chevron-down': ChevronDown,
+  // The same selector arrow turned up: the open card of the not-done exercises.
+  'chevron-up': ChevronUp,
   edit: Pencil,
   alert: TriangleAlert,
   // The aviso toast.

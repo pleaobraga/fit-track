@@ -1,5 +1,12 @@
 import type { SetKind, WorkoutExercise, WorkoutSet } from './types';
-import { describeSetCount, hasAnyDoneSet, isDone, isWorkoutComplete, setOrdinal } from './progress';
+import {
+  describeSetCount,
+  hasAnyDoneSet,
+  isDone,
+  isExerciseDone,
+  isWorkoutComplete,
+  setOrdinal,
+} from './progress';
 
 function kinds(...codes: string[]): { kind: SetKind }[] {
   return codes.map((code) => ({ kind: code === 'W' ? 'warmup' : 'work' }));
@@ -63,6 +70,28 @@ describe('isWorkoutComplete', () => {
   it('is not complete when nothing was done', () => {
     expect(isWorkoutComplete([exercise(true, 'w'), exercise(true, 'w')])).toBe(false);
     expect(isWorkoutComplete([])).toBe(false);
+  });
+});
+
+describe('isExerciseDone', () => {
+  const set = (kind: SetKind, completedAt: number | null) => ({ kind, completedAt });
+
+  it('is not done with only a warm-up done', () => {
+    expect(isExerciseDone({ sets: [set('warmup', 1), set('work', null)] })).toBe(false);
+  });
+
+  it('is done with a work set done, whatever the warm-up', () => {
+    expect(isExerciseDone({ sets: [set('warmup', null), set('work', 1)] })).toBe(true);
+  });
+
+  it('is not done with nothing done, or with no sets', () => {
+    expect(isExerciseDone({ sets: [set('work', null), set('work', null)] })).toBe(false);
+    expect(isExerciseDone({ sets: [] })).toBe(false);
+  });
+
+  it('counts a skipped exercise that has a done work set as done', () => {
+    const skippedAfterWork = { skipped: true, sets: [set('work', 1)] };
+    expect(isExerciseDone(skippedAfterWork)).toBe(true);
   });
 });
 

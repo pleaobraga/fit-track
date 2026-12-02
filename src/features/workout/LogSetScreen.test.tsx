@@ -1446,6 +1446,18 @@ describe('LogSetScreen', () => {
       expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
     });
 
+    it('leaves at least 16 between the end of the card and the foot, outside the scrolling content', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+
+      const content = StyleSheet.flatten(
+        screen.getByTestId('log-set-scroll').props.contentContainerStyle,
+      );
+      expect(content.paddingBottom).toBeGreaterThanOrEqual(16);
+      expect(within(screen.getByTestId('log-set-scroll')).queryByTestId('log-set-foot')).toBeNull();
+      expect(screen.getByTestId('log-set-foot')).toBeOnTheScreen();
+    });
+
     it('disables "Concluir série" at the foot while the card cannot be saved', async () => {
       const setup = fixture({ firstSets: [{ kind: 'work', loadGrams: null, reps: null }] });
       await renderLogSet(setup);

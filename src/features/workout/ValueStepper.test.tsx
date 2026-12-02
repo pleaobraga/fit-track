@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { colors } from '@/theme/tokens';
 
-import { UNIT_WIDTH, ValueStepper } from './ValueStepper';
+import { UNIT_TEXT_INSET, UNIT_WIDTH, ValueStepper } from './ValueStepper';
 
 const noop = () => undefined;
 
@@ -467,4 +468,72 @@ it('keeps the digits of every row on one axis, with or without the selector', as
     expect(screen.getByTestId(`${id}-unit`)).toHaveStyle({ width: UNIT_WIDTH });
     expect(screen.getByTestId(`${id}-number`)).toHaveStyle({ alignItems: 'flex-end' });
   }
+});
+
+it('centres the number and the unit on the height of the step buttons', async () => {
+  await render(
+    <>
+      <ValueStepper
+        mode="load"
+        value={65000}
+        stepGrams={2500}
+        editingText={null}
+        onChange={noop}
+        onPressValue={noop}
+      />
+      <ValueStepper
+        mode="reps"
+        value={10}
+        stepGrams={2500}
+        editingText={null}
+        onChange={noop}
+        onPressValue={noop}
+        onPressUnit={noop}
+      />
+    </>,
+  );
+  // "load" has no selector (the value box is the button of the number); "reps" has one (a View).
+  expect(screen.getByTestId('load-value')).toHaveStyle({ alignItems: 'center' });
+  expect(screen.getByTestId('reps-value')).toHaveStyle({ alignItems: 'center' });
+  // The button of the number inside the selector row centres as well.
+  expect(screen.getByLabelText('Repetições, 10, toque para digitar')).toHaveStyle({
+    alignItems: 'center',
+  });
+  // The unit column centres what it holds, and the selector does not stick to the top.
+  expect(screen.getByTestId('reps-unit')).toHaveStyle({ justifyContent: 'center' });
+  expect(screen.getByTestId('load-unit')).toHaveStyle({ justifyContent: 'center' });
+  const selector = screen.getByLabelText('Medida desta série: repetições');
+  expect(StyleSheet.flatten(selector.props.style)).not.toHaveProperty('alignSelf');
+});
+
+it('starts the text of a plain unit and of the unit selector at the same x', async () => {
+  await render(
+    <>
+      <ValueStepper
+        mode="load"
+        value={65000}
+        stepGrams={2500}
+        editingText={null}
+        onChange={noop}
+        onPressValue={noop}
+      />
+      <ValueStepper
+        mode="reps"
+        value={10}
+        stepGrams={2500}
+        editingText={null}
+        onChange={noop}
+        onPressValue={noop}
+        onPressUnit={noop}
+      />
+    </>,
+  );
+  expect(within(screen.getByTestId('load-unit')).getByText('kg')).toHaveStyle({
+    marginLeft: UNIT_TEXT_INSET,
+  });
+  // The selector's border plus its left padding put its text at the same inset.
+  const selector = screen.getByLabelText('Medida desta série: repetições');
+  const style = StyleSheet.flatten(selector.props.style);
+  expect(style).toMatchObject({ borderWidth: 1, paddingLeft: 6 });
+  expect(Number(style.borderWidth) + Number(style.paddingLeft)).toBe(UNIT_TEXT_INSET);
 });

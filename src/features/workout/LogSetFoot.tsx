@@ -137,7 +137,7 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
 }
 
 const styles = StyleSheet.create({
-  foot: { paddingTop: spacing.md },
+  foot: { paddingTop: spacing.sm },
   button: {
     minHeight: 64,
     borderRadius: radius.lg,

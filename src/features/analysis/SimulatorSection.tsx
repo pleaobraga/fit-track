@@ -163,6 +163,7 @@ export function SimulatorSection() {
   return (
     <View style={styles.container}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         ref={scroll}
         style={styles.list}
         contentContainerStyle={styles.listContent}

@@ -84,7 +84,11 @@ export default function RoutineHistoryScreen() {
   return (
     <Screen>
       <TopBar title={historyTitle(history.name)} onBack={() => router.back()} />
-      <ScrollView style={styles.fill} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         {history.versions.map((item) => (
           <VersionCard
             key={item.version}

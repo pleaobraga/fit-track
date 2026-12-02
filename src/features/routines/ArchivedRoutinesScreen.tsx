@@ -34,6 +34,7 @@ export default function ArchivedRoutinesScreen() {
     <Screen>
       <TopBar title="Fichas arquivadas" onBack={() => router.back()} />
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={items}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (

@@ -60,6 +60,7 @@ export default function IncompleteWorkoutsScreen() {
     <Screen>
       <TopBar title="Treinos não concluídos" onBack={() => router.back()} />
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={items ?? []}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (

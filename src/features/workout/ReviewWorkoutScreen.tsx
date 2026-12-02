@@ -156,6 +156,7 @@ export default function ReviewWorkoutScreen() {
         onBack={() => router.back()}
       />
       <ReorderableList
+        showsVerticalScrollIndicator={false}
         testID="review-exercise-list"
         style={styles.fill}
         keyboardShouldPersistTaps="handled"

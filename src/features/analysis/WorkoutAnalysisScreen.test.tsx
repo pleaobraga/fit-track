@@ -283,7 +283,7 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getAllByText('1.000 kg').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('opens the day of the workout in the calendar', async () => {
+  it('opens the ended workout screen, a stack screen that goes back to the analysis', async () => {
     const db = seededDb();
     const id = wholeA1(db, saveTestRoutine(db), new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
     await renderAnalysis(db, id);
@@ -291,10 +291,7 @@ describe('WorkoutAnalysisScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Ver as séries deste treino' }));
 
     expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/calendar',
-      params: { view: 'day', date: '2026-11-26' },
-    });
+    expect(mockPush).toHaveBeenCalledWith(`/workout/${id}`);
   });
 
   it('goes back from the top bar', async () => {

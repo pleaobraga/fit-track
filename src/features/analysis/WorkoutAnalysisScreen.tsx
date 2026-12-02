@@ -162,10 +162,16 @@ export default function WorkoutAnalysisScreen() {
     if (!missing || left.current) return;
     left.current = true;
     router.back();
-    // `router` may be a new object on every render; only the workout being missing matters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missing]);
+  }, [missing, router]);
 
+  // A failed read leaves the way back and nothing else; the error was reported.
+  if (read.status === 'failed') {
+    return (
+      <Screen>
+        <TopBar title="Análise do treino" onBack={() => router.back()} />
+      </Screen>
+    );
+  }
   if (read.status !== 'found') return null;
   const { workout } = read.analysis;
   return (

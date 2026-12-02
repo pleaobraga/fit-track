@@ -93,7 +93,7 @@ function repsDiff(delta: number): Diff {
   );
 }
 
-function workDiff(deltaWork: number): Diff {
+export function workDiff(deltaWork: number): Diff {
   const amount = Math.abs(deltaWork);
   if (Math.round(amount / 1000) === 0) return same();
   const text = formatWork(amount);

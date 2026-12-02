@@ -13,12 +13,15 @@ export type SetKind = SetDraft['kind'];
 /** How many work sets an exercise starts with when it is added to a routine. */
 const INITIAL_WORK_SETS = 2;
 
+/** The rest days a routine starts with, and a routine switched to rest days without any before. */
+export const DEFAULT_REST_DAYS = 3;
+
 /** A routine that is being created: one empty variation, resting 3 days between workouts. */
 export function newRoutineDraft(today: string): RoutineDraft {
   return {
     name: '',
     restSeconds: null,
-    recurrence: { type: 'rest_days', restDays: 3 },
+    recurrence: { type: 'rest_days', restDays: DEFAULT_REST_DAYS },
     startDate: today,
     variations: [{ exercises: [] }],
   };

@@ -8,6 +8,7 @@ import { todayIsoDate } from '@/domain/dates';
 import type { Recurrence, RoutineDraft } from '@/domain/routines/types';
 
 import {
+  DEFAULT_REST_DAYS,
   addSetAt,
   appendExercises,
   draftKey,
@@ -46,6 +47,8 @@ export type RoutineEditor = {
   setName(name: string): void;
   setRestSeconds(seconds: number | null): void;
   setRecurrence(recurrence: Recurrence): void;
+  /** Goes to the other kind of recurrence, bringing back what it had while the editor is open. */
+  changeRecurrenceType(type: Recurrence['type']): void;
   setStartDate(date: string): void;
   selectVariation(index: number): void;
   /** The text of the name field of a variation, as typed; the repository cleans it up. */
@@ -74,6 +77,8 @@ type EditorState = {
   version: number | null;
   used: boolean;
   notFound: boolean;
+  /** What each kind of recurrence had when it was left; never saved, gone with the editor. */
+  recurrenceMemory: { weekdays: number[]; restDays: number };
 };
 
 function loadState(db: Db, requested: string | null): EditorState {
@@ -88,6 +93,7 @@ function loadState(db: Db, requested: string | null): EditorState {
     version: found?.version ?? null,
     used: found?.used ?? false,
     notFound: requested !== null && found === null,
+    recurrenceMemory: { weekdays: [], restDays: DEFAULT_REST_DAYS },
   };
 }
 
@@ -152,6 +158,28 @@ export function useRoutineEditor(id?: string): RoutineEditor {
     [db, changeDraft],
   );
 
+  const changeRecurrenceType = useCallback(
+    (type: Recurrence['type']) =>
+      change((current) => {
+        const { recurrence } = current.draft;
+        if (recurrence.type === type) return current;
+        const leaving =
+          recurrence.type === 'weekdays'
+            ? { ...current.recurrenceMemory, weekdays: recurrence.weekdays }
+            : { ...current.recurrenceMemory, restDays: recurrence.restDays };
+        const entering: Recurrence =
+          type === 'weekdays'
+            ? { type, weekdays: leaving.weekdays }
+            : { type, restDays: leaving.restDays };
+        return {
+          ...current,
+          draft: { ...current.draft, recurrence: entering },
+          recurrenceMemory: leaving,
+        };
+      }),
+    [change],
+  );
+
   const save = useCallback((): SaveResult => {
     const result = saveRoutine(db, { id: state.routineId ?? undefined, draft: state.draft });
     const saved = state.draft;
@@ -176,6 +204,7 @@ export function useRoutineEditor(id?: string): RoutineEditor {
     setName: (name) => changeDraft((draft) => ({ ...draft, name })),
     setRestSeconds: (restSeconds) => changeDraft((draft) => ({ ...draft, restSeconds })),
     setRecurrence: (recurrence) => changeDraft((draft) => ({ ...draft, recurrence })),
+    changeRecurrenceType,
     setStartDate: (startDate) => changeDraft((draft) => ({ ...draft, startDate })),
     selectVariation: (index) =>
       change((current) =>

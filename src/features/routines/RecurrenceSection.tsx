@@ -8,7 +8,13 @@ import { Stepper } from '@/ui/Stepper';
 
 import { WeekdayButtons } from './WeekdayButtons';
 
-type Props = { value: Recurrence; onChange: (recurrence: Recurrence) => void };
+type Props = {
+  value: Recurrence;
+  /** The days toggled, the stepper. */
+  onChange: (recurrence: Recurrence) => void;
+  /** The segmented control. */
+  onChangeType: (type: Recurrence['type']) => void;
+};
 
 const TYPES = [
   { value: 'rest_days', label: 'Descanso em dias' },
@@ -16,14 +22,13 @@ const TYPES = [
 ] as const;
 
 const MAX_REST_DAYS = 30;
-const DEFAULT_REST_DAYS = 3;
 
 const restDaysText = (days: number) =>
   days === 1 ? '1 dia de descanso' : `${days} dias de descanso`;
 const returnText = (days: number) => (days === 0 ? 'todo dia' : `volta sempre no ${days + 1}º dia`);
 
 /** How the routine repeats: a number of rest days, or fixed days of the week. */
-export function RecurrenceSection({ value, onChange }: Props) {
+export function RecurrenceSection({ value, onChange, onChangeType }: Props) {
   const toggle = (weekday: number) => {
     if (value.type !== 'weekdays') return;
     const next = value.weekdays.includes(weekday)
@@ -37,18 +42,7 @@ export function RecurrenceSection({ value, onChange }: Props) {
       <AppText variant="caption" color={colors.textMuted}>
         Quando ela se repete
       </AppText>
-      <Segmented
-        options={[...TYPES]}
-        value={value.type}
-        onChange={(type) => {
-          if (type === value.type) return;
-          onChange(
-            type === 'weekdays'
-              ? { type: 'weekdays', weekdays: [] }
-              : { type: 'rest_days', restDays: DEFAULT_REST_DAYS },
-          );
-        }}
-      />
+      <Segmented options={[...TYPES]} value={value.type} onChange={onChangeType} />
       {value.type === 'rest_days' ? (
         <View style={styles.stepper}>
           <Stepper

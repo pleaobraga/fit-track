@@ -26,6 +26,15 @@ it('reports the chosen value', async () => {
   expect(onChange).toHaveBeenCalledWith('weekdays');
 });
 
+it('draws an option 44 high, and 34 high when low, with the touch still reaching 44', async () => {
+  const view = await render(<Segmented options={options} value="interval" onChange={() => {}} />);
+  expect(screen.getByRole('radio', { name: 'Dias da semana' })).toHaveStyle({ minHeight: 44 });
+  await view.rerender(<Segmented options={options} value="interval" onChange={() => {}} low />);
+  const option = screen.getByRole('radio', { name: 'Dias da semana' });
+  expect(option).toHaveStyle({ minHeight: 34 });
+  expect(option.props.hitSlop).toEqual({ top: 5, bottom: 5 });
+});
+
 it('marks the current option as selected', async () => {
   await render(<Segmented options={options} value="interval" onChange={() => {}} />);
   expect(screen.getByRole('radio', { name: 'Descanso em dias' })).toBeChecked();

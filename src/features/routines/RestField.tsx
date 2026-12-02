@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import { formatClockTime } from '@/domain/duration';
 import { OptionSheet, type Option } from '@/ui/OptionSheet';
@@ -31,7 +32,11 @@ export function RestField({ value, onChange }: Props) {
         leadingIcon="clock"
         empty={value === null}
         active={open}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          // The name keeps the cursor (and its outline) when this field is touched: take it away.
+          Keyboard.dismiss();
+          setOpen(true);
+        }}
       />
       <OptionSheet
         visible={open}

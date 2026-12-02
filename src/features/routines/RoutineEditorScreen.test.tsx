@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { BackHandler, FlatList } from 'react-native';
+import { BackHandler, FlatList, Keyboard } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import * as routinesRepo from '@/db/repositories/routines';
@@ -229,6 +229,28 @@ describe('RoutineEditorScreen: fields', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
     expect(field()).toHaveStyle({ borderColor: colors.surface3 });
+  });
+
+  it('takes the cursor and the outline away from the name when the rest list opens', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+    const name = () => screen.getByLabelText('Nome');
+    const rest = () => screen.getByLabelText('Descanso entre séries');
+    // On the phone, dismissing the keyboard blurs the focused input; the test double does the same.
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+      fireEvent(name(), 'blur');
+    });
+
+    await fireEvent(name(), 'focus');
+    expect(name()).toHaveStyle({ borderColor: colors.accent });
+
+    await fireEvent.press(rest());
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('radio', { name: /^\d\d:\d\d$/ })).toHaveLength(5);
+    expect(rest()).toHaveStyle({ borderColor: colors.accent });
+    expect(name()).toHaveStyle({ borderColor: colors.surface3 });
+    dismiss.mockRestore();
   });
 
   it('keeps a rest of 30 s saved by 0.4.0 as 00:30, with no option checked', async () => {

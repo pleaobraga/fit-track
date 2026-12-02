@@ -1748,6 +1748,87 @@ describe('LogSetScreen', () => {
       expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
     });
 
+    describe('after a sheet or a question over the foot closes', () => {
+      // The bottom button of the sheet or the question is drawn where the foot is: the second tap
+      // of a double tap on it lands on the foot.
+      async function openPastTheGuard(setup: Fixture) {
+        let now = 50_000;
+        footTime.mockImplementation(() => now);
+        await renderLogSet(setup);
+        now += ACTION_CHANGE_GUARD_MS;
+        return {
+          wait: (ms: number) => {
+            now += ms;
+          },
+        };
+      }
+      const written = (setup: Fixture) =>
+        setsOf(setup.db, setup.workoutId)[0]?.completedAt !== null;
+
+      it('ignores a tap on "Concluir série" 100 ms after "Fechar" of the exercise menu', async () => {
+        const setup = fixture();
+        const clock = await openPastTheGuard(setup);
+        await openMenu();
+
+        await fireEvent.press(screen.getByText('Fechar'));
+        clock.wait(100);
+        await conclude();
+        expect(written(setup)).toBe(false);
+
+        clock.wait(ACTION_CHANGE_GUARD_MS - 100);
+        await conclude();
+        expect(written(setup)).toBe(true);
+      });
+
+      it('ignores a tap on "Concluir série" 100 ms after "Cancelar" of the measure sheet', async () => {
+        const setup = fixture();
+        const clock = await openPastTheGuard(setup);
+        await press('Medida desta série: repetições');
+
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        clock.wait(100);
+        await conclude();
+        expect(written(setup)).toBe(false);
+
+        clock.wait(ACTION_CHANGE_GUARD_MS - 100);
+        await conclude();
+        expect(written(setup)).toBe(true);
+      });
+
+      it('ignores a tap on "Concluir série" 100 ms after "Cancelar" of "Pular ...?"', async () => {
+        const setup = fixture();
+        const clock = await openPastTheGuard(setup);
+        await openMenu();
+        await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
+
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        clock.wait(100);
+        await conclude();
+        expect(written(setup)).toBe(false);
+
+        clock.wait(ACTION_CHANGE_GUARD_MS - 100);
+        await conclude();
+        expect(written(setup)).toBe(true);
+      });
+
+      it('ignores a tap on "Encerrar treino" 100 ms after "Cancelar" of "Encerrar o treino?"', async () => {
+        const setup = fixture();
+        finishAll(setup);
+        const clock = await openPastTheGuard(setup);
+        await fireEvent.press(screen.getByRole('button', { name: 'Encerrar treino' }));
+        expect(asked()).toBeOnTheScreen();
+
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        clock.wait(100);
+        await fireEvent.press(screen.getByRole('button', { name: 'Encerrar treino' }));
+        expect(asked()).not.toBeOnTheScreen();
+
+        clock.wait(ACTION_CHANGE_GUARD_MS - 100);
+        await fireEvent.press(screen.getByRole('button', { name: 'Encerrar treino' }));
+        expect(asked()).toBeOnTheScreen();
+      });
+    });
+
     it('dims the foot with the rest of the screen while paused, and it takes no touch', async () => {
       const setup = fixture();
       await renderLogSet(setup);

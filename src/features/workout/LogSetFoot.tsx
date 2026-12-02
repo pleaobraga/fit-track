@@ -27,6 +27,11 @@ type ButtonProps = {
 type Props = Omit<ButtonProps, 'action'> & {
   /** `pad` draws nothing, but the foot stays mounted so the guard sees the pad close. */
   action: FootAction;
+  /**
+   * A sheet or a question is open over the foot: its bottom button ("Fechar", "Cancelar") is drawn
+   * where the foot is. The foot is still drawn; when this goes from true to false the guard restarts.
+   */
+  covered?: boolean;
 };
 
 const LABELS = {
@@ -54,15 +59,25 @@ const ICONS = {
  * "OK" shares the bottom of the screen with the foot. So the foot stays mounted, drawing nothing,
  * while the pad is open. The same goes for a screen just opened: the button that opened it (the
  * foot's own "Próximo exercício", "Iniciar treino", "Continuar") sits where this foot appears, so
- * the guard starts at mount.
+ * the guard starts at mount. And so does a sheet or a question over the foot closing: the second
+ * tap of a double tap on its "Fechar" or "Cancelar" lands on the foot.
  */
-export function LogSetFoot({ action, onPress, ...rest }: Props) {
-  // When the action last changed type; the mount counts as a change.
+export function LogSetFoot({ action, covered = false, onPress, ...rest }: Props) {
+  // When the guard last started: the mount, a change of the action's type, or a sheet over the
+  // foot closing.
   const [tracked, setTracked] = useState(() => ({
     type: action.type,
+    covered,
     changedAt: footClock.now(),
   }));
-  if (tracked.type !== action.type) setTracked({ type: action.type, changedAt: footClock.now() });
+  if (tracked.type !== action.type || tracked.covered !== covered) {
+    const restarts = tracked.type !== action.type || tracked.covered;
+    setTracked({
+      type: action.type,
+      covered,
+      changedAt: restarts ? footClock.now() : tracked.changedAt,
+    });
+  }
 
   const press = () => {
     if (footClock.now() - tracked.changedAt < ACTION_CHANGE_GUARD_MS) return;

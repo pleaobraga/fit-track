@@ -324,6 +324,8 @@ export default function LogSetScreen() {
       exclude: workout.exercises.map((item) => item.exerciseId),
     });
   };
+  // The two sheets and the two questions of this screen draw their bottom button over the foot.
+  const overFoot = menuOpen || measureOpen || skipAsked || endAsked;
   const confirmSkip = () => {
     setSkipAsked(false);
     skip();
@@ -454,6 +456,7 @@ export default function LogSetScreen() {
               ? workout.exercises[action.position]?.exerciseName
               : undefined
           }
+          covered={overFoot}
           onPress={pressFoot}
         />
       </PausedDim>

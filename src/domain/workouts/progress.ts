@@ -8,12 +8,21 @@ export function isDone(set: { completedAt: number | null }): boolean {
 
 /**
  * The one definition of a done exercise, for the screens that ask or count by it: at least one
- * done work set. Warm-ups alone, or nothing done, is not done; `skipped` does not matter.
+ * done work set (warm-ups alone, or nothing done, is not done), or, for an exercise that has no
+ * work set at all, at least one done set. Such an exercise is planned only with warm-up sets (a
+ * treadmill warm-up, say), or had its work sets removed during the workout: it has nothing else to
+ * do, so being done with what it has is done. `skipped` does not matter.
+ *
+ * The analyses keep their own, stricter rule on purpose ("a session needs a done work set"): they
+ * measure work, and an exercise with no work set has none to measure.
  */
 export function isExerciseDone(exercise: {
   sets: readonly { kind: SetKind; completedAt: number | null }[];
 }): boolean {
-  return exercise.sets.some((set) => set.kind === 'work' && isDone(set));
+  if (exercise.sets.some((set) => set.kind === 'work')) {
+    return exercise.sets.some((set) => set.kind === 'work' && isDone(set));
+  }
+  return exercise.sets.some(isDone);
 }
 
 export function hasAnyDoneSet(exercises: WorkoutExercise[]): boolean {

@@ -99,6 +99,25 @@ describe('splitDone', () => {
     expect(done[0]?.exercise.sets.map((s) => s.kind)).toEqual(['warmup', 'work']);
   });
 
+  it('sends an exercise with no work set to the done list once a set is done, with its done sets', () => {
+    const { done, notDone } = splitDone([exercise('Esteira', 'WwW')]);
+
+    expect(notDone).toEqual([]);
+    expect(done).toHaveLength(1);
+    expect(done[0]?.exercise.sets.map((s) => [s.kind, s.completedAt !== null])).toEqual([
+      ['warmup', true],
+      ['warmup', true],
+    ]);
+    expect(done[0]?.position).toBe(0);
+  });
+
+  it('gives "not_done", never "warmup_only", to an exercise with no work set and nothing done', () => {
+    const { done, notDone } = splitDone([exercise('Esteira', 'ww'), exercise('Bike', 'ww', true)]);
+
+    expect(done).toEqual([]);
+    expect(notDone.map((item) => item.reason)).toEqual(['not_done', 'skipped']);
+  });
+
   it('leaves the done list empty for a workout with nothing done', () => {
     const { done, notDone } = splitDone([exercise('Remada', 'tt'), exercise('Rosca', 'Wt')]);
 

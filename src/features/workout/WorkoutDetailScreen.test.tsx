@@ -12,7 +12,7 @@ import {
 } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { exerciseDraft, saveTestRoutine, seededDb, warmupSet } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import WorkoutScreen from './WorkoutScreen';
@@ -326,6 +326,29 @@ describe('WorkoutDetailScreen', () => {
     await renderDetail(completedWorkout);
 
     expect(screen.getByTestId('workout-exercise-Agachamento livre')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /não feitos?$/ })).not.toBeOnTheScreen();
+    expect(screen.queryByText('Nenhum exercício feito.')).not.toBeOnTheScreen();
+  });
+
+  it('lists an exercise planned only with warm-up sets once its sets are done, and has no card', async () => {
+    await renderDetail((db) => {
+      const routineId = saveTestRoutine(db, {
+        variations: [{ exercises: [exerciseDraft(db, 'Leg press 45°', [warmupSet, warmupSet])] }],
+      });
+      const id = startTestWorkout(db, { routineId, now: STARTED_AT });
+      getWorkout(db, id)?.exercises[0]?.sets.forEach((set, index) => {
+        completeSet(
+          db,
+          set.id,
+          { kind: set.kind, loadGrams: 0, reps: 10 },
+          STARTED_AT + (5 + index) * MINUTE,
+        );
+      });
+      finishWorkout(db, id);
+      return id;
+    });
+
+    expect(screen.getByTestId('workout-exercise-Leg press 45°')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /não feitos?$/ })).not.toBeOnTheScreen();
     expect(screen.queryByText('Nenhum exercício feito.')).not.toBeOnTheScreen();
   });

@@ -1225,6 +1225,67 @@ describe('LogSetScreen', () => {
         expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
       });
 
+      describe('an exercise with no work set', () => {
+        const NO_SET_REASON = 'Nenhuma série foi feita neste exercício.';
+        const warmupsOnly = () => fixture({ firstSets: [warmupSet, warmupSet] });
+
+        it('goes straight on once a set is done', async () => {
+          const setup = warmupsOnly();
+          for (const warmup of setsOf(setup.db, setup.workoutId)) {
+            completeSet(setup.db, warmup.id, { kind: 'warmup', loadGrams: 25_000, reps: 12 });
+          }
+          await renderLogSet(setup);
+
+          await next();
+
+          expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
+          expect(screen.queryByText(ASK)).not.toBeOnTheScreen();
+          expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
+        });
+
+        it('asks with the line "Nenhuma série foi feita neste exercício." when nothing is done', async () => {
+          const setup = warmupsOnly();
+          await renderLogSet(setup);
+
+          await next();
+
+          expect(screen.getByText(ASK)).toBeOnTheScreen();
+          expect(screen.getByText(NO_SET_REASON)).toBeOnTheScreen();
+          expect(screen.queryByText(REASON)).not.toBeOnTheScreen();
+          expect(mockReplace).not.toHaveBeenCalled();
+        });
+
+        it('gives the same line on the dialog of the pencil, and none once a set is done', async () => {
+          const setup = warmupsOnly();
+          await renderLogSet(setup);
+          await openEditSheet();
+          await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
+          expect(screen.getByText(NO_SET_REASON)).toBeOnTheScreen();
+          expect(screen.queryByText(REASON)).not.toBeOnTheScreen();
+          await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+          await conclude();
+          await openEditSheet();
+          await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
+
+          expect(screen.getByText(ASK)).toBeOnTheScreen();
+          expect(screen.queryByText(NO_SET_REASON)).not.toBeOnTheScreen();
+        });
+
+        it('keeps the line about work sets when an exercise that has them did only the warm-up', async () => {
+          const setup = fixture();
+          const [warmup] = setsOf(setup.db, setup.workoutId);
+          completeSet(setup.db, warmup?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 });
+          await renderLogSet(setup);
+
+          await next();
+
+          expect(screen.getByText(ASK)).toBeOnTheScreen();
+          expect(screen.getByText(REASON)).toBeOnTheScreen();
+          expect(screen.queryByText(NO_SET_REASON)).not.toBeOnTheScreen();
+        });
+      });
+
       it('never asks on "Anterior"', async () => {
         const setup = fixture();
         await renderLogSet(setup, 1);

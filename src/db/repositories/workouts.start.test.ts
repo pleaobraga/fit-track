@@ -494,6 +494,44 @@ describe('getWorkout', () => {
     expect(reread?.sets[1]?.measure).toBe('reps');
   });
 
+  it('reads the load type of each set and the one the exercise has now', () => {
+    const db = seededDb();
+    const id = startTestWorkout(db, { now: at });
+    const workout = getWorkout(db, id);
+    const first = workout?.exercises[0];
+    expect(workout?.exercises.every((exercise) => exercise.defaultLoadType === 'total')).toBe(true);
+    expect(
+      workout?.exercises
+        .flatMap((exercise) => exercise.sets)
+        .every((set) => set.loadType === 'total'),
+    ).toBe(true);
+
+    db.update(exercises)
+      .set({ loadType: 'per_side' })
+      .where(eq(exercises.id, first?.exerciseId ?? ''))
+      .run();
+    db.update(workoutSets)
+      .set({ loadType: 'per_side' })
+      .where(eq(workoutSets.id, first?.sets[0]?.id ?? ''))
+      .run();
+
+    const reread = getWorkout(db, id);
+    expect(reread?.exercises[0]?.defaultLoadType).toBe('per_side');
+    expect(reread?.exercises[0]?.sets.map((set) => set.loadType)).toEqual([
+      'per_side',
+      ...(first?.sets.slice(1).map(() => 'total') ?? []),
+    ]);
+    expect(reread?.exercises.slice(1).map((exercise) => exercise.defaultLoadType)).toEqual(
+      (workout?.exercises.slice(1) ?? []).map(() => 'total'),
+    );
+    expect(
+      reread?.exercises
+        .slice(1)
+        .flatMap((exercise) => exercise.sets.map((set) => set.loadType))
+        .every((type) => type === 'total'),
+    ).toBe(true);
+  });
+
   it('returns null for an unknown workout and no active workout when none runs', () => {
     const db = seededDb();
     expect(getWorkout(db, 'nope')).toBeNull();

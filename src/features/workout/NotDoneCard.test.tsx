@@ -19,6 +19,7 @@ function item(
     groupName,
     originalExerciseName: null,
     defaultMeasure: 'reps',
+    defaultLoadType: 'total',
     skipped: reason === 'skipped',
     sets: [],
   };

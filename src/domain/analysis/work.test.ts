@@ -1,4 +1,5 @@
 import { compareWorkText, formatWork, formatWorkNumber, setsWork, setWork } from './work';
+import type { LoadType } from '@/domain/loadType';
 import type { SetKind } from '@/domain/workouts/types';
 
 const a1 = { routineName: 'Ficha A', variationIndex: 0, variationLabel: 'A1', variationCount: 2 };
@@ -21,16 +22,30 @@ const other = {
   variationLabel: '1',
   variationCount: 2,
 };
-const done = (kind: SetKind, loadGrams: number, reps: number) =>
-  ({ kind, measure: 'reps', loadGrams, reps, completedAt: 1 }) as const;
+const done = (kind: SetKind, loadGrams: number, reps: number, loadType: LoadType = 'total') =>
+  ({ kind, measure: 'reps', loadGrams, reps, completedAt: 1, loadType }) as const;
 
 describe('work of a set', () => {
   it('multiplies the load in grams by the repetitions', () => {
-    expect(setWork(62500, 7)).toBe(437500);
+    expect(setWork(62500, 7, 'total')).toBe(437500);
+  });
+
+  it('counts a load recorded per side twice: 20 kg each side × 12 = 480 kg', () => {
+    expect(setWork(20_000, 12, 'per_side')).toBe(480_000);
+    expect(setWork(20_000, 12, 'total')).toBe(240_000);
   });
 });
 
 describe('work of a list of sets', () => {
+  it('counts each set of a list by the way its load was recorded', () => {
+    const sets = [
+      done('work', 20_000, 12, 'per_side'),
+      done('work', 40_000, 10, 'total'),
+      done('warmup', 20_000, 12, 'per_side'),
+    ];
+    expect(setsWork(sets)).toBe(880_000);
+  });
+
   it('sums the done work sets, as in the design example', () => {
     const sets = [done('work', 80000, 8), done('work', 80000, 8), done('work', 80000, 7)];
     expect(setsWork(sets)).toBe(1840000);
@@ -40,8 +55,22 @@ describe('work of a list of sets', () => {
   it('leaves warm-up, pending and timed sets out of the work', () => {
     const sets = [
       done('warmup', 40000, 12),
-      { kind: 'work', measure: 'reps', loadGrams: 60000, reps: 10, completedAt: null } as const,
-      { kind: 'work', measure: 'time', loadGrams: 10000, reps: null, completedAt: 1 } as const,
+      {
+        kind: 'work',
+        measure: 'reps',
+        loadGrams: 60000,
+        reps: 10,
+        completedAt: null,
+        loadType: 'total',
+      } as const,
+      {
+        kind: 'work',
+        measure: 'time',
+        loadGrams: 10000,
+        reps: null,
+        completedAt: 1,
+        loadType: 'total',
+      } as const,
       done('work', 50000, 10),
     ];
     expect(setsWork(sets.slice(0, 3))).toBe(0);
@@ -55,6 +84,7 @@ describe('work of a list of sets', () => {
       loadGrams: 50000,
       reps: 10,
       completedAt: 1,
+      loadType: 'total',
     } as const;
     expect(setsWork([timedWithReps])).toBe(0);
     expect(setsWork([timedWithReps, done('work', 50000, 10)])).toBe(500000);
@@ -68,8 +98,22 @@ describe('work of a list of sets', () => {
     expect(setsWork([])).toBe(0);
     expect(
       setsWork([
-        { kind: 'work', measure: 'reps', loadGrams: null, reps: 8, completedAt: 1 },
-        { kind: 'work', measure: 'reps', loadGrams: 80000, reps: null, completedAt: 1 },
+        {
+          kind: 'work',
+          measure: 'reps',
+          loadGrams: null,
+          reps: 8,
+          completedAt: 1,
+          loadType: 'total',
+        },
+        {
+          kind: 'work',
+          measure: 'reps',
+          loadGrams: 80000,
+          reps: null,
+          completedAt: 1,
+          loadType: 'total',
+        },
       ]),
     ).toBe(0);
   });

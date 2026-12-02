@@ -17,6 +17,7 @@ function set(kind: SetKind, done: boolean): WorkoutSet {
     reps: done ? 10 : null,
     seconds: null,
     completedAt: done ? 1000 + nextId : null,
+    loadType: 'total',
   };
 }
 
@@ -29,6 +30,7 @@ function exercise(name: string, sets: string, skipped = false): WorkoutExercise 
     groupName: 'Costas',
     originalExerciseName: null,
     defaultMeasure: 'reps',
+    defaultLoadType: 'total',
     skipped,
     sets: [...sets].map((code) => set(code.toLowerCase() === 'w' ? 'warmup' : 'work', code < 'a')),
   };

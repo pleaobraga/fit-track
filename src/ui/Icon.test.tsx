@@ -67,4 +67,11 @@ describe('Icon', () => {
       await unmount();
     }
   });
+
+  it('has the "more-horizontal" icon of the exercise menu, lying down', async () => {
+    const { toJSON } = await render(<Icon name="more-horizontal" />);
+    const svg = toJSON();
+    if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+    expect(svg.props.className).toBe('lucide lucide-ellipsis lucide-more-horizontal');
+  });
 });

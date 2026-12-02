@@ -1,3 +1,4 @@
+import { formatSetTime, type Measure } from '@/domain/measure';
 import { describeSets } from '@/domain/routines/validate';
 
 import type { SetKind, WorkoutExercise } from './types';
@@ -46,4 +47,24 @@ export function describeSetCount(sets: { kind: SetKind }[]): string {
   const noun = sets.length === 1 ? 'série' : 'séries';
   const drafts = sets.map((set) => ({ kind: set.kind, loadGrams: null, reps: null }));
   return `${sets.length} ${noun}: ${describeSets(drafts)}`;
+}
+
+/**
+ * The line of the card of a done exercise: "4 de 4 séries" (done of all, "1 de 1 série" in the
+ * singular); when every done work set is measured by time, "3 de 3 séries · tempo total 2 min 15 s".
+ */
+export function exerciseDoneLine(
+  sets: readonly {
+    kind: SetKind;
+    measure: Measure;
+    seconds: number | null;
+    completedAt: number | null;
+  }[],
+): string {
+  const done = sets.filter(isDone).length;
+  const line = `${done} de ${sets.length} ${sets.length === 1 ? 'série' : 'séries'}`;
+  const doneWork = sets.filter((set) => set.kind === 'work' && isDone(set));
+  if (doneWork.length === 0 || doneWork.some((set) => set.measure !== 'time')) return line;
+  const total = doneWork.reduce((sum, set) => sum + (set.seconds ?? 0), 0);
+  return `${line} · tempo total ${formatSetTime(total)}`;
 }

@@ -30,21 +30,28 @@ export function SwitchRow({ label, caption, value, onChange }: Props) {
           </AppText>
         ) : null}
       </View>
-      <View
-        testID="switch-track"
-        style={[styles.track, { backgroundColor: value ? colors.accent : colors.surface3 }]}
-      >
-        <View
-          testID="switch-knob"
-          style={[
-            styles.knob,
-            value
-              ? { left: KNOB_LEFT_ON, backgroundColor: colors.background }
-              : { left: KNOB_LEFT_OFF, backgroundColor: colors.textMuted },
-          ]}
-        />
-      </View>
+      <SwitchTrack value={value} />
     </Pressable>
+  );
+}
+
+/** The track and the knob of a switch, with no touch of their own: the row around it is the target. */
+export function SwitchTrack({ value }: { value: boolean }) {
+  return (
+    <View
+      testID="switch-track"
+      style={[styles.track, { backgroundColor: value ? colors.accent : colors.surface3 }]}
+    >
+      <View
+        testID="switch-knob"
+        style={[
+          styles.knob,
+          value
+            ? { left: KNOB_LEFT_ON, backgroundColor: colors.background }
+            : { left: KNOB_LEFT_OFF, backgroundColor: colors.textMuted },
+        ]}
+      />
+    </View>
   );
 }
 

@@ -1,6 +1,6 @@
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
-import type { LoadType } from '@/domain/loadType';
+import { convertLoad, type LoadType } from '@/domain/loadType';
 import { formatSetTime, formatTableTime, type Measure } from '@/domain/measure';
 import { formatWork, setWork } from '@/domain/analysis/work';
 import type { SetKind } from '@/domain/workouts/types';
@@ -96,12 +96,30 @@ export function measuresIn(sessions: readonly ExerciseSession[]): Measure[] {
 }
 
 /**
+ * The set with its load written in `loadType` (`convertLoad(set.loadGrams, set.loadType, loadType)`)
+ * and `loadType` as its type: what the charts, the numbers and the lists show. Display only: the
+ * work of a point is counted on the sets as recorded.
+ */
+export function setInType(set: SessionSet, loadType: LoadType): SessionSet {
+  return {
+    ...set,
+    loadGrams: convertLoad(set.loadGrams, set.loadType, loadType),
+    loadType,
+  };
+}
+
+/**
  * One point per session that has a done work set of the measure, oldest first. A session with only
  * warm-up sets of that measure, or whose work sets are of the other measure, gives no point. A bodyweight session is a point at 0 kg and 0 work.
+ *
+ * The loads of `maxValue` (reps) and `companion` (time) are written in `loadType`, the exercise's
+ * type now: a set recorded the other way is converted (`setInType`) before the heaviest is chosen.
+ * `workSets` stay as recorded; `total` is the work, each set by its own type.
  */
 export function evolutionPoints(
   sessions: readonly ExerciseSession[],
   measure: Measure,
+  loadType: LoadType,
 ): EvolutionPoint[] {
   const ordered = [...sessions].sort(
     (a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt,
@@ -110,6 +128,7 @@ export function evolutionPoints(
   for (const session of ordered) {
     const workSets = workSetsOf(session, measure);
     if (workSets.length === 0) continue;
+    const shown = workSets.map((set) => setInType(set, loadType));
     const common = {
       workoutId: session.workoutId,
       date: session.date,
@@ -118,7 +137,7 @@ export function evolutionPoints(
       workSets,
     };
     if (measure === 'reps') {
-      const heaviest = heaviestSet(workSets);
+      const heaviest = heaviestSet(shown);
       points.push({
         ...common,
         maxValue: heaviest?.loadGrams ?? 0,
@@ -129,7 +148,7 @@ export function evolutionPoints(
         ),
       });
     } else {
-      const longest = longestSet(workSets);
+      const longest = longestSet(shown);
       points.push({
         ...common,
         maxValue: longest?.seconds ?? 0,
@@ -197,9 +216,12 @@ export function setsSeparator(sets: readonly SessionSet[]): string {
   return sets[0]?.measure === 'time' ? ' · ' : ', ';
 }
 
-/** "70 × 10, 75 × 8" by reps (load without unit, as the screens do); "0:50 · 10 kg × 0:45" by time. */
-export function setsLine(sets: readonly SessionSet[]): string {
-  return sets.map(setLine).join(setsSeparator(sets));
+/**
+ * "70 × 10, 75 × 8" by reps (load without unit, as the screens do); "0:50 · 10 kg × 0:45" by time.
+ * Every load is written in `loadType`, converted when it was recorded the other way; no mark.
+ */
+export function setsLine(sets: readonly SessionSet[], loadType: LoadType): string {
+  return sets.map((set) => setLine(setInType(set, loadType))).join(setsSeparator(sets));
 }
 
 export const CHART_TITLES: Record<Measure, { max: string; total: string; totalPrefix: string }> = {

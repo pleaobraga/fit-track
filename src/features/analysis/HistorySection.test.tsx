@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { saveExercise } from '@/db/repositories/exercises';
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import * as workoutQueries from '@/db/repositories/workoutQueries';
 import { setWorkoutTimes } from '@/db/repositories/pastWorkouts';
 import type { Db } from '@/db/types';
@@ -105,6 +106,30 @@ describe('HistorySection', () => {
     expect(older.getByText('30')).toBeOnTheScreen();
     expect(older.getByText('sex')).toBeOnTheScreen();
     expect(older.getByText('46 min')).toBeOnTheScreen();
+  });
+
+  it('shows the place in the row of a workout that had one, and nothing in the others', async () => {
+    const { db, incomplete, completed } = threeWorkouts();
+    const place = createPlace(db, 'Smart Fit Centro');
+    setWorkoutPlace(db, completed, place.id);
+    setWorkoutPlace(db, incomplete, place.id);
+    await renderWithProviders(<HistorySection />, { db });
+
+    const row = within(screen.getByTestId(`history-row-${completed}`));
+    expect(row.getByLabelText('Local: Smart Fit Centro')).toBeOnTheScreen();
+    expect(row.getByText('42 min')).toBeOnTheScreen();
+    // The place sits beside "não concluído".
+    const open = within(screen.getByTestId(`history-row-${incomplete}`));
+    expect(open.getByLabelText('Local: Smart Fit Centro')).toBeOnTheScreen();
+    expect(open.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/^Local:/)).toHaveLength(2);
+  });
+
+  it('shows no place line, and no line under the title, when no workout has a place', async () => {
+    const { db } = threeWorkouts();
+    await renderWithProviders(<HistorySection />, { db });
+
+    expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
   });
 
   it('marks an incomplete workout and shows no duration for one without times', async () => {

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Starts the Android emulator used to check the app without a phone.
 # Usage: emulator.sh [avd-name]   (default: fit-track-s23)
+# Once it is up, scripts/emulator-s23-screen.sh gives it the same room for the app as the
+# S23 (the emulator keeps that between runs; run it again after wiping or recreating the AVD).
 set -euo pipefail
 
 avd=${1:-fit-track-s23}

@@ -633,6 +633,27 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getByText('Comparar com')).toBeOnTheScreen();
   });
 
+  it('draws two columns in the numbers view of a plank with no load, also in the long list', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb('time');
+    for (let day = 0; day < 40; day += 1) {
+      doExercise(db, routineId, name, new Date(2026, 9, 1 + day, 18), timeSets(60));
+    }
+    await renderEvolution(db, exerciseId);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+    expect(screen.getByText('maior tempo')).toBeOnTheScreen();
+    expect(screen.getByText('tempo total')).toBeOnTheScreen();
+    expect(screen.queryByText('carga')).not.toBeOnTheScreen();
+    const blocks = screen.getAllByTestId(/^number-block-/);
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.length).toBeLessThan(40);
+    // Each block draws the longest set and the total (1 min each): no "0 kg" of a third column.
+    expect(screen.getAllByText('1 min')).toHaveLength(2 * blocks.length);
+    expect(screen.queryByText('0')).not.toBeOnTheScreen();
+    expect(screen.queryByText('kg')).not.toBeOnTheScreen();
+  });
+
   it('says there is no workout in the period in the numbers view too, without an empty table', async () => {
     const { db, routineId, exerciseId, name } = evolutionDb();
     doExercise(db, routineId, name, new Date(2026, 7, 15, 18), repSets([70, 10]));

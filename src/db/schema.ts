@@ -45,6 +45,10 @@ export const exercises = sqliteTable(
     measure: text('measure', { enum: ['reps', 'time'] })
       .notNull()
       .default('reps'),
+    /** How a load of this exercise is written from now on: the sum ('total') or one side ('per_side'). */
+    loadType: text('load_type', { enum: ['total', 'per_side'] })
+      .notNull()
+      .default('total'),
   },
   (table) => [
     index('exercises_muscle_group_id_idx').on(table.muscleGroupId),
@@ -253,6 +257,14 @@ export const workoutSets = sqliteTable(
     measure: text('measure', { enum: ['reps', 'time'] })
       .notNull()
       .default('reps'),
+    /**
+     * How `loadGrams` of this row is written: the way a done set was recorded. A set still to do gets the
+     * exercise's type of the day the row was made, and nobody reads it until the set is done: `plannedLoadGrams`
+     * has no type of its own, it is read in the exercise's type of the moment.
+     */
+    loadType: text('load_type', { enum: ['total', 'per_side'] })
+      .notNull()
+      .default('total'),
     plannedLoadGrams: integer('planned_load_grams'),
     plannedReps: integer('planned_reps'),
     plannedSeconds: integer('planned_seconds'),

@@ -13,6 +13,8 @@ export type Option<T extends string | number = number> = {
   value: T;
   label: string;
   icon?: IconName;
+  /** A line under the label, in small muted type. */
+  description?: string;
   /** Makes the row a switch drawn at its right, in this state. Only in a sheet without `value`. */
   switchValue?: boolean;
 };
@@ -20,6 +22,8 @@ export type Option<T extends string | number = number> = {
 type Props<T extends string | number> = {
   visible: boolean;
   title: string;
+  /** A line under the title, in small muted type. */
+  subtitle?: string;
   options: Option<T>[];
   /** The chosen option, drawn checked. Left out, the sheet is a list of actions: none is checked. */
   value?: T;
@@ -33,6 +37,7 @@ type Props<T extends string | number> = {
 export function OptionSheet<T extends string | number>({
   visible,
   title,
+  subtitle,
   options,
   value,
   closeLabel,
@@ -57,9 +62,14 @@ export function OptionSheet<T extends string | number>({
         style={styles.backdrop}
       />
       <View style={[styles.sheet, { paddingBottom: spacing.xl + bottomInset }]}>
-        <AppText variant="heading" style={styles.title}>
+        <AppText variant="heading" style={subtitle ? styles.titleWithSubtitle : styles.title}>
           {title}
         </AppText>
+        {subtitle ? (
+          <AppText variant="caption" color={colors.textMuted} style={styles.subtitle}>
+            {subtitle}
+          </AppText>
+        ) : null}
         <View accessibilityRole={choosing ? 'radiogroup' : undefined}>
           {options.map((option) => {
             const selected = choosing && option.value === value;
@@ -68,6 +78,9 @@ export function OptionSheet<T extends string | number>({
               <Pressable
                 key={option.value}
                 accessibilityRole={choosing ? 'radio' : isSwitch ? 'switch' : 'button'}
+                // The line under the label is a hint, so the name of the row stays its label.
+                accessibilityLabel={option.description ? option.label : undefined}
+                accessibilityHint={option.description}
                 accessibilityState={
                   choosing
                     ? { checked: selected }
@@ -76,7 +89,11 @@ export function OptionSheet<T extends string | number>({
                       : undefined
                 }
                 onPress={() => onSelect(option.value)}
-                style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.option,
+                  option.description !== undefined && styles.optionWithLine,
+                  pressed && styles.pressed,
+                ]}
               >
                 {option.icon ? (
                   <View style={styles.tile}>
@@ -88,13 +105,20 @@ export function OptionSheet<T extends string | number>({
                     />
                   </View>
                 ) : null}
-                <AppText
-                  variant="body"
-                  style={[styles.label, selected && styles.selectedText]}
-                  color={selected ? colors.accent : colors.text}
-                >
-                  {option.label}
-                </AppText>
+                <View style={styles.text}>
+                  <AppText
+                    variant="body"
+                    style={selected && styles.selectedText}
+                    color={selected ? colors.accent : colors.text}
+                  >
+                    {option.label}
+                  </AppText>
+                  {option.description ? (
+                    <AppText variant="caption" color={colors.textMuted}>
+                      {option.description}
+                    </AppText>
+                  ) : null}
+                </View>
                 {selected ? <Icon name="check" size={20} color={colors.accent} /> : null}
                 {isSwitch ? <SwitchTrack value={option.switchValue === true} /> : null}
               </Pressable>
@@ -123,6 +147,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface1,
   },
   title: { marginBottom: spacing.sm },
+  titleWithSubtitle: { marginBottom: spacing.xs },
+  subtitle: { marginBottom: spacing.sm },
   option: {
     minHeight: 48,
     flexDirection: 'row',
@@ -140,7 +166,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { flex: 1 },
+  optionWithLine: { paddingVertical: spacing.md },
+  // The label and the line under it, in one column that takes the room left of the row.
+  text: { flex: 1 },
   pressed: { backgroundColor: colors.surface2 },
   selectedText: { fontFamily: fontFamilies.semiBold },
   cancel: { marginTop: spacing.lg },

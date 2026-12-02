@@ -1,6 +1,13 @@
+import { convertLoad, type LoadType } from '../loadType';
 import { formatWorkNumber, roundedKilograms, setWork } from './work';
 
-export type Combination = { sets: number; reps: number; loadGrams: number };
+export type Combination = {
+  sets: number;
+  reps: number;
+  loadGrams: number;
+  /** How `loadGrams` is written. Absent: 'total'. */
+  loadType?: LoadType;
+};
 
 export const MIN_COMBINATIONS = 2;
 export const MAX_COMBINATIONS = 6;
@@ -19,7 +26,8 @@ export function combinationLetter(index: number): string {
 
 /** Sets × reps × load, in gram-reps. Zero for any number that is not finite or is negative. */
 export function combinationWork(c: Combination): number {
-  const work = c.sets * setWork(c.loadGrams, c.reps);
+  // A combination is a total load until it carries its own type.
+  const work = c.sets * setWork(c.loadGrams, c.reps, c.loadType ?? 'total');
   return Number.isFinite(work) && work > 0 ? work : 0;
 }
 
@@ -71,16 +79,19 @@ export function describeDifference(list: readonly Combination[]): string | null 
 /**
  * The number of work sets of the last session, with the rounded average of their reps and the
  * load of the heaviest one; null for no sets. The average keeps the work of the combination
- * close to the work of the workout, which the reps of a single set would not.
+ * close to the work of the workout, which the reps of a single set would not. Every load is first
+ * written in `loadType`, the exercise's type now, and the combination takes that type.
  */
 export function fromLastSession(
-  sets: readonly { loadGrams: number; reps: number }[],
+  sets: readonly { loadGrams: number; reps: number; loadType: LoadType }[],
+  loadType: LoadType,
 ): Combination | null {
   if (sets.length === 0) return null;
   const totalReps = sets.reduce((sum, set) => sum + set.reps, 0);
   return {
     sets: sets.length,
     reps: Math.round(totalReps / sets.length),
-    loadGrams: Math.max(...sets.map((set) => set.loadGrams)),
+    loadGrams: Math.max(...sets.map((set) => convertLoad(set.loadGrams, set.loadType, loadType))),
+    loadType,
   };
 }

@@ -11,6 +11,7 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { isDone, isExerciseDone } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
@@ -53,6 +54,16 @@ const SCREEN = 'Registrar série';
 const MEASURE_OPTIONS: Option<Measure>[] = [
   { value: 'reps', label: 'Repetições', icon: 'repeat' },
   { value: 'time', label: 'Tempo (segundos)', icon: 'clock' },
+];
+
+/** How the sheet of "Tipo de carga" names the two types, with what each one means for the work. */
+const LOAD_TYPE_OPTIONS: Option<LoadType>[] = [
+  { value: 'total', label: 'Peso total', description: 'o número é a soma: conta uma vez' },
+  {
+    value: 'per_side',
+    label: 'Cada lado',
+    description: 'o número é o peso de um lado: conta em dobro',
+  },
 ];
 
 /** The number pad open for one field: what is typed, and whether the next key starts it over. */
@@ -116,6 +127,7 @@ export default function LogSetScreen() {
   const [skipAsked, setSkipAsked] = useState(false);
   const [endAsked, setEndAsked] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
+  const [loadTypeOpen, setLoadTypeOpen] = useState(false);
   // The plate held to remove its set, and where it is in the window once it is measured.
   const [armed, setArmed] = useState<{ key: string; anchor: PlateAnchor | null } | null>(null);
 
@@ -324,8 +336,8 @@ export default function LogSetScreen() {
       exclude: workout.exercises.map((item) => item.exerciseId),
     });
   };
-  // The two sheets and the two questions of this screen draw their bottom button over the foot.
-  const overFoot = menuOpen || measureOpen || skipAsked || endAsked;
+  // The three sheets and the two questions of this screen draw their bottom button over the foot.
+  const overFoot = menuOpen || measureOpen || loadTypeOpen || skipAsked || endAsked;
   const confirmSkip = () => {
     setSkipAsked(false);
     skip();
@@ -428,6 +440,7 @@ export default function LogSetScreen() {
                 editing={editing}
                 onPressValue={openPad}
                 onPressMeasure={() => setMeasureOpen(true)}
+                onPressLoadType={() => setLoadTypeOpen(true)}
               />
             )}
           </View>
@@ -480,6 +493,19 @@ export default function LogSetScreen() {
           logSet.setMeasure(measure);
         }}
         onClose={() => setMeasureOpen(false)}
+      />
+
+      <OptionSheet
+        visible={loadTypeOpen}
+        title="Tipo de carga"
+        subtitle="Como você anota o peso deste exercício."
+        options={LOAD_TYPE_OPTIONS}
+        value={logSet.loadType}
+        onSelect={(next) => {
+          setLoadTypeOpen(false);
+          logSet.setLoadType(next);
+        }}
+        onClose={() => setLoadTypeOpen(false)}
       />
 
       <OptionSheet

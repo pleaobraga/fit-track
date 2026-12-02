@@ -11,6 +11,7 @@ const HEADER = [
   'serie',
   'tipo',
   'carga_kg',
+  'tipo_carga',
   'repeticoes',
   'tempo_s',
 ];
@@ -48,11 +49,36 @@ describe('csvTable', () => {
         '1',
         'aquecimento',
         '40',
+        'total',
         '12',
         '',
       ],
-      ['26/11/2026', 'Ficha A', 'Foco peito', '1', 'Supino reto', '2', 'trabalho', '70', '10', ''],
-      ['26/11/2026', 'Ficha A', 'Foco peito', '1', 'Supino reto', '3', 'trabalho', '75', '8', ''],
+      [
+        '26/11/2026',
+        'Ficha A',
+        'Foco peito',
+        '1',
+        'Supino reto',
+        '2',
+        'trabalho',
+        '70',
+        'total',
+        '10',
+        '',
+      ],
+      [
+        '26/11/2026',
+        'Ficha A',
+        'Foco peito',
+        '1',
+        'Supino reto',
+        '3',
+        'trabalho',
+        '75',
+        'total',
+        '8',
+        '',
+      ],
     ]);
   });
 
@@ -91,6 +117,7 @@ describe('csvTable', () => {
       reps: null,
       seconds: 50,
       completedAt: 1,
+      loadType: 'total',
     };
     const table = csvTable([session({}, [timed])], 'Prancha');
     expect(table[1]).toEqual([
@@ -102,6 +129,7 @@ describe('csvTable', () => {
       '1',
       'trabalho',
       '0',
+      'total',
       '',
       '50',
     ]);
@@ -110,6 +138,20 @@ describe('csvTable', () => {
   it('writes 72,5 with a decimal comma', () => {
     const table = csvTable([session({}, [repsSet(0, 1, 'work', 72.5, 6)])], 'Supino reto');
     expect(table[1]?.[7]).toBe('72,5');
+  });
+
+  it('writes the load as recorded and how it was recorded', () => {
+    const table = csvTable(
+      [
+        session({}, [
+          repsSet(0, 1, 'work', 20, 10, 'per_side'),
+          repsSet(0, 2, 'work', 40, 10, 'total'),
+        ]),
+      ],
+      'Supino reto',
+    );
+    expect(table[1]?.slice(7, 9)).toEqual(['20', 'cada_lado']);
+    expect(table[2]?.slice(7, 9)).toEqual(['40', 'total']);
   });
 
   it('keeps a text that starts like a formula as text with a leading quote character', () => {

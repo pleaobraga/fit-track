@@ -17,6 +17,7 @@ function doneSet(index: number, overrides: Partial<WorkoutSet> = {}): WorkoutSet
     reps: 10,
     seconds: null,
     completedAt: 1000 + index,
+    loadType: 'total',
     ...overrides,
   };
 }

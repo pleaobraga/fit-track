@@ -15,6 +15,7 @@ import {
 import { inPeriod, type Period } from '@/domain/analysis/period';
 import { usualPosition } from '@/domain/analysis/position';
 import { todayIsoDate } from '@/domain/dates';
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
 
@@ -23,7 +24,13 @@ import type { EvolutionView } from './ViewSwitch';
 
 export type Evolution = {
   /** Null when there is no such exercise (or the read failed, see `failed`). */
-  exercise: { id: string; name: string; groupName: string; measure: Measure } | null;
+  exercise: {
+    id: string;
+    name: string;
+    groupName: string;
+    measure: Measure;
+    loadType: LoadType;
+  } | null;
   /** The read failed and was reported: the screen has nothing to show. */
   failed: boolean;
   /** Every ended workout with the exercise, oldest first, whatever the period. */
@@ -83,6 +90,7 @@ export function useEvolution(exerciseId: string, today?: string): Evolution {
           name: detail.name,
           groupName: detail.group.name,
           measure: detail.measure,
+          loadType: detail.loadType,
         },
         failed: false,
         sessions: listExerciseSessions(db, exerciseId),
@@ -150,7 +158,11 @@ export function useEvolution(exerciseId: string, today?: string): Evolution {
       : measures.includes(registered)
         ? registered
         : (measures[0] ?? registered);
-  const points = useMemo(() => evolutionPoints(inside, measure), [inside, measure]);
+  const loadType = read.exercise?.loadType ?? 'total';
+  const points = useMemo(
+    () => evolutionPoints(inside, measure, loadType),
+    [inside, measure, loadType],
+  );
   const usual = useMemo(() => usualPosition(points.map((point) => point.position)), [points]);
 
   const latestId = points[points.length - 1]?.workoutId ?? null;

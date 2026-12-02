@@ -16,7 +16,7 @@ import {
 import { seedDatabase } from '../seed';
 import { createTestDb } from '../testing/createTestDb';
 import { ValidationError, type Db } from '../types';
-import { getExercise, listExercises, saveExercise } from './exercises';
+import { getExercise, listExercises, saveExercise, setExerciseLoadType } from './exercises';
 import {
   archiveRoutine,
   deleteRoutine,
@@ -77,7 +77,7 @@ function fichaA(db: Db, overrides: Partial<RoutineDraft> = {}): RoutineDraft {
   };
 }
 
-/** The draft as the repository gives it back: every exercise with its measure, every set with seconds. */
+/** The draft as the repository gives it back: every exercise with its measure and load type, every set with seconds. */
 function asStored(draft: RoutineDraft): RoutineDraft {
   return {
     ...draft,
@@ -86,6 +86,7 @@ function asStored(draft: RoutineDraft): RoutineDraft {
       exercises: variation.exercises.map((exercise) => ({
         ...exercise,
         measure: 'reps',
+        loadType: 'total',
         sets: exercise.sets.map((set) => ({ ...set, seconds: null })),
       })),
     })),
@@ -501,6 +502,107 @@ describe('routine repository', () => {
       expect(first?.sets.map((set) => set.seconds ?? null)).toEqual([null, null, null, null]);
       expect(saveRoutine(db, { id, draft: old ?? fichaA(db) }).changed).toBe(false);
       expect(listRoutineVersions(db, id)).toHaveLength(1);
+    });
+  });
+
+  describe('load type', () => {
+    it('reads the load type of each routine exercise from the exercise, as it is now', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      const typesOf = () =>
+        getRoutineDraft(db, id)?.draft.variations.map((v) =>
+          v.exercises.map((e) => [e.exerciseName, e.loadType]),
+        );
+      expect(
+        typesOf()
+          ?.flat()
+          .every(([, type]) => type === 'total'),
+      ).toBe(true);
+
+      const legPress = listExercises(db).find((e) => e.name === 'Leg press 45°');
+      if (!legPress) throw new Error('fixture');
+      setExerciseLoadType(db, legPress.id, 'per_side');
+
+      expect(typesOf()).toEqual([
+        [
+          ['Leg press 45°', 'per_side'],
+          ['Remada curvada com barra', 'total'],
+        ],
+        [
+          ['Remada curvada com barra', 'total'],
+          ['Rosca direta com barra', 'total'],
+          ['Agachamento livre', 'total'],
+        ],
+      ]);
+    });
+
+    it('creates no routine version when only the load type of an exercise changed', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      const legPress = listExercises(db).find((e) => e.name === 'Leg press 45°');
+      if (!legPress) throw new Error('fixture');
+      setExerciseLoadType(db, legPress.id, 'per_side');
+
+      const stored = getRoutineDraft(db, id);
+      if (!stored) throw new Error('fixture');
+      expect(saveRoutine(db, { id, draft: stored.draft })).toEqual({
+        id,
+        version: 1,
+        changed: false,
+      });
+      expect(listRoutineVersions(db, id)).toHaveLength(1);
+    });
+
+    it('keeps the load type in the snapshot of a new version', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      const legPress = listExercises(db).find((e) => e.name === 'Leg press 45°');
+      if (!legPress) throw new Error('fixture');
+      setExerciseLoadType(db, legPress.id, 'per_side');
+
+      expect(saveRoutine(db, { id, draft: fichaA(db, { restSeconds: 90 }) }).version).toBe(2);
+
+      const snapshot = getRoutineVersion(db, id, 2);
+      expect(snapshot?.variations[0]?.exercises.map((e) => e.loadType)).toEqual([
+        'per_side',
+        'total',
+      ]);
+      // the first version was saved while the exercise was a total load
+      expect(getRoutineVersion(db, id, 1)?.variations[0]?.exercises[0]?.loadType).toBe('total');
+    });
+
+    it('opens an old version snapshot without load type as a total load', () => {
+      const db = setup();
+      const { id } = saveRoutine(db, { draft: fichaA(db) });
+      const row = db.select().from(routineVersions).get();
+      if (!row) throw new Error('fixture');
+      const raw = JSON.parse(row.snapshot) as RoutineDraft;
+      for (const variation of raw.variations) {
+        for (const exercise of variation.exercises) delete exercise.loadType;
+      }
+      db.update(routineVersions)
+        .set({ snapshot: JSON.stringify(raw) })
+        .where(eq(routineVersions.id, row.id))
+        .run();
+
+      const old = getRoutineVersion(db, id, 1);
+      expect(old?.variations.flatMap((v) => v.exercises).map((e) => e.loadType)).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      expect(saveRoutine(db, { id, draft: old ?? fichaA(db) }).changed).toBe(false);
+      expect(listRoutineVersions(db, id)).toHaveLength(1);
+      const draft = getRoutineDraft(db, id)?.draft;
+      expect(draft?.variations.flatMap((v) => v.exercises).map((e) => e.loadType)).toEqual([
+        'total',
+        'total',
+        'total',
+        'total',
+        'total',
+      ]);
     });
   });
 

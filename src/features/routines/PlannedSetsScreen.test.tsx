@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useEffect } from 'react';
 
-import { listExercises, saveExercise } from '@/db/repositories/exercises';
+import { listExercises, saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import type { Db } from '@/db/types';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
@@ -118,6 +118,32 @@ describe('PlannedSetsScreen', () => {
     expect(screen.getByText('Trabalho 2')).toBeOnTheScreen();
     expect(screen.queryByText('Aquecimento 2')).not.toBeOnTheScreen();
     expect(screen.queryByText('Trabalho 3')).not.toBeOnTheScreen();
+  });
+
+  it('titles the load column "Cada lado" for a per-side exercise, and names its fields so', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, {
+      variations: [{ exercises: [exerciseDraft(db, 'Voador'), exerciseDraft(db, 'Barra fixa')] }],
+    });
+    setExerciseLoadType(db, exerciseId(db, 'Voador'), 'per_side');
+
+    await renderPlannedSets(db, '0', { routineId: id });
+
+    expect(screen.getByText('Cada lado')).toBeOnTheScreen();
+    expect(screen.queryByText('Carga')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Carga de cada lado do Trabalho 1')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Carga de cada lado do Aquecimento 1')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Carga do Trabalho 1')).not.toBeOnTheScreen();
+  });
+
+  it('keeps "Carga" and "Carga do ..." for an exercise with the total weight', async () => {
+    const db = seededDb();
+    await renderPlannedSets(db, '0');
+
+    expect(screen.getByText('Carga')).toBeOnTheScreen();
+    expect(screen.queryByText('Cada lado')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Carga do Trabalho 1')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Carga de cada lado do Trabalho 1')).not.toBeOnTheScreen();
   });
 
   it('accepts load with a comma', async () => {

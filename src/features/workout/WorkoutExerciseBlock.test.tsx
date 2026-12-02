@@ -18,6 +18,7 @@ function set(id: string, kind: WorkoutSet['kind'], done: [number, number] | null
     reps: done ? done[1] : null,
     seconds: null,
     completedAt: done ? 1 : null,
+    loadType: 'total',
   };
 }
 
@@ -28,6 +29,7 @@ const exercise: WorkoutExercise = {
   groupName: 'Costas',
   originalExerciseName: null,
   defaultMeasure: 'reps',
+  defaultLoadType: 'total',
   skipped: false,
   sets: [set('s1', 'warmup', [30_000, 10]), set('s2', 'work', null), set('s3', 'work', null)],
 };

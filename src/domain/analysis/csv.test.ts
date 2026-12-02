@@ -91,6 +91,7 @@ describe('csvTable', () => {
       reps: null,
       seconds: 50,
       completedAt: 1,
+      loadType: 'total',
     };
     const table = csvTable([session({}, [timed])], 'Prancha');
     expect(table[1]).toEqual([

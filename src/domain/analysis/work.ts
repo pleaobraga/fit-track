@@ -1,3 +1,4 @@
+import { workLoadGrams, type LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { SHORT_LABEL_PATTERN } from '@/domain/routines/recurrence';
 import { hasCustomVariationName, type TitleSource } from '@/domain/workouts/titles';
@@ -13,11 +14,15 @@ export type WorkCandidate = {
   loadGrams: number | null;
   reps: number | null;
   completedAt: number | null;
+  /** How `loadGrams` was written: a side counts twice in the work. */
+  loadType: LoadType;
 };
 
-/** The work of one set: load in grams × repetitions. A load of 0 gives 0. */
-export function setWork(loadGrams: number, reps: number): number {
-  return loadGrams * reps;
+/**
+ * The work of one set: the load the work counts (a side twice) × repetitions. A load of 0 gives 0.
+ */
+export function setWork(loadGrams: number, reps: number, loadType: LoadType): number {
+  return workLoadGrams(loadGrams, loadType) * reps;
 }
 
 /** Done work sets measured by reps; warm-up, pending and timed sets give 0. */
@@ -26,7 +31,7 @@ export function setsWork(sets: readonly WorkCandidate[]): number {
   for (const set of sets) {
     if (set.kind !== 'work' || set.measure !== 'reps' || set.completedAt === null) continue;
     if (set.loadGrams === null || set.reps === null) continue;
-    total += setWork(set.loadGrams, set.reps);
+    total += setWork(set.loadGrams, set.reps, set.loadType);
   }
   return total;
 }

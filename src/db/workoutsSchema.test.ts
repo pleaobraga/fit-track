@@ -116,6 +116,7 @@ describe('workout tables', () => {
     expect(db.select().from(workoutSets).get()).toEqual({
       ...setValues(),
       measure: 'reps',
+      loadType: 'total',
       seconds: null,
       plannedSeconds: null,
       plannedLoadGrams: 80000,

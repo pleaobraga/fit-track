@@ -16,6 +16,7 @@ import type { ExerciseSession, SessionSet } from '@/domain/analysis/evolution';
 import { exercisePositions, exerciseStartedAt } from '@/domain/analysis/position';
 import { workoutBreakdown, type WorkoutBreakdown } from '@/domain/analysis/workoutBreakdown';
 import type { WeekWorkSet } from '@/domain/analysis/weekVolume';
+import type { LoadType } from '@/domain/loadType';
 import { isPastEntry } from '@/domain/workouts/pastEntry';
 import { workoutTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
@@ -124,6 +125,7 @@ export function listExerciseSessions(db: Db, exerciseId: string): ExerciseSessio
       reps: workoutSets.reps,
       seconds: workoutSets.seconds,
       completedAt: workoutSets.completedAt,
+      loadType: workoutSets.loadType,
     })
     .from(workoutSets)
     .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
@@ -213,13 +215,13 @@ export function listAnalysisExercises(db: Db): AnalysisExerciseItem[] {
 export function getLastRepsSession(
   db: Db,
   exerciseId: string,
-): { date: string; sets: { loadGrams: number; reps: number }[] } | null {
+): { date: string; sets: { loadGrams: number; reps: number; loadType: LoadType }[] } | null {
   const sessions = listExerciseSessions(db, exerciseId);
   for (let index = sessions.length - 1; index >= 0; index -= 1) {
     const session = sessions[index];
     const sets = (session?.sets ?? []).flatMap((set) =>
       set.kind === 'work' && set.measure === 'reps' && set.reps !== null
-        ? [{ loadGrams: set.loadGrams, reps: set.reps }]
+        ? [{ loadGrams: set.loadGrams, reps: set.reps, loadType: set.loadType }]
         : [],
     );
     if (session && sets.length > 0) return { date: session.date, sets };
@@ -244,6 +246,7 @@ export function listWorkSetsBetween(db: Db, from: string, to: string): WeekWorkS
       reps: workoutSets.reps,
       seconds: workoutSets.seconds,
       completedAt: workoutSets.completedAt,
+      loadType: workoutSets.loadType,
     })
     .from(workoutSets)
     .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))

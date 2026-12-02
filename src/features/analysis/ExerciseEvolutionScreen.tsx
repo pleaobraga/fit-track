@@ -164,7 +164,6 @@ export default function ExerciseEvolutionScreen() {
     contentContainerStyle: styles.listContent,
     ItemSeparatorComponent: RowGap,
     initialNumToRender: INITIAL_ROWS,
-    showsVerticalScrollIndicator: false,
   };
 
   return (
@@ -189,6 +188,7 @@ export default function ExerciseEvolutionScreen() {
           // A key per view: the list starts at the top when the view changes.
           key="numbers"
           {...listProps}
+          showsVerticalScrollIndicator={false}
           data={numberBlocks}
           keyExtractor={(row) => row.workoutId}
           renderItem={({ item }) => (
@@ -200,6 +200,7 @@ export default function ExerciseEvolutionScreen() {
         <FlatList<WorkoutRowData>
           key="charts"
           {...listProps}
+          showsVerticalScrollIndicator={false}
           data={rows}
           keyExtractor={(row) => row.point.workoutId}
           renderItem={({ item }) => (

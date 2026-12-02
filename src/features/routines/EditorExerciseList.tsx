@@ -28,6 +28,7 @@ type Props = {
 export function EditorExerciseList({ header, listRef, exercises, onOpen, onMove, onAdd }: Props) {
   return (
     <ReorderableList
+      showsVerticalScrollIndicator={false}
       ref={listRef}
       testID="exercise-list"
       style={styles.list}

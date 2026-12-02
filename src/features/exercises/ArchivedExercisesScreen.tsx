@@ -31,6 +31,7 @@ export default function ArchivedExercisesScreen() {
     <Screen>
       <TopBar title="Exercícios arquivados" onBack={() => router.back()} />
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={items}
         keyExtractor={(item) => item.id}
         initialNumToRender={20}

@@ -98,6 +98,7 @@ export default function PlannedSetsScreen() {
     <Screen>
       <TopBar title={title} onBack={() => router.back()} />
       <ScrollView
+        showsVerticalScrollIndicator={false}
         style={styles.fill}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"

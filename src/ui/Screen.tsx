@@ -38,6 +38,7 @@ export function Screen({ children, scroll = false, inTab = false }: Props) {
     >
       {scroll ? (
         <ScrollView
+          showsVerticalScrollIndicator={false}
           style={styles.fill}
           contentContainerStyle={content}
           keyboardShouldPersistTaps="handled"

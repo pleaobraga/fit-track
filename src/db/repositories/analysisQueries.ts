@@ -23,17 +23,31 @@ import type { Workout } from '@/domain/workouts/types';
 
 import { exercises, muscleGroups, workoutExercises, workouts, workoutSets } from '../schema';
 import type { Db } from '../types';
-import { placedBefore, workOfWorkouts } from './workoutQueries';
+import { placeNames } from './places';
+import { atPlace, placedBefore, workOfWorkouts } from './workoutQueries';
 import { getWorkout } from './workouts';
 
 export type WorkoutAnalysis = WorkoutBreakdown & {
   workout: Workout;
-  /** The work of the previous ended workout of the same routine and variation; null if none. */
+  /**
+   * The work of the previous ended workout of the same routine and variation AT THE SAME PLACE (for
+   * a workout without place, the previous one without place); null if none.
+   */
   previousWork: number | null;
+  /**
+   * `previousWork` is the previous time of the variation AT THE SAME PLACE. When there is none but the
+   * variation was ended before at another place: 'place' (this workout has a place) or 'none' (it has
+   * none); null otherwise (there is a previous time here, or none anywhere). Passed as is to compareWorkText.
+   */
+  firstWhere: 'place' | 'none' | null;
 };
 
-/** The id of the ended workout of the same routine and variation that comes just before. */
-function previousWorkoutId(db: Db, workout: Workout): string | null {
+/**
+ * The id of the ended workout of the same routine and variation that comes just before, at the
+ * same place (for a workout without place, the previous one without place). With `anyPlace`, at
+ * any place.
+ */
+function previousWorkoutId(db: Db, workout: Workout, anyPlace: boolean): string | null {
   const previous = db
     .select({ id: workouts.id })
     .from(workouts)
@@ -44,6 +58,7 @@ function previousWorkoutId(db: Db, workout: Workout): string | null {
         ne(workouts.id, workout.id),
         inArray(workouts.status, ['completed', 'incomplete']),
         placedBefore(workout),
+        anyPlace ? undefined : atPlace(workout.placeId),
       ),
     )
     .orderBy(desc(workouts.date), desc(workouts.startedAt))
@@ -56,12 +71,18 @@ function previousWorkoutId(db: Db, workout: Workout): string | null {
 export function getWorkoutAnalysis(db: Db, id: string): WorkoutAnalysis | null {
   const workout = getWorkout(db, id);
   if (!workout || workout.status === 'in_progress') return null;
-  const previousId = previousWorkoutId(db, workout);
+  const previousId = previousWorkoutId(db, workout, false);
   return {
     ...workoutBreakdown(workout),
     workout,
     previousWork:
       previousId === null ? null : (workOfWorkouts(db, [previousId]).get(previousId) ?? 0),
+    firstWhere:
+      previousId !== null || previousWorkoutId(db, workout, true) === null
+        ? null
+        : workout.placeId === null
+          ? 'none'
+          : 'place',
   };
 }
 
@@ -145,6 +166,10 @@ export function listExerciseSessions(db: Db, exerciseId: string): ExerciseSessio
     rowsByWorkout.set(row.workoutId, [...(rowsByWorkout.get(row.workoutId) ?? []), row]);
   }
 
+  const names = placeNames(
+    db,
+    workoutRows.map((workout) => workout.placeId),
+  );
   const sessions: ExerciseSession[] = [];
   for (const workout of workoutRows) {
     const workoutRowsOf = rowsByWorkout.get(workout.id) ?? [];
@@ -165,6 +190,8 @@ export function listExerciseSessions(db: Db, exerciseId: string): ExerciseSessio
       date: workout.date,
       startedAt: workout.startedAt,
       title: workoutTitle(workout),
+      placeId: workout.placeId,
+      placeName: workout.placeId === null ? null : (names.get(workout.placeId) ?? null),
       routineName: workout.routineName,
       variationLabel: workout.variationLabel,
       position,

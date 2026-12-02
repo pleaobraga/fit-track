@@ -54,17 +54,24 @@ export function formatWork(work: number): string {
  * How the work of a workout compares with the previous one of the same variation. The rounded
  * kilograms are compared, so what is shown never contradicts the verdict. The automatic label of
  * a "Ficha X" with several variations is named ("na A1 anterior"); any other case says "vez".
+ *
+ * With `previous` null and `firstWhere` given (the variation was done before, only elsewhere), the
+ * first time is "neste local" ('place': the workout has a place) or "sem local" ('none'). Absent or
+ * null: today's sentences, the plain ones of the first time (the variation was never done).
  */
 export function compareWorkText(
   current: number,
   previous: number | null,
   source: TitleSource,
+  firstWhere?: 'place' | 'none' | null,
 ): string {
   const mentionsLabel =
     !hasCustomVariationName(source) &&
     SHORT_LABEL_PATTERN.test(source.routineName.trim()) &&
     source.variationCount > 1;
   if (previous === null) {
+    if (firstWhere)
+      return firstWhere === 'place' ? 'primeira vez neste local' : 'primeira vez sem local';
     if (mentionsLabel) return `primeira vez da ${source.variationLabel}`;
     return source.variationCount > 1 ? 'primeira vez desta variação' : 'primeira vez desta ficha';
   }

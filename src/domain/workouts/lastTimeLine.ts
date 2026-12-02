@@ -1,10 +1,13 @@
 import { formatLoad } from '@/domain/load';
+import type { LoadType } from '@/domain/loadType';
 import { formatSetTime, type Measure } from '@/domain/measure';
 
-import type { LastValues } from './prefill';
+import { valuesIn, type LastValues } from './prefill';
 
 type Values = {
   measure: Measure;
+  /** How `loadGrams` is written. Absent: 'total'. */
+  loadType?: LoadType;
   loadGrams: number | null;
   reps: number | null;
   seconds: number | null;
@@ -87,10 +90,12 @@ function describeLast(last: LastValues): { text: string; spoken: string } | null
 
 /**
  * The "last time" line of the set card: what the equivalent set of the previous workout was, and
- * how the values now on the card differ from it. `last` is null when there is no such set. The
- * load is always compared; reps only when both sets are by reps, seconds only when both are by time.
+ * how the values now on the card differ from it. `last` is null when there is no such set. It is
+ * first written in the load type of `current`, so the line and the arrows compare like with like.
+ * The load is always compared; reps only when both sets are by reps, seconds only when both are by time.
  */
-export function lastTimeLine(current: Values, last: LastValues | null): LastTimeLine {
+export function lastTimeLine(current: Values, lastRecorded: LastValues | null): LastTimeLine {
+  const last = lastRecorded && valuesIn(lastRecorded, current.loadType ?? 'total');
   const described = last === null ? null : describeLast(last);
   if (last === null || described === null) {
     return { lastText: 'última vez --', diffs: [], spoken: 'sem registro da última vez' };

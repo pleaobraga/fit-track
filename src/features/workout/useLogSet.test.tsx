@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DbProvider } from '@/db/DbProvider';
+import * as exercisesRepository from '@/db/repositories/exercises';
+import { getExercise, setExerciseLoadType } from '@/db/repositories/exercises';
 import { finishWorkout, pauseWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout, removeSet } from '@/db/repositories/workouts';
 import { exercises, settings } from '@/db/schema';
@@ -13,6 +15,7 @@ import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
 import { listErrors } from '@/errors/errorLog';
 import {
   exerciseDraft,
+  exerciseId,
   saveTestRoutine,
   seededDb,
   warmupSet,
@@ -246,6 +249,7 @@ describe('useLogSet', () => {
     expect(result.current.lastLabel).toBe('26/11');
     expect(result.current.items[0]?.last).toEqual({
       measure: 'reps',
+      loadType: 'total',
       loadGrams: 25_000,
       reps: 10,
       seconds: null,
@@ -1385,5 +1389,241 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     await act(async () => result.current.setReps(10));
     await act(async () => result.current.setLoad(7_000));
     expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual(['load']);
+  });
+});
+
+describe('useLogSet: the load type of the set card', () => {
+  const REMADA = 'Remada curvada com barra';
+
+  const perSide = (db: Db) => setExerciseLoadType(db, exerciseId(db, REMADA), 'per_side');
+  const storedType = (db: Db) => getExercise(db, exerciseId(db, REMADA))?.loadType;
+
+  /** Every set of the first exercise is a work set planned at 80 kg, so the first set to do has a load to convert. */
+  function startWorkSets(db: Db, opts: { afterEarlier?: boolean } = {}): string {
+    const routineId = saveTestRoutine(db, {
+      variations: [{ exercises: [exerciseDraft(db, REMADA, [workSet, workSet, workSet])] }],
+    });
+    if (opts.afterEarlier) finishEarlierWorkSets(db, routineId);
+    return startTestWorkout(db, { routineId });
+  }
+
+  function finishEarlierWorkSets(db: Db, routineId: string): void {
+    const startedAt = new Date(2026, 10, 26, 18).getTime();
+    const id = startTestWorkout(db, { routineId, now: startedAt });
+    setsOf(db, id).forEach((set, index) => {
+      completeSet(
+        db,
+        set.id,
+        { kind: set.kind, loadGrams: 40_000, reps: 10 },
+        startedAt + (index + 1) * 60_000,
+      );
+    });
+    finishWorkout(db, id);
+  }
+
+  it('gives the card the type of the exercise for a set to do, and the stored one for a done set', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    expect(result.current.loadType).toBe('total');
+
+    // The first set is done as total; then the exercise goes to each side.
+    await act(async () => result.current.confirm());
+    perSide(db);
+    await act(async () => notifyWorkoutsChanged());
+    expect(result.current.loadType).toBe('per_side'); // the next set to do
+
+    const [first] = setsOf(db, workoutId);
+    await act(async () => result.current.pressItem(first?.id ?? ''));
+    expect(result.current.mode).toBe('correct');
+    expect(result.current.loadType).toBe('total'); // as it was recorded
+  });
+
+  it('fills a set to do of a per-side exercise with half of the total recorded last time, and compares in that type', async () => {
+    const db = seededDb();
+    const workoutId = startWorkSets(db, { afterEarlier: true });
+    perSide(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    expect(result.current.loadType).toBe('per_side');
+    expect(result.current.loadGrams).toBe(20_000);
+    expect(result.current.lastTime.lastText).toBe('última vez 20 kg × 10');
+    expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual([]);
+    await act(async () => result.current.setLoad(22_500));
+    expect(result.current.lastTime.diffs).toEqual([
+      { field: 'load', direction: 'up', text: '2,5 kg', spoken: '2,5 kg a mais' },
+    ]);
+  });
+
+  it('switches a set to do to the other type, converting the number and storing the type in the exercise', async () => {
+    const db = seededDb();
+    const workoutId = startWorkSets(db);
+    perSide(db);
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.setLoad(20_000));
+    expect(result.current.loadType).toBe('per_side');
+
+    await act(async () => result.current.setLoadType('total'));
+    expect(result.current.loadGrams).toBe(40_000);
+    expect(result.current.loadType).toBe('total');
+    expect(storedType(db)).toBe('total');
+    expect(result.current.exercise?.defaultLoadType).toBe('total');
+
+    await act(async () => result.current.setLoadType('per_side'));
+    expect(result.current.loadGrams).toBe(20_000);
+    expect(result.current.loadType).toBe('per_side');
+    expect(storedType(db)).toBe('per_side');
+
+    // The same type changes nothing.
+    await act(async () => result.current.setLoadType('per_side'));
+    expect(result.current.loadGrams).toBe(20_000);
+  });
+
+  it('caps a converted load at 999,9 kg', async () => {
+    const db = seededDb();
+    const workoutId = startWorkSets(db);
+    perSide(db);
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.setLoad(600_000));
+    await act(async () => result.current.setLoadType('total'));
+    expect(result.current.loadGrams).toBe(999_900);
+  });
+
+  it('leaves an empty load empty when the type is switched', async () => {
+    const db = seededDb();
+    const bare: SetDraft = { kind: 'work', loadGrams: null, reps: 10 };
+    const routineId = saveTestRoutine(db, {
+      variations: [{ exercises: [exerciseDraft(db, 'Voador', [bare])] }],
+    });
+    const { result } = await renderLogSet(db, startTestWorkout(db, { routineId }));
+    expect(result.current.loadGrams).toBeNull();
+
+    await act(async () => result.current.setLoadType('per_side'));
+
+    expect(result.current.loadType).toBe('per_side');
+    expect(result.current.loadGrams).toBeNull();
+  });
+
+  it('records a set with the type of the card', async () => {
+    const db = seededDb();
+    const workoutId = startWorkSets(db);
+    perSide(db);
+    const { result } = await renderLogSet(db, workoutId);
+
+    await act(async () => result.current.confirm());
+
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ loadType: 'per_side', loadGrams: 80_000 });
+  });
+
+  it('keeps the done sets of the workout as recorded when the exercise switches type', async () => {
+    const db = seededDb();
+    const workoutId = startWorkSets(db);
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.confirm());
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ loadType: 'total', loadGrams: 80_000 });
+
+    await act(async () => result.current.setLoadType('per_side'));
+
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ loadType: 'total', loadGrams: 80_000 });
+    expect(result.current.exercise?.defaultLoadType).toBe('per_side');
+  });
+
+  it('switches a done set under correction without converting its number nor touching the exercise', async () => {
+    const db = seededDb();
+    const workoutId = startWorkSets(db);
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.confirm());
+    const [first] = setsOf(db, workoutId);
+    await act(async () => result.current.pressItem(first?.id ?? ''));
+    expect(result.current.mode).toBe('correct');
+    expect(result.current.canConfirm).toBe(false);
+
+    await act(async () => result.current.setLoadType('per_side'));
+    expect(result.current.loadType).toBe('per_side');
+    expect(result.current.loadGrams).toBe(80_000);
+    expect(result.current.canConfirm).toBe(true);
+
+    // Back to the stored type: nothing left to save.
+    await act(async () => result.current.setLoadType('total'));
+    expect(result.current.canConfirm).toBe(false);
+
+    await act(async () => result.current.setLoadType('per_side'));
+    await act(async () => result.current.confirm());
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ loadType: 'per_side', loadGrams: 80_000 });
+    expect(storedType(db)).toBe('total');
+  });
+
+  it('changes nothing when the switch of a set to do cannot be saved', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const db = seededDb();
+    const workoutId = startWorkSets(db);
+    perSide(db);
+    const { result } = await renderLogSet(db, workoutId);
+    const failing = jest
+      .spyOn(exercisesRepository, 'setExerciseLoadType')
+      .mockImplementation(() => {
+        throw new Error('disk');
+      });
+
+    try {
+      await act(async () => result.current.setLoadType('total'));
+    } finally {
+      failing.mockRestore();
+    }
+
+    expect(result.current.loadType).toBe('per_side');
+    expect(result.current.loadGrams).toBe(80_000);
+    expect(storedType(db)).toBe('per_side');
+    expect(listErrors(db)[0]).toMatchObject({
+      message: 'disk',
+      screen: 'Registrar série',
+      action: 'trocar o tipo de carga',
+    });
+    consoleError.mockRestore();
+  });
+
+  it('gives the comparison table every load in the type of the exercise, and the plain table the loads as recorded', async () => {
+    const db = seededDb();
+    const workoutId = startWorkSets(db, { afterEarlier: true });
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.setLoad(40_000));
+    await act(async () => result.current.confirm());
+    perSide(db);
+    await act(async () => notifyWorkoutsChanged());
+
+    expect(result.current.items[0]?.today).toMatchObject({ loadGrams: 40_000 });
+    await act(async () => result.current.toggleLast());
+    expect(result.current.items[0]?.today).toMatchObject({ loadGrams: 20_000 });
+    expect(result.current.items[0]?.last).toMatchObject({
+      loadType: 'per_side',
+      loadGrams: 20_000,
+    });
+    expect(result.current.items[1]?.last).toMatchObject({
+      loadType: 'per_side',
+      loadGrams: 20_000,
+    });
+    expect(result.current.items.at(-1)?.last).toBeUndefined();
+  });
+
+  it('reads the planned load of a set to do as it is, in the type of the card', async () => {
+    const db = seededDb();
+    const workoutId = startWorkSets(db);
+    perSide(db); // after the workout started: the rows say 'total', the card says per side
+    const { result } = await renderLogSet(db, workoutId);
+
+    expect(result.current.loadType).toBe('per_side');
+    expect(result.current.loadGrams).toBe(80_000); // the planned number, not half of it
+
+    await act(async () => result.current.setLoadType('total'));
+    expect(result.current.loadGrams).toBe(160_000);
+
+    const [, second] = setsOf(db, workoutId);
+    await act(async () => result.current.pressItem(second?.id ?? ''));
+    expect(result.current.loadGrams).toBe(80_000); // the next set: its planned number, now a total
+    expect(setsOf(db, workoutId).map((set) => [set.plannedLoadGrams, set.loadType])).toEqual([
+      [80_000, 'total'],
+      [80_000, 'total'],
+      [80_000, 'total'],
+    ]);
   });
 });

@@ -8,6 +8,7 @@ import { Icon } from '@/ui/Icon';
 import { Segmented } from '@/ui/Segmented';
 
 import { LastTimeRow } from './LastTimeRow';
+import { LoadTypeLine } from './LoadTypeLine';
 import type { PadMode } from './numberPadInput';
 import { StopwatchRunning, StopwatchStart } from './TimedSetSteps';
 import type { LogSet } from './useLogSet';
@@ -41,6 +42,8 @@ type Props = {
   onPressValue: (field: PadMode) => void;
   /** Opens the choice of how this set is measured: repetitions or time. */
   onPressMeasure: () => void;
+  /** Opens the choice of how the load is written: the total weight or each side. */
+  onPressLoadType: () => void;
 };
 
 /**
@@ -49,7 +52,14 @@ type Props = {
  * typed), then the time and the load. The button that does the next thing is at the foot of the
  * screen, not here.
  */
-export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasure }: Props) {
+export function SetCard({
+  logSet,
+  stepGrams,
+  editing,
+  onPressValue,
+  onPressMeasure,
+  onPressLoadType,
+}: Props) {
   const { kind } = logSet;
   const color = kindColor(kind);
   const timed = logSet.measure === 'time';
@@ -58,7 +68,9 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
   // choice of measure is not offered while the stopwatch runs or any number is being typed.
   const step =
     logSet.timedStep === 'start' && editing?.field === 'seconds' ? 'typing' : logSet.timedStep;
+  // Neither the unit nor the load type changes in the middle of typing a number.
   const onPressUnit = editing ? undefined : onPressMeasure;
+  const loadGrams = editing?.field === 'load' ? editing.value : logSet.loadGrams;
   // A done set under correction can be taken out of the workout, from under its numbers. Not
   // while the pad is open: the set would go and the pad would stay on a field of a set that is gone.
   const removable = logSet.mode === 'correct' && logSet.canRemove;
@@ -100,14 +112,21 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
           <LastTimeRow line={editing ? editing.lastTime : logSet.lastTime} />
 
           <View style={styles.fields}>
-            <ValueStepper
-              mode="load"
-              value={editing?.field === 'load' ? editing.value : logSet.loadGrams}
-              stepGrams={stepGrams}
-              editingText={editing?.field === 'load' ? editing.text : null}
-              onChange={editing?.field === 'load' ? editing.onChange : logSet.setLoad}
-              onPressValue={() => onPressValue('load')}
-            />
+            <View style={styles.load}>
+              <ValueStepper
+                mode="load"
+                value={loadGrams}
+                stepGrams={stepGrams}
+                editingText={editing?.field === 'load' ? editing.text : null}
+                onChange={editing?.field === 'load' ? editing.onChange : logSet.setLoad}
+                onPressValue={() => onPressValue('load')}
+              />
+              <LoadTypeLine
+                loadType={logSet.loadType}
+                loadGrams={loadGrams}
+                onPress={onPressUnit && onPressLoadType}
+              />
+            </View>
             {timed ? (
               <ValueStepper
                 mode="seconds"
@@ -171,6 +190,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamilies.semiBold },
   kind: { flex: 1 },
   fields: { gap: spacing.xl },
+  // The load and the line under it sit closer than the two fields.
+  load: { gap: 6 },
   remove: {
     minHeight: 44,
     flexDirection: 'row',

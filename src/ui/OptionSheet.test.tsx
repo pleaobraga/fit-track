@@ -133,4 +133,39 @@ describe('OptionSheet', () => {
     await fireEvent.press(screen.getByText('Fechar'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('writes a subtitle under the title and a line under each option that has one', async () => {
+    const onSelect = jest.fn();
+    await render(
+      <OptionSheet
+        visible
+        title="Tipo de carga"
+        subtitle="Como você anota o peso deste exercício."
+        options={[
+          { value: 'total', label: 'Peso total', description: 'o número é a soma: conta uma vez' },
+          { value: 'per_side', label: 'Cada lado', description: 'um lado: conta em dobro' },
+          { value: 'plain', label: 'Sem linha' },
+        ]}
+        value="per_side"
+        onSelect={onSelect}
+        onClose={jest.fn()}
+      />,
+    );
+
+    const subtitle = screen.getByText('Como você anota o peso deste exercício.');
+    expect(subtitle).toHaveStyle({ color: colors.textMuted });
+    expect(screen.getByText('o número é a soma: conta uma vez')).toHaveStyle({
+      color: colors.textMuted,
+    });
+    expect(screen.getByText('um lado: conta em dobro')).toBeOnTheScreen();
+    // The name of a row stays its label; the line goes in the hint.
+    const total = screen.getByRole('radio', { name: 'Peso total' });
+    expect(total.props.accessibilityHint).toBe('o número é a soma: conta uma vez');
+    expect(screen.getByRole('radio', { name: 'Cada lado' })).toBeChecked();
+    expect(
+      screen.getByRole('radio', { name: 'Sem linha' }).props.accessibilityHint,
+    ).toBeUndefined();
+    await fireEvent.press(total);
+    expect(onSelect).toHaveBeenCalledWith('total');
+  });
 });

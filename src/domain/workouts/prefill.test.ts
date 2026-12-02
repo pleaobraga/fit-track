@@ -1,5 +1,12 @@
 import type { SetKind, WorkoutSet } from './types';
-import { lastTimeValues, prefillSeconds, prefillSet } from './prefill';
+import {
+  lastTimeIn,
+  lastTimeValues,
+  prefillSeconds,
+  prefillSet,
+  setsIn,
+  valuesIn,
+} from './prefill';
 import type { LastTime, PastSet, Prefill, PrefillInput } from './prefill';
 
 const NO_PLAN = { loadGrams: null, reps: null, seconds: null };
@@ -419,10 +426,10 @@ describe('lastTimeValues', () => {
       { kind: 'work', ordinal: 3 },
     ];
     expect(lastTimeValues(slots, last)).toEqual([
-      { measure: 'reps', loadGrams: 30_000, reps: 10, seconds: null },
+      { measure: 'reps', loadType: 'total', loadGrams: 30_000, reps: 10, seconds: null },
       null,
-      { measure: 'reps', loadGrams: 60_000, reps: 10, seconds: null },
-      { measure: 'reps', loadGrams: 65_000, reps: 10, seconds: null },
+      { measure: 'reps', loadType: 'total', loadGrams: 60_000, reps: 10, seconds: null },
+      { measure: 'reps', loadType: 'total', loadGrams: 65_000, reps: 10, seconds: null },
       null,
     ]);
   });
@@ -438,9 +445,21 @@ describe('lastTimeValues', () => {
       ordinal,
     }));
     expect(lastTimeValues(slots, last)).toEqual([
-      { measure: 'reps', loadGrams: 60_000, reps: 10, seconds: null },
-      { measure: 'time', loadGrams: 0, reps: null, seconds: 50 },
-      { measure: 'time', loadGrams: 10_000, reps: null, seconds: 45 },
+      { measure: 'reps', loadType: 'total', loadGrams: 60_000, reps: 10, seconds: null },
+      { measure: 'time', loadType: 'total', loadGrams: 0, reps: null, seconds: 50 },
+      { measure: 'time', loadType: 'total', loadGrams: 10_000, reps: null, seconds: 45 },
+    ]);
+  });
+
+  it('marks the load type of each last-time value', () => {
+    const last = lastTime(past('work', 35, 10), past('work', 17.5, 10, { loadType: 'per_side' }));
+    const slots: { kind: SetKind; ordinal: number }[] = [1, 2].map((ordinal) => ({
+      kind: 'work',
+      ordinal,
+    }));
+    expect(lastTimeValues(slots, last)).toEqual([
+      { measure: 'reps', loadType: 'total', loadGrams: 35_000, reps: 10, seconds: null },
+      { measure: 'reps', loadType: 'per_side', loadGrams: 17_500, reps: 10, seconds: null },
     ]);
   });
 
@@ -450,5 +469,101 @@ describe('lastTimeValues', () => {
       { kind: 'work', ordinal: 2 },
     ];
     expect(lastTimeValues(slots, null)).toEqual([null, null]);
+  });
+});
+
+describe('the load type of the card', () => {
+  const lastWith35kgTotal = lastTime(past('work', 35, 12));
+
+  it('fills a per-side set with half of the total done last time, and a total set with twice a side', () => {
+    expect(
+      prefill({ lastSameVariation: lastTimeIn(lastWith35kgTotal, 'per_side') }).loadGrams,
+    ).toBe(17_500);
+    const perSide = lastTime(past('work', 17.5, 12, { loadType: 'per_side' }));
+    expect(prefill({ lastSameVariation: lastTimeIn(perSide, 'total') }).loadGrams).toBe(35_000);
+    expect(prefill({ lastSameVariation: lastTimeIn(perSide, 'per_side') }).loadGrams).toBe(17_500);
+  });
+
+  it('does not take a plan left alone when the type changed for a changed plan', () => {
+    const last = lastTime(past('work', 80, 10, { plannedLoadGrams: 80_000, plannedReps: 10 }));
+    const lastPerSide = lastTimeIn(last, 'per_side');
+    // Nobody converts the routine: it still plans 80 kg in an exercise that is per side now.
+    expect(
+      prefill({
+        planned: { loadGrams: 80_000, reps: 10, seconds: null },
+        lastSameVariation: lastPerSide,
+      }).loadGrams,
+    ).toBe(40_000);
+    // An edited plan counts, and its number is written in the type of the card.
+    expect(
+      prefill({
+        planned: { loadGrams: 60_000, reps: 10, seconds: null },
+        lastSameVariation: lastPerSide,
+      }).loadGrams,
+    ).toBe(60_000);
+  });
+
+  it('leaves the planned loads of the last time and of today as they are', () => {
+    const last = lastTime(past('work', 80, 10, { plannedLoadGrams: 80_000 }));
+    expect(lastTimeIn(last, 'per_side')?.sets[0]).toMatchObject({
+      loadGrams: 40_000,
+      loadType: 'per_side',
+      plannedLoadGrams: 80_000,
+    });
+    const today = [{ ...done('work', 80, 10), plannedLoadGrams: 80_000 }];
+    expect(setsIn(today, 'per_side')[0]).toMatchObject({
+      loadGrams: 40_000,
+      loadType: 'per_side',
+      plannedLoadGrams: 80_000,
+    });
+  });
+
+  it('applies today’s difference within one type', () => {
+    // Last time 40 kg total (20 a side) twice; today the first set was 22,5 a side.
+    const last = lastTime(past('work', 40, 10), past('work', 40, 10));
+    const todays = [{ ...done('work', 22.5, 10), loadType: 'per_side' as const }, pending('work')];
+    expect(
+      prefill({
+        sets: setsIn(todays, 'per_side'),
+        ordinal: 2,
+        lastSameVariation: lastTimeIn(last, 'per_side'),
+      }).loadGrams,
+    ).toBe(22_500);
+  });
+
+  it('converts today’s done sets written the other way, keeping nulls and the rest', () => {
+    const todays = [done('work', 40, 10), pending('work', 80, 10)];
+    const [first, second] = setsIn(todays, 'per_side');
+    expect(first).toEqual({ ...todays[0], loadGrams: 20_000, loadType: 'per_side' });
+    expect(second).toEqual({ ...todays[1], loadType: 'per_side' });
+    expect(setsIn(todays, 'total')).toEqual(todays);
+  });
+
+  it('writes a last-time value in the other type', () => {
+    expect(
+      valuesIn(
+        { measure: 'reps', loadType: 'total', loadGrams: 35_000, reps: 12, seconds: null },
+        'per_side',
+      ),
+    ).toEqual({
+      measure: 'reps',
+      loadType: 'per_side',
+      loadGrams: 17_500,
+      reps: 12,
+      seconds: null,
+    });
+  });
+
+  it('reads a last-time value without load type as total', () => {
+    expect(
+      valuesIn({ measure: 'reps', loadGrams: 35_000, reps: 12, seconds: null }, 'per_side'),
+    ).toMatchObject({ loadType: 'per_side', loadGrams: 17_500 });
+    expect(
+      valuesIn({ measure: 'reps', loadGrams: null, reps: 12, seconds: null }, 'per_side'),
+    ).toMatchObject({ loadType: 'per_side', loadGrams: null });
+  });
+
+  it('gives no last time back for no last time', () => {
+    expect(lastTimeIn(null, 'per_side')).toBeNull();
   });
 });

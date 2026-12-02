@@ -24,7 +24,7 @@ function timeSet(
   loadGrams = 0,
   kind: SessionSet['kind'] = 'work',
 ): SessionSet {
-  return { kind, measure: 'time', loadGrams, reps: null, seconds, completedAt };
+  return { kind, measure: 'time', loadGrams, reps: null, seconds, completedAt, loadType: 'total' };
 }
 
 function session(

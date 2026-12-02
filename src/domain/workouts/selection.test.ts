@@ -15,6 +15,7 @@ function sets(...codes: string[]): WorkoutSet[] {
     reps: null,
     seconds: null,
     completedAt: code.endsWith('+') ? 1000 + index : null,
+    loadType: 'total',
   }));
 }
 

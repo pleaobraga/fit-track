@@ -21,6 +21,7 @@ function done(kind: SetKind, kg: number, reps: number): WorkoutSet {
     reps,
     seconds: null,
     completedAt: 1000 + counter,
+    loadType: 'total',
   };
 }
 
@@ -42,6 +43,7 @@ function pending(
     reps: null,
     seconds: null,
     completedAt: null,
+    loadType: 'total',
   };
   return set;
 }
@@ -57,6 +59,7 @@ function past(
     measure: 'reps',
     done: true,
     loadGrams: kg === null ? null : kg * 1000,
+    loadType: 'total',
     reps,
     seconds: null,
     plannedLoadGrams: null,

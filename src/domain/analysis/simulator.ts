@@ -19,7 +19,8 @@ export function combinationLetter(index: number): string {
 
 /** Sets × reps × load, in gram-reps. Zero for any number that is not finite or is negative. */
 export function combinationWork(c: Combination): number {
-  const work = c.sets * setWork(c.loadGrams, c.reps);
+  // A combination is a total load until it carries its own type.
+  const work = c.sets * setWork(c.loadGrams, c.reps, 'total');
   return Number.isFinite(work) && work > 0 ? work : 0;
 }
 

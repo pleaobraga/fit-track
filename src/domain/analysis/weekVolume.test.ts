@@ -197,23 +197,38 @@ describe('weekWorkDiff', () => {
 });
 
 describe('the words about the week before', () => {
-  it('says what follows the arrow in the work card', () => {
-    expect(previousWeekNote({ direction: 'up', text: '1.440 kg', spoken: '1.440 kg a mais' })).toBe(
-      'que na semana anterior',
-    );
-    expect(previousWeekNote({ direction: 'same', text: '=', spoken: 'igual' })).toBe(
-      'igual à semana anterior',
-    );
-    expect(previousWeekNote(null)).toBe('nenhum treino na semana anterior');
+  const up = { direction: 'up', text: '1.440 kg', spoken: '1.440 kg a mais' } as const;
+  const down = { direction: 'down', text: '300 kg', spoken: '300 kg a menos' } as const;
+  const same = { direction: 'same', text: '=', spoken: 'igual' } as const;
+
+  it('says what follows the arrow in the work card, for the whole week before', () => {
+    expect(previousWeekNote(up, null)).toBe('que na semana anterior');
+    expect(previousWeekNote(down, null)).toBe('que na semana anterior');
+    expect(previousWeekNote(same, null)).toBe('igual à semana anterior');
+    expect(previousWeekNote(null, null)).toBe('nenhum treino na semana anterior');
+  });
+
+  it('says up to which weekday the comparison goes', () => {
+    expect(previousWeekNote(up, 'quarta')).toBe('que na semana anterior até quarta');
+    expect(previousWeekNote(down, 'sábado')).toBe('que na semana anterior até sábado');
+    expect(previousWeekNote(same, 'quarta')).toBe('igual à semana anterior até quarta');
+    expect(previousWeekNote(null, 'quarta')).toBe('nenhum treino na semana anterior até quarta');
   });
 
   it('speaks the difference against the week before', () => {
-    expect(
-      spokenAgainstPreviousWeek({ direction: 'down', text: '300 kg', spoken: '300 kg a menos' }),
-    ).toBe('300 kg a menos que na semana anterior');
-    expect(spokenAgainstPreviousWeek({ direction: 'same', text: '=', spoken: 'igual' })).toBe(
-      'igual à semana anterior',
+    expect(spokenAgainstPreviousWeek(down, null)).toBe('300 kg a menos que na semana anterior');
+    expect(spokenAgainstPreviousWeek(up, null)).toBe('1.440 kg a mais que na semana anterior');
+    expect(spokenAgainstPreviousWeek(same, null)).toBe('igual à semana anterior');
+  });
+
+  it('speaks up to which weekday the comparison goes', () => {
+    expect(spokenAgainstPreviousWeek(up, 'quarta')).toBe(
+      '1.440 kg a mais que na semana anterior até quarta',
     );
+    expect(spokenAgainstPreviousWeek(down, 'terça')).toBe(
+      '300 kg a menos que na semana anterior até terça',
+    );
+    expect(spokenAgainstPreviousWeek(same, 'quarta')).toBe('igual à semana anterior até quarta');
   });
 
   it('counts sets in the singular and the plural', () => {

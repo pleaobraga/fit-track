@@ -1,5 +1,5 @@
-import { MONTH_NAMES, parseIsoDate } from '../dates';
-import { addDays, MONTH_ABBREVIATIONS, mondayOf } from '../planning/calendar';
+import { MONTH_NAMES, parseIsoDate, weekdayName } from '../dates';
+import { addDays, isoWeekday, MONTH_ABBREVIATIONS, mondayOf } from '../planning/calendar';
 
 /** The Monday `weeks` weeks after `monday` (before, when negative). */
 export function shiftWeek(monday: string, weeks: number): string {
@@ -58,4 +58,25 @@ export function hasNextWeek(monday: string, today: string): boolean {
 export function nextWeekChoice(monday: string, today: string): string | null {
   const next = shiftWeek(monday, 1);
   return next >= mondayOf(today) ? null : next;
+}
+
+/** The days of the week before `monday` that the week shown is compared with. */
+export type PreviousWeekRange = {
+  from: string;
+  to: string;
+  /** The weekday of today ("quarta") when the range stops there; null when it is the whole week. */
+  until: string | null;
+};
+
+/**
+ * The week of today, Monday to Saturday, is compared with the week before up to the same weekday
+ * (today minus 7 days), so a week that has just begun is not set against a full one. On Sunday and
+ * for any past week the whole week before is used.
+ */
+export function previousWeekRange(monday: string, today: string): PreviousWeekRange {
+  const from = shiftWeek(monday, -1);
+  if (monday === mondayOf(today) && isoWeekday(today) < 7) {
+    return { from, to: addDays(today, -7), until: weekdayName(parseIsoDate(today)) };
+  }
+  return { from, to: weekEnd(from), until: null };
 }

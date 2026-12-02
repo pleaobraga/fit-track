@@ -3,8 +3,9 @@ import { AppState, Text, type AppStateStatus } from 'react-native';
 
 import * as analysisQueries from '@/db/repositories/analysisQueries';
 import { listErrors } from '@/errors/errorLog';
+import { finishTestWorkout } from '@/testing/analysisFixtures';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { seededDb } from '@/testing/routineFixtures';
+import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { resetScreenFocus, setScreenFocused } from '@/testing/screenFocus';
 
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
@@ -75,9 +76,10 @@ describe('useWeekVolume', () => {
 
     expect(spy).toHaveBeenCalledTimes(2);
     expect(spy).toHaveBeenNthCalledWith(1, db, '2026-11-30', '2026-12-06');
-    expect(spy).toHaveBeenNthCalledWith(2, db, '2026-11-23', '2026-11-29');
+    expect(spy).toHaveBeenNthCalledWith(2, db, '2026-11-23', '2026-11-25');
     expect(latest().monday).toBe('2026-11-30');
     expect(latest().today).toBe('2026-12-02');
+    expect(latest().until).toBe('quarta');
     expect(latest().volume).not.toBeNull();
     expect(latest().volume?.workoutCount).toBe(0);
   });
@@ -91,6 +93,67 @@ describe('useWeekVolume', () => {
     expect(spy).toHaveBeenNthCalledWith(1, db, '2025-12-29', '2026-01-04');
     expect(spy).toHaveBeenNthCalledWith(2, db, '2025-12-22', '2025-12-28');
     expect(latest().monday).toBe('2025-12-29');
+    expect(latest().until).toBeNull();
+  });
+
+  describe('the week before, up to the same weekday', () => {
+    /**
+     * The week before: Tue 24/11 1.000 kg, Thu 26/11 500 kg. This week: Mon 30/11 1.200 kg.
+     * On a Wednesday only the Tuesday is compared (+200 kg); on a Sunday, both (-300 kg).
+     */
+    function twoWeeks() {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db, {
+        variations: [{ exercises: [exerciseDraft(db, 'Leg press 45°')] }],
+      });
+      const day = (date: Date, kilos: number) =>
+        finishTestWorkout(db, {
+          routineId,
+          start: date,
+          done: [
+            {
+              exercise: 'Leg press 45°',
+              sets: [{ kind: 'work', loadGrams: kilos * 1000, reps: 10 }],
+            },
+          ],
+        });
+      day(new Date(2026, 10, 24, 18, 0), 100);
+      day(new Date(2026, 10, 26, 18, 0), 50);
+      day(new Date(2026, 10, 30, 18, 0), 120);
+      return db;
+    }
+
+    it('counts the Tuesday and not the Thursday of the week before on a Wednesday', async () => {
+      await renderWithProviders(<Probe chosen={null} />, { db: twoWeeks() });
+
+      expect(latest().until).toBe('quarta');
+      expect(latest().volume?.work).toBe(1_200_000);
+      expect(latest().volume?.diff).toEqual({
+        direction: 'up',
+        text: '200 kg',
+        spoken: '200 kg a mais',
+      });
+    });
+
+    it('counts the whole week before on a Sunday', async () => {
+      setClock(new Date(2026, 11, 6, 12, 0));
+      await renderWithProviders(<Probe chosen={null} />, { db: twoWeeks() });
+
+      expect(latest().until).toBeNull();
+      expect(latest().volume?.diff).toEqual({
+        direction: 'down',
+        text: '300 kg',
+        spoken: '300 kg a menos',
+      });
+    });
+
+    it('counts the whole week before a past week, even on a Wednesday', async () => {
+      const spy = spyOnRead();
+      const db = twoWeeks();
+      await renderWithProviders(<Probe chosen="2026-11-23" />, { db });
+      expect(spy).toHaveBeenNthCalledWith(2, db, '2026-11-16', '2026-11-22');
+      expect(latest().until).toBeNull();
+    });
   });
 
   it('reads again on later focus and on a change while focused, not while another screen is on top', async () => {
@@ -184,6 +247,7 @@ describe('useWeekVolume', () => {
     await renderWithProviders(<Probe chosen={null} />, { db });
 
     expect(latest().volume).toBeNull();
+    expect(latest().until).toBe('quarta');
     expect(latest().monday).toBe('2026-11-30');
     const errors = listErrors(db);
     expect(errors).toHaveLength(1);

@@ -46,6 +46,8 @@ Pedido, nas palavras do usuário: "Variação da ficha: desabilitar a ativação
 - Desligar com uma variação de nome próprio apaga esse nome: a variação volta ao rótulo automático e o título do treino volta a ser só o nome da ficha. (proposta)
 - Por dentro nada muda: a ficha continua tendo pelo menos uma variação gravada; muda só o que a tela mostra. Nenhuma migração. (proposta)
 - Uma ficha já cadastrada com mais de uma variação, ou com uma variação de nome próprio, continua mostrando as abas. (proposta)
+- A chave fica depois de "Quando ela se repete" e de "Começa em" (quando este aparece), logo acima da lista. Uma ficha "Ficha A" de uma variação só, com a chave ligada, mostra a aba "A", o rótulo automático de hoje, e não "1" como a tela 34. (proposta, do plano)
+- Numa ficha de uma variação só, os avisos ao salvar não citam a variação: "A ficha está sem exercícios.", "Leg press está sem séries." e "Prancha tem um tempo previsto fora do limite." (antes: "A variação 1 está sem exercícios.", "Leg press, na variação 1, está sem séries." e "Prancha, na variação 1, tem um tempo previsto fora do limite."). Com duas ou mais variações, os avisos ficam como estão. (proposta, do plano)
 
 ## 3. Ajuste da carga
 
@@ -67,6 +69,8 @@ Pedido: "ao clicar em 'Próximo' sem nenhuma série feita no exercício atual, e
 - Consequência aceita: o "Próximo" deixa de servir para passar adiante sem fazer série nem pular. Para fazer fora de ordem usa-se o resumo do treino (tocar no exercício, ou reordenar); um exercício pulado continua podendo ser retomado pelo resumo. (decidido, ao escolher sem a terceira saída)
 - Só uma série de trabalho feita faz o "Próximo" não perguntar; com apenas aquecimento feito, ele pergunta. (decidido, pela regra de que só série de trabalho conta; substitui a proposta anterior, que aceitava qualquer série)
 - "Anterior" nunca pergunta. "Encerrar treino", que ocupa o lugar do "Próximo" quando tudo está feito, não muda. (proposta)
+- Num treino encerrado aberto para correção (pelo calendário), o "Próximo" nunca pergunta: anda como hoje, porque um treino encerrado não tem pulo e marcar pulado depois do fato reescreveria o que aconteceu. (proposta, do plano)
+- A linha "Nenhuma série de trabalho foi feita neste exercício." aparece também na janela do pular do lápis quando o exercício não está feito; com série de trabalho feita, a janela do lápis fica como hoje, sem a linha. (proposta, do plano)
 - Não precisa de tela desenhada: a janela já existe no app.
 
 ## 5. Dia do calendário: só o que foi feito
@@ -85,6 +89,10 @@ Pedido: "ao visualizar um dia no calendário, exibir apenas as séries/treinos r
 - Vale para treinos encerrados, concluídos ou não. O treino em andamento, os dias futuros e os dias com falta não mudam. (proposta)
 - Para completar ou corrigir um treino encerrado, abre-se o exercício (tocando nele no dia, ou no cartão dos não feitos): a tela do exercício continua mostrando todas as séries previstas. (proposta)
 - Um treino encerrado sem nenhum exercício feito (por exemplo, um treino lançado em data passada e ainda não preenchido) mostra o cabeçalho, a linha "Nenhum exercício feito." e o cartão dos não feitos. (proposta)
+- Um exercício pulado que teve série de trabalho feita (o lápis deixa pular com série feita) é um exercício feito: aparece na lista com as séries feitas, sem riscar e sem a marca de pulado. (proposta, do plano)
+- Um exercício pulado sem série de trabalho feita é "pulado" no cartão, mesmo com o aquecimento feito: o pulo vence o "só aquecimento". (proposta, do plano)
+- As linhas do cartão dos não feitos abrem o exercício, qualquer que seja o motivo, inclusive o "pulado" (hoje um exercício pulado não abre no dia nem no treino encerrado). (proposta, do plano)
+- Com um só exercício não feito, o cartão diz "1 exercício não feito", no singular. (proposta, do plano)
 
 ## 6. A repetição da ficha esquece o que estava marcado ao trocar de tipo
 

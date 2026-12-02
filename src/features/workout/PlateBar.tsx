@@ -46,6 +46,8 @@ type Props = {
   size: Size;
   /** "26/11": the comparison table (last time | hoje). Without it, the plain table (carga | reps). */
   lastLabel?: string;
+  /** The header of the open workout's column in the comparison table. Default "hoje". */
+  todayLabel?: string;
   onPressItem?: (key: string) => void;
   testID?: string;
 };
@@ -143,10 +145,11 @@ type TableProps = {
   item: PlateBarItem;
   size: Size;
   lastLabel?: string;
+  todayLabel: string;
   closesRow: boolean;
 };
 
-function Table({ item, size, lastLabel, closesRow }: TableProps) {
+function Table({ item, size, lastLabel, todayLabel, closesRow }: TableProps) {
   const now = item.today === 'now';
   const headerColor = now ? kindColor(item.kind) : colors.textSecondary;
   const comparison = lastLabel !== undefined;
@@ -158,7 +161,7 @@ function Table({ item, size, lastLabel, closesRow }: TableProps) {
         {comparison ? (
           <>
             <HeaderCell text={lastLabel} color={colors.textFaint} strong={false} size={size} />
-            <HeaderCell text="hoje" color={headerColor} strong={now} size={size} />
+            <HeaderCell text={todayLabel} color={headerColor} strong={now} size={size} />
           </>
         ) : (
           <>
@@ -203,12 +206,13 @@ type ColumnProps = {
   item: PlateBarItem;
   size: Size;
   lastLabel?: string;
+  todayLabel: string;
   closesRow: boolean;
   onPress?: () => void;
   testID: string;
 };
 
-function Column({ item, size, lastLabel, closesRow, onPress, testID }: ColumnProps) {
+function Column({ item, size, lastLabel, todayLabel, closesRow, onPress, testID }: ColumnProps) {
   const color = kindColor(item.kind);
   return (
     <Pressable
@@ -236,7 +240,13 @@ function Column({ item, size, lastLabel, closesRow, onPress, testID }: ColumnPro
         ) : null}
       </View>
       {item.state === 'add' ? null : (
-        <Table item={item} size={size} lastLabel={lastLabel} closesRow={closesRow} />
+        <Table
+          item={item}
+          size={size}
+          lastLabel={lastLabel}
+          todayLabel={todayLabel}
+          closesRow={closesRow}
+        />
       )}
     </Pressable>
   );
@@ -292,7 +302,14 @@ function EdgeMark({ text, side, width, markTop, testID }: EdgeMarkProps) {
  * The sets of an exercise as a row of dumbbells with a small table under each. It scrolls sideways,
  * keeps the current set in the middle, and says how many sets are hidden at each edge.
  */
-export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-bar' }: Props) {
+export function PlateBar({
+  items,
+  size,
+  lastLabel,
+  todayLabel = 'hoje',
+  onPressItem,
+  testID = 'plate-bar',
+}: Props) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const placedOnce = useRef(false);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -371,6 +388,7 @@ export function PlateBar({ items, size, lastLabel, onPressItem, testID = 'plate-
               item={item}
               size={size}
               lastLabel={lastLabel}
+              todayLabel={todayLabel}
               closesRow={index === lastTableIndex}
               onPress={onPressItem ? () => onPressItem(item.key) : undefined}
             />

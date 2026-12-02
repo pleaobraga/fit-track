@@ -70,6 +70,11 @@ export function formatIsoDayMonth(iso: string): string {
   return `${day}/${month}`;
 }
 
+/** "hoje" when `date` is `today`, else "24/11": the column of the open workout in the comparison table. */
+export function dayColumnLabel(date: string, today: string): string {
+  return date === today ? 'hoje' : formatIsoDayMonth(date);
+}
+
 /** `hh:mm` in the device's local time. */
 export function formatTime(timestamp: number): string {
   const date = new Date(timestamp);

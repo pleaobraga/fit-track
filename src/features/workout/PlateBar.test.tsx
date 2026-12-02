@@ -93,6 +93,14 @@ describe('with a lastLabel', () => {
     expect(column('w1').getByText('hoje')).toHaveStyle({ color: colors.warmup });
   });
 
+  it('writes the given label over the column of the open workout, in the colour of the current set', async () => {
+    await render(<PlateBar items={items} size="large" lastLabel="10/11" todayLabel="24/11" />);
+    expect(column('k2').getByText('24/11')).toHaveStyle({ color: colors.accent });
+    expect(column('k1').getByText('24/11')).not.toHaveStyle({ color: colors.accent });
+    expect(column('k2').getByText('10/11')).toBeOnTheScreen();
+    expect(screen.queryByText('hoje')).not.toBeOnTheScreen();
+  });
+
   it('writes last time’s load and reps under the date header, and dashes where there was no equivalent set', async () => {
     await render(<PlateBar items={items} size="large" lastLabel="26/11" />);
     expect(column('k1').getByText('26/11')).toBeOnTheScreen();

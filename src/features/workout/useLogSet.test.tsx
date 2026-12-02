@@ -177,6 +177,31 @@ describe('useLogSet', () => {
     expect(db.select().from(settings).all()).toEqual([]);
   });
 
+  it('labels the column of a workout of today "hoje" and of an ended workout of another day with its date', async () => {
+    const db = seededDb();
+    const today = await renderLogSet(db, startWorkout(db));
+    expect(today.result.current.todayLabel).toBe('hoje');
+    await today.unmount();
+
+    const otherDb = seededDb();
+    const routineId = saveTestRoutine(otherDb, {
+      variations: [{ exercises: [exerciseDraft(otherDb, 'Voador', [workSet])] }],
+    });
+    const startedAt = new Date(2026, 10, 24, 18).getTime();
+    const id = startTestWorkout(otherDb, { routineId, now: startedAt });
+    const [set] = setsOf(otherDb, id);
+    completeSet(
+      otherDb,
+      set?.id ?? '',
+      { kind: 'work', loadGrams: 30_000, reps: 10 },
+      startedAt + 60_000,
+    );
+    finishWorkout(otherDb, id);
+    const ended = await renderLogSet(otherDb, id);
+
+    expect(ended.result.current.todayLabel).toBe('24/11');
+  });
+
   it('fills the numbers from the last time and applies today’s load difference, with no note', async () => {
     const db = seededDb();
     const workoutId = startWorkout(db, { afterEarlier: true });

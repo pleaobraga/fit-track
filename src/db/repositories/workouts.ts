@@ -2,6 +2,7 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
 
 import { todayIsoDate } from '@/domain/dates';
+import { MAX_LOAD_GRAMS, type LoadType } from '@/domain/loadType';
 import { MAX_SET_SECONDS, MIN_SET_SECONDS, type Measure } from '@/domain/measure';
 import { variationLabel } from '@/domain/routines/recurrence';
 import type { SetDraft } from '@/domain/routines/types';
@@ -166,10 +167,9 @@ export function insertWorkoutCopy(
       )
       .get()?.name ?? null;
   const settings = getSettings(tx);
-  const measures = exerciseMeasures(
-    tx,
-    input.exercises.map((item) => item.exerciseId),
-  );
+  const exerciseIds = input.exercises.map((item) => item.exerciseId);
+  const measures = exerciseMeasures(tx, exerciseIds);
+  const loadTypes = exerciseLoadTypes(tx, exerciseIds);
 
   const restSeconds = routine.restSeconds ?? settings.defaultRestSeconds;
   const setCount = input.exercises.reduce((total, item) => total + item.sets.length, 0);
@@ -214,6 +214,7 @@ export function insertWorkoutCopy(
       })
       .run();
     const measure = measures.get(item.exerciseId) ?? 'reps';
+    const loadType = loadTypes.get(item.exerciseId) ?? 'total';
     item.sets.forEach((set, setPosition) => {
       tx.insert(workoutSets)
         .values({
@@ -221,8 +222,10 @@ export function insertWorkoutCopy(
           workoutExerciseId,
           kind: set.kind,
           measure,
+          loadType,
           position: setPosition,
           planned: true,
+          // copied as it is: a number that means the load type the exercise has when it is read
           plannedLoadGrams: set.loadGrams,
           plannedReps: measure === 'time' ? null : set.reps,
           plannedSeconds: measure === 'time' ? (set.seconds ?? null) : null,
@@ -244,6 +247,17 @@ function exerciseMeasures(tx: Db, exerciseIds: string[]): Map<string, Measure> {
     .where(inArray(exercises.id, [...new Set(exerciseIds)]))
     .all();
   return new Map(rows.map((row) => [row.id, row.measure]));
+}
+
+/** The load type each of these exercises has in the register now, by exercise id. */
+function exerciseLoadTypes(tx: Db, exerciseIds: string[]): Map<string, LoadType> {
+  if (exerciseIds.length === 0) return new Map();
+  const rows = tx
+    .select({ id: exercises.id, loadType: exercises.loadType })
+    .from(exercises)
+    .where(inArray(exercises.id, [...new Set(exerciseIds)]))
+    .all();
+  return new Map(rows.map((row) => [row.id, row.loadType]));
 }
 
 /** The whole workout, exercises and sets in order, with the exercises' current names. */
@@ -351,11 +365,14 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
  * What a done set records: repetitions (`measure` left out or 'reps') or seconds. A stored set
  * has one of the two, never both.
  */
-export type SetValues =
+export type SetValues = (
   | { kind: SetKind; measure?: 'reps'; loadGrams: number; reps: number }
-  | { kind: SetKind; measure: 'time'; loadGrams: number; seconds: number };
+  | { kind: SetKind; measure: 'time'; loadGrams: number; seconds: number }
+) & {
+  /** How the load was recorded. Absent: the exercise's type now when a set is done or added; the set's own when it is corrected. */
+  loadType?: LoadType;
+};
 
-const MAX_LOAD_GRAMS = 999_900;
 const MAX_REPS = 999;
 
 function assertValidValues(values: SetValues): void {
@@ -379,12 +396,16 @@ function assertValidValues(values: SetValues): void {
   }
 }
 
-/** The columns of a done set: its measure and number, with the other number cleared. */
-function recordedColumns(values: SetValues) {
+/**
+ * The columns of a done set: its measure and number, with the other number cleared, and how the
+ * load was written. The load is stored as it came, never converted; the planned load is not here.
+ */
+function recordedColumns(values: SetValues, loadType: LoadType) {
   if (values.measure === 'time') {
     return {
       kind: values.kind,
       measure: 'time' as const,
+      loadType,
       loadGrams: values.loadGrams,
       reps: null,
       seconds: values.seconds,
@@ -393,6 +414,7 @@ function recordedColumns(values: SetValues) {
   return {
     kind: values.kind,
     measure: 'reps' as const,
+    loadType,
     loadGrams: values.loadGrams,
     reps: values.reps,
     seconds: null,
@@ -471,8 +493,9 @@ export function completeSet(
     const exercise = getExerciseRow(tx, set.workoutExerciseId);
     const workout = getWorkoutRow(tx, exercise.workoutId);
     const { completedAt, clock } = stampSetDone(workout, now);
+    const loadType = values.loadType ?? exerciseLoadType(tx, exercise.exerciseId);
     tx.update(workoutSets)
-      .set({ ...recordedColumns(values), completedAt, updatedAt: now })
+      .set({ ...recordedColumns(values, loadType), completedAt, updatedAt: now })
       .where(eq(workoutSets.id, setId))
       .run();
     saveClock(tx, workout.id, clock, now);
@@ -513,11 +536,12 @@ export function addCompletedSet(
       )
       .run();
     const id = newId();
+    const loadType = input.loadType ?? exerciseLoadType(tx, exercise.exerciseId);
     tx.insert(workoutSets)
       .values({
         id,
         workoutExerciseId,
-        ...recordedColumns(input),
+        ...recordedColumns(input, loadType),
         position: input.index,
         planned: false,
         completedAt,
@@ -531,8 +555,9 @@ export function addCompletedSet(
 }
 
 /**
- * Changes the kind, load and measure (repetitions or seconds) of a done set; when it was done
- * and the clock stay as they were.
+ * Changes the kind, load, measure (repetitions or seconds) and load type of a done set; when it
+ * was done and the clock stay as they were. The load is never converted, and the exercise's own
+ * type is not touched.
  */
 export function correctSet(db: Db, setId: string, values: SetValues): void {
   assertValidValues(values);
@@ -542,7 +567,7 @@ export function correctSet(db: Db, setId: string, values: SetValues): void {
       throw new ValidationError('set', 'Só é possível corrigir uma série feita.');
     }
     tx.update(workoutSets)
-      .set({ ...recordedColumns(values), updatedAt: Date.now() })
+      .set({ ...recordedColumns(values, values.loadType ?? set.loadType), updatedAt: Date.now() })
       .where(eq(workoutSets.id, setId))
       .run();
   });
@@ -589,7 +614,7 @@ export function setExerciseSkipped(db: Db, workoutExerciseId: string, skipped: b
 
 /**
  * Swaps the exercise for another, keeping the set kinds but clearing the planned values (they
- * belonged to the old exercise) and giving the sets the measure of the new exercise. The first original is kept across later swaps. Refused once
+ * belonged to the old exercise) and giving the sets the measure and load type of the new exercise. The first original is kept across later swaps. Refused once
  * the exercise has a done set.
  */
 export function replaceWorkoutExercise(
@@ -636,6 +661,7 @@ function swapExercise(tx: Db, workoutExerciseId: string, exerciseId: string): vo
   tx.update(workoutSets)
     .set({
       measure: exerciseMeasure(tx, exerciseId),
+      loadType: exerciseLoadType(tx, exerciseId),
       plannedLoadGrams: null,
       plannedReps: null,
       plannedSeconds: null,
@@ -650,6 +676,13 @@ function exerciseMeasure(tx: Db, exerciseId: string): Measure {
   const measure = exerciseMeasures(tx, [exerciseId]).get(exerciseId);
   if (!measure) throw new Error(`Exercise not found: ${exerciseId}`);
   return measure;
+}
+
+/** The load type of one exercise in the register now. */
+function exerciseLoadType(tx: Db, exerciseId: string): LoadType {
+  const loadType = exerciseLoadTypes(tx, [exerciseId]).get(exerciseId);
+  if (!loadType) throw new Error(`Exercise not found: ${exerciseId}`);
+  return loadType;
 }
 
 /** Appends exercises at the end, in the given order, each with two pending work sets. */
@@ -677,6 +710,7 @@ function insertAddedExercise(
 ): void {
   const now = Date.now();
   const measure = exerciseMeasure(tx, exerciseId);
+  const loadType = exerciseLoadType(tx, exerciseId);
   const workoutExerciseId = newId();
   tx.insert(workoutExercises)
     .values({
@@ -695,6 +729,7 @@ function insertAddedExercise(
         workoutExerciseId,
         kind: 'work',
         measure,
+        loadType,
         position: setPosition,
         planned: false,
         createdAt: now,

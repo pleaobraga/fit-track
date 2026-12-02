@@ -120,8 +120,9 @@ function twoWeeks() {
   return { db, routineId };
 }
 
-const QUADRICEPS = 'Quadríceps, 3.400 kg, 3 séries, 1.400 kg a mais que na semana anterior';
-const PEITO = 'Peito, 550 kg, 2 séries, 50 kg a menos que na semana anterior';
+const QUADRICEPS =
+  'Quadríceps, 3.400 kg, 3 séries, 1.400 kg a mais que na semana anterior até quarta';
+const PEITO = 'Peito, 550 kg, 2 séries, 50 kg a menos que na semana anterior até quarta';
 
 beforeEach(() => onWeekChange.mockClear());
 
@@ -147,7 +148,7 @@ describe('WeekSection', () => {
     expect(screen.getByText('3.950 kg')).toBeOnTheScreen();
     expect(screen.getByText('1.350 kg')).toBeOnTheScreen();
     expect(screen.getAllByTestId('diff-up').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('que na semana anterior')).toHaveLength(1);
+    expect(screen.getAllByText('que na semana anterior até quarta')).toHaveLength(1);
     expect(screen.getByText('Treinos')).toBeOnTheScreen();
     expect(screen.getByText('2')).toBeOnTheScreen();
     expect(screen.getByText('7 séries de trabalho')).toBeOnTheScreen();
@@ -221,11 +222,48 @@ describe('WeekSection', () => {
     expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('diff-down')).not.toBeOnTheScreen();
     expect(screen.getByLabelText('Quadríceps, 2.000 kg, 2 séries')).toBeOnTheScreen();
+    expect(screen.queryByText(/até quarta/)).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Próxima semana' }));
     expect(onWeekChange).toHaveBeenLastCalledWith(null);
     expect(screen.getByText('esta semana')).toBeOnTheScreen();
     expect(screen.getByText('30 nov a 6 dez')).toBeOnTheScreen();
+  });
+
+  it('compares with the week before only up to the weekday of today, and says so', async () => {
+    const { db, routineId } = twoWeeks();
+    // Thursday of the week before: past Wednesday, so it is left out of the comparison.
+    finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 26, 18, 0),
+      done: [{ exercise: 'Leg press 45°', sets: [warmup, work(500)] }],
+    });
+    await renderWithProviders(<Harness />, { db });
+
+    expect(screen.getByText('que na semana anterior até quarta')).toBeOnTheScreen();
+    expect(screen.getByLabelText(QUADRICEPS)).toBeOnTheScreen();
+    expect(screen.getByLabelText(QUADRICEPS).props.accessibilityLabel).toMatch(/até quarta$/);
+    expect(screen.getByText('1.350 kg')).toBeOnTheScreen();
+  });
+
+  it('says "nenhum treino na semana anterior até quarta" when that range has no workout', async () => {
+    const db = seededDb();
+    const routineId = routineWithThreeExercises(db);
+    // Only the Thursday of the week before, which Wednesday leaves out.
+    finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, 26, 18, 0),
+      done: [{ exercise: 'Leg press 45°', sets: [warmup, work(100)] }],
+    });
+    finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 11, 1, 18, 0),
+      done: [{ exercise: 'Leg press 45°', sets: [warmup, work(120)] }],
+    });
+    await renderWithProviders(<Harness />, { db });
+
+    expect(screen.getByText('nenhum treino na semana anterior até quarta')).toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
   });
 
   it('says "Nenhum treino nesta semana." with both numbers at zero', async () => {

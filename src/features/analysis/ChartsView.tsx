@@ -16,6 +16,7 @@ import {
   formatMax,
   formatTotal,
   positionChanges,
+  setInType,
   setLine,
   setsSeparator,
   type SessionSet,
@@ -25,6 +26,7 @@ import { outsideLegend, positionChangeText } from '@/domain/analysis/position';
 import { formatWorkNumber, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
+import type { LoadType } from '@/domain/loadType';
 import { formatTableTime, type Measure } from '@/domain/measure';
 import { colors, fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -210,14 +212,20 @@ export function workoutRows(points: readonly EvolutionPoint[]): WorkoutRowData[]
   return points.map((point, index) => ({ point, changedFrom: changes[index] ?? null })).reverse();
 }
 
-type RowProps = { row: WorkoutRowData; measure: Measure; onPress: () => void };
+type RowProps = {
+  row: WorkoutRowData;
+  measure: Measure;
+  /** The type the sets are written in: the exercise's now. */
+  loadType: LoadType;
+  onPress: () => void;
+};
 
 /**
  * One workout of the list (mockup 29, ".v29-row"): the position at the left; the day, the title
  * and, if the position changed, how; at the right the work sets and the work. A row whose position
  * changed has its own tinted background, and the list leaves a gap between one block and the next.
  */
-export function WorkoutRow({ row, measure, onPress }: RowProps) {
+export function WorkoutRow({ row, measure, loadType, onPress }: RowProps) {
   const { point, changedFrom } = row;
   const changed = changedFrom !== null;
   return (
@@ -247,7 +255,7 @@ export function WorkoutRow({ row, measure, onPress }: RowProps) {
           variant="caption"
           style={styles.rowSets}
         >
-          {unbreakableSetsLine(point.workSets)}
+          {unbreakableSetsLine(point.workSets, loadType)}
         </AppText>
         <AppText variant="caption" color={colors.textMuted}>
           {`${CHART_TITLES[measure].totalPrefix} ${formatTotal(point.total, measure)}`}
@@ -262,9 +270,12 @@ const NO_BREAK_SPACE = '\u00a0';
 /**
  * The sets of a workout on one line ("70 × 10, 75 × 8", "0:50 · 10 kg × 0:45"): the line may break
  * between two sets but never inside one, so a set is never left half on each line ("22 ×" / "8").
+ * The loads are written in `loadType`, as in `setsLine`.
  */
-export function unbreakableSetsLine(sets: readonly SessionSet[]): string {
-  return sets.map((set) => setLine(set).replace(/ /g, NO_BREAK_SPACE)).join(setsSeparator(sets));
+export function unbreakableSetsLine(sets: readonly SessionSet[], loadType: LoadType): string {
+  return sets
+    .map((set) => setLine(setInType(set, loadType)).replace(/ /g, NO_BREAK_SPACE))
+    .join(setsSeparator(sets));
 }
 
 /** The space between two blocks of the list: the tinted ones must not run into each other. */

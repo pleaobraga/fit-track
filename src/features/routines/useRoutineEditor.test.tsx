@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { DbProvider } from '@/db/DbProvider';
-import { listExercises, saveExercise } from '@/db/repositories/exercises';
+import { listExercises, saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { ValidationError, type Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
@@ -292,6 +292,7 @@ describe('useRoutineEditor', () => {
       exerciseName: 'Voador',
       groupName: 'Peito',
       measure: 'reps',
+      loadType: 'total',
       sets: [
         { kind: 'work', loadGrams: null, reps: null },
         { kind: 'work', loadGrams: null, reps: null },
@@ -334,8 +335,38 @@ describe('useRoutineEditor', () => {
       exerciseName: 'Voador',
       groupName: 'Peito',
       measure: 'reps',
+      loadType: 'total',
       sets,
     });
+  });
+
+  it('adds an exercise to the routine with the load type of its registration', async () => {
+    const db = seededDb();
+    setExerciseLoadType(db, exerciseId(db, 'Voador'), 'per_side');
+    const { result } = await renderEditor(db);
+
+    await act(async () =>
+      result.current.addExercises([exerciseId(db, 'Voador'), exerciseId(db, 'Barra fixa')]),
+    );
+
+    const [voador, barra] = result.current.draft.variations[0]?.exercises ?? [];
+    expect(voador?.loadType).toBe('per_side');
+    expect(barra?.loadType).toBe('total');
+  });
+
+  it('keeps the planned loads when an exercise is replaced by one with another load type', async () => {
+    const db = seededDb();
+    setExerciseLoadType(db, exerciseId(db, 'Voador'), 'per_side');
+    const { result } = await renderEditor(db, saveTestRoutine(db));
+    const sets = result.current.draft.variations[0]?.exercises[0]?.sets;
+    expect(result.current.draft.variations[0]?.exercises[0]?.loadType).toBe('total');
+
+    await act(async () => result.current.replaceExercise(0, exerciseId(db, 'Voador')));
+
+    const replaced = result.current.draft.variations[0]?.exercises[0];
+    expect(replaced?.loadType).toBe('per_side');
+    expect(replaced?.sets).toEqual(sets);
+    expect(replaced?.sets.map((set) => set.loadGrams)).toEqual([20000, 80000, 80000]);
   });
 
   it('adds an exercise to the routine with the measure of its registration', async () => {

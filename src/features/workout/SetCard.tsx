@@ -59,7 +59,8 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
   const step =
     logSet.timedStep === 'start' && editing?.field === 'seconds' ? 'typing' : logSet.timedStep;
   const onPressUnit = editing ? undefined : onPressMeasure;
-  // A done set under correction can be taken out of the workout, from under its numbers.
+  // A done set under correction can be taken out of the workout, from under its numbers. Not
+  // while the pad is open: the set would go and the pad would stay on a field of a set that is gone.
   const removable = logSet.mode === 'correct' && logSet.canRemove;
   const removeSelected = () => {
     if (logSet.selectedSetId !== null) logSet.removeSet(logSet.selectedSetId);
@@ -138,7 +139,7 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
             )}
           </View>
 
-          {logSet.mode === 'correct' ? (
+          {logSet.mode === 'correct' && !editing ? (
             <Pressable
               accessibilityRole="button"
               accessibilityState={removable ? undefined : { disabled: true }}

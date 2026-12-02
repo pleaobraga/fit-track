@@ -20,6 +20,7 @@ import { EmptyState } from './EmptyState';
 import { ExportSheet, type ExportScope } from './ExportSheet';
 import { NumberBlock } from './NumberBlock';
 import { NumbersHeader, useNumberRows } from './NumbersView';
+import { PlaceFilterStrip } from './PlaceFilterStrip';
 import { shareCsv } from './shareCsv';
 import { useEvolution } from './useEvolution';
 import { ViewSwitch } from './ViewSwitch';
@@ -38,12 +39,13 @@ function firstParam(value: string | string[] | undefined): string {
 /**
  * The evolution of one exercise (mockup 32, third row, "Proposta B"; 29; 15, frame 4): the top bar
  * with the switch between the charts and the numbers and the export button, the name and the
- * group, the period (and, for an exercise with sets of both measures, the measure), and the view
- * chosen. The charts and the list of workouts go in one virtualized list, so a history of years
- * does not draw hundreds of rows at once. An exercise that does not exist has no evolution: the
- * screen goes back, once, and draws nothing meanwhile. The export button opens the sheet (mockup
- * 31) that picks the period of the screen or the whole history; the file goes out through
- * Android's share panel and nothing says it worked.
+ * group, the period (and, for an exercise with sets of both measures, the measure), the row of
+ * places (when the exercise was done at more than one in the period) and the view chosen. The
+ * charts and the list of workouts go in one virtualized list, so a history of years does not draw
+ * hundreds of rows at once. An exercise that does not exist has no evolution: the screen goes
+ * back, once, and draws nothing meanwhile. The export button opens the sheet (mockup 31) that
+ * picks the period of the screen or the whole history; the file goes out through Android's share
+ * panel and nothing says it worked.
  */
 export default function ExerciseEvolutionScreen() {
   const router = useRouter();
@@ -152,6 +154,13 @@ export default function ExerciseEvolutionScreen() {
         <View style={styles.measure}>
           <Segmented options={MEASURE_OPTIONS} value={measure} onChange={evolution.setMeasure} />
         </View>
+      ) : null}
+      {evolution.places.length > 0 ? (
+        <PlaceFilterStrip
+          choices={evolution.places}
+          value={evolution.place}
+          onChange={evolution.setPlace}
+        />
       ) : null}
       {body}
     </View>

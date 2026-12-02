@@ -6,6 +6,7 @@ const HEADER = [
   'data',
   'ficha',
   'variacao',
+  'local',
   'posicao_no_treino',
   'exercicio',
   'serie',
@@ -46,6 +47,7 @@ describe('csvTable', () => {
         '26/11/2026',
         'Ficha A',
         'Foco peito',
+        'sem local',
         '1',
         'Supino reto',
         '1',
@@ -59,6 +61,7 @@ describe('csvTable', () => {
         '26/11/2026',
         'Ficha A',
         'Foco peito',
+        'sem local',
         '1',
         'Supino reto',
         '2',
@@ -72,6 +75,7 @@ describe('csvTable', () => {
         '26/11/2026',
         'Ficha A',
         'Foco peito',
+        'sem local',
         '1',
         'Supino reto',
         '3',
@@ -90,7 +94,7 @@ describe('csvTable', () => {
     expect(dates[0]).toBe('26/11/2026');
     expect(dates[dates.length - 1]).toBe('29/09/2026');
     expect(table).toHaveLength(1 + bench.length * 3); // header, then 3 done sets in each workout
-    const firstOfEach = table.slice(1).filter((row) => row[5] === '1');
+    const firstOfEach = table.slice(1).filter((row) => row[6] === '1');
     expect(firstOfEach.map((row) => row[0])).toEqual([
       '26/11/2026',
       '18/11/2026',
@@ -108,7 +112,33 @@ describe('csvTable', () => {
       [session({ variationLabel: 'A1', position: 3 }, [repsSet(0, 1, 'work', 50, 10)])],
       'Supino reto',
     );
-    expect(table[1]?.slice(0, 5)).toEqual(['26/11/2026', 'Ficha A', 'A1', '3', 'Supino reto']);
+    expect(table[1]?.slice(0, 6)).toEqual([
+      '26/11/2026',
+      'Ficha A',
+      'A1',
+      'sem local',
+      '3',
+      'Supino reto',
+    ]);
+  });
+
+  it('writes the place of each workout, "sem local" for one without', () => {
+    const table = csvTable(
+      [
+        session({ placeId: 'p-1', placeName: 'Smart Fit Centro' }, [repsSet(0, 1, 'work', 50, 10)]),
+        session({ startedAt: 1 }, [repsSet(0, 1, 'work', 50, 10)]),
+      ],
+      'Supino reto',
+    );
+    expect(table.slice(1).map((row) => row[3])).toEqual(['Smart Fit Centro', 'sem local']);
+  });
+
+  it('keeps a place name that starts like a formula as text', () => {
+    const table = csvTable(
+      [session({ placeId: 'p-1', placeName: '=Academia' }, [repsSet(0, 1, 'work', 50, 10)])],
+      'Supino reto',
+    );
+    expect(table[1]?.[3]).toBe("'=Academia");
   });
 
   it('writes a timed set with its seconds and no reps', () => {
@@ -126,6 +156,7 @@ describe('csvTable', () => {
       '26/11/2026',
       'Ficha A',
       'Foco peito',
+      'sem local',
       '1',
       'Prancha',
       '1',
@@ -139,7 +170,7 @@ describe('csvTable', () => {
 
   it('writes 72,5 with a decimal comma', () => {
     const table = csvTable([session({}, [repsSet(0, 1, 'work', 72.5, 6)])], 'Supino reto');
-    expect(table[1]?.[7]).toBe('72,5');
+    expect(table[1]?.[8]).toBe('72,5');
   });
 
   it('writes the load as recorded and how it was recorded', () => {
@@ -152,8 +183,8 @@ describe('csvTable', () => {
       ],
       'Supino reto',
     );
-    expect(table[1]?.slice(7, 9)).toEqual(['20', 'cada_lado']);
-    expect(table[2]?.slice(7, 9)).toEqual(['40', 'total']);
+    expect(table[1]?.slice(8, 10)).toEqual(['20', 'cada_lado']);
+    expect(table[2]?.slice(8, 10)).toEqual(['40', 'total']);
   });
 
   it('keeps a text that starts like a formula as text with a leading quote character', () => {
@@ -167,7 +198,7 @@ describe('csvTable', () => {
     );
     expect(table[1]?.[1]).toBe("'=SOMA(A1)");
     expect(table[1]?.[2]).toBe("'-1");
-    expect(table[1]?.[4]).toBe("'@cmd");
+    expect(table[1]?.[5]).toBe("'@cmd");
     expect(
       csvTable([session({ routineName: '+55' }, [repsSet(0, 1, 'work', 50, 10)])], 'X')[1]?.[1],
     ).toBe("'+55");

@@ -83,6 +83,7 @@ describe('scroll bars', () => {
     expect(files).toEqual(
       expect.arrayContaining([
         'src/ui/Screen.tsx',
+        'src/ui/ChipStrip.tsx',
         'src/features/workout/PlateBar.tsx',
         'src/features/analysis/ExerciseEvolutionScreen.tsx',
         'src/features/workout/ReviewWorkoutScreen.tsx',

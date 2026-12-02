@@ -45,7 +45,11 @@ export function RoutineForm({ nameError, variationNameError, onChangeName }: Pro
           <RestField value={draft.restSeconds} onChange={editor.setRestSeconds} />
         </View>
       </View>
-      <RecurrenceSection value={draft.recurrence} onChange={editor.setRecurrence} />
+      <RecurrenceSection
+        value={draft.recurrence}
+        onChange={editor.setRecurrence}
+        onChangeType={editor.changeRecurrenceType}
+      />
       {editor.used ? null : (
         <StartDateField value={draft.startDate} onChange={editor.setStartDate} />
       )}

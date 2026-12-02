@@ -140,6 +140,32 @@ describe('RoutineEditorScreen: fields', () => {
     expect(screen.getByText('3 dias de descanso')).toBeOnTheScreen();
   });
 
+  it('keeps the marked weekdays when switching to rest days and back', async () => {
+    const db = seededDb();
+    await renderEditor(
+      db,
+      saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [4] } }),
+    );
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Descanso em dias' }));
+    expect(screen.getByText('3 dias de descanso')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dias da semana' }));
+
+    expect(screen.getByRole('togglebutton', { name: 'qui' })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expectWarning('Nada mudou');
+  });
+
+  it('keeps the number of rest days when switching to weekdays and back', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 1 } }));
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dias da semana' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Descanso em dias' }));
+
+    expect(screen.getByText('1 dia de descanso')).toBeOnTheScreen();
+  });
+
   it('shows the clock and "__:__" in the muted colour for a routine without rest', async () => {
     const db = seededDb();
     const id = saveTestRoutine(db, { restSeconds: null });

@@ -4,6 +4,7 @@ import {
   draftVariationLabels,
   legacyAutomaticVariationLabel,
   normalizeVariationName,
+  showsVariations,
   variationLabel,
 } from '@/domain/routines/recurrence';
 
@@ -167,5 +168,27 @@ describe('normalizeVariationName', () => {
 
   it('keeps the automatic label of another variation as a name', () => {
     expect(normalizeVariationName('A2', 'Ficha A', 0, 2)).toBe('A2');
+  });
+});
+
+describe('showsVariations', () => {
+  const v = (name: string | null) => ({ name, exercises: [] });
+
+  it('hides the variations of a single one with no name', () => {
+    expect(showsVariations({ name: 'Ficha C', variations: [{ exercises: [] }] })).toBe(false);
+    expect(showsVariations({ name: 'Ficha C', variations: [v(null)] })).toBe(false);
+  });
+
+  it('does not count the automatic label typed as a name', () => {
+    expect(showsVariations({ name: 'Ficha C', variations: [v('C')] })).toBe(false);
+    expect(showsVariations({ name: 'Peito e ombro', variations: [v('1')] })).toBe(false);
+  });
+
+  it('shows the variations of a single one with its own name', () => {
+    expect(showsVariations({ name: 'Ficha C', variations: [v('Foco peito')] })).toBe(true);
+  });
+
+  it('shows the variations when there is more than one', () => {
+    expect(showsVariations({ name: 'Ficha A', variations: [v(null), v(null)] })).toBe(true);
   });
 });

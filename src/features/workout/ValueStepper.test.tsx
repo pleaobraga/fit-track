@@ -73,6 +73,40 @@ it('starts from the step when the load is empty, and never goes below zero', asy
   expect(onChange).not.toHaveBeenCalled();
 });
 
+it('steps the load by 10 kg within 0 and 999,9 kg', async () => {
+  const onChange = jest.fn();
+  const stepper = (value: number | null) => (
+    <ValueStepper
+      mode="load"
+      value={value}
+      stepGrams={10000}
+      editingText={null}
+      onChange={onChange}
+      onPressValue={noop}
+    />
+  );
+  const { rerender } = await render(stepper(65000));
+  expect(screen.getByText('+10')).toBeOnTheScreen();
+  expect(screen.getByText('−10')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByLabelText('Aumentar carga'));
+  expect(onChange).toHaveBeenLastCalledWith(75000);
+  await fireEvent.press(screen.getByLabelText('Diminuir carga'));
+  expect(onChange).toHaveBeenLastCalledWith(55000);
+
+  await rerender(stepper(5000));
+  await fireEvent.press(screen.getByLabelText('Diminuir carga'));
+  expect(onChange).toHaveBeenLastCalledWith(0);
+
+  await rerender(stepper(995000));
+  await fireEvent.press(screen.getByLabelText('Aumentar carga'));
+  expect(onChange).toHaveBeenLastCalledWith(999900);
+
+  await rerender(stepper(null));
+  await fireEvent.press(screen.getByLabelText('Aumentar carga'));
+  expect(onChange).toHaveBeenLastCalledWith(10000);
+});
+
 it('stops the load at 999,9 kg', async () => {
   const onChange = jest.fn();
   await render(

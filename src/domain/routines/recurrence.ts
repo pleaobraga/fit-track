@@ -86,3 +86,15 @@ export function normalizeVariationName(
   const cleaned = cleanName(typed);
   return cleaned === automaticVariationLabel(routineName, index, total) ? null : cleaned;
 }
+
+/** Whether the editor opens with the variations shown: more than one, or one with a custom name. */
+export function showsVariations(draft: Pick<RoutineDraft, 'name' | 'variations'>): boolean {
+  const total = draft.variations.length;
+  return (
+    total > 1 ||
+    draft.variations.some(
+      (variation, index) =>
+        normalizeVariationName(variation.name, draft.name, index, total) !== null,
+    )
+  );
+}

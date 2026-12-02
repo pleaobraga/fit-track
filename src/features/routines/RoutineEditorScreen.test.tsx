@@ -26,6 +26,7 @@ import {
 } from '@/testing/routineFixtures';
 import { expectWarning } from '@/testing/toastAssertions';
 import { startTestWorkout } from '@/testing/workoutFixtures';
+import { colors } from '@/theme/tokens';
 
 import { RoutineEditorProvider } from './RoutineEditorContext';
 import RoutineEditorScreen from './RoutineEditorScreen';
@@ -49,6 +50,8 @@ beforeEach(() => {
   mockParams = {};
   jest.mocked(DateTimePickerAndroid.open).mockReset();
 });
+
+const hidden = { includeHiddenElements: true };
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -137,33 +140,131 @@ describe('RoutineEditorScreen: fields', () => {
     expect(screen.getByText('3 dias de descanso')).toBeOnTheScreen();
   });
 
-  it('chooses the rest between sets from the options, including "não definido"', async () => {
+  it('keeps the marked weekdays when switching to rest days and back', async () => {
+    const db = seededDb();
+    await renderEditor(
+      db,
+      saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [4] } }),
+    );
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Descanso em dias' }));
+    expect(screen.getByText('3 dias de descanso')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dias da semana' }));
+
+    expect(screen.getByRole('togglebutton', { name: 'qui' })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expectWarning('Nada mudou');
+  });
+
+  it('keeps the number of rest days when switching to weekdays and back', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 1 } }));
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dias da semana' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Descanso em dias' }));
+
+    expect(screen.getByText('1 dia de descanso')).toBeOnTheScreen();
+  });
+
+  it('shows the clock and "__:__" in the muted colour for a routine without rest', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, { restSeconds: null });
+    await renderEditor(db, id);
+
+    const field = within(screen.getByLabelText('Descanso entre séries'));
+    expect(field.getByText('__:__')).toHaveStyle({ color: colors.textMuted });
+    expect(field.getByTestId('leading-icon-clock', hidden)).toBeOnTheScreen();
+    expect(screen.queryByText(/não definido/)).not.toBeOnTheScreen();
+  });
+
+  it('shows the rest of the routine as 01:00, after the clock', async () => {
     const db = seededDb();
     const id = saveTestRoutine(db);
     await renderEditor(db, id);
 
-    await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
-    const labels = screen.getAllByRole('radio').map((option) => within(option).getByText(/./));
-    expect(labels.slice(0, 8).map((label) => label.props.children)).toEqual([
-      'não definido',
-      '30 s',
-      '45 s',
-      '1 min',
-      '1 min 30 s',
-      '2 min',
-      '2 min 30 s',
-      '3 min',
-    ]);
-    await fireEvent.press(screen.getByRole('radio', { name: '2 min 30 s' }));
-    expect(
-      within(screen.getByLabelText('Descanso entre séries')).getByText('2 min 30 s'),
-    ).toBeOnTheScreen();
+    const field = within(screen.getByLabelText('Descanso entre séries'));
+    expect(field.getByText('01:00')).toBeOnTheScreen();
+    expect(field.getByTestId('leading-icon-clock', hidden)).toBeOnTheScreen();
+  });
 
+  it('lists 01:00 to 03:00, with no empty option, and saves the chosen time', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+
+    const before = screen.getAllByRole('radio').length;
     await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
-    await fireEvent.press(screen.getByRole('radio', { name: 'não definido' }));
+    const radios = screen.getAllByRole('radio', { name: /^\d\d:\d\d$/ });
+    expect(screen.getAllByRole('radio')).toHaveLength(before + 5);
+    expect(radios.map((option) => within(option).getByText(/./).props.children)).toEqual([
+      '01:00',
+      '01:30',
+      '02:00',
+      '02:30',
+      '03:00',
+    ]);
+    expect(screen.getByRole('radio', { name: '01:00' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: '02:30' }));
+    expect(
+      within(screen.getByLabelText('Descanso entre séries')).getByText('02:30'),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(getRoutineDraft(db, id)?.draft.restSeconds).toBeNull();
+    expect(getRoutineDraft(db, id)?.draft.restSeconds).toBe(150);
+  });
+
+  it('outlines the field and colours the clock in the accent while the list is open', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+    const field = () => screen.getByLabelText('Descanso entre séries');
+    const clock = () => within(field()).getByTestId('leading-icon-clock', hidden);
+
+    expect(field()).toHaveStyle({ borderColor: colors.surface3 });
+    expect(clock().props.stroke).toBe(colors.textMuted);
+
+    await fireEvent.press(field());
+    expect(field()).toHaveStyle({ borderColor: colors.accent });
+    expect(clock().props.stroke).toBe(colors.accent);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(field()).toHaveStyle({ borderColor: colors.surface3 });
+  });
+
+  it('keeps a rest of 30 s saved by 0.4.0 as 00:30, with no option checked', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, { restSeconds: 30 });
+    await renderEditor(db, id);
+
+    expect(
+      within(screen.getByLabelText('Descanso entre séries')).getByText('00:30'),
+    ).toBeOnTheScreen();
+    const before = screen.getAllByRole('radio').length;
+    await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
+    const radios = screen.getAllByRole('radio', { name: /^\d\d:\d\d$/ });
+    expect(screen.getAllByRole('radio')).toHaveLength(before + 5);
+    expect(radios).toHaveLength(5);
+    radios.forEach((radio) => expect(radio).not.toBeChecked());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expectWarning('Nada mudou');
+    expect(getRoutineDraft(db, id)?.draft.restSeconds).toBe(30);
+
+    await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
+    await fireEvent.press(screen.getByRole('radio', { name: '01:00' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(getRoutineDraft(db, id)?.draft.restSeconds).toBe(60);
+  });
+
+  it('shows a rest of 45 s as 00:45', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, { restSeconds: 45 });
+    await renderEditor(db, id);
+
+    expect(
+      within(screen.getByLabelText('Descanso entre séries')).getByText('00:45'),
+    ).toBeOnTheScreen();
   });
 
   it('shows the start date only while the routine was never used, and picks it from the dialog', async () => {
@@ -284,6 +385,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
   it('does not offer removing the only variation', async () => {
     const db = seededDb();
     await renderEditor(db, ficha(db, 'Ficha C'));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Variação de ficha' }));
 
     await fireEvent(screen.getByRole('button', { name: 'C' }), 'longPress');
 
@@ -388,7 +490,7 @@ describe('RoutineEditorScreen: saving', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A variação 1 está sem exercícios.');
+    expect(screen.getByRole('alert')).toHaveTextContent('A ficha está sem exercícios.');
     // Not in the list's header, which scrolls away: the line stays where it is seen.
     expect(within(screen.getByTestId('exercise-list')).queryByRole('alert')).not.toBeOnTheScreen();
     expect(scroll).not.toHaveBeenCalled();
@@ -955,13 +1057,6 @@ describe('RoutineEditorScreen: variation names', () => {
     expect(getRoutineDraft(db, id)?.draft.variations.map((v) => v.name)).toEqual([null, null]);
   });
 
-  it('shows the name field for a routine with a single variation too', async () => {
-    const db = seededDb();
-    await renderEditor(db, ficha(db, 'Ficha C'));
-
-    expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('C');
-  });
-
   it('renames the selected variation and shows the new name on its tab', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
@@ -1087,5 +1182,119 @@ describe('RoutineEditorScreen: variation names', () => {
       'Foco peito',
       null,
     ]);
+  });
+});
+
+describe('RoutineEditorScreen: variation switch', () => {
+  const SWITCH = 'Variação de ficha';
+
+  it('starts a new routine with the switch off, "Exercícios" and no tabs or name field', async () => {
+    const db = seededDb();
+    await renderEditor(db, 'new');
+
+    expect(screen.getByRole('switch', { name: SWITCH })).not.toBeChecked();
+    expect(screen.getByText('versões diferentes da mesma ficha')).toBeOnTheScreen();
+    expect(screen.getByText('Exercícios')).toBeOnTheScreen();
+    expect(screen.queryByTestId('variation-tabs')).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('Nome desta variação')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Variações e exercícios')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Variações de ficha')).not.toBeOnTheScreen();
+  });
+
+  it('shows "Variações de ficha", the tab and the name field once the switch is on, and saving changes nothing', async () => {
+    const db = seededDb();
+    await renderEditor(db, ficha(db, 'Ficha C'));
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    expect(screen.getByText('Variações de ficha')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'C' })).toBeSelected();
+    expect(screen.getByLabelText('Nome desta variação').props.value).toBe('C');
+    expect(screen.queryByText('Exercícios')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expectWarning('Nada mudou');
+  });
+
+  it('opens with the switch on and the tabs for a routine with two variations', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'A1' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'A2' })).toBeOnTheScreen();
+    expect(screen.queryByText('Exercícios')).not.toBeOnTheScreen();
+  });
+
+  it('opens with the switch on for a single variation with its own name', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderEditor(db, id);
+
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Foco peito' })).toBeSelected();
+    expect(screen.getByLabelText('Nome desta variação').props.value).toBe('Foco peito');
+  });
+
+  it('warns "Apague as outras variações para desligar." and keeps the tabs with two variations', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expectWarning('Apague as outras variações para desligar.');
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'A2' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('turns off a single named variation and saves it without the name', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderEditor(db, id);
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expect(screen.getByRole('switch', { name: SWITCH })).not.toBeChecked();
+    expect(screen.getByText('Exercícios')).toBeOnTheScreen();
+    expect(screen.queryByTestId('variation-tabs')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Ficha salva')).toBeOnTheScreen();
+    expect(getRoutineDraft(db, id)?.draft.variations.map((v) => v.name ?? null)).toEqual([null]);
+  });
+
+  it('leaves "Nada mudou" after on, off and on again on a routine without names', async () => {
+    const db = seededDb();
+    await renderEditor(db, ficha(db, 'Ficha C'));
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expectWarning('Nada mudou');
+  });
+
+  it('names the variation in the messages again once there are two', async () => {
+    const db = seededDb();
+    await renderEditor(db, 'new');
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha D');
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await fireEvent.press(screen.getByLabelText('Duplicar variação'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('A variação D1 está sem exercícios.');
   });
 });

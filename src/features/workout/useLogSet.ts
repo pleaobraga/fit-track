@@ -103,8 +103,8 @@ export type LogSet = {
   setKind(kind: SetKind): void;
   /**
    * A set to do: the exercise takes `next` from now on (setExerciseLoadType, which only stores the type)
-   * and the number on the card is converted to stay the same weight; no routine and no other set is
-   * touched. A done set under correction: only this set, number unchanged, saved with "Salvar correção".
+   * and the number on the card is converted to stay the same weight (switching back with the number
+   * untouched gives back the number it had); no routine and no other set is touched. A done set under correction: only this set, number unchanged, saved with "Salvar correção".
    */
   setLoadType(next: LoadType): void;
   setLoad(grams: number): void;
@@ -122,8 +122,17 @@ export type LogSet = {
 type Edits = {
   selectionKey: string;
   kind?: SetKind;
-  /** Only in a correction: a set to do takes the type of the exercise. */
+  /**
+   * The type chosen on the card for a done set under correction, when it differs from the type the
+   * set is stored with. A set to do has no such edit: its type is the exercise's.
+   */
   loadType?: LoadType;
+  /**
+   * Only on a set to do: the last switch of the type that converted the number on the card. It lets
+   * a switch back give the number back (17,5 total, 8,8 per side, 17,5 again, not 17,6) as long as
+   * the number on the card is still the one that switch produced.
+   */
+  loadSwitch?: { from: LoadType; fromGrams: number; producedGrams: number };
   loadGrams?: number;
   reps?: number;
   measure?: Measure;
@@ -569,7 +578,22 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       ) {
         return;
       }
-      if (loadGrams !== null) edit({ loadGrams: convertLoad(loadGrams, loadType, next) });
+      if (loadGrams !== null) {
+        const before = edits?.loadSwitch;
+        if (before && before.from === next && before.producedGrams === loadGrams) {
+          // Back to where it came from with the number untouched: the number it had, not a second
+          // rounding of the converted one.
+          edit({ loadGrams: before.fromGrams, loadSwitch: undefined });
+        } else {
+          const producedGrams = convertLoad(loadGrams, loadType, next);
+          edit({
+            loadGrams: producedGrams,
+            loadSwitch: { from: loadType, fromGrams: loadGrams, producedGrams },
+          });
+        }
+      } else if (edits?.loadSwitch) {
+        edit({ loadSwitch: undefined });
+      }
       notifyWorkoutsChanged();
     },
     setLoad: (grams) => edit({ loadGrams: grams }),

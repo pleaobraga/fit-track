@@ -7,6 +7,7 @@ import {
   fromLastSession,
   MAX_COMBINATIONS,
   MIN_COMBINATIONS,
+  shownBarFraction,
   type Combination,
 } from './simulator';
 import { formatWork } from './work';
@@ -85,7 +86,40 @@ describe('barFraction', () => {
   });
 });
 
+describe('shownBarFraction', () => {
+  it('is the share of the whole kilograms each card shows', () => {
+    // 1,4 kg and 2,4 kg read "1 kg" and "2 kg": the bars are 50% and 100%, not 58%.
+    const small: Combination = { sets: 1, reps: 1, loadGrams: 1400 };
+    const large: Combination = { sets: 1, reps: 1, loadGrams: 2400 };
+    expect(shownBarFraction([small, large], 0)).toBe(0.5);
+    expect(shownBarFraction([small, large], 1)).toBe(1);
+    expect(barFraction([small, large], 0)).toBeCloseTo(1400 / 2400);
+  });
+
+  it('gives cards that both read "0 kg" the same bar', () => {
+    const first: Combination = { sets: 1, reps: 1, loadGrams: 100 };
+    const second: Combination = { sets: 1, reps: 1, loadGrams: 400 };
+    expect(shownBarFraction([first, second], 0)).toBe(shownBarFraction([first, second], 1));
+    expect(shownBarFraction([first, second], 1)).toBe(0);
+  });
+
+  it('keeps the usual bars for whole kilograms, and gives 0 for an index outside the list', () => {
+    expect(shownBarFraction([a, b], 0)).toBe(1);
+    expect(shownBarFraction([a, b], 1)).toBeCloseTo(560 / 885);
+    expect(shownBarFraction([a, b], 2)).toBe(0);
+    expect(shownBarFraction([], 0)).toBe(0);
+  });
+});
+
 describe('describeDifference', () => {
+  it('rounds an exact half of a percent up: 200 kg against 229 kg is 15% more', () => {
+    const least: Combination = { sets: 1, reps: 10, loadGrams: 20000 };
+    const most: Combination = { sets: 1, reps: 10, loadGrams: 22900 };
+    expect(describeDifference([least, most])).toBe(
+      'A combinação B gera 29 kg a mais de trabalho que a A, 15% a mais.',
+    );
+  });
+
   it('compares the combination with more work against the one with less', () => {
     expect(describeDifference([a, b])).toBe(
       'A combinação A gera 325 kg a mais de trabalho que a B, 58% a mais.',

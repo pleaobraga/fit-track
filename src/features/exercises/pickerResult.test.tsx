@@ -36,6 +36,33 @@ describe('usePickerResult', () => {
     });
   });
 
+  it('passes the note of the excluded rows to the picker only when given', async () => {
+    const { result } = await renderHook(() => usePickerResult(jest.fn()));
+
+    result.current.open({
+      mode: 'single',
+      exclude: ['a'],
+      title: 'Escolher exercício',
+      excludedNote: 'medido por tempo',
+    });
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/pick-exercise',
+      params: {
+        mode: 'single',
+        title: 'Escolher exercício',
+        excludedNote: 'medido por tempo',
+        exclude: 'a',
+      },
+    });
+
+    result.current.open({ mode: 'single', exclude: ['a'], title: 'Escolher exercício' });
+    expect(Object.keys(mockPush.mock.lastCall?.[0].params ?? {})).toEqual([
+      'mode',
+      'title',
+      'exclude',
+    ]);
+  });
+
   it('passes the title to the picker only when given', async () => {
     const { result } = await renderHook(() => usePickerResult(jest.fn()));
 

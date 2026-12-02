@@ -13,16 +13,16 @@ import { useDb } from '@/db/DbProvider';
 import { getLastRepsSession } from '@/db/repositories/analysisQueries';
 import { getExercise, listExercises } from '@/db/repositories/exercises';
 import {
-  barFraction,
   combinationLetter,
   combinationWork,
   describeDifference,
   fromLastSession,
   MAX_COMBINATIONS,
   MIN_COMBINATIONS,
+  shownBarFraction,
   type Combination,
 } from '@/domain/analysis/simulator';
-import { formatWork, roundedKilograms } from '@/domain/analysis/work';
+import { formatWork } from '@/domain/analysis/work';
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
 import { reportError } from '@/errors/reportError';
@@ -40,6 +40,7 @@ import { parseSimulatorValue, useSimulator, type SimulatorField } from './useSim
 
 const SCREEN = 'Análises';
 const PICKER_TITLE = 'Escolher exercício';
+const TIMED_NOTE = 'medido por tempo';
 const NEVER_DONE = 'Este exercício ainda não foi feito.';
 /** More than this many combinations and the cards are drawn smaller (mockup 15, frame 2). */
 const CARDS_BEFORE_TIGHT = MIN_COMBINATIONS;
@@ -113,9 +114,12 @@ export function SimulatorSection() {
   const openPad = (index: number, field: SimulatorField) => {
     // Moving to another number takes what was typed on the open one, as OK would; text that is
     // not a valid number leaves that field as it was.
-    if (pad && padValue !== null) update(pad.index, { [pad.field]: padValue });
-    const combination = items[index];
-    if (combination === undefined) return;
+    const taken = pad && padValue !== null ? { [pad.field]: padValue } : null;
+    if (pad && taken) update(pad.index, taken);
+    const current = items[index];
+    if (current === undefined) return;
+    // `items` is the list as rendered, before the number just taken: the same card shows it.
+    const combination = pad && taken && pad.index === index ? { ...current, ...taken } : current;
     setPad({ index, field, text: padText(field, combination), fresh: true });
   };
   const pressPadKey = (key: PadKey) =>
@@ -141,18 +145,16 @@ export function SimulatorSection() {
       reportError(error, { screen: SCREEN, action: 'carregar exercícios' });
       return;
     }
+    // What was typed is taken, as OK would; text that is not a valid number leaves the field as it was.
+    if (pad && padValue !== null) update(pad.index, { [pad.field]: padValue });
     setPad(null);
-    picker.open({ mode: 'single', exclude: timed, title: PICKER_TITLE });
+    picker.open({
+      mode: 'single',
+      exclude: timed,
+      title: PICKER_TITLE,
+      excludedNote: TIMED_NOTE,
+    });
   };
-
-  // The bar, the work on the card and the sentence must tell the same story: the bar is the
-  // share of the whole kilograms the card shows (the sentence compares those too), so two cards
-  // that both read "0 kg" never have bars of different lengths.
-  const shownWork = items.map((item): Combination => ({
-    sets: 1,
-    reps: 1,
-    loadGrams: roundedKilograms(combinationWork(item)) * 1000,
-  }));
 
   return (
     <View style={styles.container}>
@@ -179,7 +181,7 @@ export function SimulatorSection() {
             letter={combinationLetter(index)}
             combination={item}
             work={formatWork(combinationWork(item))}
-            fraction={barFraction(shownWork, index)}
+            fraction={shownBarFraction(items, index)}
             source={item.source}
             tight={items.length > CARDS_BEFORE_TIGHT}
             onRemove={

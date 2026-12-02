@@ -36,11 +36,17 @@ function addLabel(count: number): string {
 /**
  * `/pick-exercise`: search the exercises and choose one (`mode=single`) or several
  * (`mode=multiple`) for the screen that opened it, which gets the ids from `pickerResult`.
- * Exercises in `exclude` (comma-separated ids) are shown but cannot be chosen.
+ * Exercises in `exclude` (comma-separated ids) are shown but cannot be chosen; `excludedNote` says
+ * why, instead of "já está nesta ficha".
  */
 export default function ExercisePickerScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ mode?: string; exclude?: string; title?: string }>();
+  const params = useLocalSearchParams<{
+    mode?: string;
+    exclude?: string;
+    title?: string;
+    excludedNote?: string;
+  }>();
   const mode: PickerMode = params.mode === 'single' ? 'single' : 'multiple';
   // A caller may name the screen; without a title it is titled by the mode, as it always was.
   const title =
@@ -49,6 +55,10 @@ export default function ExercisePickerScreen() {
       : mode === 'single'
         ? 'Trocar exercício'
         : 'Adicionar exercício';
+  const excludedNote =
+    typeof params.excludedNote === 'string' && params.excludedNote !== ''
+      ? params.excludedNote
+      : undefined;
   const excluded = useMemo(() => new Set(parseExclude(params.exclude)), [params.exclude]);
   const { items, reload } = useExercises();
   const groups = useMuscleGroups();
@@ -108,6 +118,7 @@ export default function ExercisePickerScreen() {
             mode={mode}
             checked={checked.includes(item.id)}
             disabled={excluded.has(item.id)}
+            disabledNote={excludedNote}
             onPress={() => choose(item.id)}
           />
         )}

@@ -5,6 +5,14 @@ export type PickerMode = 'multiple' | 'single';
 
 type OnPick = (ids: string[]) => void;
 
+type PickerParams = {
+  mode: PickerMode;
+  exclude: string[];
+  title?: string;
+  /** Why the excluded rows cannot be chosen; the picker says "já está nesta ficha" by default. */
+  excludedNote?: string;
+};
+
 /** The callback of the screen that opened the picker, waiting for the chosen ids. */
 let opener: OnPick | null = null;
 
@@ -26,10 +34,11 @@ export function parseExclude(value: string | undefined): string[] {
 /**
  * Opens the exercise picker (`/pick-exercise`) and gives the ids it picks to `onPick`. The
  * callback is dropped once delivered, and when the screen that opened the picker unmounts. A
- * `title` replaces the picker's top-bar text; without one the route parameters are as they always were.
+ * `title` replaces the picker's top-bar text, and an `excludedNote` replaces the caption of the
+ * excluded rows ("já está nesta ficha"); without them the route parameters are as they always were.
  */
 export function usePickerResult(onPick: OnPick): {
-  open(params: { mode: PickerMode; exclude: string[]; title?: string }): void;
+  open(params: PickerParams): void;
 } {
   const router = useRouter();
   const latest = useRef(onPick);
@@ -47,7 +56,7 @@ export function usePickerResult(onPick: OnPick): {
   );
 
   const open = useCallback(
-    (params: { mode: PickerMode; exclude: string[]; title?: string }) => {
+    (params: PickerParams) => {
       const callback: OnPick = (ids) => latest.current(ids);
       mine.current = callback;
       opener = callback;
@@ -56,6 +65,7 @@ export function usePickerResult(onPick: OnPick): {
         params: {
           mode: params.mode,
           ...(params.title !== undefined ? { title: params.title } : {}),
+          ...(params.excludedNote !== undefined ? { excludedNote: params.excludedNote } : {}),
           ...(params.exclude.length > 0 ? { exclude: params.exclude.join(',') } : {}),
         },
       });

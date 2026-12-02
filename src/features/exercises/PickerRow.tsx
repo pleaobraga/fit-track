@@ -16,11 +16,21 @@ type Props = {
   checked: boolean;
   /** Already in the routine: shown, but it cannot be chosen. */
   disabled: boolean;
+  /** The caption of a disabled row; defaults to the routine's "já está nesta ficha". */
+  disabledNote?: string;
   onPress: () => void;
 };
 
 /** One exercise of the picker: name (matches marked), group tag and, to choose several, a check. */
-export function PickerRow({ item, query, mode, checked, disabled, onPress }: Props) {
+export function PickerRow({
+  item,
+  query,
+  mode,
+  checked,
+  disabled,
+  disabledNote = 'já está nesta ficha',
+  onPress,
+}: Props) {
   return (
     <Pressable
       testID={`picker-row-${item.id}`}
@@ -39,7 +49,7 @@ export function PickerRow({ item, query, mode, checked, disabled, onPress }: Pro
         </View>
         {disabled ? (
           <AppText variant="caption" color={colors.textMuted}>
-            já está nesta ficha
+            {disabledNote}
           </AppText>
         ) : null}
       </View>

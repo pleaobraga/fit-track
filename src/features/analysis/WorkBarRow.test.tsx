@@ -54,6 +54,11 @@ it('says "0 kg" for an exercise with nothing done', async () => {
   expect(screen.getByLabelText('Tríceps na polia, 0 kg')).toBeOnTheScreen();
 });
 
+it('never leaves the spoken label empty for a timed exercise with no seconds', async () => {
+  await render(<WorkBarRow label="Prancha" work={0} fraction={0} timedSeconds={0} />);
+  expect(screen.getByLabelText('Prancha, 0 segundos')).toBeOnTheScreen();
+});
+
 it('says the time of a timed exercise in words, as the comparisons do', async () => {
   await render(<WorkBarRow label="Prancha" work={0} fraction={0} timedSeconds={70} />);
   expect(screen.getByLabelText('Prancha, 1 minuto e 10 segundos')).toBeOnTheScreen();

@@ -1,6 +1,15 @@
 import { eq } from 'drizzle-orm';
 
-import { exercises, muscleGroups } from '../schema';
+import {
+  exercises,
+  muscleGroups,
+  plannedSets,
+  routines,
+  routineVersions,
+  workoutExercises,
+  workouts,
+  workoutSets,
+} from '../schema';
 import { seedDatabase } from '../seed';
 import { createTestDb } from '../testing/createTestDb';
 import { ValidationError, type Db } from '../types';
@@ -9,12 +18,18 @@ import {
   getExercise,
   listExercises,
   saveExercise,
+  setExerciseLoadType,
   unarchiveExercise,
 } from './exercises';
 import { listMuscleGroups } from './muscleGroups';
+import { archiveRoutine } from './routines';
 import { finishWorkout } from './workoutLifecycle';
 import { completeSet, getWorkout } from './workouts';
-import { exerciseId as seededExerciseId, seededDb } from '@/testing/routineFixtures';
+import {
+  exerciseId as seededExerciseId,
+  saveTestRoutine,
+  seededDb,
+} from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 function setup(): Db {
@@ -80,6 +95,7 @@ describe('exercise repository', () => {
       name: 'Supino declinado',
       group: { id: peito, name: 'Peito', isBuiltin: true },
       measure: 'reps',
+      loadType: 'total',
       lastDoneOn: null,
       archivedAt: null,
     });
@@ -135,6 +151,143 @@ describe('exercise repository', () => {
     expect(getExercise(db, legPress)?.measure).toBe('time');
     expect(getWorkout(db, workoutId)?.exercises[0]?.sets[0]).toEqual(before);
     expect(before).toMatchObject({ reps: 10, measure: 'reps' });
+  });
+
+  it('creates an exercise with a total load unless told otherwise, and saves a per-side one', () => {
+    const db = setup();
+    const chest = groupId(db, 'Peito');
+    const total = saveExercise(db, { name: 'Supino inclinado', group: { id: chest } });
+    const perSide = saveExercise(db, {
+      name: 'Supino com halteres',
+      group: { id: chest },
+      loadType: 'per_side',
+    });
+
+    expect(getExercise(db, total.id)?.loadType).toBe('total');
+    expect(getExercise(db, perSide.id)?.loadType).toBe('per_side');
+    expect(listExercises(db).find((e) => e.id === perSide.id)?.loadType).toBe('per_side');
+    // the exercises that came with the app are all a total load
+    expect(listExercises(db).filter((e) => e.loadType === 'per_side')).toHaveLength(1);
+  });
+
+  it('keeps the load type when an edit does not say it', () => {
+    const db = setup();
+    const chest = groupId(db, 'Peito');
+    const { id } = saveExercise(db, {
+      name: 'Supino com halteres',
+      group: { id: chest },
+      loadType: 'per_side',
+    });
+
+    saveExercise(db, { id, name: 'Supino com halteres planos', group: { id: chest } });
+    expect(getExercise(db, id)).toMatchObject({
+      name: 'Supino com halteres planos',
+      loadType: 'per_side',
+    });
+
+    saveExercise(db, {
+      id,
+      name: 'Supino com halteres planos',
+      group: { id: chest },
+      loadType: 'total',
+    });
+    expect(getExercise(db, id)?.loadType).toBe('total');
+  });
+
+  it('leaves the planned loads of every routine as they are when its load type changes, archived routines too', () => {
+    const db = seededDb();
+    const rowing = seededExerciseId(db, 'Remada curvada com barra');
+    saveTestRoutine(db);
+    const archivedId = saveTestRoutine(db, { name: 'Ficha B' });
+    archiveRoutine(db, archivedId);
+    const before = {
+      planned: db.select().from(plannedSets).all(),
+      routines: db.select().from(routines).all(),
+      versions: db.select().from(routineVersions).all(),
+    };
+    expect(before.planned.filter((set) => set.loadGrams === 20_000)).not.toHaveLength(0);
+
+    const current = getExercise(db, rowing);
+    if (!current) throw new Error('fixture');
+    saveExercise(db, {
+      id: rowing,
+      name: current.name,
+      group: { id: current.group.id },
+      loadType: 'per_side',
+    });
+
+    expect(getExercise(db, rowing)?.loadType).toBe('per_side');
+    // every planned load, its timestamp, the routines and their versions: exactly as they were
+    expect(db.select().from(plannedSets).all()).toEqual(before.planned);
+    expect(db.select().from(routines).all()).toEqual(before.routines);
+    expect(db.select().from(routineVersions).all()).toEqual(before.versions);
+  });
+
+  it('changes the load type of a used exercise without touching its done sets', () => {
+    const db = seededDb();
+    const legPress = seededExerciseId(db, 'Leg press 45°');
+    const workoutId = startTestWorkout(db, { now: new Date(2026, 10, 10, 18, 0).getTime() });
+    const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
+    if (!first) throw new Error('fixture');
+    completeSet(db, first.id, { kind: first.kind, loadGrams: 50_000, reps: 10 });
+    const before = getWorkout(db, workoutId)?.exercises[0]?.sets[0];
+
+    const current = getExercise(db, legPress);
+    if (!current) throw new Error('fixture');
+    saveExercise(db, {
+      id: legPress,
+      name: current.name,
+      group: { id: current.group.id },
+      loadType: 'per_side',
+    });
+
+    expect(getExercise(db, legPress)?.loadType).toBe('per_side');
+    expect(getWorkout(db, workoutId)?.exercises[0]?.sets[0]).toEqual(before);
+    expect(before).toMatchObject({ loadGrams: 50_000, loadType: 'total' });
+  });
+
+  describe('setExerciseLoadType', () => {
+    it('only stores the type: nothing else is written, and the same type changes nothing', () => {
+      const db = seededDb();
+      const legPress = seededExerciseId(db, 'Leg press 45°');
+      const workoutId = startTestWorkout(db, { now: new Date(2026, 10, 10, 18, 0).getTime() });
+      const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
+      if (!first) throw new Error('fixture');
+      completeSet(db, first.id, { kind: first.kind, loadGrams: 50_000, reps: 10 });
+      const snapshot = () => ({
+        planned: db.select().from(plannedSets).all(),
+        versions: db.select().from(routineVersions).all(),
+        routines: db.select().from(routines).all(),
+        workouts: db.select().from(workouts).all(),
+        workoutExercises: db.select().from(workoutExercises).all(),
+        workoutSets: db.select().from(workoutSets).all(),
+      });
+      const before = snapshot();
+
+      setExerciseLoadType(db, legPress, 'per_side');
+
+      expect(getExercise(db, legPress)?.loadType).toBe('per_side');
+      // the pending rows keep their planned load and the load type of the day they were born
+      expect(snapshot()).toEqual(before);
+
+      const updatedAt = db.select().from(exercises).where(eq(exercises.id, legPress)).get();
+      setExerciseLoadType(db, legPress, 'per_side');
+      expect(db.select().from(exercises).where(eq(exercises.id, legPress)).get()).toEqual(
+        updatedAt,
+      );
+      expect(snapshot()).toEqual(before);
+
+      setExerciseLoadType(db, legPress, 'total');
+      expect(getExercise(db, legPress)?.loadType).toBe('total');
+      expect(snapshot()).toEqual(before);
+    });
+
+    it('throws for an unknown exercise', () => {
+      const db = setup();
+      expect(() => setExerciseLoadType(db, 'missing', 'per_side')).toThrow(
+        'Exercise not found: missing',
+      );
+    });
   });
 
   it('rejects an empty name', () => {
@@ -392,6 +545,7 @@ describe('exercise repository', () => {
       name: 'Voador',
       group: { id: groupId(db, 'Peito'), name: 'Peito', isBuiltin: true },
       measure: 'reps',
+      loadType: 'total',
       lastDoneOn: null,
       archivedAt: null,
       workoutCount: 0,

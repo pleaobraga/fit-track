@@ -77,7 +77,7 @@ describe('previousWeekRange', () => {
     expect(previousWeekRange('2026-11-30', '2026-12-02')).toEqual({
       from: '2026-11-23',
       to: '2026-11-25',
-      until: 'quarta',
+      sameWeekday: true,
     });
   });
 
@@ -85,28 +85,35 @@ describe('previousWeekRange', () => {
     expect(previousWeekRange('2026-11-30', '2026-11-30')).toEqual({
       from: '2026-11-23',
       to: '2026-11-23',
-      until: 'segunda',
+      sameWeekday: true,
     });
   });
 
-  it('names every weekday from Monday to Saturday', () => {
-    const untils = [
+  it('compares up to the same weekday from Monday to Saturday', () => {
+    const ranges = [
       '2026-11-30',
       '2026-12-01',
       '2026-12-02',
       '2026-12-03',
       '2026-12-04',
       '2026-12-05',
-    ].map((today) => previousWeekRange('2026-11-30', today).until);
-    expect(untils).toEqual(['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']);
-    expect(previousWeekRange('2026-11-30', '2026-12-05').to).toBe('2026-11-28');
+    ].map((today) => previousWeekRange('2026-11-30', today));
+    expect(ranges.map((range) => range.sameWeekday)).toEqual([true, true, true, true, true, true]);
+    expect(ranges.map((range) => range.to)).toEqual([
+      '2026-11-23',
+      '2026-11-24',
+      '2026-11-25',
+      '2026-11-26',
+      '2026-11-27',
+      '2026-11-28',
+    ]);
   });
 
   it('takes the whole week before on a Sunday', () => {
     expect(previousWeekRange('2026-11-30', '2026-12-06')).toEqual({
       from: '2026-11-23',
       to: '2026-11-29',
-      until: null,
+      sameWeekday: false,
     });
   });
 
@@ -114,7 +121,7 @@ describe('previousWeekRange', () => {
     expect(previousWeekRange('2026-11-23', '2026-12-02')).toEqual({
       from: '2026-11-16',
       to: '2026-11-22',
-      until: null,
+      sameWeekday: false,
     });
   });
 
@@ -122,12 +129,12 @@ describe('previousWeekRange', () => {
     expect(previousWeekRange('2026-12-28', '2026-12-30')).toEqual({
       from: '2026-12-21',
       to: '2026-12-23',
-      until: 'quarta',
+      sameWeekday: true,
     });
     expect(previousWeekRange('2026-03-02', '2026-03-03')).toEqual({
       from: '2026-02-23',
       to: '2026-02-24',
-      until: 'terça',
+      sameWeekday: true,
     });
   });
 
@@ -135,12 +142,12 @@ describe('previousWeekRange', () => {
     expect(previousWeekRange('2026-12-28', '2027-01-01')).toEqual({
       from: '2026-12-21',
       to: '2026-12-25',
-      until: 'sexta',
+      sameWeekday: true,
     });
     expect(previousWeekRange('2025-12-29', '2026-01-01')).toEqual({
       from: '2025-12-22',
       to: '2025-12-25',
-      until: 'quinta',
+      sameWeekday: true,
     });
   });
 });

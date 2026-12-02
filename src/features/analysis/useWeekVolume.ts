@@ -17,8 +17,8 @@ export type WeekVolumeRead = {
   monday: string;
   /** Today, taken with the read: a focus after midnight on Sunday moves "esta semana" on. */
   today: string;
-  /** The weekday the week before is compared up to ("quarta"); null when the whole week is. */
-  until: string | null;
+  /** True when the week before is compared only up to the same weekday; false for the whole week. */
+  sameWeekday: boolean;
   /** Null when the read failed; it was reported. */
   volume: WeekVolume | null;
 };
@@ -40,13 +40,13 @@ export function useWeekVolume(chosenMonday: string | null): WeekVolumeRead {
     void version;
     const today = todayIsoDate();
     const monday = chosenMonday ?? mondayOf(today);
-    const { from, to, until } = previousWeekRange(monday, today);
+    const { from, to, sameWeekday } = previousWeekRange(monday, today);
     try {
       const current = listWorkSetsBetween(db, monday, weekEnd(monday));
       const previous = listWorkSetsBetween(db, from, to);
-      return { monday, today, until, volume: weekVolume(current, previous), error: null };
+      return { monday, today, sameWeekday, volume: weekVolume(current, previous), error: null };
     } catch (error) {
-      return { monday, today, until, volume: null, error };
+      return { monday, today, sameWeekday, volume: null, error };
     }
   }, [db, chosenMonday, version]);
 
@@ -88,7 +88,12 @@ export function useWeekVolume(chosenMonday: string | null): WeekVolumeRead {
   }, [reload]);
 
   return useMemo(
-    () => ({ monday: read.monday, today: read.today, until: read.until, volume: read.volume }),
+    () => ({
+      monday: read.monday,
+      today: read.today,
+      sameWeekday: read.sameWeekday,
+      volume: read.volume,
+    }),
     [read],
   );
 }

@@ -362,9 +362,9 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByText('18:20 a 19:02, previsto 23 min')).toBeOnTheScreen();
   });
 
-  it('reports a failed read and draws nothing, without leaving the screen', async () => {
+  it('reads once on mount and reports a failed read once, keeping the way back', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    jest.spyOn(analysisQueries, 'getWorkoutAnalysis').mockImplementation(() => {
+    const read = jest.spyOn(analysisQueries, 'getWorkoutAnalysis').mockImplementation(() => {
       throw new Error('disk full');
     });
     const db = seededDb();
@@ -372,11 +372,26 @@ describe('WorkoutAnalysisScreen', () => {
     const { db: used } = await renderWithProviders(<WorkoutAnalysisScreen />, { db });
 
     expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(listErrors(used)).toHaveLength(1);
     expect(listErrors(used)[0]).toMatchObject({
       message: 'disk full',
       screen: 'Análise do treino',
       action: 'carregar análise',
     });
     expect(mockBack).not.toHaveBeenCalled();
+    // The page is not blank: the top bar is there and goes back.
+    expect(screen.getByText('Análise do treino')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the analysis once on mount', async () => {
+    const read = jest.spyOn(analysisQueries, 'getWorkoutAnalysis');
+    const db = seededDb();
+    const id = wholeA1(db, saveTestRoutine(db), new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
+    await renderAnalysis(db, id);
+
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

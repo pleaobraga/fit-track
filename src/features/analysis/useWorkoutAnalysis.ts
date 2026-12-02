@@ -18,7 +18,8 @@ export type WorkoutAnalysisRead =
 /**
  * The analysis of one ended workout. It is read while rendering, so the first render already has
  * its answer (no blank flash to tell apart from a missing workout), and read again on focus and
- * on `notifyWorkoutsChanged` (while focused). A failed read is reported.
+ * on `notifyWorkoutsChanged` (while focused), but not right after the first render, which has just
+ * read it. A failed read is reported once.
  */
 export function useWorkoutAnalysis(id: string): WorkoutAnalysisRead {
   const db = useDb();
@@ -48,10 +49,13 @@ export function useWorkoutAnalysis(id: string): WorkoutAnalysisRead {
   // A change announced while another screen is on top only matters once this one is back: it
   // reads on focus anyway, so until then the announcement is left alone.
   const focused = useRef(false);
+  // The first focus comes with the mount, which has just read the analysis.
+  const justRead = useRef(true);
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      reload();
+      if (justRead.current) justRead.current = false;
+      else reload();
       return () => {
         focused.current = false;
       };

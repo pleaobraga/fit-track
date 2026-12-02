@@ -36,6 +36,7 @@ import { PlateBar } from './PlateBar';
 import { SetCard, type Editing } from './SetCard';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
+import { useKeepAwakeWhile } from './useKeepAwakeWhile';
 import { useLogSet, type PadOverride } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
@@ -109,6 +110,7 @@ export default function LogSetScreen() {
   const workoutId = firstParam(params.id);
   const position = Number(firstParam(params.position));
   const logSet = useLogSet(workoutId, position);
+  useKeepAwakeWhile(logSet.stopwatch.running);
   const { exercise, workout } = logSet;
   const stepGrams = useMemo(() => getSettings(db).loadStepGrams, [db]);
   const [pad, setPad] = useState<Pad | null>(null);

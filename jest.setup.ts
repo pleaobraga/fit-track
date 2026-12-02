@@ -28,3 +28,9 @@ jest.mock('react-native-worklets', () => jest.requireActual('react-native-workle
 jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn() },
 }));
+
+// Keeping the screen awake is native. Tests only watch which calls the code makes.
+jest.mock('expo-keep-awake', () => ({
+  activateKeepAwakeAsync: jest.fn(() => Promise.resolve()),
+  deactivateKeepAwake: jest.fn(() => Promise.resolve()),
+}));

@@ -6,7 +6,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DbProvider } from '@/db/DbProvider';
 import * as exercisesRepository from '@/db/repositories/exercises';
 import { getExercise, setExerciseLoadType } from '@/db/repositories/exercises';
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import { finishWorkout, pauseWorkout } from '@/db/repositories/workoutLifecycle';
+import * as workoutQueries from '@/db/repositories/workoutQueries';
 import { completeSet, getWorkout, removeSet } from '@/db/repositories/workouts';
 import { exercises, settings } from '@/db/schema';
 import type { Db } from '@/db/types';
@@ -79,13 +81,21 @@ function wrapperFor(db: Db) {
 const setsOf = (db: Db, workoutId: string, position = 0) =>
   getWorkout(db, workoutId)?.exercises[position]?.sets ?? [];
 
-/** The last time of the first exercise: 26/11, done as 25 × 10, 70 × 8, 72,5 × 8 and 75 × 6. */
-function finishEarlierWorkout(db: Db, routineId: string): void {
-  const startedAt = new Date(2026, 10, 26, 18).getTime();
-  const id = startTestWorkout(db, { routineId, now: startedAt });
+/**
+ * An earlier workout of the first exercise, finished: by default 26/11, done as 25 × 10, 70 × 8,
+ * 72,5 × 8 and 75 × 6, with no place. `workLoad` replaces the 70 of the first work set, `day` the
+ * day (one workout per day) and `placeId` gives it a place. Gives its id.
+ */
+function finishEarlierWorkout(
+  db: Db,
+  routineId: string,
+  opts: { day?: Date; workLoad?: number; placeId?: string | null } = {},
+): string {
+  const startedAt = (opts.day ?? new Date(2026, 10, 26, 18)).getTime();
+  const id = startTestWorkout(db, { routineId, now: startedAt, placeId: opts.placeId });
   const done = [
     [25_000, 10],
-    [70_000, 8],
+    [opts.workLoad ?? 70_000, 8],
     [72_500, 8],
     [75_000, 6],
   ] as const;
@@ -94,11 +104,12 @@ function finishEarlierWorkout(db: Db, routineId: string): void {
     completeSet(db, set.id, { kind: set.kind, loadGrams, reps }, startedAt + (index + 1) * 60_000);
   });
   finishWorkout(db, id);
+  return id;
 }
 
-/** A workout whose first exercise has 1 warm-up and 3 work sets, and whose second has 1 work set. */
-function startWorkout(db: Db, opts: { afterEarlier?: boolean } = {}): string {
-  const routineId = saveTestRoutine(db, {
+/** A routine whose first exercise has 1 warm-up and 3 work sets, and whose second has 1 work set. */
+function saveRemadaRoutine(db: Db): string {
+  return saveTestRoutine(db, {
     variations: [
       {
         exercises: [
@@ -108,8 +119,16 @@ function startWorkout(db: Db, opts: { afterEarlier?: boolean } = {}): string {
       },
     ],
   });
+}
+
+/** A workout of that routine; with `placeId`, at that place. */
+function startWorkout(
+  db: Db,
+  opts: { afterEarlier?: boolean; placeId?: string | null } = {},
+): string {
+  const routineId = saveRemadaRoutine(db);
   if (opts.afterEarlier) finishEarlierWorkout(db, routineId);
-  return startTestWorkout(db, { routineId });
+  return startTestWorkout(db, { routineId, placeId: opts.placeId });
 }
 
 async function renderLogSet(db: Db, workoutId: string, position = 0) {
@@ -1738,5 +1757,188 @@ describe('useLogSet: the load type of the set card', () => {
       [80_000, 'total'],
       [80_000, 'total'],
     ]);
+  });
+});
+
+describe('useLogSet: the last time at the place of the workout', () => {
+  const REMADA = 'Remada curvada com barra';
+  const day = (dayOfMonth: number) => new Date(2026, 10, dayOfMonth, 18);
+
+  /** The routine, the two places and the earlier workouts; the current one is started by each test. */
+  function setup(db: Db) {
+    return {
+      routineId: saveRemadaRoutine(db),
+      smartFit: createPlace(db, 'Smart Fit Centro').id,
+      bluefit: createPlace(db, 'Bluefit Savassi').id,
+    };
+  }
+
+  /** Records the warm-up, so the card is on the first work set, the one the earlier workouts did at `workLoad`. */
+  async function toFirstWorkSet(result: { current: ReturnType<typeof useLogSet> }) {
+    await act(async () => result.current.confirm());
+    expect(result.current.kind).toBe('work');
+  }
+
+  it('fills and compares from the last time at the place of the workout', async () => {
+    const db = seededDb();
+    const { routineId, smartFit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000, placeId: smartFit });
+    finishEarlierWorkout(db, routineId, { day: day(27), workLoad: 50_000 });
+    const workoutId = startTestWorkout(db, { routineId, placeId: smartFit });
+    const { result } = await renderLogSet(db, workoutId);
+    await toFirstWorkSet(result);
+
+    expect(result.current.loadGrams).toBe(70_000);
+    expect(result.current.lastTime.lastText).toBe('última vez 70 kg × 8');
+    expect(result.current.canToggleLast).toBe(true);
+    await act(async () => result.current.setLoad(72_500));
+    expect(result.current.lastTime.diffs).toEqual([
+      { field: 'load', direction: 'up', text: '2,5 kg', spoken: '2,5 kg a mais' },
+    ]);
+    expect(result.current.lastTime.spoken).toContain('; hoje 2,5 kg a mais');
+  });
+
+  it('fills and compares from the workouts without place in a workout without place', async () => {
+    const db = seededDb();
+    const { routineId, smartFit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000, placeId: smartFit });
+    finishEarlierWorkout(db, routineId, { day: day(27), workLoad: 50_000 });
+    const { result } = await renderLogSet(db, startTestWorkout(db, { routineId }));
+    await toFirstWorkSet(result);
+
+    expect(result.current.loadGrams).toBe(50_000);
+    expect(result.current.lastTime.lastText).toBe('última vez 50 kg × 8');
+    await act(async () => result.current.setLoad(52_500));
+    expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual(['load']);
+  });
+
+  it('starts the first workout at a place from the last time elsewhere, with no arrow', async () => {
+    const db = seededDb();
+    const { routineId, smartFit, bluefit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000, placeId: bluefit });
+    const { result } = await renderLogSet(
+      db,
+      startTestWorkout(db, { routineId, placeId: smartFit }),
+    );
+    expect(result.current.loadGrams).toBe(25_000); // the warm-up, from the reference elsewhere
+    await toFirstWorkSet(result);
+
+    expect(result.current.loadGrams).toBe(70_000);
+    expect(result.current.lastTime.lastText).toBe('última vez 70 kg × 8');
+    await act(async () => result.current.setLoad(72_500));
+    expect(result.current.lastTime.diffs).toEqual([]);
+    expect(result.current.lastTime.spoken).toBe('última vez 70 kg, 8 repetições');
+    expect(result.current.canToggleLast).toBe(false);
+    expect(result.current.lastLabel).toBeUndefined();
+  });
+
+  it('starts from a reference elsewhere without place, written "última vez"', async () => {
+    const db = seededDb();
+    const { routineId, smartFit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000 });
+    const { result } = await renderLogSet(
+      db,
+      startTestWorkout(db, { routineId, placeId: smartFit }),
+    );
+    await toFirstWorkSet(result);
+
+    expect(result.current.lastTime.lastText).toBe('última vez 70 kg × 8');
+    await act(async () => result.current.setLoad(72_500));
+    expect(result.current.lastTime.diffs).toEqual([]);
+    expect(result.current.canToggleLast).toBe(false);
+  });
+
+  it('keeps the arrows when the last time is here, even with other places in the history', async () => {
+    const db = seededDb();
+    const { routineId, smartFit, bluefit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000, placeId: smartFit });
+    finishEarlierWorkout(db, routineId, { day: day(27), workLoad: 60_000, placeId: bluefit });
+    const { result } = await renderLogSet(
+      db,
+      startTestWorkout(db, { routineId, placeId: smartFit }),
+    );
+    await toFirstWorkSet(result);
+    await act(async () => result.current.setLoad(65_000));
+
+    expect(result.current.lastTime.lastText).toBe('última vez 70 kg × 8');
+    expect(result.current.lastTime.diffs).toEqual([
+      { field: 'load', direction: 'down', text: '5 kg', spoken: '5 kg a menos' },
+    ]);
+  });
+
+  it('follows a change of the place of the workout at once', async () => {
+    const db = seededDb();
+    const { routineId, smartFit, bluefit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000, placeId: smartFit });
+    finishEarlierWorkout(db, routineId, { day: day(27), workLoad: 60_000, placeId: bluefit });
+    const workoutId = startTestWorkout(db, { routineId, placeId: smartFit });
+    const { result } = await renderLogSet(db, workoutId);
+    await toFirstWorkSet(result);
+    expect(result.current.loadGrams).toBe(70_000);
+
+    setWorkoutPlace(db, workoutId, bluefit);
+    await act(async () => notifyWorkoutsChanged());
+    expect(result.current.workout?.placeId).toBe(bluefit);
+    expect(result.current.lastTime.lastText).toBe('última vez 60 kg × 8');
+    expect(result.current.loadGrams).toBe(60_000);
+    await act(async () => result.current.setLoad(62_500));
+    expect(result.current.lastTime.diffs.map((diff) => diff.direction)).toEqual(['up']);
+
+    // No place: nothing was done without place, so the reference is the most recent one elsewhere.
+    setWorkoutPlace(db, workoutId, null);
+    await act(async () => notifyWorkoutsChanged());
+    expect(result.current.lastTime.lastText).toBe('última vez 60 kg × 8');
+    expect(result.current.lastTime.diffs).toEqual([]);
+    expect(result.current.canToggleLast).toBe(false);
+  });
+
+  it('writes a reference elsewhere in the load type of the card', async () => {
+    const db = seededDb();
+    const { routineId, smartFit, bluefit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 35_000, placeId: bluefit });
+    setExerciseLoadType(db, exerciseId(db, REMADA), 'per_side');
+    const { result } = await renderLogSet(
+      db,
+      startTestWorkout(db, { routineId, placeId: smartFit }),
+    );
+    expect(result.current.loadType).toBe('per_side');
+    expect(result.current.loadGrams).toBe(12_500); // the warm-up: 25 kg in total, 12,5 on each side
+    await toFirstWorkSet(result);
+
+    expect(result.current.loadGrams).toBe(17_500);
+    expect(result.current.lastTime.lastText).toBe('última vez 17,5 kg × 8');
+    await act(async () => result.current.setLoad(20_000));
+    expect(result.current.lastTime.diffs).toEqual([]);
+  });
+
+  it('reads the last time of a finished workout at its place and before it, both at once', async () => {
+    const db = seededDb();
+    const { routineId, smartFit, bluefit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(24), workLoad: 60_000, placeId: smartFit });
+    finishEarlierWorkout(db, routineId, { day: day(25), workLoad: 65_000, placeId: bluefit });
+    const opened = finishEarlierWorkout(db, routineId, {
+      day: day(26),
+      workLoad: 70_000,
+      placeId: smartFit,
+    });
+    finishEarlierWorkout(db, routineId, { day: day(28), workLoad: 90_000, placeId: smartFit });
+    const read = jest.spyOn(workoutQueries, 'getLastTimes');
+    try {
+      const { result } = await renderLogSet(db, opened);
+
+      expect(read).toHaveBeenCalledWith(
+        db,
+        expect.objectContaining({
+          placeId: smartFit,
+          before: { date: '2026-11-26', startedAt: day(26).getTime() },
+        }),
+      );
+      await act(async () => result.current.toggleLast());
+      // Not the newer one at the same place (90), not the one between at another place (65).
+      expect(result.current.lastLabel).toBe('24/11');
+      expect(result.current.items[1]?.last).toMatchObject({ loadGrams: 60_000 });
+    } finally {
+      read.mockRestore();
+    }
   });
 });

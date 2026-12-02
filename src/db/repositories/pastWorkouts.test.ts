@@ -8,6 +8,7 @@ import { closeStaleWorkout, finishWorkout, reopenWorkout } from './workoutLifecy
 import { completeSet, getActiveWorkout, getWorkout, nextVariationIndex } from './workouts';
 import { registerAbsence } from './planning';
 import { createPastWorkout, setWorkoutTimes } from './pastWorkouts';
+import { createPlace } from './places';
 import { exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
@@ -225,6 +226,29 @@ describe('createPastWorkout', () => {
     const [doneFirst, doneSecond] = allSets(db, id);
     expect(doneFirst?.completedAt).toBe(at(PAST, 12)); // not re-stamped by setWorkoutTimes
     expect(doneSecond?.completedAt).toBe(at(PAST, 19, 15)); // stamped with the new end
+  });
+});
+
+describe('a past workout and its place', () => {
+  it('launches a past workout at the chosen place', () => {
+    const { db, routineId } = setup();
+    const place = createPlace(db, 'Bluefit Savassi');
+
+    const { id } = createPastWorkout(db, { ...pastInput(db, routineId), placeId: place.id }, TODAY);
+    const other = createPastWorkout(db, pastInput(db, routineId, 0, '2026-11-27'), TODAY).id;
+
+    expect(getWorkout(db, id)).toMatchObject({ placeId: place.id, placeName: 'Bluefit Savassi' });
+    expect(getWorkout(db, other)).toMatchObject({ placeId: null, placeName: null });
+  });
+
+  it('refuses a place that does not exist, writing nothing', () => {
+    const { db, routineId } = setup();
+
+    expectRefusal(
+      () => createPastWorkout(db, { ...pastInput(db, routineId), placeId: 'nowhere' }, TODAY),
+      'Este local não está disponível.',
+    );
+    expect(rowCount(db, workouts)).toBe(0);
   });
 });
 

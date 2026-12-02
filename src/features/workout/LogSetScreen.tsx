@@ -240,6 +240,10 @@ export default function LogSetScreen() {
   // "Pular exercício" does. An ended workout has no skipping, so it never asks.
   const exerciseDone = isExerciseDone(exercise);
   const asksBeforeNext = !ended && !exerciseDone;
+  // An exercise that has work sets is judged by them; one with none, by any set.
+  const nothingDoneLine = exercise.sets.some((set) => set.kind === 'work')
+    ? 'Nenhuma série de trabalho foi feita neste exercício.'
+    : 'Nenhuma série foi feita neste exercício.';
   const kindWord = logSet.kind === 'warmup' ? 'aquecimento' : 'trabalho';
 
   // Another exercise takes the place of this screen, so the way back stays the summary.
@@ -424,9 +428,7 @@ export default function LogSetScreen() {
             title={`Pular ${exercise.exerciseName}?`}
             confirmLabel="Pular"
             cancelLabel="Cancelar"
-            message={
-              exerciseDone ? undefined : 'Nenhuma série de trabalho foi feita neste exercício.'
-            }
+            message={exerciseDone ? undefined : nothingDoneLine}
             onConfirm={confirmSkip}
             onCancel={() => setSkipAsked(false)}
           />

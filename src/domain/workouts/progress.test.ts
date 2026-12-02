@@ -89,6 +89,18 @@ describe('isExerciseDone', () => {
     expect(isExerciseDone({ sets: [] })).toBe(false);
   });
 
+  it('is done with no work set at all once a set is done, and not done while nothing is', () => {
+    expect(isExerciseDone({ sets: [set('warmup', 1), set('warmup', null)] })).toBe(true);
+    expect(isExerciseDone({ sets: [set('warmup', 1), set('warmup', 2)] })).toBe(true);
+    expect(isExerciseDone({ sets: [set('warmup', null), set('warmup', null)] })).toBe(false);
+  });
+
+  it('keeps the warm-up alone as not done for an exercise that has work sets', () => {
+    expect(isExerciseDone({ sets: [set('warmup', 1), set('warmup', 2), set('work', null)] })).toBe(
+      false,
+    );
+  });
+
   it('counts a skipped exercise that has a done work set as done', () => {
     const skippedAfterWork = { skipped: true, sets: [set('work', 1)] };
     expect(isExerciseDone(skippedAfterWork)).toBe(true);

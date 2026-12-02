@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   weekday: { fontSize: 11, lineHeight: 15 },
   main: { flex: 1 },
   title: { fontFamily: fontFamilies.semiBold },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, marginTop: 2 },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2, marginTop: 2 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   work: { alignItems: 'flex-end' },
   workValue: { fontSize: 17, lineHeight: 19 },

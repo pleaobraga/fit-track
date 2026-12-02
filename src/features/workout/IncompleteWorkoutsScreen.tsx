@@ -79,7 +79,12 @@ export default function IncompleteWorkoutsScreen() {
               <AppText variant="title" numberOfLines={1} style={styles.title}>
                 {item.shortTitle}
               </AppText>
-              <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+              <AppText
+                variant="caption"
+                color={colors.textMuted}
+                // One line only with a place, whose name may be long; without one the line wraps as before.
+                numberOfLines={item.placeName === null ? undefined : 1}
+              >
                 {whenText(item)}
               </AppText>
             </View>

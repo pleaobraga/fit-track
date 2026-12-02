@@ -63,7 +63,7 @@ function WorkList({
   );
 }
 
-function Analysis({ analysis, onOpenDay }: { analysis: WorkoutAnalysis; onOpenDay: () => void }) {
+function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenSets: () => void }) {
   const { workout, work, previousWork, byExercise, byGroup, hasTimedSets } = analysis;
   const estimate = formatMinutes(workout.estimatedSeconds);
   const durationNote = workout.timesKnown
@@ -133,7 +133,7 @@ function Analysis({ analysis, onOpenDay }: { analysis: WorkoutAnalysis; onOpenDa
 
       <Pressable
         accessibilityRole="button"
-        onPress={onOpenDay}
+        onPress={onOpenSets}
         style={({ pressed }) => [styles.link, pressed && styles.pressed]}
       >
         <AppText variant="label" color={colors.accent} style={styles.linkText}>
@@ -173,9 +173,8 @@ export default function WorkoutAnalysisScreen() {
       <TopBar title="Análise do treino" onBack={() => router.back()} />
       <Analysis
         analysis={read.analysis}
-        onOpenDay={() =>
-          router.push({ pathname: '/calendar', params: { view: 'day', date: workout.date } })
-        }
+        // The ended-workout screen is a stack screen: one back press returns to this analysis.
+        onOpenSets={() => router.push(`/workout/${workout.id}`)}
       />
     </Screen>
   );

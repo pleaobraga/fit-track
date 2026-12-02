@@ -1,3 +1,4 @@
+import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { normalizeVariationName } from '@/domain/routines/recurrence';
 import type {
@@ -56,19 +57,21 @@ export function draftKey(draft: RoutineDraft): string {
 
 /**
  * A new exercise for a variation: two work sets, with no load and no repetitions or time planned.
- * It is measured the way the exercise is registered.
+ * It is measured, and its load written, the way the exercise is registered.
  */
 export function newRoutineExercise(exercise: {
   id: string;
   name: string;
   groupName: string;
   measure: Measure;
+  loadType: LoadType;
 }): RoutineExerciseDraft {
   return {
     exerciseId: exercise.id,
     exerciseName: exercise.name,
     groupName: exercise.groupName,
     measure: exercise.measure,
+    loadType: exercise.loadType,
     sets: Array.from({ length: INITIAL_WORK_SETS }, () => ({
       kind: 'work' as const,
       loadGrams: null,

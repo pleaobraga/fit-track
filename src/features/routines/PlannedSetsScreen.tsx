@@ -86,6 +86,7 @@ export default function PlannedSetsScreen() {
         });
   const labels = setLabels(exercise.sets);
   const measure = exercise.measure ?? 'reps';
+  const loadType = exercise.loadType ?? 'total';
 
   const takeOff = () => {
     leaving.current = true;
@@ -129,7 +130,7 @@ export default function PlannedSetsScreen() {
             onPress={takeOff}
           />
         </View>
-        <PlannedSetsColumns measure={measure} />
+        <PlannedSetsColumns measure={measure} loadType={loadType} />
         {exercise.sets.map((set, setIndex) => (
           <PlannedSetRow
             // The sets have no id of their own. A row holds the text typed in its load field, so
@@ -139,6 +140,7 @@ export default function PlannedSetsScreen() {
             set={set}
             label={labels[setIndex] ?? ''}
             measure={measure}
+            loadType={loadType}
             onChange={(patch) => editor.updateSet(index, setIndex, patch)}
             onRemove={() => editor.removeSet(index, setIndex)}
           />

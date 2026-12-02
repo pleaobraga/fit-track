@@ -48,16 +48,26 @@ export function weekWorkDiff(current: number, previous: number): Diff {
   return workDiff((roundedKilograms(current) - roundedKilograms(previous)) * 1000);
 }
 
-/** What follows the arrow in the work card: "que na semana anterior"; "igual à semana anterior" (no arrow); "nenhum treino na semana anterior" (null). */
-export function previousWeekNote(diff: Diff | null): string {
-  if (diff === null) return 'nenhum treino na semana anterior';
-  return diff.direction === 'same' ? 'igual à semana anterior' : 'que na semana anterior';
+/** " até quarta" when the comparison stops at a weekday of the week before; nothing for the whole week. */
+function untilSuffix(until: string | null): string {
+  return until === null ? '' : ` até ${until}`;
 }
 
-/** "1.150 kg a mais que na semana anterior"; "igual à semana anterior". */
-export function spokenAgainstPreviousWeek(diff: Diff): string {
-  if (diff.direction === 'same') return 'igual à semana anterior';
-  return `${diff.spoken} que na semana anterior`;
+/**
+ * What follows the arrow in the work card: "que na semana anterior"; "igual à semana anterior" (no
+ * arrow); "nenhum treino na semana anterior" (null); each with " até quarta" when `until` is a weekday.
+ */
+export function previousWeekNote(diff: Diff | null, until: string | null): string {
+  const suffix = untilSuffix(until);
+  if (diff === null) return `nenhum treino na semana anterior${suffix}`;
+  return `${diff.direction === 'same' ? 'igual à' : 'que na'} semana anterior${suffix}`;
+}
+
+/** "1.150 kg a mais que na semana anterior"; "igual à semana anterior"; each with " até quarta" when `until` is a weekday. */
+export function spokenAgainstPreviousWeek(diff: Diff, until: string | null): string {
+  const suffix = untilSuffix(until);
+  if (diff.direction === 'same') return `igual à semana anterior${suffix}`;
+  return `${diff.spoken} que na semana anterior${suffix}`;
 }
 
 /** "1 série", "15 séries". */

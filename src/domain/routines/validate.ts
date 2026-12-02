@@ -96,20 +96,29 @@ export function validateRoutine(draft: RoutineDraft): ValidationError[] {
     // An emptied name is already reported on its own field; fall back to the automatic label here.
     const label =
       labels[index] || automaticVariationLabel(draft.name, index, draft.variations.length);
+    // A routine with one variation has no variations to tell apart: the messages leave it out.
+    const only = draft.variations.length === 1;
     if (variation.exercises.length === 0) {
-      errors.push({ field: 'variations', message: `A variação ${label} está sem exercícios.` });
+      errors.push({
+        field: 'variations',
+        message: only ? 'A ficha está sem exercícios.' : `A variação ${label} está sem exercícios.`,
+      });
     }
     for (const exercise of variation.exercises) {
       if (exercise.sets.length === 0) {
         errors.push({
           field: 'variations',
-          message: `${exercise.exerciseName}, na variação ${label}, está sem séries.`,
+          message: only
+            ? `${exercise.exerciseName} está sem séries.`
+            : `${exercise.exerciseName}, na variação ${label}, está sem séries.`,
         });
       }
       if (exercise.sets.some((set) => plannedTimeOutOfLimits(set.seconds))) {
         errors.push({
           field: 'variations',
-          message: `${exercise.exerciseName}, na variação ${label}, tem um tempo previsto fora do limite.`,
+          message: only
+            ? `${exercise.exerciseName} tem um tempo previsto fora do limite.`
+            : `${exercise.exerciseName}, na variação ${label}, tem um tempo previsto fora do limite.`,
         });
       }
     }

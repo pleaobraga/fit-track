@@ -8,11 +8,18 @@ type Props = {
   label: string;
   value: string;
   onPress: () => void;
+  /** After the value: the calendar of "Começa em". */
   icon?: IconName;
+  /** Before the value: the clock of the rest. */
+  leadingIcon?: IconName;
+  /** The value is a placeholder, not a choice yet. */
+  empty?: boolean;
+  /** Its chooser is open: the border and the leading icon turn to the accent. */
+  active?: boolean;
 };
 
 /** A field that looks like a text field but opens a chooser: the rest time and the start date. */
-export function SelectField({ label, value, onPress, icon }: Props) {
+export function SelectField({ label, value, onPress, icon, leadingIcon, empty, active }: Props) {
   return (
     <View style={styles.field}>
       <AppText variant="caption" color={colors.textMuted}>
@@ -22,9 +29,22 @@ export function SelectField({ label, value, onPress, icon }: Props) {
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={onPress}
-        style={({ pressed }) => [styles.input, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.input, active && styles.active, pressed && styles.pressed]}
       >
-        <AppText variant="body" numberOfLines={1} style={styles.value}>
+        {leadingIcon ? (
+          <Icon
+            name={leadingIcon}
+            size={17}
+            color={active ? colors.accent : colors.textMuted}
+            testID={`leading-icon-${leadingIcon}`}
+          />
+        ) : null}
+        <AppText
+          variant="body"
+          numberOfLines={1}
+          color={empty ? colors.textMuted : undefined}
+          style={[styles.value, empty && styles.placeholder]}
+        >
           {value}
         </AppText>
         {icon ? <Icon name={icon} size={17} color={colors.textMuted} /> : null}
@@ -47,6 +67,8 @@ const styles = StyleSheet.create({
     borderColor: colors.surface3,
     backgroundColor: colors.surface1,
   },
+  active: { borderColor: colors.accent },
+  placeholder: { letterSpacing: 2 },
   pressed: { backgroundColor: colors.surface0 },
   value: { flex: 1 },
 });

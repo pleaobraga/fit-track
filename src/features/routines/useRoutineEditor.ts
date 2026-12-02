@@ -5,9 +5,11 @@ import { getExercise } from '@/db/repositories/exercises';
 import { getRoutineDraft, saveRoutine } from '@/db/repositories/routines';
 import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
+import { showsVariations } from '@/domain/routines/recurrence';
 import type { Recurrence, RoutineDraft } from '@/domain/routines/types';
 
 import {
+  DEFAULT_REST_DAYS,
   addSetAt,
   appendExercises,
   draftKey,
@@ -43,9 +45,17 @@ export type RoutineEditor = {
   notFound: boolean;
   /** The draft differs from what was last loaded or saved. */
   dirty: boolean;
+  /** The "Variação de ficha" switch. Never stored: it opens as `showsVariations(draft)`. */
+  variationsOn: boolean;
+  /** Shows the variations; the draft does not change. */
+  turnVariationsOn(): void;
+  /** Hides them, dropping the custom name of the only variation. With more than one it changes nothing and gives false. */
+  turnVariationsOff(): boolean;
   setName(name: string): void;
   setRestSeconds(seconds: number | null): void;
   setRecurrence(recurrence: Recurrence): void;
+  /** Goes to the other kind of recurrence, bringing back what it had while the editor is open. */
+  changeRecurrenceType(type: Recurrence['type']): void;
   setStartDate(date: string): void;
   selectVariation(index: number): void;
   /** The text of the name field of a variation, as typed; the repository cleans it up. */
@@ -74,6 +84,10 @@ type EditorState = {
   version: number | null;
   used: boolean;
   notFound: boolean;
+  /** Whether the variation tabs are shown; a new routine starts with them hidden. */
+  variationsOn: boolean;
+  /** What each kind of recurrence had when it was left; never saved, gone with the editor. */
+  recurrenceMemory: { weekdays: number[]; restDays: number };
 };
 
 function loadState(db: Db, requested: string | null): EditorState {
@@ -88,6 +102,8 @@ function loadState(db: Db, requested: string | null): EditorState {
     version: found?.version ?? null,
     used: found?.used ?? false,
     notFound: requested !== null && found === null,
+    variationsOn: showsVariations(draft),
+    recurrenceMemory: { weekdays: [], restDays: DEFAULT_REST_DAYS },
   };
 }
 
@@ -152,6 +168,39 @@ export function useRoutineEditor(id?: string): RoutineEditor {
     [db, changeDraft],
   );
 
+  const changeRecurrenceType = useCallback(
+    (type: Recurrence['type']) =>
+      change((current) => {
+        const { recurrence } = current.draft;
+        if (recurrence.type === type) return current;
+        const leaving =
+          recurrence.type === 'weekdays'
+            ? { ...current.recurrenceMemory, weekdays: recurrence.weekdays }
+            : { ...current.recurrenceMemory, restDays: recurrence.restDays };
+        const entering: Recurrence =
+          type === 'weekdays'
+            ? { type, weekdays: leaving.weekdays }
+            : { type, restDays: leaving.restDays };
+        return {
+          ...current,
+          draft: { ...current.draft, recurrence: entering },
+          recurrenceMemory: leaving,
+        };
+      }),
+    [change],
+  );
+
+  const hasSeveralVariations = state.draft.variations.length > 1;
+  const turnVariationsOff = useCallback((): boolean => {
+    if (hasSeveralVariations) return false;
+    change((current) => ({
+      ...current,
+      draft: setVariationNameAt(current.draft, 0, null),
+      variationsOn: false,
+    }));
+    return true;
+  }, [hasSeveralVariations, change]);
+
   const save = useCallback((): SaveResult => {
     const result = saveRoutine(db, { id: state.routineId ?? undefined, draft: state.draft });
     const saved = state.draft;
@@ -173,9 +222,13 @@ export function useRoutineEditor(id?: string): RoutineEditor {
     version: state.version,
     notFound: state.notFound,
     dirty: draftKey(state.draft) !== state.baseline,
+    variationsOn: state.variationsOn,
+    turnVariationsOn: () => change((current) => ({ ...current, variationsOn: true })),
+    turnVariationsOff,
     setName: (name) => changeDraft((draft) => ({ ...draft, name })),
     setRestSeconds: (restSeconds) => changeDraft((draft) => ({ ...draft, restSeconds })),
     setRecurrence: (recurrence) => changeDraft((draft) => ({ ...draft, recurrence })),
+    changeRecurrenceType,
     setStartDate: (startDate) => changeDraft((draft) => ({ ...draft, startDate })),
     selectVariation: (index) =>
       change((current) =>

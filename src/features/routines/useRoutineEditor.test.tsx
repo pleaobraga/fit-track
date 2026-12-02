@@ -475,6 +475,92 @@ describe('useRoutineEditor', () => {
     expect(result.current.dirty).toBe(true);
   });
 
+  describe('changing the kind of recurrence', () => {
+    it('brings back the weekdays that were marked after going to rest days and back', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [1, 3, 5] } });
+      const { result } = await renderEditor(db, id);
+
+      await act(async () => result.current.changeRecurrenceType('rest_days'));
+      expect(result.current.draft.recurrence).toEqual({ type: 'rest_days', restDays: 3 });
+
+      await act(async () => result.current.changeRecurrenceType('weekdays'));
+      expect(result.current.draft.recurrence).toEqual({ type: 'weekdays', weekdays: [1, 3, 5] });
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it('brings back the number of rest days after going to weekdays and back', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 5 } });
+      const { result } = await renderEditor(db, id);
+
+      await act(async () => result.current.changeRecurrenceType('weekdays'));
+      expect(result.current.draft.recurrence).toEqual({ type: 'weekdays', weekdays: [] });
+
+      await act(async () => result.current.changeRecurrenceType('rest_days'));
+      expect(result.current.draft.recurrence).toEqual({ type: 'rest_days', restDays: 5 });
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it('keeps what was changed on each side', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 2 } });
+      const { result } = await renderEditor(db, id);
+
+      await act(async () => result.current.changeRecurrenceType('weekdays'));
+      await act(async () => result.current.setRecurrence({ type: 'weekdays', weekdays: [2] }));
+      await act(async () => result.current.changeRecurrenceType('rest_days'));
+      expect(result.current.draft.recurrence).toEqual({ type: 'rest_days', restDays: 2 });
+
+      await act(async () => result.current.changeRecurrenceType('weekdays'));
+      expect(result.current.draft.recurrence).toEqual({ type: 'weekdays', weekdays: [2] });
+    });
+
+    it('ignores a change to the kind that is already on', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [1, 3] } });
+      const { result } = await renderEditor(db, id);
+
+      await act(async () => result.current.changeRecurrenceType('weekdays'));
+
+      expect(result.current.draft.recurrence).toEqual({ type: 'weekdays', weekdays: [1, 3] });
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it('saves only the kind chosen at the end', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [1] } });
+      const { result } = await renderEditor(db, id);
+      await act(async () => result.current.changeRecurrenceType('rest_days'));
+      await act(async () => result.current.setRecurrence({ type: 'rest_days', restDays: 4 }));
+
+      await act(async () => {
+        result.current.save();
+      });
+
+      expect(getRoutineDraft(db, id)?.draft.recurrence).toEqual({ type: 'rest_days', restDays: 4 });
+    });
+
+    it('forgets the other kind when it is asked for another routine', async () => {
+      const db = seededDb();
+      const first = saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [1] } });
+      const second = saveTestRoutine(db, {
+        name: 'Ficha B',
+        recurrence: { type: 'rest_days', restDays: 4 },
+      });
+      const { result, rerender } = await renderHook(
+        ({ id }: { id: string }) => useRoutineEditor(id),
+        { wrapper: dbWrapper(db), initialProps: { id: first } },
+      );
+      await act(async () => result.current.changeRecurrenceType('rest_days'));
+
+      await rerender({ id: second });
+      await act(async () => result.current.changeRecurrenceType('weekdays'));
+
+      expect(result.current.draft.recurrence).toEqual({ type: 'weekdays', weekdays: [] });
+    });
+  });
+
   it('saves a new routine, remembers its id and clears dirty', async () => {
     const db = seededDb();
     const { result } = await renderEditor(db);
@@ -559,5 +645,100 @@ describe('useRoutineEditor', () => {
     expect(result.current.routineId).toBe(second);
     expect(result.current.draft.name).toBe('Ficha B');
     expect(result.current.dirty).toBe(false);
+  });
+
+  describe('the variations switch', () => {
+    it('opens with the variations hidden for a new routine and for a single unnamed variation', async () => {
+      const db = seededDb();
+      const fresh = await renderEditor(db);
+      expect(fresh.result.current.variationsOn).toBe(false);
+
+      const single = await renderEditor(
+        db,
+        saveTestRoutine(db, {
+          name: 'Ficha C',
+          variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+        }),
+      );
+      expect(single.result.current.variationsOn).toBe(false);
+    });
+
+    it('opens with the variations shown for several variations or a single custom-named one', async () => {
+      const db = seededDb();
+      const several = await renderEditor(db, saveTestRoutine(db));
+      expect(several.result.current.variationsOn).toBe(true);
+
+      const named = await renderEditor(
+        db,
+        saveTestRoutine(db, {
+          name: 'Ficha C',
+          variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+        }),
+      );
+      expect(named.result.current.variationsOn).toBe(true);
+    });
+
+    it('turns the variations on without touching the draft', async () => {
+      const db = seededDb();
+      const { result } = await renderEditor(db);
+      const before = result.current.draft;
+
+      await act(async () => result.current.turnVariationsOn());
+
+      expect(result.current.variationsOn).toBe(true);
+      expect(result.current.draft).toBe(before);
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it('turns them off dropping the custom name of the only variation', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, {
+        name: 'Ficha C',
+        variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      const { result } = await renderEditor(db, id);
+
+      let turned = false;
+      await act(async () => {
+        turned = result.current.turnVariationsOff();
+      });
+
+      expect(turned).toBe(true);
+      expect(result.current.variationsOn).toBe(false);
+      expect(result.current.draft.variations[0]?.name ?? null).toBeNull();
+      expect(result.current.dirty).toBe(true);
+
+      await act(async () => result.current.turnVariationsOn());
+      expect(result.current.variationsOn).toBe(true);
+      expect(result.current.draft.variations[0]?.name ?? null).toBeNull();
+    });
+
+    it('turns off a variation without a name leaving the routine clean', async () => {
+      const db = seededDb();
+      const { result } = await renderEditor(db);
+      await act(async () => result.current.turnVariationsOn());
+
+      await act(async () => {
+        result.current.turnVariationsOff();
+      });
+
+      expect(result.current.variationsOn).toBe(false);
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it('refuses to turn them off with more than one variation', async () => {
+      const db = seededDb();
+      const { result } = await renderEditor(db, saveTestRoutine(db));
+      const before = result.current.draft;
+
+      let turned = true;
+      await act(async () => {
+        turned = result.current.turnVariationsOff();
+      });
+
+      expect(turned).toBe(false);
+      expect(result.current.variationsOn).toBe(true);
+      expect(result.current.draft).toBe(before);
+    });
   });
 });

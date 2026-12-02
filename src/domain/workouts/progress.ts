@@ -6,6 +6,16 @@ export function isDone(set: { completedAt: number | null }): boolean {
   return set.completedAt !== null;
 }
 
+/**
+ * The one definition of a done exercise, for the screens that ask or count by it: at least one
+ * done work set. Warm-ups alone, or nothing done, is not done; `skipped` does not matter.
+ */
+export function isExerciseDone(exercise: {
+  sets: readonly { kind: SetKind; completedAt: number | null }[];
+}): boolean {
+  return exercise.sets.some((set) => set.kind === 'work' && isDone(set));
+}
+
 export function hasAnyDoneSet(exercises: WorkoutExercise[]): boolean {
   return exercises.some((exercise) => exercise.sets.some(isDone));
 }

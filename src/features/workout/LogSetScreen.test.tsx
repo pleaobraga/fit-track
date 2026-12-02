@@ -826,6 +826,9 @@ describe('LogSetScreen', () => {
 
     it('shows where "Anterior" and "Próximo" lead, and only "Próximo" on the first exercise', async () => {
       const setup = fixture();
+      // A work set done (index 0 is the warm-up, which does not count), so "Próximo" goes straight on.
+      const [, firstWork] = setsOf(setup.db, setup.workoutId);
+      completeSet(setup.db, firstWork?.id ?? '', { kind: 'work', loadGrams: 70_000, reps: 8 });
       await renderLogSet(setup);
 
       expect(screen.queryByRole('button', { name: /Anterior/ })).not.toBeOnTheScreen();
@@ -1149,6 +1152,113 @@ describe('LogSetScreen', () => {
       expect(screen.queryByText('Pular Remada curvada com barra?')).not.toBeOnTheScreen();
     });
 
+    describe('on "Próximo" with no work set done', () => {
+      const ASK = 'Pular Remada curvada com barra?';
+      const REASON = 'Nenhuma série de trabalho foi feita neste exercício.';
+      const next = () => fireEvent.press(screen.getByRole('button', { name: /Próximo/ }));
+
+      it('asks "Pular Remada curvada com barra?" with the reason on "Próximo"', async () => {
+        const setup = fixture();
+        await renderLogSet(setup);
+
+        await next();
+
+        expect(screen.getByText(ASK)).toBeOnTheScreen();
+        expect(screen.getByText(REASON)).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Pular' })).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Cancelar' })).toBeOnTheScreen();
+        expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
+        expect(mockReplace).not.toHaveBeenCalled();
+      });
+
+      it('asks too when only the warm-up was done', async () => {
+        const setup = fixture();
+        const [warmup] = setsOf(setup.db, setup.workoutId);
+        completeSet(setup.db, warmup?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 });
+        await renderLogSet(setup);
+
+        await next();
+
+        expect(screen.getByText(ASK)).toBeOnTheScreen();
+        expect(screen.getByText(REASON)).toBeOnTheScreen();
+        expect(mockReplace).not.toHaveBeenCalled();
+      });
+
+      it('stays on the exercise on "Cancelar"', async () => {
+        const setup = fixture();
+        await renderLogSet(setup);
+        await next();
+
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+        expect(screen.queryByText(ASK)).not.toBeOnTheScreen();
+        expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
+        expect(mockReplace).not.toHaveBeenCalled();
+        expect(mockBack).not.toHaveBeenCalled();
+        expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
+      });
+
+      it('skips and opens the next exercise on "Pular", as the pencil does', async () => {
+        const setup = fixture();
+        await renderLogSet(setup);
+        await next();
+
+        await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
+
+        expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(true);
+        expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
+        expect(mockBack).not.toHaveBeenCalled();
+        expect(screen.queryByText(ASK)).not.toBeOnTheScreen();
+      });
+
+      it('goes straight on when a work set is done', async () => {
+        const setup = fixture();
+        const [, firstWork] = setsOf(setup.db, setup.workoutId);
+        completeSet(setup.db, firstWork?.id ?? '', { kind: 'work', loadGrams: 70_000, reps: 8 });
+        await renderLogSet(setup);
+
+        await next();
+
+        expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
+        expect(screen.queryByText(ASK)).not.toBeOnTheScreen();
+        expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
+      });
+
+      it('never asks on "Anterior"', async () => {
+        const setup = fixture();
+        await renderLogSet(setup, 1);
+
+        await fireEvent.press(screen.getByRole('button', { name: /Anterior/ }));
+
+        expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/0`);
+        expect(screen.queryByText('Pular Voador?')).not.toBeOnTheScreen();
+      });
+
+      it('keeps the dialog of the pencil without the line when a work set is done', async () => {
+        const setup = fixture();
+        const [, firstWork] = setsOf(setup.db, setup.workoutId);
+        completeSet(setup.db, firstWork?.id ?? '', { kind: 'work', loadGrams: 70_000, reps: 8 });
+        await renderLogSet(setup);
+
+        await openEditSheet();
+        await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
+
+        expect(screen.getByText(ASK)).toBeOnTheScreen();
+        expect(screen.queryByText(REASON)).not.toBeOnTheScreen();
+      });
+
+      it('gives the reason on the dialog of the pencil when no work set is done', async () => {
+        const setup = fixture();
+        await renderLogSet(setup);
+
+        await openEditSheet();
+        await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
+
+        expect(screen.getByText(ASK)).toBeOnTheScreen();
+        expect(screen.getByText(REASON)).toBeOnTheScreen();
+      });
+    });
+
     it('goes back to the previous exercise when the last one is skipped, and to the summary when none is left', async () => {
       const setup = fixture();
       await renderLogSet(setup, 1);
@@ -1382,6 +1492,23 @@ describe('LogSetScreen', () => {
 
       await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
       expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('never asks on "Próximo" in an ended workout opened to be corrected', async () => {
+      const setup = fixture();
+      const voador = getWorkout(setup.db, setup.workoutId)?.exercises[1]?.sets[0];
+      completeSet(setup.db, voador?.id ?? '', { kind: 'work', loadGrams: 30_000, reps: 12 });
+      finishWorkout(setup.db, setup.workoutId);
+
+      await renderLogSet(setup, 0);
+      await fireEvent.press(screen.getByRole('button', { name: /Próximo/ }));
+
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
+      expect(screen.queryByText('Pular Remada curvada com barra?')).not.toBeOnTheScreen();
+      expect(
+        screen.queryByText('Nenhuma série de trabalho foi feita neste exercício.'),
+      ).not.toBeOnTheScreen();
+      expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
     });
 
     it('does not move the exercise the workout continues from', async () => {
@@ -1825,7 +1952,15 @@ describe('LogSetScreen: sets measured by time', () => {
   });
 
   it('drops the running stopwatch when leaving for the summary or another exercise', async () => {
-    const setup = timedFixture();
+    const setup = timedFixture({ sets: [plank, plank, plank] });
+    // The first set (a work set) is done, so "Próximo" goes straight on without asking.
+    const [firstSet] = setsOf(setup.db, setup.workoutId);
+    completeSet(setup.db, firstSet?.id ?? '', {
+      kind: 'work',
+      measure: 'time',
+      loadGrams: 5_000,
+      seconds: 45,
+    });
     const screenOne = await renderLogSet(setup);
     await elapse(1_000);
     const timersAtRest = jest.getTimerCount();
@@ -1846,7 +1981,12 @@ describe('LogSetScreen: sets measured by time', () => {
     await renderLogSet(setup);
     expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
     expect(screen.getByText('0:00')).toBeOnTheScreen();
-    expect(setsOf(setup.db, setup.workoutId).every((set) => set.completedAt === null)).toBe(true);
+    // The stopwatch wrote nothing: every set but the first is still pending.
+    expect(setsOf(setup.db, setup.workoutId).map((set) => set.completedAt !== null)).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('drops the running stopwatch when another set is chosen', async () => {

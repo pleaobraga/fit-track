@@ -12,7 +12,7 @@ import {
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
 import type { Measure } from '@/domain/measure';
-import { isDone, isWorkoutComplete } from '@/domain/workouts/progress';
+import { isDone, isExerciseDone, isWorkoutComplete } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
@@ -234,6 +234,10 @@ export default function LogSetScreen() {
   // Everything done: "Próximo" gives way to "Encerrar treino". The rest of the screen stays, so
   // more sets can still be added. An ended workout opened to be corrected has nothing to end.
   const finishable = !ended && isWorkoutComplete(workout.exercises);
+  // "Próximo" on an exercise with no work set done asks before it leaves, the way the pencil's
+  // "Pular exercício" does. An ended workout has no skipping, so it never asks.
+  const exerciseDone = isExerciseDone(exercise);
+  const asksBeforeNext = !ended && !exerciseDone;
   const kindWord = logSet.kind === 'warmup' ? 'aquecimento' : 'trabalho';
 
   // Another exercise takes the place of this screen, so the way back stays the summary.
@@ -385,6 +389,7 @@ export default function LogSetScreen() {
               exercises={workout.exercises}
               position={position}
               onGo={goTo}
+              onNext={asksBeforeNext ? () => setSkipAsked(true) : undefined}
               onFinish={finishable ? () => setEndAsked(true) : undefined}
             />
           </View>
@@ -417,6 +422,9 @@ export default function LogSetScreen() {
             title={`Pular ${exercise.exerciseName}?`}
             confirmLabel="Pular"
             cancelLabel="Cancelar"
+            message={
+              exerciseDone ? undefined : 'Nenhuma série de trabalho foi feita neste exercício.'
+            }
             onConfirm={confirmSkip}
             onCancel={() => setSkipAsked(false)}
           />

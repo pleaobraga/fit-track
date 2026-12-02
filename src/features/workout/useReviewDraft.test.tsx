@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { createElement, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { DbProvider } from '@/db/DbProvider';
 import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
@@ -248,10 +248,9 @@ function workoutsAt(db: Db, routineId: string, days: { day: number; placeId: str
 }
 
 async function renderDraft(db: Db, routineId: string) {
-  // This file has no JSX; the provider types require `children` as a prop, the rule forbids it.
-  const wrapper = ({ children }: { children: ReactNode }) =>
-    // eslint-disable-next-line react/no-children-prop
-    createElement(DbProvider, { db, children });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <DbProvider db={db}>{children}</DbProvider>
+  );
   return renderHook(() => useReviewDraft(routineId), { wrapper });
 }
 

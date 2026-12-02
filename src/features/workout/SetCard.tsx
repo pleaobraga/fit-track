@@ -1,10 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { LastTimeLine } from '@/domain/workouts/lastTimeLine';
 import type { SetKind } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Menu } from '@/ui/Menu';
+import { Icon } from '@/ui/Icon';
 import { Segmented } from '@/ui/Segmented';
 
 import { LastTimeRow } from './LastTimeRow';
@@ -50,7 +50,7 @@ type Props = {
  * screen, not here.
  */
 export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasure }: Props) {
-  const { kind, menu } = logSet;
+  const { kind } = logSet;
   const color = kindColor(kind);
   const timed = logSet.measure === 'time';
   // The steps of a timed set. Its time is not marked until the stopwatch stops or the typed time
@@ -59,19 +59,11 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
   const step =
     logSet.timedStep === 'start' && editing?.field === 'seconds' ? 'typing' : logSet.timedStep;
   const onPressUnit = editing ? undefined : onPressMeasure;
-  const menuItems =
-    menu === 'uncomplete'
-      ? [{ label: 'Desfazer série', icon: 'undo' as const, onPress: logSet.uncomplete }]
-      : menu === 'remove'
-        ? [
-            {
-              label: 'Remover série',
-              icon: 'trash' as const,
-              onPress: logSet.remove,
-              danger: true,
-            },
-          ]
-        : [];
+  // A done set under correction can be taken out of the workout, from under its numbers.
+  const removable = logSet.mode === 'correct' && logSet.canRemove;
+  const removeSelected = () => {
+    if (logSet.selectedSetId !== null) logSet.removeSet(logSet.selectedSetId);
+  };
 
   return (
     <View style={styles.card}>
@@ -87,7 +79,6 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
             selectedColor={color}
           />
         </View>
-        {menuItems.length > 0 ? <Menu items={menuItems} /> : null}
       </View>
 
       {step === 'start' ? (
@@ -146,6 +137,21 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
               />
             )}
           </View>
+
+          {logSet.mode === 'correct' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={removable ? undefined : { disabled: true }}
+              disabled={!removable}
+              onPress={removeSelected}
+              style={[styles.remove, !removable && styles.removeDisabled]}
+            >
+              <Icon name="close" size={15} color={colors.danger} />
+              <AppText variant="label" color={colors.danger} style={styles.removeLabel}>
+                Remover série
+              </AppText>
+            </Pressable>
+          ) : null}
         </>
       )}
     </View>
@@ -164,4 +170,14 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamilies.semiBold },
   kind: { flex: 1 },
   fields: { gap: spacing.xl },
+  remove: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: 2, // the card's gap of 16 plus this makes the 18 under the numbers
+  },
+  removeDisabled: { opacity: 0.4 },
+  removeLabel: { fontFamily: fontFamilies.semiBold },
 });

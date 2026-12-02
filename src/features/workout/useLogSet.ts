@@ -41,6 +41,7 @@ import type { SetKind, Workout, WorkoutExercise, WorkoutSet } from '@/domain/wor
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 
+import type { TimedStep } from './footAction';
 import type { PlateBarItem } from './PlateBar';
 import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
 import {
@@ -62,7 +63,7 @@ const STOPWATCH_REDRAW_MS = 250;
  */
 const readClock = (): number => Date.now();
 
-/** Numbers that are on the number pad and not yet on the card, to use in place of the card's. */
+/** Numbers that are on the number pad and not yet on the card: only the "última vez" line follows them. */
 export type PadOverride = { loadGrams?: number; reps?: number; seconds?: number };
 
 export type LogSet = {
@@ -87,7 +88,7 @@ export type LogSet = {
   lastTime: LastTimeLine; // the values on the card now (edits included) against the equivalent set last time
   lastTimeWith(override: PadOverride): LastTimeLine; // the same, as if the override were on the card
   canConfirm: boolean;
-  canConfirmWith(override: PadOverride): boolean; // the same, as if the override were on the card
+  timedStep: TimedStep; // measure 'time' and no time marked: 'running' with the stopwatch on, else 'start'; otherwise 'fields'
   menu: 'uncomplete' | 'remove' | null; // which action the three-dots menu offers
   pressItem(key: string): void;
   addSet(): void; // one more set at the end, as the dashed plate does
@@ -99,7 +100,7 @@ export type LogSet = {
   startStopwatch(): void;
   stopStopwatch(): void; // marks clampSetSeconds(elapsed) as the time
   timeJustMarked(): boolean; // true for a moment after the stopwatch stops: the time ignores taps
-  confirm(override?: PadOverride): void; // the override is what the number pad had open
+  confirm(): void;
   uncomplete(): void;
   remove(): void;
 };
@@ -356,8 +357,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     );
   };
   const canConfirm = canSave(loadGrams, reps, seconds);
-  const canSaveWith = (override: PadOverride): boolean =>
-    canSave(override.loadGrams ?? loadGrams, override.reps ?? reps, override.seconds ?? seconds);
+  // The step of a timed set: its time is not marked until the stopwatch stops or a time is typed.
+  const timedStep: TimedStep =
+    measure === 'time' && seconds === null ? (stopwatchRunning ? 'running' : 'start') : 'fields';
 
   const lastValues = lastTimeValues(slots, last);
   // The set of the turn against the same set of the last time, whatever the card shows now.
@@ -482,7 +484,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         override.seconds ?? seconds,
       ),
     canConfirm,
-    canConfirmWith: canSaveWith,
+    timedStep,
     menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',
     addSet,
     pressItem: (key) => {
@@ -491,7 +493,14 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         return;
       }
       const slot = slots.find((item) => item.key === key);
-      if (slot?.setId) choose(selectSet(slot.setId));
+      if (!slot?.setId) return;
+      // The done set under correction pressed again: back to the set of the turn, dropping what
+      // was adjusted. A pending set already chosen stays as it is.
+      if (mode === 'correct' && selection.type === 'set' && selection.setId === slot.setId) {
+        update({ selection: null });
+        return;
+      }
+      choose(selectSet(slot.setId));
     },
     setKind: (next) => {
       if (mode === 'correct') {
@@ -535,19 +544,15 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         },
       });
     },
-    confirm: (override = {}) => {
-      const confirmedLoad = override.loadGrams ?? loadGrams;
-      const confirmedReps = override.reps ?? reps;
-      const confirmedSeconds = override.seconds ?? seconds;
-      if (!canSave(confirmedLoad, confirmedReps, confirmedSeconds) || !exercise) return;
-      if (confirmedLoad === null) return;
+    confirm: () => {
+      if (!canConfirm || !exercise || loadGrams === null) return;
       let values: SetValues;
       if (measure === 'time') {
-        if (confirmedSeconds === null) return;
-        values = { kind, measure: 'time', loadGrams: confirmedLoad, seconds: confirmedSeconds };
+        if (seconds === null) return;
+        values = { kind, measure: 'time', loadGrams, seconds };
       } else {
-        if (confirmedReps === null) return;
-        values = { kind, measure: 'reps', loadGrams: confirmedLoad, reps: confirmedReps };
+        if (reps === null) return;
+        values = { kind, measure: 'reps', loadGrams, reps };
       }
       run(
         mode === 'correct' ? 'corrigir série' : 'concluir série',

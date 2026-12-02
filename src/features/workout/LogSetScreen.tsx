@@ -30,11 +30,13 @@ import { TopBar } from '@/ui/TopBar';
 
 import { ExerciseDoneCard } from './ExerciseDoneCard';
 import { ExerciseNav } from './ExerciseNav';
-import { positionAfterSkip } from './exerciseOrder';
+import { positionAfterSkip, nextPendingPosition } from './exerciseOrder';
+import { footAction } from './footAction';
+import { LogSetFoot } from './LogSetFoot';
 import { NumberPad } from './NumberPad';
 import { parsePadValue, pressKey, type PadKey, type PadMode } from './numberPadInput';
 import { PlateBar } from './PlateBar';
-import { SetCard, type Editing } from './SetCard';
+import { kindColor, SetCard, type Editing } from './SetCard';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
 import { useKeepAwakeWhile } from './useKeepAwakeWhile';
@@ -68,7 +70,7 @@ function padText(field: PadMode, value: number): string {
 }
 
 /**
- * "Encerrar o treino?", asked before the workout ends from the navigation row. Apart from the
+ * "Encerrar o treino?", asked before the workout ends from the foot of the screen. Apart from the
  * screen because ending needs the workout, which the screen only has once it is loaded.
  */
 function EndWorkoutDialog({
@@ -102,7 +104,7 @@ function firstParam(value: string | string[] | undefined): string {
 
 /**
  * The heart of the app: the set of the turn of one exercise, with its row of sets, the load and
- * the reps to write down, and the button that records them.
+ * the reps to write down, and at the foot the one button that does the next thing.
  */
 export default function LogSetScreen() {
   const db = useDb();
@@ -203,8 +205,7 @@ export default function LogSetScreen() {
     writeField(pad.field, padValue);
     setPad(null);
   };
-  // "Concluir série" with the pad still open: what is typed is what the user sees, so it is what
-  // gets saved. It goes on the field first, so a write that fails leaves it there too.
+  // The "última vez" line follows the number being typed, before OK puts it on the card.
   const padOverride: PadOverride | null =
     pad && padValue !== null
       ? pad.field === 'load'
@@ -213,11 +214,6 @@ export default function LogSetScreen() {
           ? { reps: padValue }
           : { seconds: padValue }
       : null;
-  const confirmWithPad = () => {
-    if (!padOverride) return;
-    confirmPad();
-    logSet.confirm(padOverride);
-  };
 
   // While the pad is open, the stepper buttons of its field act on the number being typed, and
   // the next digit then starts over; nothing is written to the field until OK.
@@ -230,13 +226,23 @@ export default function LogSetScreen() {
         value: padValue ?? valueOf(pad.field),
         lastTime: padOverride ? logSet.lastTimeWith(padOverride) : logSet.lastTime,
         onChange: stepPad,
-        canConfirm: padOverride !== null && logSet.canConfirmWith(padOverride),
-        onConfirm: confirmWithPad,
       }
     : null;
-  // Everything done: "Próximo" gives way to "Encerrar treino". The rest of the screen stays, so
-  // more sets can still be added. An ended workout opened to be corrected has nothing to end.
+  // The three inputs of the foot come from the same workout, here and nowhere else: whether the
+  // exercise is complete (the card of a done exercise), where "Próximo exercício" leads (a
+  // not skipped exercise with a set to do, going round the list), and whether the workout can end
+  // (everything done or skipped). An ended workout opened to be corrected has nothing to end.
   const finishable = !ended && isWorkoutComplete(workout.exercises);
+  const nextTarget = nextPendingPosition(workout.exercises, position);
+  const action = footAction({
+    padOpen: pad !== null,
+    ended,
+    exerciseComplete: logSet.exerciseComplete,
+    timedStep: logSet.timedStep,
+    mode: logSet.mode,
+    finishable,
+    nextTarget,
+  });
   // "Próximo" on an exercise with no work set done asks before it leaves, the way the pencil's
   // "Pular exercício" does. An ended workout has no skipping, so it never asks.
   const exerciseDone = isExerciseDone(exercise);
@@ -249,6 +255,32 @@ export default function LogSetScreen() {
 
   // Another exercise takes the place of this screen, so the way back stays the summary.
   const goTo = (target: number) => router.replace(`/workout/${workoutId}/exercise/${target}`);
+  const pressFoot = () => {
+    switch (action.type) {
+      case 'conclude':
+      case 'saveCorrection':
+        logSet.confirm();
+        break;
+      case 'startStopwatch':
+        logSet.startStopwatch();
+        break;
+      case 'stopStopwatch':
+        logSet.stopStopwatch();
+        break;
+      // Every set of this exercise is done, so there is nothing to ask before leaving it.
+      case 'nextExercise':
+        goTo(action.position);
+        break;
+      case 'finish':
+        setEndAsked(true);
+        break;
+      case 'back':
+        router.back();
+        break;
+      case 'pad':
+        break;
+    }
+  };
   const skip = () => {
     // A double tap: the second one would skip the next exercise, which opens right under it.
     if (writeCooldownActive()) return;
@@ -326,9 +358,14 @@ export default function LogSetScreen() {
                 {`${exercise.exerciseName}, ${logSet.ordinal}ª série de ${kindWord}`}
               </AppText>
             ) : (
-              <AppText variant="label" color={colors.textSecondary} style={styles.fill}>
-                {`Exercício ${position + 1} de ${workout.exercises.length}`}
-              </AppText>
+              <View style={styles.fill}>
+                <ExerciseNav
+                  exercises={workout.exercises}
+                  position={position}
+                  onGo={goTo}
+                  onNext={asksBeforeNext ? () => setSkipAsked(true) : undefined}
+                />
+              </View>
             )}
             <Tag label={exercise.groupName} />
           </View>
@@ -395,14 +432,22 @@ export default function LogSetScreen() {
               onConfirm={confirmPad}
             />
           </View>
-        ) : (
-          <View testID="exercise-nav" style={styles.nav}>
-            <ExerciseNav
-              exercises={workout.exercises}
-              position={position}
-              onGo={goTo}
-              onNext={asksBeforeNext ? () => setSkipAsked(true) : undefined}
-              onFinish={finishable ? () => setEndAsked(true) : undefined}
+        ) : action.type === 'pad' ? null : (
+          <View testID="log-set-foot" style={styles.foot}>
+            <LogSetFoot
+              action={action}
+              color={kindColor(logSet.kind)}
+              enabled={
+                action.type === 'conclude' || action.type === 'saveCorrection'
+                  ? logSet.canConfirm
+                  : true
+              }
+              nextName={
+                action.type === 'nextExercise'
+                  ? workout.exercises[action.position]?.exerciseName
+                  : undefined
+              }
+              onPress={pressFoot}
             />
           </View>
         )}
@@ -481,8 +526,8 @@ const styles = StyleSheet.create({
   toggleOn: { borderColor: colors.accent },
   bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
   card: { marginTop: spacing.md },
-  // "Anterior" and "Próximo" stay pinned at the bottom; the content above scrolls under them.
-  nav: { paddingTop: spacing.md },
+  // The foot stays pinned at the bottom; the content above scrolls under it.
+  foot: { paddingTop: spacing.md },
   // The pad runs to the edges of the screen, outside the padding of the screen itself.
   pad: { marginHorizontal: -spacing.xl, marginBottom: -spacing.xl },
 });

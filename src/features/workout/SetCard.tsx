@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { LastTimeLine } from '@/domain/workouts/lastTimeLine';
 import type { SetKind } from '@/domain/workouts/types';
@@ -18,7 +18,8 @@ const KIND_OPTIONS: { value: SetKind; label: string }[] = [
   { value: 'work', label: 'Trabalho' },
 ];
 
-function kindColor(kind: SetKind): string {
+/** The colour of a kind of set: blue for the warm-up, yellow for the work. */
+export function kindColor(kind: SetKind): string {
   return kind === 'warmup' ? colors.warmup : colors.accent;
 }
 
@@ -31,10 +32,6 @@ export type Editing = {
   /** The last time line with the typed number in place of the field's own. */
   lastTime: LastTimeLine;
   onChange: (value: number) => void;
-  /** Whether the card's button can save with the typed number in place. */
-  canConfirm: boolean;
-  /** What the card's button does while the pad is open: take the typed number, close, save. */
-  onConfirm: () => void;
 };
 
 type Props = {
@@ -47,27 +44,20 @@ type Props = {
 };
 
 /**
- * The set of the turn: its number and kind, and below them the way to write the set down. A set by
+ * The set of the turn: its number and kind, and below them the numbers to write down. A set by
  * repetitions shows the load and the reps; a set by time goes in steps: the stopwatch (or the time
- * typed), then the time and the load together with the button that saves them.
+ * typed), then the time and the load. The button that does the next thing is at the foot of the
+ * screen, not here.
  */
 export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasure }: Props) {
-  const { kind, mode, menu } = logSet;
-  const canConfirm = editing ? editing.canConfirm : logSet.canConfirm;
-  const confirm = editing ? editing.onConfirm : () => logSet.confirm();
+  const { kind, menu } = logSet;
   const color = kindColor(kind);
   const timed = logSet.measure === 'time';
   // The steps of a timed set. Its time is not marked until the stopwatch stops or the typed time
   // is confirmed; until then the card holds only the time, with no load and nothing to save. The
   // choice of measure is not offered while the stopwatch runs or any number is being typed.
   const step =
-    timed && logSet.seconds === null
-      ? logSet.stopwatch.running
-        ? 'running'
-        : editing?.field === 'seconds'
-          ? 'typing'
-          : 'start'
-      : 'fields';
+    logSet.timedStep === 'start' && editing?.field === 'seconds' ? 'typing' : logSet.timedStep;
   const onPressUnit = editing ? undefined : onPressMeasure;
   const menuItems =
     menu === 'uncomplete'
@@ -101,18 +91,9 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
       </View>
 
       {step === 'start' ? (
-        <StopwatchStart
-          color={color}
-          onStart={logSet.startStopwatch}
-          onType={() => onPressValue('seconds')}
-          onPressUnit={onPressMeasure}
-        />
+        <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
       ) : step === 'running' ? (
-        <StopwatchRunning
-          color={color}
-          elapsedSeconds={logSet.stopwatch.elapsedSeconds}
-          onStop={logSet.stopStopwatch}
-        />
+        <StopwatchRunning color={color} elapsedSeconds={logSet.stopwatch.elapsedSeconds} />
       ) : step === 'typing' ? (
         <ValueStepper
           mode="seconds"
@@ -165,23 +146,6 @@ export function SetCard({ logSet, stepGrams, editing, onPressValue, onPressMeasu
               />
             )}
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canConfirm }}
-            disabled={!canConfirm}
-            onPress={confirm}
-            style={({ pressed }) => [
-              styles.confirm,
-              { backgroundColor: color },
-              pressed && styles.pressed,
-              !canConfirm && styles.disabled,
-            ]}
-          >
-            <AppText variant="heading" color={colors.background}>
-              {mode === 'correct' ? 'Salvar correção' : 'Concluir série'}
-            </AppText>
-          </Pressable>
         </>
       )}
     </View>
@@ -200,13 +164,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamilies.semiBold },
   kind: { flex: 1 },
   fields: { gap: spacing.xl },
-  confirm: {
-    minHeight: 54,
-    marginTop: spacing.sm,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { opacity: 0.85 },
-  disabled: { opacity: 0.4 },
 });

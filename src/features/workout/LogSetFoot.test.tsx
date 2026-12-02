@@ -1,0 +1,135 @@
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+
+import { colors } from '@/theme/tokens';
+
+import { ACTION_CHANGE_GUARD_MS, LogSetFoot } from './LogSetFoot';
+
+// The svg of an icon is hidden from accessibility.
+const hidden = { includeHiddenElements: true };
+
+type Action = Parameters<typeof LogSetFoot>[0]['action'];
+
+const conclude: Action = { type: 'conclude' };
+
+async function renderFoot(action: Action, props: Partial<Parameters<typeof LogSetFoot>[0]> = {}) {
+  const onPress = jest.fn();
+  const view = await render(
+    <LogSetFoot action={action} color={colors.accent} enabled onPress={onPress} {...props} />,
+  );
+  return { onPress, ...view };
+}
+
+describe('LogSetFoot', () => {
+  it.each<[string, Action, string, string]>([
+    ['Concluir série', { type: 'conclude' }, 'check', 'foot-icon-check'],
+    ['Salvar correção', { type: 'saveCorrection' }, 'check', 'foot-icon-check'],
+    ['Iniciar cronômetro', { type: 'startStopwatch' }, 'play', 'foot-icon-play'],
+    ['Parar', { type: 'stopStopwatch' }, 'stop', 'foot-icon-stop'],
+  ])('writes "%s" with its icon', async (label, action, _icon, testID) => {
+    await renderFoot(action);
+    const button = screen.getByRole('button', { name: label });
+    expect(within(button).getByText(label)).toBeOnTheScreen();
+    expect(within(button).getByTestId(testID, hidden)).toBeOnTheScreen();
+  });
+
+  it('draws the button 64 high, with 20 pt text and a 22 pt icon', async () => {
+    await renderFoot(conclude);
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toHaveStyle({
+      minHeight: 64,
+      borderRadius: 14,
+    });
+    expect(screen.getByText('Concluir série')).toHaveStyle({ fontSize: 20 });
+    expect(screen.getByTestId('foot-icon-check', hidden).props.width).toBe(22);
+  });
+
+  it('fills the set actions with the colour of the kind and writes them in the background colour', async () => {
+    await renderFoot(conclude, { color: colors.warmup });
+    const button = screen.getByRole('button', { name: 'Concluir série' });
+    expect(button).toHaveStyle({ backgroundColor: colors.warmup });
+    expect(screen.getByText('Concluir série')).toHaveStyle({ color: colors.background });
+    expect(screen.getByTestId('foot-icon-check', hidden).props.stroke).toBe(colors.background);
+  });
+
+  it('writes "Próximo exercício ›" with the name under it, and says both to the screen reader', async () => {
+    const { onPress } = await renderFoot(
+      { type: 'nextExercise', position: 1 },
+      { nextName: 'Voador' },
+    );
+    const button = screen.getByRole('button', { name: 'Próximo exercício, Voador' });
+    expect(button).toHaveStyle({ backgroundColor: colors.accent });
+    expect(within(button).getByText('Próximo exercício ›')).toHaveStyle({
+      color: colors.background,
+    });
+    expect(within(button).getByText('Voador')).toBeOnTheScreen();
+    expect(screen.queryByTestId(/^foot-icon-/, hidden)).toBeNull();
+    await fireEvent.press(button);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('outlines "Encerrar treino" in the accent, and "Voltar" in the line colour', async () => {
+    const finish = await renderFoot({ type: 'finish' });
+    const end = screen.getByRole('button', { name: 'Encerrar treino' });
+    expect(end).toHaveStyle({ borderColor: colors.accent, borderWidth: 1.5 });
+    expect(end).not.toHaveStyle({ backgroundColor: colors.accent });
+    expect(within(end).getByText('Encerrar treino')).toHaveStyle({ color: colors.accent });
+    expect(within(end).getByTestId('foot-icon-finish', hidden)).toBeOnTheScreen();
+    await finish.unmount();
+
+    await renderFoot({ type: 'back' });
+    const back = screen.getByRole('button', { name: 'Voltar' });
+    expect(back).toHaveStyle({ borderColor: colors.line2 });
+    expect(within(back).getByText('Voltar')).toHaveStyle({ color: colors.text });
+    expect(within(back).getByTestId('foot-icon-back', hidden)).toBeOnTheScreen();
+  });
+
+  it('takes no press while disabled', async () => {
+    const { onPress } = await renderFoot(conclude, { enabled: false });
+    const button = screen.getByRole('button', { name: 'Concluir série' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveStyle({ opacity: 0.4 });
+    await fireEvent.press(button);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  describe('after the action changes', () => {
+    let now: jest.SpyInstance<number, []>;
+    let at = 1_000_000;
+    beforeEach(() => {
+      at = 1_000_000;
+      now = jest.spyOn(Date, 'now').mockImplementation(() => at);
+    });
+    afterEach(() => now.mockRestore());
+
+    it('ignores presses for 500 ms after the action changes, and not on the first action', async () => {
+      const onPress = jest.fn();
+      const props = { color: colors.accent, enabled: true, nextName: 'Voador', onPress };
+      const view = await render(<LogSetFoot action={conclude} {...props} />);
+      // The first action after mounting has no guard.
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
+      expect(onPress).toHaveBeenCalledTimes(1);
+
+      await view.rerender(<LogSetFoot action={{ type: 'nextExercise', position: 1 }} {...props} />);
+      const next = screen.getByRole('button', { name: 'Próximo exercício, Voador' });
+      at += 100;
+      await fireEvent.press(next);
+      expect(onPress).toHaveBeenCalledTimes(1);
+
+      at += ACTION_CHANGE_GUARD_MS - 100 - 1;
+      await fireEvent.press(next);
+      expect(onPress).toHaveBeenCalledTimes(1);
+
+      at += 1;
+      await fireEvent.press(next);
+      expect(onPress).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not guard a new action of the same type', async () => {
+      const onPress = jest.fn();
+      const props = { color: colors.accent, enabled: true, onPress };
+      const view = await render(<LogSetFoot action={conclude} {...props} />);
+      await view.rerender(<LogSetFoot action={{ type: 'conclude' }} {...props} />);
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+  });
+});

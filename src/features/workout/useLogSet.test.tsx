@@ -497,20 +497,6 @@ describe('useLogSet', () => {
     expect(sets.filter((set) => set.completedAt !== null)).toHaveLength(1);
   });
 
-  it('confirms with the numbers of the pad in place of the ones on the card', async () => {
-    const db = seededDb();
-    const workoutId = startWorkout(db);
-    const { result } = await renderLogSet(db, workoutId);
-
-    expect(result.current.canConfirmWith({ reps: 0 })).toBe(false);
-    expect(result.current.canConfirmWith({ loadGrams: 22_500 })).toBe(true);
-    await act(async () => result.current.confirm({ loadGrams: 22_500, reps: 9 }));
-
-    expect(setsOf(db, workoutId)[0]).toMatchObject({ loadGrams: 22_500, reps: 9 });
-    expect(result.current.ordinal).toBe(1);
-    expect(result.current.kind).toBe('work');
-  });
-
   it('ignores every write for the cooldown after one went through, then accepts them again', async () => {
     const db = seededDb();
     const workoutId = startWorkout(db);
@@ -669,6 +655,56 @@ describe('useLogSet', () => {
     await act(async () => result.current.setLoad(50_000));
     await act(async () => result.current.setKind('work'));
     expect(result.current.loadGrams).toBe(50_000);
+  });
+
+  it('leaves the correction when the set under correction is pressed again', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.confirm());
+    const [warmup] = setsOf(db, workoutId);
+
+    await act(async () => result.current.pressItem(warmup?.id ?? ''));
+    expect(result.current.mode).toBe('correct');
+    await act(async () => result.current.setLoad(90_000));
+    expect(result.current.loadGrams).toBe(90_000);
+
+    await act(async () => result.current.pressItem(warmup?.id ?? ''));
+
+    // Back on the set of the turn, with what was adjusted dropped and nothing written.
+    expect(result.current.mode).toBe('record');
+    expect(result.current.kind).toBe('work');
+    expect(result.current.loadGrams).not.toBe(90_000);
+    expect(setsOf(db, workoutId)[0]).toMatchObject({ loadGrams: 20_000 });
+  });
+
+  it('goes back to the card of a done exercise when the set under correction is pressed again', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    for (let done = 0; done < 4; done += 1) await act(async () => result.current.confirm());
+    expect(result.current.exerciseComplete).toBe(true);
+    const [warmup] = setsOf(db, workoutId);
+
+    await act(async () => result.current.pressItem(warmup?.id ?? ''));
+    expect(result.current.exerciseComplete).toBe(false);
+    expect(result.current.mode).toBe('correct');
+    await act(async () => result.current.pressItem(warmup?.id ?? ''));
+
+    expect(result.current.exerciseComplete).toBe(true);
+  });
+
+  it('keeps the adjustments when a pending set already chosen is pressed again', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    const [warmup] = setsOf(db, workoutId);
+    await act(async () => result.current.setLoad(33_000));
+
+    await act(async () => result.current.pressItem(warmup?.id ?? ''));
+
+    expect(result.current.mode).toBe('record');
+    expect(result.current.loadGrams).toBe(33_000);
   });
 });
 
@@ -976,6 +1012,50 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     });
   });
 
+  it('gives the step of a timed set: start, running, then the fields once the time is marked', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startTimedWorkout(db));
+
+    expect(result.current.timedStep).toBe('start');
+    await act(async () => result.current.startStopwatch());
+    expect(result.current.timedStep).toBe('running');
+    jest.setSystemTime(NOW + 12_000);
+    await act(async () => result.current.stopStopwatch());
+    expect(result.current.timedStep).toBe('fields');
+
+    // Another set drops the time: back to the start. A time typed marks it too.
+    await act(async () => result.current.pressItem('add'));
+    expect(result.current.timedStep).toBe('start');
+    await act(async () => result.current.setSeconds(30));
+    expect(result.current.timedStep).toBe('fields');
+  });
+
+  it('gives the fields for a set by repetitions, and the start for one switched to time', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startRepsWorkout(db));
+
+    expect(result.current.timedStep).toBe('fields');
+    await act(async () => result.current.setMeasure('time'));
+    expect(result.current.timedStep).toBe('start');
+    await act(async () => result.current.setMeasure('reps'));
+    expect(result.current.timedStep).toBe('fields');
+  });
+
+  it('gives the start for a done set switched to time while corrected', async () => {
+    const db = seededDb();
+    const { result } = await renderLogSet(db, startRepsWorkout(db));
+    await act(async () => result.current.confirm());
+    await act(async () =>
+      result.current.pressItem(setsOf(db, result.current.workout?.id ?? '')[0]?.id ?? ''),
+    );
+    expect(result.current.mode).toBe('correct');
+    expect(result.current.timedStep).toBe('fields');
+
+    await act(async () => result.current.setMeasure('time'));
+
+    expect(result.current.timedStep).toBe('start');
+  });
+
   it('writes nothing while the stopwatch runs', async () => {
     const db = seededDb();
     const workoutId = startTimedWorkout(db);
@@ -983,22 +1063,26 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
 
     await act(async () => result.current.startStopwatch());
     expect(result.current.canConfirm).toBe(false);
-    expect(result.current.canConfirmWith({ seconds: 45 })).toBe(false);
-    await act(async () => result.current.confirm({ seconds: 45 }));
+    await act(async () => result.current.setSeconds(45));
+    expect(result.current.canConfirm).toBe(false);
+    await act(async () => result.current.confirm());
 
     expect(doneCount(db, workoutId)).toBe(0);
     expect(result.current.stopwatch.running).toBe(true);
   });
 
-  it('saves a timed set with the seconds on the pad', async () => {
+  it('saves a timed set with the seconds marked, refusing 0 and 6000', async () => {
     const db = seededDb();
     const workoutId = startTimedWorkout(db);
     const { result } = await renderLogSet(db, workoutId);
 
-    expect(result.current.canConfirmWith({ seconds: 0 })).toBe(false);
-    expect(result.current.canConfirmWith({ seconds: 6_000 })).toBe(false);
-    expect(result.current.canConfirmWith({ seconds: 45 })).toBe(true);
-    await act(async () => result.current.confirm({ seconds: 45 }));
+    await act(async () => result.current.setSeconds(0));
+    expect(result.current.canConfirm).toBe(false);
+    await act(async () => result.current.setSeconds(6_000));
+    expect(result.current.canConfirm).toBe(false);
+    await act(async () => result.current.setSeconds(45));
+    expect(result.current.canConfirm).toBe(true);
+    await act(async () => result.current.confirm());
 
     expect(setsOf(db, workoutId)[0]).toMatchObject({
       measure: 'time',
@@ -1036,7 +1120,8 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     const { result } = await renderLogSet(db, workoutId);
 
     await act(async () => result.current.setMeasure('time'));
-    await act(async () => result.current.confirm({ seconds: 30 }));
+    await act(async () => result.current.setSeconds(30));
+    await act(async () => result.current.confirm());
 
     const [first, second] = setsOf(db, workoutId);
     expect(first).toMatchObject({ measure: 'time', seconds: 30, reps: null, loadGrams: 20_000 });
@@ -1063,7 +1148,8 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     const db = seededDb();
     const workoutId = startTimedWorkout(db);
     const { result } = await renderLogSet(db, workoutId);
-    await act(async () => result.current.confirm({ seconds: 30 }));
+    await act(async () => result.current.setSeconds(30));
+    await act(async () => result.current.confirm());
     const [first] = setsOf(db, workoutId);
 
     await act(async () => result.current.pressItem(first?.id ?? ''));
@@ -1087,7 +1173,8 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     const db = seededDb();
     const workoutId = startTimedWorkout(db);
     const { result } = await renderLogSet(db, workoutId);
-    await act(async () => result.current.confirm({ seconds: 30 }));
+    await act(async () => result.current.setSeconds(30));
+    await act(async () => result.current.confirm());
     await act(async () => result.current.pressItem(setsOf(db, workoutId)[0]?.id ?? ''));
 
     await act(async () => result.current.setMeasure('reps'));
@@ -1112,7 +1199,8 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
 
     expect(result.current.prefillSeconds).toBe(50);
     expect(result.current.seconds).toBeNull();
-    await act(async () => result.current.confirm({ seconds: 48 }));
+    await act(async () => result.current.setSeconds(48));
+    await act(async () => result.current.confirm());
     expect(result.current.prefillSeconds).toBe(55);
 
     const other = seededDb();
@@ -1144,9 +1232,11 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     const [first, second] = setsOf(db, workoutId);
 
     // A timed exercise with one set done by time, one done by repetitions and one to do.
-    await act(async () => result.current.confirm({ seconds: 48 }));
+    await act(async () => result.current.setSeconds(48));
+    await act(async () => result.current.confirm());
     await act(async () => result.current.setMeasure('reps'));
-    await act(async () => result.current.confirm({ reps: 9 }));
+    await act(async () => result.current.setReps(9));
+    await act(async () => result.current.confirm());
     expect(first?.id).toBeDefined();
     expect(second?.id).toBeDefined();
     const items = result.current.items;

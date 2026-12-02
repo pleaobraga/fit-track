@@ -113,8 +113,15 @@ function withExercise(
   );
 }
 
-/** The text typed in the name field of a variation; the repository cleans it up on saving. */
-export function setVariationNameAt(draft: RoutineDraft, index: number, name: string): RoutineDraft {
+/**
+ * The text typed in the name field of a variation; the repository cleans it up on saving.
+ * `null` takes the custom name away, so the variation goes back to its automatic label.
+ */
+export function setVariationNameAt(
+  draft: RoutineDraft,
+  index: number,
+  name: string | null,
+): RoutineDraft {
   return withVariation(draft, index, (variation) => ({ ...variation, name }));
 }
 

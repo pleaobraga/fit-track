@@ -394,6 +394,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       // were stored with, and a set not stored yet by the exercise's own.
       measure: slot.current ? measure : (set?.measure ?? exercise?.defaultMeasure ?? 'reps'),
       label: slot.label,
+      // A stored set, done or not, may be removed unless it is the only one of the exercise.
+      removable: slot.setId !== null && canRemove,
       today: doneSet
         ? { loadGrams: doneSet.loadGrams, reps: doneSet.reps, seconds: doneSet.seconds }
         : slot.current

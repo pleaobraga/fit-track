@@ -568,6 +568,32 @@ describe('useLogSet', () => {
     expect(listErrors(db)).toEqual([]);
   });
 
+  it('marks the stored plates as removable, never the dashed or the provisional one', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId);
+    const removableOf = () =>
+      result.current.items.map((item) => [item.key, item.removable ?? false]);
+    const ids = setsOf(db, workoutId).map((set) => set.id);
+
+    // Done or not, every stored set; the dashed plate that offers one more is not one.
+    await act(async () => result.current.confirm());
+    expect(removableOf()).toEqual([...ids.map((id) => [id, true]), ['add', false]]);
+
+    // The provisional set of "one more" is not stored yet: nothing to remove.
+    await act(async () => result.current.pressItem('add'));
+    expect(result.current.items.find((item) => item.key === 'tentative')?.removable).toBe(false);
+    expect(result.current.items.filter((item) => item.removable)).toHaveLength(ids.length);
+  });
+
+  it('marks no plate of the only set of an exercise as removable', async () => {
+    const db = seededDb();
+    const workoutId = startWorkout(db);
+    const { result } = await renderLogSet(db, workoutId, 1);
+
+    expect(result.current.items.some((item) => item.removable)).toBe(false);
+  });
+
   it('does nothing for a set that is not in the exercise', async () => {
     const db = seededDb();
     const workoutId = startWorkout(db);

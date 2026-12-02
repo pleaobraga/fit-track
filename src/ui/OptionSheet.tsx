@@ -29,6 +29,8 @@ type Props<T extends string | number> = {
   value?: T;
   /** The button under the list: "Cancelar" when left out. */
   closeLabel?: string;
+  /** A row under the options, in the accent colour with its icon, that is not a choice (mockup 39, "+ Novo local"). */
+  action?: { label: string; icon: IconName; onPress: () => void };
   onSelect: (value: T) => void;
   onClose: () => void;
 };
@@ -41,6 +43,7 @@ export function OptionSheet<T extends string | number>({
   options,
   value,
   closeLabel,
+  action,
   onSelect,
   onClose,
 }: Props<T>) {
@@ -125,6 +128,23 @@ export function OptionSheet<T extends string | number>({
             );
           })}
         </View>
+        {action ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={action.onPress}
+            style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+          >
+            <Icon
+              name={action.icon}
+              size={20}
+              color={colors.accent}
+              testID={`option-icon-${action.icon}`}
+            />
+            <AppText variant="body" color={colors.accent}>
+              {action.label}
+            </AppText>
+          </Pressable>
+        ) : null}
         <View style={styles.cancel}>
           <Button label={closeLabel ?? 'Cancelar'} variant="tonal" onPress={onClose} />
         </View>

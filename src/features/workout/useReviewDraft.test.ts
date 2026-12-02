@@ -308,15 +308,18 @@ describe('useReviewDraft place', () => {
     const routineId = saveTestRoutine(db);
     const otherId = saveTestRoutine(db, { name: 'Ficha B' });
     const smartFit = createPlace(db, 'Smart Fit Centro');
+    const bluefit = createPlace(db, 'Bluefit Savassi');
     workoutsAt(db, routineId, [{ day: 20, placeId: smartFit.id }]);
     const { result } = await renderDraft(db, routineId);
-    expect(result.current.review?.place).toEqual(smartFit);
-
-    await act(async () => result.current.selectVariation(1));
-    expect(result.current.review?.place).toEqual(smartFit);
+    await act(async () => result.current.selectPlace(bluefit));
 
     await act(async () => result.current.selectRoutine(otherId));
     expect(result.current.review?.routineId).toBe(otherId);
-    expect(result.current.review?.place).toEqual(smartFit);
+    expect(result.current.review?.place).toEqual(bluefit);
+
+    await act(async () => result.current.selectRoutine(routineId));
+    await act(async () => result.current.selectVariation(1));
+    expect(result.current.review?.variationIndex).toBe(1);
+    expect(result.current.review?.place).toEqual(bluefit);
   });
 });

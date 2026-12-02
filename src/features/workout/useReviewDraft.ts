@@ -142,19 +142,17 @@ export type Review = {
   place: Place | null;
 };
 
-/** The routine as stored, to start a variation over, and what is on the screen from it. */
-type Opened = { draft: RoutineDraft; review: Review };
+/**
+ * The routine as stored, to start a variation over, and what is on the screen from it. The place is
+ * kept apart: it outlives a change of routine or variation.
+ */
+type Opened = { draft: RoutineDraft; review: Omit<Review, 'place'> };
 
 /**
  * The routine opened on its next variation, or on the one due on `date` (a past day a workout is
- * launched for), at `place`; `null` when it does not exist.
+ * launched for); `null` when it does not exist.
  */
-function openRoutine(
-  db: Db,
-  routineId: string,
-  date: string | null,
-  place: Place | null,
-): Opened | null {
+function openRoutine(db: Db, routineId: string, date: string | null): Opened | null {
   const stored = getRoutineDraft(db, routineId);
   if (!stored) return null;
   const { draft } = stored;
@@ -164,7 +162,7 @@ function openRoutine(
     date === null
       ? nextVariationIndex(db, routineId, variationCount)
       : variationDueOn(db, routineId, variationCount, date);
-  const review: Review = {
+  const review: Opened['review'] = {
     routineId,
     routineName: draft.name,
     variationCount,
@@ -174,7 +172,6 @@ function openRoutine(
     restSeconds: draft.restSeconds ?? settings.defaultRestSeconds,
     secondsPerSet: settings.secondsPerSet,
     list: reviewExercises(draft, nextIndex),
-    place,
   };
   return { draft, review };
 }
@@ -219,27 +216,30 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
   // be reported by the effect below: reporting shows a toast, which does not belong in a render.
   const [first] = useState<{
     opened: Opened | null;
+    place: Place | null;
     options: StartOption[];
     nextDates: Record<string, string>;
     failure: unknown;
   }>(() => {
     try {
-      const opened = openRoutine(db, routineId, date, lastUsedPlace(db));
+      const opened = openRoutine(db, routineId, date);
       if (opened === null) {
         const failure = new Error(`Routine not found: ${routineId}`);
-        return { opened, options: [], nextDates: {}, failure };
+        return { opened, place: null, options: [], nextDates: {}, failure };
       }
       return {
         opened,
+        place: lastUsedPlace(db),
         options: listStartOptions(db),
         nextDates: getNextPlannedDates(db, todayIsoDate()),
         failure: null,
       };
     } catch (failure) {
-      return { opened: null, options: [], nextDates: {}, failure };
+      return { opened: null, place: null, options: [], nextDates: {}, failure };
     }
   });
   const [opened, setOpened] = useState(first.opened);
+  const [place, selectPlace] = useState<Place | null>(first.place);
   const { options, nextDates } = first;
 
   useEffect(() => {
@@ -248,7 +248,7 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     }
   }, [first]);
 
-  const review = opened?.review ?? null;
+  const review = opened ? { ...opened.review, place } : null;
 
   const selectVariation = useCallback(
     (index: number) =>
@@ -270,23 +270,14 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
   const selectRoutine = useCallback(
     (id: string) => {
       try {
-        const place = opened?.review.place ?? null;
-        const next = openRoutine(db, id, date, place);
+        const next = openRoutine(db, id, date);
         if (next === null) throw new Error(`Routine not found: ${id}`);
         setOpened(next);
       } catch (error) {
         reportError(error, { screen: SCREEN, action: 'trocar ficha' });
       }
     },
-    [db, date, opened],
-  );
-
-  const selectPlace = useCallback(
-    (place: Place | null) =>
-      setOpened((current) =>
-        current === null ? current : { draft: current.draft, review: { ...current.review, place } },
-      ),
-    [],
+    [db, date],
   );
 
   const changeList = useCallback(

@@ -124,7 +124,7 @@ export function SetCard({
               <LoadTypeLine
                 loadType={logSet.loadType}
                 loadGrams={loadGrams}
-                onPress={onPressUnit && onPressLoadType}
+                onPress={editing ? undefined : onPressLoadType}
               />
             </View>
             {timed ? (

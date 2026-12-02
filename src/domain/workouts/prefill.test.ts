@@ -519,9 +519,10 @@ describe('the load type of the card', () => {
   });
 
   it('applies today’s difference within one type', () => {
-    // Last time 40 kg total (20 a side) twice; today the first set was 22,5 a side.
+    // Last time 40 kg total (20 a side) twice; today the first set was recorded as 45 kg total
+    // (22,5 a side), so `setsIn` has to convert it for the difference to be 2,5 and not 25.
     const last = lastTime(past('work', 40, 10), past('work', 40, 10));
-    const todays = [{ ...done('work', 22.5, 10), loadType: 'per_side' as const }, pending('work')];
+    const todays = [{ ...done('work', 45, 10), loadType: 'total' as const }, pending('work')];
     expect(
       prefill({
         sets: setsIn(todays, 'per_side'),

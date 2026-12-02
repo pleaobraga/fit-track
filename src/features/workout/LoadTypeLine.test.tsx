@@ -35,6 +35,34 @@ describe('LoadTypeLine', () => {
     expect(screen.getByRole('button', { name: 'Tipo de carga: cada lado' })).toBeOnTheScreen();
   });
 
+  it('leaves the sum out for a load of zero', async () => {
+    await render(<LoadTypeLine loadType="per_side" loadGrams={0} onPress={jest.fn()} />);
+
+    expect(screen.getByText('cada lado')).toBeOnTheScreen();
+    expect(screen.queryByText('no total', { exact: false })).not.toBeOnTheScreen();
+    expect(screen.queryByText('0 kg')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tipo de carga: cada lado' })).toBeOnTheScreen();
+  });
+
+  it('shows the sum from any load above zero', async () => {
+    await render(<LoadTypeLine loadType="per_side" loadGrams={100} onPress={jest.fn()} />);
+
+    expect(screen.getByText('0,2 kg')).toHaveStyle({ color: colors.accent });
+    expect(screen.getByText('no total', { exact: false })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Tipo de carga: cada lado, 0,2 kg no total' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('does not cap the sum of the largest load', async () => {
+    await render(<LoadTypeLine loadType="per_side" loadGrams={999_900} onPress={jest.fn()} />);
+
+    expect(screen.getByText('1999,8 kg')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Tipo de carga: cada lado, 1999,8 kg no total' }),
+    ).toBeOnTheScreen();
+  });
+
   it('is a button that says the type and the sum, and plain text without onPress', async () => {
     const onPress = jest.fn();
     const { rerender } = await render(

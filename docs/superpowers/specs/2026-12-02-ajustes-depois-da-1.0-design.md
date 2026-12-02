@@ -71,6 +71,7 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 - Numa série já feita que é passada para tempo durante a correção, o pé é "Iniciar cronômetro". (proposta, do plano)
 - Tocar de novo na série em correção sai da correção e volta à série da vez. (decidido pelo usuário em 02/12/2026)
 - Depois de "+ Mais uma série" não há caminho de volta além de tocar num halter já feito ou nas setas do alto; a tela não ganha um botão para isso. (decidido pelo usuário em 02/12/2026)
+- O botão do pé tem 56 de altura, com letra 18 e ícone 20 (era 64, com letra 20); no celular o de 64 ficou grande demais. Tela 41, opção B. (decidido pelo usuário em 02/12/2026)
 
 ### Remover uma série
 

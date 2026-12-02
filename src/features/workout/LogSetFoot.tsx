@@ -140,7 +140,7 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
         !enabled && styles.disabled,
       ]}
     >
-      <Icon name={icon} size={22} color={textColor} testID={`foot-icon-${icon}`} />
+      <Icon name={icon} size={20} color={textColor} testID={`foot-icon-${icon}`} />
       <AppText variant="heading" color={textColor} style={styles.label}>
         {label}
       </AppText>
@@ -151,7 +151,7 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
 const styles = StyleSheet.create({
   foot: { paddingTop: spacing.sm },
   button: {
-    minHeight: 64,
+    minHeight: 56,
     borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   next: { backgroundColor: colors.accent, paddingHorizontal: spacing.lg },
   finish: { borderWidth: 1.5, borderColor: colors.accent },
   back: { borderWidth: 1.5, borderColor: colors.line2 },
-  label: { fontFamily: fontFamilies.semiBold, fontSize: 20 },
+  label: { fontFamily: fontFamilies.semiBold, fontSize: 18 },
   nextName: { opacity: 0.75 },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.4 },

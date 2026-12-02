@@ -52,12 +52,14 @@ function finishedWorkout(
     count?: number;
     loadGrams?: number;
     reps?: number;
+    placeId?: string | null;
   },
 ): string {
   const id = startTestWorkout(db, {
     routineId: opts.routineId,
     variationIndex: opts.variationIndex,
     now: opts.at,
+    placeId: opts.placeId,
   });
   const sets = (getWorkout(db, id)?.exercises ?? []).flatMap((exercise) => exercise.sets);
   sets.slice(0, opts.count ?? sets.length).forEach((set, index) => {
@@ -404,11 +406,19 @@ describe('getLastTimes', () => {
     const rowing = getWorkout(db, noSetOfIt)?.exercises[1]?.sets[0];
     completeSet(db, rowing!.id, { kind: 'warmup', loadGrams: 10_000, reps: 10 }, day(20) + minute);
     finishWorkout(db, noSetOfIt);
-    expect(getLastTimes(db, query('none'))).toEqual({ sameVariation: null, anywhere: null });
+    expect(getLastTimes(db, query('none'))).toEqual({
+      sameVariation: null,
+      anywhere: null,
+      elsewhere: null,
+    });
 
     // a finished workout that is excluded, and one in progress with a done set
     const excluded = finishedWorkout(db, { routineId, at: day(22), count: 1 });
-    expect(getLastTimes(db, query(excluded))).toEqual({ sameVariation: null, anywhere: null });
+    expect(getLastTimes(db, query(excluded))).toEqual({
+      sameVariation: null,
+      anywhere: null,
+      elsewhere: null,
+    });
 
     const running = startTestWorkout(db, { routineId, now: day(25) });
     const firstSet = getWorkout(db, running)?.exercises[0]?.sets[0];
@@ -445,7 +455,11 @@ describe('getLastTimes', () => {
       const second = finishedWorkout(db, { routineId, at: day(22), loadGrams: 60_000 });
       const third = finishedWorkout(db, { routineId, at: day(25), loadGrams: 80_000 });
 
-      expect(lastBefore(db, routineId, first)).toEqual({ sameVariation: null, anywhere: null });
+      expect(lastBefore(db, routineId, first)).toEqual({
+        sameVariation: null,
+        anywhere: null,
+        elsewhere: null,
+      });
       expect(lastBefore(db, routineId, second).sameVariation?.startedAt).toBe(day(20));
       expect(lastBefore(db, routineId, second).anywhere?.startedAt).toBe(day(20));
       expect(lastBefore(db, routineId, third).sameVariation?.startedAt).toBe(day(22));
@@ -496,7 +510,11 @@ describe('getLastTimes', () => {
         finishedWorkout(db, { routineId, at: day(20, 18), loadGrams: 60_000 }),
       );
 
-      expect(lastBefore(db, routineId, morning)).toEqual({ sameVariation: null, anywhere: null });
+      expect(lastBefore(db, routineId, morning)).toEqual({
+        sameVariation: null,
+        anywhere: null,
+        elsewhere: null,
+      });
       expect(lastBefore(db, routineId, evening).sameVariation?.startedAt).toBe(day(20, 8));
     });
 
@@ -515,6 +533,126 @@ describe('getLastTimes', () => {
           excludeWorkoutId: middle,
         }).sameVariation?.startedAt,
       ).toBe(day(25));
+    });
+  });
+
+  describe('at the place of the workout', () => {
+    /** The last times for a workout (not yet started, so not excluded by id) at `placeId`. */
+    const lastAt = (db: Db, routineId: string, placeId?: string | null) =>
+      getLastTimes(db, {
+        exerciseId: legPress(db),
+        routineId,
+        variationIndex: 0,
+        excludeWorkoutId: 'none',
+        placeId,
+      });
+
+    it('finds the last times among the workouts at the place of the workout', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const a = createPlace(db, 'Smart Fit Centro');
+      const b = createPlace(db, 'Bluefit Savassi');
+      finishedWorkout(db, { routineId, at: day(20), placeId: a.id, loadGrams: 40_000 });
+      finishedWorkout(db, { routineId, at: day(22), loadGrams: 50_000 });
+      finishedWorkout(db, { routineId, at: day(23), placeId: b.id, loadGrams: 60_000 });
+
+      const last = lastAt(db, routineId, a.id);
+
+      expect(last.sameVariation?.startedAt).toBe(day(20));
+      expect(last.sameVariation?.sets[0]).toMatchObject({ loadGrams: 40_000 });
+      expect(last.anywhere?.startedAt).toBe(day(20));
+      expect(last.elsewhere).toBeNull();
+    });
+
+    it('finds the last times among the workouts without place for a workout without place', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const a = createPlace(db, 'Smart Fit Centro');
+      const b = createPlace(db, 'Bluefit Savassi');
+      finishedWorkout(db, { routineId, at: day(20), placeId: a.id });
+      finishedWorkout(db, { routineId, at: day(22) });
+      finishedWorkout(db, { routineId, at: day(23), placeId: b.id });
+
+      for (const last of [lastAt(db, routineId, null), lastAt(db, routineId)]) {
+        expect(last.sameVariation?.startedAt).toBe(day(22));
+        expect(last.anywhere?.startedAt).toBe(day(22));
+        expect(last.elsewhere).toBeNull();
+      }
+    });
+
+    it('gives the last time elsewhere only when the place has none', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const a = createPlace(db, 'Smart Fit Centro');
+      const b = createPlace(db, 'Bluefit Savassi');
+      const c = createPlace(db, 'Academia do Bairro');
+      finishedWorkout(db, { routineId, at: day(20), placeId: a.id });
+      finishedWorkout(db, { routineId, at: day(22) });
+      finishedWorkout(db, { routineId, at: day(23), placeId: b.id, loadGrams: 70_000 });
+
+      const atC = lastAt(db, routineId, c.id);
+
+      expect(atC.sameVariation).toBeNull();
+      expect(atC.anywhere).toBeNull();
+      expect(atC.elsewhere?.startedAt).toBe(day(23));
+      expect(atC.elsewhere?.sets[0]).toMatchObject({ loadGrams: 70_000 });
+      expect(lastAt(db, routineId, a.id).elsewhere).toBeNull();
+    });
+
+    it('takes a workout without place as the last time elsewhere of a place', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const a = createPlace(db, 'Smart Fit Centro');
+      finishedWorkout(db, { routineId, at: day(22), loadGrams: 55_000 });
+
+      const last = lastAt(db, routineId, a.id);
+
+      expect(last.sameVariation).toBeNull();
+      expect(last.anywhere).toBeNull();
+      expect(last.elsewhere?.startedAt).toBe(day(22));
+    });
+
+    it('reads no last time elsewhere when the exercise was done here in another routine', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const otherRoutineId = saveTestRoutine(db, { name: 'Ficha B' });
+      const a = createPlace(db, 'Smart Fit Centro');
+      const b = createPlace(db, 'Bluefit Savassi');
+      finishedWorkout(db, { routineId: otherRoutineId, at: day(20), placeId: a.id });
+      finishedWorkout(db, { routineId, at: day(23), placeId: b.id });
+
+      const last = lastAt(db, routineId, a.id);
+
+      expect(last.sameVariation).toBeNull();
+      expect(last.anywhere?.startedAt).toBe(day(20));
+      expect(last.elsewhere).toBeNull();
+    });
+
+    it('bounds the last time elsewhere by `before`, as the others', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const a = createPlace(db, 'Smart Fit Centro');
+      const b = createPlace(db, 'Bluefit Savassi');
+      const c = createPlace(db, 'Academia do Bairro');
+      finishedWorkout(db, { routineId, at: day(20), placeId: a.id });
+      const corrected = finishedWorkout(db, { routineId, at: day(21), placeId: c.id });
+      finishedWorkout(db, { routineId, at: day(23), placeId: b.id });
+      finishedWorkout(db, { routineId, at: day(25) });
+      const workout = getWorkout(db, corrected);
+      if (!workout) throw new Error('No workout');
+
+      const last = getLastTimes(db, {
+        exerciseId: legPress(db),
+        routineId,
+        variationIndex: 0,
+        excludeWorkoutId: corrected,
+        placeId: c.id,
+        before: { date: workout.date, startedAt: workout.startedAt },
+      });
+
+      expect(last.sameVariation).toBeNull();
+      expect(last.anywhere).toBeNull();
+      expect(last.elsewhere?.startedAt).toBe(day(20));
     });
   });
 

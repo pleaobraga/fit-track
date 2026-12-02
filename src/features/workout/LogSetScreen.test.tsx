@@ -833,6 +833,24 @@ describe('LogSetScreen', () => {
     expect(screen.getByTestId(`plate-bar-item-${work1?.id}`)).toBeOnTheScreen();
   });
 
+  it('does not offer "Remover série" while the number pad is open, and offers it again after', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await conclude();
+    const [warmup] = setsOf(setup.db, setup.workoutId);
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
+    const remove = () => screen.queryByRole('button', { name: 'Remover série' });
+    expect(remove()).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByLabelText(/^Repetições, .*, toque para digitar$/));
+
+    expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
+    expect(remove()).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+    expect(remove()).toBeOnTheScreen();
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
+  });
+
   it('greys out "Remover série" on the only set of an exercise', async () => {
     const setup = fixture();
     await renderLogSet(setup, 1);

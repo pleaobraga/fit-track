@@ -35,7 +35,8 @@ import { footAction } from './footAction';
 import { LogSetFoot } from './LogSetFoot';
 import { NumberPad } from './NumberPad';
 import { parsePadValue, pressKey, type PadKey, type PadMode } from './numberPadInput';
-import { PlateBar } from './PlateBar';
+import { PlateBar, type PlateAnchor } from './PlateBar';
+import { RemoveSetOverlay } from './RemoveSetOverlay';
 import { kindColor, SetCard, type Editing } from './SetCard';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
@@ -122,6 +123,8 @@ export default function LogSetScreen() {
   const [skipAsked, setSkipAsked] = useState(false);
   const [endAsked, setEndAsked] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
+  // The plate held to remove its set, and where it is in the window once it is measured.
+  const [armed, setArmed] = useState<{ key: string; anchor: PlateAnchor | null } | null>(null);
 
   const attempt = useAttempt(SCREEN);
   const toast = useToast();
@@ -228,6 +231,18 @@ export default function LogSetScreen() {
         onChange: stepPad,
       }
     : null;
+  // The held plate, while its set is still one that can be removed.
+  const armedItem = armed
+    ? logSet.items.find((item) => item.key === armed.key && item.removable)
+    : undefined;
+  // The hold arms the plate at once; where it is arrives a moment later, and only counts if the
+  // same plate is still the one held.
+  const holdPlate = (key: string, anchor: PlateAnchor | null) =>
+    setArmed((held) => (anchor === null || held?.key === key ? { key, anchor } : held));
+  const removeArmed = () => {
+    if (armedItem) logSet.removeSet(armedItem.key);
+    setArmed(null);
+  };
   // The three inputs of the foot come from the same workout, here and nowhere else: whether the
   // exercise is complete (the card of a done exercise), where "Próximo exercício" leads (a
   // not skipped exercise with a set to do, going round the list), and whether the workout can end
@@ -403,6 +418,9 @@ export default function LogSetScreen() {
                   lastLabel={logSet.lastLabel}
                   todayLabel={logSet.todayLabel}
                   onPressItem={logSet.pressItem}
+                  armedKey={armedItem?.key}
+                  onLongPressItem={holdPlate}
+                  onRemoveItem={logSet.removeSet}
                 />
               </View>
             </>
@@ -449,6 +467,15 @@ export default function LogSetScreen() {
           onPress={pressFoot}
         />
       </PausedDim>
+
+      {armed && armedItem ? (
+        <RemoveSetOverlay
+          anchor={armed.anchor}
+          label={armedItem.label ?? 'série'}
+          onRemove={removeArmed}
+          onCancel={() => setArmed(null)}
+        />
+      ) : null}
 
       <OptionSheet
         visible={measureOpen}

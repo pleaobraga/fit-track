@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { eq } from 'drizzle-orm';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { BackHandler } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { applyWorkoutEdits, completeSet, getWorkout } from '@/db/repositories/workouts';
@@ -1938,6 +1938,168 @@ describe('LogSetScreen', () => {
   });
 });
 
+describe('LogSetScreen: removing a set by holding its plate', () => {
+  const holdPlate = (setId: string | undefined) =>
+    fireEvent(screen.getByTestId(`plate-bar-item-${setId}`), 'longPress');
+  const hint = () =>
+    screen.queryByText('Toque no X para remover a série · toque fora para cancelar');
+  const anyX = () => screen.queryByLabelText(/^Remover (aquec|trab)\./);
+
+  it('shows the X after a long press on a pending set, and removes the set on the X', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , , third] = setsOf(setup.db, setup.workoutId);
+    expect(anyX()).not.toBeOnTheScreen();
+
+    await holdPlate(third?.id);
+
+    expect(hint()).toBeOnTheScreen();
+    // Nothing is removed by the long press itself.
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 3' }));
+
+    const sets = setsOf(setup.db, setup.workoutId);
+    expect(sets).toHaveLength(3);
+    expect(sets.map((set) => set.id)).not.toContain(third?.id);
+    expect(screen.getByText('3 séries: 1 aquec. + 2 trab.')).toBeOnTheScreen();
+    expect(hint()).not.toBeOnTheScreen();
+    expect(anyX()).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Cancelar remoção' })).not.toBeOnTheScreen();
+  });
+
+  it('places the X at the corner of the plate once the plate is measured', async () => {
+    const measure = jest
+      .spyOn(View.prototype, 'measureInWindow')
+
+      .mockImplementation((...args: unknown[]) => {
+        const [callback] = args;
+        if (typeof callback === 'function') callback(120, 340, 50, 34);
+      });
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , , third] = setsOf(setup.db, setup.workoutId);
+
+    await holdPlate(third?.id);
+
+    const x = screen.getByRole('button', { name: 'Remover trab. 3' });
+    expect(StyleSheet.flatten(x.props.style)).toMatchObject({ left: 156, top: 328 });
+    measure.mockRestore();
+  });
+
+  it('removes a done set the same way: it leaves the workout, with what was recorded', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await conclude();
+    const [warmup] = setsOf(setup.db, setup.workoutId);
+    expect(warmup?.completedAt).not.toBeNull();
+
+    await holdPlate(warmup?.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover aquec. 1' }));
+
+    const sets = setsOf(setup.db, setup.workoutId);
+    expect(sets.map((set) => set.id)).not.toContain(warmup?.id);
+    expect(sets).toHaveLength(3);
+    expect(sets.some((set) => set.completedAt !== null)).toBe(false);
+    expect(screen.getByText('3 séries: 3 trab.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+  });
+
+  it('cancels on a press anywhere else, and the set stays', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , , third] = setsOf(setup.db, setup.workoutId);
+    await holdPlate(third?.id);
+    expect(hint()).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar remoção' }));
+
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
+    expect(hint()).not.toBeOnTheScreen();
+    expect(anyX()).not.toBeOnTheScreen();
+    // The tables are back.
+    expect(screen.getByTestId('plate-bar-item-' + third?.id)).toBeOnTheScreen();
+  });
+
+  it('shows no X on the only set of an exercise', async () => {
+    const setup = fixture();
+    await renderLogSet(setup, 1);
+    const [only] = setsOf(setup.db, setup.workoutId, 1);
+
+    await holdPlate(only?.id);
+
+    expect(anyX()).not.toBeOnTheScreen();
+    expect(hint()).not.toBeOnTheScreen();
+    expect(setsOf(setup.db, setup.workoutId, 1)).toHaveLength(1);
+  });
+
+  it('removes a set from the accessibility action of its plate', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , second] = setsOf(setup.db, setup.workoutId);
+
+    await fireEvent(screen.getByTestId(`plate-bar-item-${second?.id}`), 'accessibilityAction', {
+      nativeEvent: { actionName: 'remove' },
+    });
+
+    // Straight away: no X, no question.
+    expect(setsOf(setup.db, setup.workoutId).map((set) => set.id)).not.toContain(second?.id);
+    expect(hint()).not.toBeOnTheScreen();
+  });
+
+  it('offers the accessibility action on no plate of the only set of an exercise', async () => {
+    const setup = fixture();
+    await renderLogSet(setup, 1);
+    const [only] = setsOf(setup.db, setup.workoutId, 1);
+    const plate = screen.getByTestId(`plate-bar-item-${only?.id}`);
+    expect(plate.props.accessibilityActions).toBeUndefined();
+
+    await fireEvent(plate, 'accessibilityAction', { nativeEvent: { actionName: 'remove' } });
+
+    expect(setsOf(setup.db, setup.workoutId, 1)).toHaveLength(1);
+  });
+
+  it('goes back to the set of the turn when the set under correction is removed by its X', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await conclude();
+    const [warmup, work1] = setsOf(setup.db, setup.workoutId);
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
+
+    await holdPlate(warmup?.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover aquec. 1' }));
+
+    expect(setsOf(setup.db, setup.workoutId).map((set) => set.id)).not.toContain(warmup?.id);
+    expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+    expect(screen.getByTestId(`plate-bar-item-${work1?.id}`)).toBeOnTheScreen();
+  });
+
+  it('removes a set of an ended workout without changing its times', async () => {
+    const setup = fixture();
+    const [warmup, work1] = setsOf(setup.db, setup.workoutId);
+    const at = new Date(2026, 10, 30, 18, 30).getTime();
+    completeSet(setup.db, warmup?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 }, at);
+    completeSet(
+      setup.db,
+      work1?.id ?? '',
+      { kind: 'work', loadGrams: 72_500, reps: 10 },
+      at + 60_000,
+    );
+    finishWorkout(setup.db, setup.workoutId);
+    const before = getWorkout(setup.db, setup.workoutId);
+    await renderLogSet(setup);
+
+    await holdPlate(work1?.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 1' }));
+
+    const after = getWorkout(setup.db, setup.workoutId);
+    expect(after?.exercises[0]?.sets.map((set) => set.id)).not.toContain(work1?.id);
+    expect(after).toMatchObject({ endedAt: before?.endedAt, elapsedMs: before?.elapsedMs });
+  });
+});
+
 describe('LogSetScreen: sets measured by time', () => {
   const NOW = new Date(2026, 11, 1, 18, 42).getTime();
   const plank: SetDraft = { kind: 'work', loadGrams: 5_000, reps: null, seconds: 45 };
@@ -2426,6 +2588,32 @@ describe('LogSetScreen: sets measured by time', () => {
       expect(screen.getByLabelText('Tempo, 30 s, toque para digitar')).toBeOnTheScreen();
       expect(activate).not.toHaveBeenCalled();
     });
+  });
+
+  it('cancels a running stopwatch when the running set is removed, writing nothing else', async () => {
+    const setup = timedFixture({ sets: [plank, plank, plank] });
+    await renderLogSet(setup);
+    await elapse(1_000);
+    const timersAtRest = jest.getTimerCount();
+    await startStopwatch();
+    await elapse(5_000);
+    expect(screen.getByRole('button', { name: 'Parar' })).toBeOnTheScreen();
+    const [running] = setsOf(setup.db, setup.workoutId);
+
+    await fireEvent(screen.getByTestId(`plate-bar-item-${running?.id}`), 'longPress');
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 1' }));
+
+    const left = setsOf(setup.db, setup.workoutId);
+    expect(left).toHaveLength(2);
+    expect(left.map((set) => set.id)).not.toContain(running?.id);
+    // Nothing was written for the others, and the next set opens at the stopwatch, at zero.
+    expect(left.every((set) => set.completedAt === null)).toBe(true);
+    expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Parar' })).not.toBeOnTheScreen();
+    expect(screen.getByText('0:00')).toBeOnTheScreen();
+    // The redraw timer of the stopwatch is not left running.
+    await elapse(1_000);
+    expect(jest.getTimerCount()).toBe(timersAtRest);
   });
 
   it('drops the running stopwatch when another set is chosen', async () => {

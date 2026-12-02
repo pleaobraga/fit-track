@@ -1220,6 +1220,8 @@ No emulador (passo 3) e depois no aparelho (passo 5), cada linha OK / PROBLEMA /
 
 ## Perguntas em aberto para o usuário
 
+Respondido pelo usuário em 02/12/2026: em todos os pontos abaixo fica como este plano decidiu.
+
 Cada linha: o que este plano decidiu, e o que mudaria se a resposta fosse outra.
 
 - **Teclado de números aberto:** o pé é só o teclado (desenho); não dá mais para "Concluir série" com o número ainda no teclado, é preciso "OK" antes (na 1.0.0 o botão do cartão gravava o número digitado). Se quiser concluir direto, o pé põe o botão acima do teclado e volta o `confirm(padOverride)` em `LogSetScreen`.

@@ -257,7 +257,7 @@ depois      Seg ✗   Ter ✗   Qua A   Qui B   Sex C   Sáb D   Dom E   | Seg F
 - Cada série concluída é gravada na hora. Fechar o app no meio do treino não perde nada, e ao reabrir o treino continua de onde parou. (proposta)
 - O app registra o dia e a hora de início e de fim de cada treino e mostra quanto tempo ele durou. (decidido)
   - Início: o momento do toque em "Iniciar treino". (proposta)
-  - Fim: o momento em que a última série foi concluída, e não o do toque em "Encerrar", para que o tempo parado depois do treino não entre na conta. (proposta)
+  - Fim: o momento em que a última série foi concluída, e não o do toque em "Encerrar", para que o tempo parado depois do treino não entre na conta. (decidido em 02/12/2026, ao ver um treino de "8 min" no resumo fechar como "07:12 a 07:14, 3 min")
   - Cada série concluída guarda a hora em que foi marcada. (proposta)
   - Corrigir um treino depois não mexe nesses horários. Início e fim podem ser ajustados à mão. Num treino lançado depois, em data passada, eles são informados à mão ou ficam em branco. (proposta)
 - **Pausar a qualquer momento.** Durante o treino há sempre um botão de pausar, só com o ícone, sem texto. Ao pausar, ele dá lugar a dois botões no mesmo lugar: "Encerrar" e "Continuar". (decidido)

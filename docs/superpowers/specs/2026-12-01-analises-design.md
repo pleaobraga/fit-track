@@ -98,3 +98,12 @@ Para a ordem dos exercícios no gráfico: marcar a posição em cada treino (esc
 - A posição usa a hora da primeira série concluída de cada exercício do treino; o repositório já lê as séries com `completedAt`.
 - Nada aqui muda o banco: nenhuma migração.
 - As setas reutilizam o desenho da linha "última vez" do cartão da série (`LastTimeRow`, `colors.up`, `colors.danger`).
+
+## Confirmado depois de construído
+
+Pontos que o plano decidiu por conta própria e que o usuário confirmou em 02/12/2026, vendo as telas da versão 1.0.0 no emulador:
+
+- Os dois gráficos da evolução abrem com o treino mais recente selecionado e a etiqueta "dd/mm: valor" à mostra; tocar em outro ponto ou barra troca a etiqueta nos dois. (decidido: "Fica assim")
+- A linha da maior carga tem folga em cima e embaixo (com cargas entre 70 e 75 kg, o eixo vai de 60 a 80). (decidido: "Com folga")
+- No gráfico de barras, quando o eixo passa de 10.000 kg os números do eixo são escritos "6k" e "12k"; o valor exato fica na etiqueta e na lista. (decidido: "Tudo bem com 12k")
+- Os avisos de posição ("mudou de 1º para 2º", "primeira vez nesta posição") olham só os treinos dentro do período mostrado. (decidido: "Só dentro do período")

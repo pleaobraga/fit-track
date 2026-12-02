@@ -9,7 +9,6 @@ import type { Workout } from '@/domain/workouts/types';
 import { useAttempt } from '@/errors/useAttempt';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Button } from '@/ui/Button';
 import { Icon, type IconName } from '@/ui/Icon';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
@@ -28,18 +27,21 @@ type Props = {
 
 /**
  * A square button of the top bar. Active, the outline and the icon take the accent colour and the
- * button says it is selected. Disabled, it takes no touch and its icon is faint.
+ * button says it is selected. Disabled, it takes no touch and its icon is faint. Filled, it is the
+ * main action of the bar: the accent colour all over, with a dark icon.
  */
 export function TopBarIconButton({
   icon,
   label,
   active = false,
+  filled = false,
   disabled,
   onPress,
 }: {
   icon: IconName;
   label: string;
   active?: boolean;
+  filled?: boolean;
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -53,13 +55,22 @@ export function TopBarIconButton({
       style={({ pressed }) => [
         styles.iconButton,
         active && styles.iconButtonOn,
-        pressed && styles.pressed,
+        filled && styles.iconButtonFilled,
+        pressed && (filled ? styles.pressedFilled : styles.pressed),
       ]}
     >
       <Icon
         name={icon}
-        size={18}
-        color={disabled ? colors.textFaint : active ? colors.accent : undefined}
+        size={filled ? 20 : 18}
+        color={
+          disabled
+            ? colors.textFaint
+            : filled
+              ? colors.background
+              : active
+                ? colors.accent
+                : undefined
+        }
       />
     </Pressable>
   );
@@ -99,7 +110,8 @@ export function WorkoutTopBar({ workout, left, actions }: Props) {
           {workoutShortTitle(workout)}
         </AppText>
         <OutlinedAction label="Encerrar" icon="stop" color={colors.danger} onPress={finish} />
-        <Button label="Continuar" icon="play" variant="primary" onPress={resume} />
+        {/* Only the icon: with its word the button ran off a 360 dp screen. */}
+        <TopBarIconButton icon="play" label="Continuar" filled onPress={resume} />
       </View>
       <View style={styles.notice}>
         <Icon name="pause" size={16} color={colors.textSecondary} />
@@ -152,7 +164,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconButtonOn: { borderColor: colors.accent },
+  iconButtonFilled: { borderColor: colors.accent, backgroundColor: colors.accent },
   pressed: { backgroundColor: colors.surface2 },
+  pressedFilled: { opacity: 0.85 },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',

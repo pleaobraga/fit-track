@@ -128,6 +128,11 @@ Tela de referência: 38.
 - Na evolução de um exercício "cada lado", uma linha sob o nome diz "carga de cada lado; o trabalho conta os dois lados". (decidido pelo usuário em 02/12/2026)
 - O simulador não tem seletor de tipo: o tipo vem do exercício. (decidido pelo usuário em 02/12/2026)
 - No CSV, a coluna do tipo se chama `tipo_carga` e fica logo depois de `carga_kg`. (decidido pelo usuário em 02/12/2026)
+- Ao converter uma carga de "cada lado" para "peso total", o dobro para no limite de 999,9 kg: 600 kg de cada lado viram 999,9 kg no total. O trabalho, que ninguém digita, conta o dobro sem esse limite. (proposta, do plano)
+- A frase com o seletor não aparece junto do cronômetro de uma série por tempo; só aparece com o tempo marcado. (proposta, do plano)
+- No simulador, o campo da carga de uma combinação "cada lado" se chama "Cada lado" (nas outras, "Carga"). Mudar um número à mão não muda o tipo da combinação: ele vem do exercício. (proposta, do plano)
+- Na ficha, a coluna da carga prevista de um exercício "cada lado" se chama "Cada lado" (nos outros, "Carga"). Trocar um exercício na ficha mantém os números previstos, que passam a valer no tipo do exercício novo. (proposta, do plano)
+- Numa série por fazer de um treino em andamento, a carga prevista, que é uma cópia da ficha, não é convertida quando o tipo muda. Só o número do cartão da série da vez é convertido; as séries seguintes leem o número previsto no tipo novo. (proposta, do plano)
 
 ## 4. Análises: o volume da semana
 
@@ -262,6 +267,11 @@ O que precisa ser guardado, para o plano decidir a forma (proposta):
 - o local de cada treino, vazio nos treinos antigos e nos "sem local";
 - os ajustes do aparelho: exercício, local (vazio para o padrão), ordem, nome e valor;
 - a ficha de um local: para uma variação de uma ficha e um local, a lista de exercícios com as séries previstas, quando ela foi alterada.
+
+Como o plano decidiu guardar o tipo de carga (proposta, do plano):
+
+- O tipo fica em `exercises.load_type` e em cada linha de `workout_sets.load_type`. Na série feita, a coluna diz como a carga anotada foi escrita. Uma série por fazer guarda o tipo do exercício do dia em que a linha nasceu, e ninguém lê esse valor até ela ser feita: a tela usa o tipo atual do exercício.
+- As séries previstas das fichas não têm coluna de tipo, e a carga prevista não tem tipo próprio: é um número que vale no tipo que o exercício tem na hora em que é lido.
 
 O que não muda: as fichas, os treinos e as séries já gravados continuam valendo como estão; nenhum valor antigo é recalculado.
 

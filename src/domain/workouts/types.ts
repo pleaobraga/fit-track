@@ -63,6 +63,10 @@ export type Workout = Timing & {
   currentPosition: number;
   /** False only for a workout logged afterwards, on a past day, without its times. */
   timesKnown: boolean;
+  /** Null for "sem local". */
+  placeId: string | null;
+  /** The place's name now; null for "sem local". */
+  placeName: string | null;
   /** True for a workout launched afterwards for a past day; it can never be reopened. */
   pastEntry: boolean;
   exercises: WorkoutExercise[];

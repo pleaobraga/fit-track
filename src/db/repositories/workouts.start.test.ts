@@ -15,6 +15,7 @@ import { exercises, workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
 import { setExerciseLoadType } from './exercises';
 import { registerAbsence } from './planning';
+import { createPlace, renamePlace } from './places';
 import { archiveRoutine, getRoutineDraft, saveRoutine } from './routines';
 import { updateSettings } from './settings';
 import { closeStaleWorkout, deleteWorkout, finishWorkout, reopenWorkout } from './workoutLifecycle';
@@ -707,5 +708,72 @@ describe('only one workout per day', () => {
     expect(closeStaleWorkout(db, day(30, 8))).toBe('discarded');
 
     expect(() => startWorkout(db, startInput(db, routineId), day(29, 20))).not.toThrow();
+  });
+});
+
+describe('the place of a workout', () => {
+  it('starts a workout at the chosen place, and without place when none is given', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const place = createPlace(db, 'Smart Fit Centro');
+
+    const at1 = startTestWorkout(db, { routineId, now: at, placeId: place.id });
+    finish(db, at1);
+    const without = startTestWorkout(db, { routineId, now: nextDay });
+
+    expect(getWorkout(db, at1)).toMatchObject({ placeId: place.id, placeName: 'Smart Fit Centro' });
+    expect(getWorkout(db, without)).toMatchObject({ placeId: null, placeName: null });
+    expect(getActiveWorkout(db)?.placeName).toBeNull();
+  });
+
+  it('starts without place when the place is null', () => {
+    const db = seededDb();
+
+    const id = startTestWorkout(db, { now: at, placeId: null });
+
+    expect(getWorkout(db, id)).toMatchObject({ placeId: null, placeName: null });
+  });
+
+  it('refuses to start a workout at a place that does not exist, writing nothing', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const stored = getRoutineDraft(db, routineId);
+    const variation = stored?.draft.variations[0];
+    if (!variation) throw new Error('Variation not found');
+    const input: StartWorkoutInput = {
+      routineId,
+      variationIndex: 0,
+      placeId: 'nowhere',
+      exercises: variation.exercises.map((exercise) => ({
+        exerciseId: exercise.exerciseId,
+        originalExerciseId: null,
+        sets: exercise.sets,
+      })),
+    };
+
+    let thrown: unknown;
+    try {
+      startWorkout(db, input, at);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBeInstanceOf(ValidationError);
+    expect((thrown as ValidationError).field).toBe('place');
+    expect((thrown as ValidationError).message).toBe('Este local não está disponível.');
+    expect(rowCount(db, workouts)).toBe(0);
+    expect(rowCount(db, workoutExercises)).toBe(0);
+    expect(rowCount(db, workoutSets)).toBe(0);
+  });
+
+  it('reads the new name of the place of a workout after it is renamed', () => {
+    const db = seededDb();
+    const place = createPlace(db, 'Smart Fit Centro');
+    const id = startTestWorkout(db, { now: at, placeId: place.id });
+
+    renamePlace(db, place.id, 'Smart Fit Norte');
+
+    expect(getWorkout(db, id)?.placeName).toBe('Smart Fit Norte');
+    expect(getActiveWorkout(db)?.placeName).toBe('Smart Fit Norte');
   });
 });

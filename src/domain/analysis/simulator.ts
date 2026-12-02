@@ -1,4 +1,3 @@
-import { heaviestSet } from './evolution';
 import { formatWorkNumber, roundedKilograms, setWork } from './work';
 
 export type Combination = { sets: number; reps: number; loadGrams: number };
@@ -69,11 +68,19 @@ export function describeDifference(list: readonly Combination[]): string | null 
   return `${sentence}, ${Math.round(((most - least) * 100) / least)}% a mais.`;
 }
 
-/** The number of work sets of the last session, with the load and reps of its heaviest set; null for no sets. */
+/**
+ * The number of work sets of the last session, with the rounded average of their reps and the
+ * load of the heaviest one; null for no sets. The average keeps the work of the combination
+ * close to the work of the workout, which the reps of a single set would not.
+ */
 export function fromLastSession(
   sets: readonly { loadGrams: number; reps: number }[],
 ): Combination | null {
-  const heaviest = heaviestSet(sets);
-  if (heaviest === null) return null;
-  return { sets: sets.length, reps: heaviest.reps, loadGrams: heaviest.loadGrams };
+  if (sets.length === 0) return null;
+  const totalReps = sets.reduce((sum, set) => sum + set.reps, 0);
+  return {
+    sets: sets.length,
+    reps: Math.round(totalReps / sets.length),
+    loadGrams: Math.max(...sets.map((set) => set.loadGrams)),
+  };
 }

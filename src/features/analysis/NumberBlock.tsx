@@ -1,6 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { Diff, NumberRow, Value } from '@/domain/analysis/comparison';
+import {
+  pickColumns,
+  type ColumnIndex,
+  type Diff,
+  type NumberRow,
+  type Value,
+} from '@/domain/analysis/comparison';
 import { ordinal, positionChangeText } from '@/domain/analysis/position';
 import { formatIsoDayMonth } from '@/domain/dates';
 import { colors, fontFamilies, radius } from '@/theme/tokens';
@@ -10,6 +16,8 @@ import { DiffValue } from './DiffValue';
 import { PositionChip } from './PositionChip';
 
 type Triple<T> = [T, T, T];
+
+const ALL_COLUMNS: readonly ColumnIndex[] = [0, 1, 2];
 
 /** The width of the first column of the grid, the one of the date, in both the blocks and the header. */
 export const DATE_COLUMN = 70;
@@ -39,11 +47,14 @@ export function DiffCell({ diff }: { diff: Diff }) {
   );
 }
 
-/** What a screen reader says of three numbers: "maior carga 75 kg, 5 kg a mais. reps 8, …". */
+/**
+ * What a screen reader says of the numbers of the columns shown (already picked): "maior carga
+ * 75 kg, 5 kg a mais. reps 8, …".
+ */
 export function spokenColumns(
-  headers: Triple<string> | undefined,
-  values: Triple<Value>,
-  diffs: Triple<Diff> | null,
+  headers: readonly string[] | undefined,
+  values: readonly Value[],
+  diffs: readonly Diff[] | null,
 ): string[] {
   return values.map((value, index) => {
     const amount = value.unit === null ? value.text : `${value.text} ${value.unit}`;
@@ -58,20 +69,24 @@ type Props = {
   row: NumberRow;
   /** The names of the three columns, read aloud before each number. */
   headers?: Triple<string>;
+  /** The columns shown; the others are neither drawn nor read aloud. */
+  columns?: readonly ColumnIndex[];
 };
 
 /**
  * One workout of the numbers view (mockup 30, ".v30-r"): the date and the position at the left;
- * at the right, on a grid of three equal columns, the three numbers and, under each, how it
+ * at the right, on a grid of equal columns, the three numbers (two when the load is left out) and, under each, how it
  * compares with the workout it is compared to, or the note that says there is none. A workout
  * whose position changed has its own tinted background and says from where, underneath. The whole
  * block is one stop for a screen reader: date, position, each number with its difference.
  */
-export function NumberBlock({ row, headers }: Props) {
+export function NumberBlock({ row, headers, columns = ALL_COLUMNS }: Props) {
   const changed = row.changedFrom !== null;
+  const values = pickColumns(row.values, columns);
+  const diffs = row.diffs === null ? null : pickColumns(row.diffs, columns);
   const spoken = [
     `${formatIsoDayMonth(row.date)}, ${ordinal(row.position)}`,
-    ...spokenColumns(headers, row.values, row.diffs),
+    ...spokenColumns(headers && pickColumns(headers, columns), values, diffs),
   ];
   if (row.note !== null) spoken.push(row.note);
   if (row.changedFrom !== null) spoken.push(positionChangeText(row.changedFrom, row.position));
@@ -94,13 +109,13 @@ export function NumberBlock({ row, headers }: Props) {
         </View>
         <View style={styles.columns}>
           <View style={styles.line}>
-            {row.values.map((value, index) => (
+            {values.map((value, index) => (
               <ValueCell key={index} value={value} />
             ))}
           </View>
-          {row.diffs !== null ? (
+          {diffs !== null ? (
             <View style={styles.line}>
-              {row.diffs.map((diff, index) => (
+              {diffs.map((diff, index) => (
                 <DiffCell key={index} diff={diff} />
               ))}
             </View>
@@ -135,7 +150,7 @@ const styles = StyleSheet.create({
   dateColumn: { width: DATE_COLUMN },
   date: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
   chip: { marginTop: 3 },
-  // Three equal columns; the second line sits 3 under the first.
+  // Equal columns (three, or two without the load); the second line sits 3 under the first.
   columns: { flex: 1, rowGap: 3 },
   line: { flexDirection: 'row' },
   cell: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end' },

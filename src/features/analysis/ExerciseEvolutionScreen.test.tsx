@@ -252,6 +252,25 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getByTestId(`evolution-text-${nov26}`)).toHaveStyle({ minWidth: '35%' });
   });
 
+  it('breaks a long line of timed sets only at the dots', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb('time');
+    const loaded = Array.from({ length: 8 }, () => ({
+      kind: 'work' as const,
+      measure: 'time' as const,
+      loadGrams: 10_000,
+      seconds: 45,
+    }));
+    const workout = doExercise(db, routineId, name, new Date(2026, 10, 26, 18), loaded);
+
+    await renderEvolution(db, exerciseId);
+
+    // Inside "10 kg × 0:45" the spaces are no-break; the spaces around the dot are plain ones.
+    const set = '10\u00a0kg\u00a0×\u00a00:45';
+    expect(screen.getByTestId(`evolution-sets-${workout}`).props.children).toBe(
+      Array(8).fill(set).join(' · '),
+    );
+  });
+
   it('lists the workouts newest first with position chip, sets and work, and says when the position changed', async () => {
     const { db, exerciseId, nov11, nov18, nov26 } = benchWorkouts();
 
@@ -432,7 +451,7 @@ describe('ExerciseEvolutionScreen', () => {
       '2:00',
     ]);
     const row = within(screen.getByTestId(`evolution-row-${last}`));
-    expect(row.getByText('1 min, 50 s')).toBeOnTheScreen();
+    expect(row.getByText('1:00 · 0:50')).toBeOnTheScreen();
     expect(row.getByText('total 1 min 50 s')).toBeOnTheScreen();
   });
 
@@ -450,8 +469,9 @@ describe('ExerciseEvolutionScreen', () => {
 
     expect(screen.getByRole('radio', { name: 'Tempo' })).toBeChecked();
     expect(screen.getByText('Maior tempo por treino')).toBeOnTheScreen();
-    // The latest value of each chart, and the set in the list.
-    expect(screen.getAllByText('45 s')).toHaveLength(3);
+    // The latest value of each chart, written out; the set in the list, as a clock.
+    expect(screen.getAllByText('45 s')).toHaveLength(2);
+    expect(screen.getByText('0:45')).toBeOnTheScreen();
     expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
     expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(1);
   });
@@ -631,6 +651,27 @@ describe('ExerciseEvolutionScreen', () => {
     expect(blocks.length).toBeGreaterThan(0);
     expect(blocks.length).toBeLessThan(40);
     expect(screen.getByText('Comparar com')).toBeOnTheScreen();
+  });
+
+  it('draws two columns in the numbers view of a plank with no load, also in the long list', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb('time');
+    for (let day = 0; day < 40; day += 1) {
+      doExercise(db, routineId, name, new Date(2026, 9, 1 + day, 18), timeSets(60));
+    }
+    await renderEvolution(db, exerciseId);
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+    expect(screen.getByText('maior tempo')).toBeOnTheScreen();
+    expect(screen.getByText('tempo total')).toBeOnTheScreen();
+    expect(screen.queryByText('carga')).not.toBeOnTheScreen();
+    const blocks = screen.getAllByTestId(/^number-block-/);
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.length).toBeLessThan(40);
+    // Each block draws the longest set and the total (1 min each): no "0 kg" of a third column.
+    expect(screen.getAllByText('1 min')).toHaveLength(2 * blocks.length);
+    expect(screen.queryByText('0')).not.toBeOnTheScreen();
+    expect(screen.queryByText('kg')).not.toBeOnTheScreen();
   });
 
   it('says there is no workout in the period in the numbers view too, without an empty table', async () => {

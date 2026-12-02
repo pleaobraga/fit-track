@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import type { PositionCard } from '@/domain/analysis/comparison';
+import { pickColumns, type ColumnIndex, type PositionCard } from '@/domain/analysis/comparison';
 import { colors, fontFamilies, radius } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
@@ -12,6 +12,8 @@ type Props = {
   caption: string;
   /** What each of the three averages is called (`SUMMARY_HEADERS`). */
   headers: [string, string, string];
+  /** The columns shown; the others are neither drawn nor read aloud. */
+  columns: readonly ColumnIndex[];
 };
 
 /**
@@ -20,55 +22,60 @@ type Props = {
  * of each number; the positions that are not the usual one also say how each average differs
  * from the usual one's. The caption closes the list.
  */
-export function PositionSummary({ cards, caption, headers }: Props) {
+export function PositionSummary({ cards, caption, headers, columns }: Props) {
+  const shownHeaders = pickColumns(headers, columns);
   return (
     <View>
-      {cards.map((card) => (
-        <View
-          key={card.position}
-          testID={`position-card-${card.position}`}
-          accessible
-          accessibilityLabel={[
-            `${card.title}, ${card.countText}`,
-            ...spokenColumns(headers, card.values, card.diffs),
-          ].join('. ')}
-          style={styles.card}
-        >
-          <View style={styles.title}>
-            <AppText variant="number" style={styles.name}>
-              {card.title}
-            </AppText>
-            <AppText variant="caption" color={colors.textMuted} style={styles.count}>
-              {card.countText}
-            </AppText>
-          </View>
-          <View style={styles.headers}>
-            {headers.map((header) => (
-              <AppText
-                key={header}
-                variant="caption"
-                color={colors.textFaint}
-                numberOfLines={1}
-                style={styles.header}
-              >
-                {header}
+      {cards.map((card) => {
+        const values = pickColumns(card.values, columns);
+        const diffs = card.diffs === null ? null : pickColumns(card.diffs, columns);
+        return (
+          <View
+            key={card.position}
+            testID={`position-card-${card.position}`}
+            accessible
+            accessibilityLabel={[
+              `${card.title}, ${card.countText}`,
+              ...spokenColumns(shownHeaders, values, diffs),
+            ].join('. ')}
+            style={styles.card}
+          >
+            <View style={styles.title}>
+              <AppText variant="number" style={styles.name}>
+                {card.title}
               </AppText>
-            ))}
-          </View>
-          <View style={styles.line}>
-            {card.values.map((value, index) => (
-              <ValueCell key={index} value={value} />
-            ))}
-          </View>
-          {card.diffs !== null ? (
-            <View style={[styles.line, styles.diffs]}>
-              {card.diffs.map((diff, index) => (
-                <DiffCell key={index} diff={diff} />
+              <AppText variant="caption" color={colors.textMuted} style={styles.count}>
+                {card.countText}
+              </AppText>
+            </View>
+            <View style={styles.headers}>
+              {shownHeaders.map((header) => (
+                <AppText
+                  key={header}
+                  variant="caption"
+                  color={colors.textFaint}
+                  numberOfLines={1}
+                  style={styles.header}
+                >
+                  {header}
+                </AppText>
               ))}
             </View>
-          ) : null}
-        </View>
-      ))}
+            <View style={styles.line}>
+              {values.map((value, index) => (
+                <ValueCell key={index} value={value} />
+              ))}
+            </View>
+            {diffs !== null ? (
+              <View style={[styles.line, styles.diffs]}>
+                {diffs.map((diff, index) => (
+                  <DiffCell key={index} diff={diff} />
+                ))}
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
       <AppText variant="caption" color={colors.textMuted} style={styles.caption}>
         {caption}
       </AppText>

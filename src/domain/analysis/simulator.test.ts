@@ -188,14 +188,31 @@ describe('describeDifference', () => {
 });
 
 describe('fromLastSession', () => {
-  it('takes the number of sets and the load and reps of the heaviest set', () => {
+  it('takes the number of sets, the rounded average of the reps and the heaviest load', () => {
+    const session = fromLastSession([
+      { loadGrams: 70000, reps: 10 },
+      { loadGrams: 70000, reps: 8 },
+    ]);
+    expect(session).toEqual({ sets: 2, reps: 9, loadGrams: 70000 });
+    // 1.260 kg, as the workout.
+    expect(session === null ? 0 : combinationWork(session)).toBe(1_260_000);
+    // 28 / 3 = 9.33
     expect(
       fromLastSession([
         { loadGrams: 60000, reps: 10 },
         { loadGrams: 65000, reps: 8 },
         { loadGrams: 65000, reps: 10 },
       ]),
-    ).toEqual({ sets: 3, reps: 10, loadGrams: 65000 });
+    ).toEqual({ sets: 3, reps: 9, loadGrams: 65000 });
+  });
+
+  it('rounds half a rep up', () => {
+    expect(
+      fromLastSession([
+        { loadGrams: 70000, reps: 10 },
+        { loadGrams: 70000, reps: 9 },
+      ])?.reps,
+    ).toBe(10);
   });
 
   it('is null when there are no sets', () => {

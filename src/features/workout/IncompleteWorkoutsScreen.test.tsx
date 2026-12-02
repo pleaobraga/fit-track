@@ -119,6 +119,19 @@ describe('IncompleteWorkoutsScreen', () => {
     expect(line.props.numberOfLines).toBe(1);
   });
 
+  it('lets the day line of a workout without a place wrap, as before places existed', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    launchTestPastWorkout(db, { routineId, date: '2026-11-25', today: '2026-11-30' });
+    incompleteWorkout(db, routineId, 1, new Date(2026, 10, 27, 18, 5));
+    await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
+
+    expect(
+      screen.getByText('quarta, 25/11, horário não informado').props.numberOfLines,
+    ).toBeUndefined();
+    expect(screen.getByText('sexta, 27/11, 18:05 a 18:41').props.numberOfLines).toBeUndefined();
+  });
+
   it('says the time was not informed for a launched workout, and shows the times of the others', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);

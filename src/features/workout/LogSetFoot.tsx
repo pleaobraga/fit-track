@@ -52,23 +52,20 @@ const ICONS = {
  * the action changed type is ignored for a moment, since it is most likely the second tap of a
  * double tap on the old action, landing on the new one. That includes the number pad closing: its
  * "OK" shares the bottom of the screen with the foot. So the foot stays mounted, drawing nothing,
- * while the pad is open: mounted fresh when the pad closes it would have no guard.
+ * while the pad is open. The same goes for a screen just opened: the button that opened it (the
+ * foot's own "Próximo exercício", "Iniciar treino", "Continuar") sits where this foot appears, so
+ * the guard starts at mount.
  */
 export function LogSetFoot({ action, onPress, ...rest }: Props) {
-  // When the action last changed type; null for the first one after mounting, which has no guard.
-  const [tracked, setTracked] = useState<{ type: string; changedAt: number | null }>({
+  // When the action last changed type; the mount counts as a change.
+  const [tracked, setTracked] = useState(() => ({
     type: action.type,
-    changedAt: null,
-  });
+    changedAt: footClock.now(),
+  }));
   if (tracked.type !== action.type) setTracked({ type: action.type, changedAt: footClock.now() });
 
   const press = () => {
-    if (
-      tracked.changedAt !== null &&
-      footClock.now() - tracked.changedAt < ACTION_CHANGE_GUARD_MS
-    ) {
-      return;
-    }
+    if (footClock.now() - tracked.changedAt < ACTION_CHANGE_GUARD_MS) return;
     onPress();
   };
 

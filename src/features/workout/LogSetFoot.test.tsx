@@ -169,6 +169,51 @@ describe('LogSetFoot', () => {
       expect(onPress).toHaveBeenCalledTimes(1);
     });
 
+    it('guards the foot for 500 ms when a sheet over it closes, whatever the action', async () => {
+      const onPress = jest.fn();
+      const props = { color: colors.accent, enabled: true, onPress };
+      const view = await render(<LogSetFoot action={conclude} covered={false} {...props} />);
+      at += ACTION_CHANGE_GUARD_MS;
+      await view.rerender(<LogSetFoot action={conclude} covered {...props} />);
+      // The foot is drawn under the sheet, and opening the sheet starts nothing.
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
+      expect(onPress).toHaveBeenCalledTimes(1);
+
+      at += 10_000;
+      await view.rerender(<LogSetFoot action={conclude} covered={false} {...props} />);
+      at += 100;
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
+      at += ACTION_CHANGE_GUARD_MS - 100 - 1;
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
+      expect(onPress).toHaveBeenCalledTimes(1);
+
+      at += 1;
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
+      expect(onPress).toHaveBeenCalledTimes(2);
+    });
+
+    it('guards a foot that is not "Concluir série" the same way when the sheet closes', async () => {
+      const onPress = jest.fn();
+      const props = { color: colors.accent, enabled: true, onPress };
+      const finish: Action = { type: 'finish' };
+      const view = await render(<LogSetFoot action={finish} covered {...props} />);
+      at += ACTION_CHANGE_GUARD_MS;
+      await view.rerender(<LogSetFoot action={finish} covered={false} {...props} />);
+      at += 100;
+      await fireEvent.press(screen.getByRole('button', { name: 'Encerrar treino' }));
+      expect(onPress).not.toHaveBeenCalled();
+    });
+
+    it('guards nothing while no sheet comes and goes over it', async () => {
+      const onPress = jest.fn();
+      const props = { color: colors.accent, enabled: true, onPress };
+      const view = await render(<LogSetFoot action={conclude} covered={false} {...props} />);
+      at += ACTION_CHANGE_GUARD_MS;
+      await view.rerender(<LogSetFoot action={conclude} covered={false} {...props} />);
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
     it('does not guard a new action of the same type', async () => {
       const onPress = jest.fn();
       const props = { color: colors.accent, enabled: true, onPress };

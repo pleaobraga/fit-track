@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { BackHandler, StyleSheet } from 'react-native';
 
 import * as analysisQueries from '@/db/repositories/analysisQueries';
-import { listExercises, saveExercise } from '@/db/repositories/exercises';
+import { listExercises, saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
 import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
@@ -109,6 +109,27 @@ function dbWithUnevenRemada() {
     ],
   });
   return { db, id: exerciseId(db, 'Remada curvada com barra') };
+}
+
+/** A finished workout of a per-side Remada curvada com barra on 26/11: two work sets of 12 × 20 kg a side. */
+function dbWithPerSideRemada() {
+  const db = seededDb();
+  const id = exerciseId(db, 'Remada curvada com barra');
+  setExerciseLoadType(db, id, 'per_side');
+  finishTestWorkout(db, {
+    routineId: saveTestRoutine(db),
+    start: new Date(2026, 10, 26, 18),
+    done: [
+      {
+        exercise: 'Remada curvada com barra',
+        sets: [
+          { kind: 'work', loadGrams: 20_000, reps: 12 },
+          { kind: 'work', loadGrams: 20_000, reps: 12 },
+        ],
+      },
+    ],
+  });
+  return { db, id };
 }
 
 describe('SimulatorSection', () => {
@@ -421,6 +442,65 @@ describe('SimulatorSection', () => {
       screen.getByRole('button', { name: 'Carga da combinação A, 70 kg, toque para digitar' }),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Combinação A, 1.260 kg de trabalho')).toBeOnTheScreen();
+  });
+
+  it('fills a per-side exercise with the load of one side under "Cada lado", and twice the work', async () => {
+    const { db, id } = dbWithPerSideRemada();
+    await renderSection(db);
+    await press('Usar a última sessão de um exercício');
+
+    await act(async () => deliverPickedIds([id]));
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Carga de cada lado da combinação A, 20 kg, toque para digitar',
+      }),
+    ).toBeOnTheScreen();
+    expect(
+      within(
+        screen.getByRole('button', { name: /^Carga de cada lado da combinação A, / }),
+      ).getByText('Cada lado'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Combinação A, 960 kg de trabalho')).toBeOnTheScreen();
+    // B was not filled: it is a total load, under "Carga".
+    expect(
+      screen.getByRole('button', { name: 'Carga da combinação B, 50 kg, toque para digitar' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps counting both sides after a number of a per-side combination is changed by hand', async () => {
+    const { db, id } = dbWithPerSideRemada();
+    await renderSection(db);
+    await press('Usar a última sessão de um exercício');
+    await act(async () => deliverPickedIds([id]));
+
+    await type('reps', 'A', '1', '0');
+
+    // 2 sets × 10 reps × 2 × 20 kg; the caption is gone, the type stays.
+    expect(screen.queryByText('Remada curvada com barra, 26/11')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Combinação A, 800 kg de trabalho')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', {
+        name: 'Carga de cada lado da combinação A, 20 kg, toque para digitar',
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('takes the type of the next exercise filled in the same combination', async () => {
+    const { db, id } = dbWithPerSideRemada();
+    await renderSection(db);
+    await press('Usar a última sessão de um exercício');
+    await act(async () => deliverPickedIds([id]));
+    setExerciseLoadType(db, id, 'total');
+
+    await press('Usar a última sessão de um exercício');
+    await act(async () => deliverPickedIds([id]));
+
+    // The sets were recorded a side, and the exercise is a total now: 20 kg a side is 40 kg.
+    expect(
+      screen.getByRole('button', { name: 'Carga da combinação A, 40 kg, toque para digitar' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Combinação A, 960 kg de trabalho')).toBeOnTheScreen();
   });
 
   it('clears the caption when a field is changed by hand', async () => {

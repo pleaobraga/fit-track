@@ -4,7 +4,7 @@ Seis pedidos do usuário em 02/12/2026, no dia em que a versão 1.0.0 foi libera
 
 Cada item está marcado como "decidido" (dito pelo usuário, na conversa ou ao aprovar o desenho) ou "proposta" (preenchido pelo Claude, para o usuário confirmar; é construído como está escrito, salvo aviso dele).
 
-Situação: as telas 36 a 40 foram aprovadas por ele em 02/12/2026. Nada disto está construído. A 1.0.0 está na `main`, com o APK em `dist/`, e os dois celulares ainda rodam a 0.4.0.
+Situação: as telas 36 a 40 e este documento foram aprovados por ele em 02/12/2026 ("sim"). Nada disto está construído. A construção é dividida em cinco partes, cada uma com o seu plano em `../plans/`, na ordem da seção "Para quem for construir". A 1.0.0 está na `main`, com o APK em `dist/`, e os dois celulares ainda rodam a 0.4.0.
 
 Telas de referência, todas em `telas/`, com as imagens numeradas dentro de cada página:
 

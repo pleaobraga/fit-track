@@ -1,8 +1,21 @@
-import { and, asc, countDistinct, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  countDistinct,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lte,
+  ne,
+  sql,
+} from 'drizzle-orm';
 
 import type { ExerciseSession, SessionSet } from '@/domain/analysis/evolution';
 import { exercisePositions, exerciseStartedAt } from '@/domain/analysis/position';
 import { workoutBreakdown, type WorkoutBreakdown } from '@/domain/analysis/workoutBreakdown';
+import type { WeekWorkSet } from '@/domain/analysis/weekVolume';
 import { isPastEntry } from '@/domain/workouts/pastEntry';
 import { workoutTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
@@ -212,4 +225,40 @@ export function getLastRepsSession(
     if (session && sets.length > 0) return { date: session.date, sets };
   }
   return null;
+}
+
+/**
+ * The done work sets of the ended workouts (concluded or not) whose date is from `from` to `to`, both
+ * included (yyyy-mm-dd), each with its workout and the muscle group its exercise is in now. One
+ * statement; warm-ups, pending sets and the workout in progress stay out.
+ */
+export function listWorkSetsBetween(db: Db, from: string, to: string): WeekWorkSet[] {
+  const rows: WeekWorkSet[] = db
+    .select({
+      workoutId: workouts.id,
+      groupId: muscleGroups.id,
+      groupName: muscleGroups.name,
+      kind: workoutSets.kind,
+      measure: workoutSets.measure,
+      loadGrams: workoutSets.loadGrams,
+      reps: workoutSets.reps,
+      seconds: workoutSets.seconds,
+      completedAt: workoutSets.completedAt,
+    })
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .innerJoin(muscleGroups, eq(exercises.muscleGroupId, muscleGroups.id))
+    .where(
+      and(
+        eq(workoutSets.kind, 'work'),
+        isNotNull(workoutSets.completedAt),
+        inArray(workouts.status, ENDED),
+        gte(workouts.date, from),
+        lte(workouts.date, to),
+      ),
+    )
+    .all();
+  return rows;
 }

@@ -20,12 +20,12 @@ type Props = {
 
 /**
  * The line under the load of the set card (mockup 38): the selector of the load type and, for a
- * load per side, the sum in the accent colour ("40 kg no total"). Without `onPress` it is plain text.
+ * load per side above zero, the sum in the accent colour ("40 kg no total"). Without `onPress` it is plain text.
  */
 export function LoadTypeLine({ loadType, loadGrams, onPress }: Props): ReactElement {
   const word = LOAD_TYPE_WORDS[loadType];
   const sum =
-    loadType === 'per_side' && loadGrams !== null
+    loadType === 'per_side' && loadGrams !== null && loadGrams > 0
       ? `${formatLoad(workLoadGrams(loadGrams, loadType))} kg`
       : null;
 

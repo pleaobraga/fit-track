@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { eq } from 'drizzle-orm';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { BackHandler } from 'react-native';
 
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
@@ -1987,6 +1988,65 @@ describe('LogSetScreen: sets measured by time', () => {
       false,
       false,
     ]);
+  });
+
+  describe('keeping the screen on', () => {
+    const activate = jest.mocked(activateKeepAwakeAsync);
+    const deactivate = jest.mocked(deactivateKeepAwake);
+
+    beforeEach(() => {
+      activate.mockClear();
+      deactivate.mockClear();
+    });
+
+    it('keeps the screen on only while the stopwatch runs', async () => {
+      const setup = timedFixture({ sets: [plank, plank, plank] });
+      const [first, second] = setsOf(setup.db, setup.workoutId);
+      const screenOne = await renderLogSet(setup);
+      expect(activate).not.toHaveBeenCalled();
+
+      // Stopping lets it go.
+      await startStopwatch();
+      expect(activate).toHaveBeenCalledTimes(1);
+      expect(activate).toHaveBeenLastCalledWith('stopwatch');
+      expect(deactivate).not.toHaveBeenCalled();
+      await elapse(3_000);
+      await press('Parar');
+      expect(deactivate).toHaveBeenCalledTimes(1);
+      expect(deactivate).toHaveBeenLastCalledWith('stopwatch');
+
+      // The set has its time marked and offers no stopwatch: choosing the second set of the bar
+      // drops the marked time. Pausing the workout lets it go.
+      await fireEvent.press(screen.getByTestId(`plate-bar-item-${second?.id}`));
+      await startStopwatch();
+      expect(activate).toHaveBeenCalledTimes(2);
+      await press('Pausar treino');
+      expect(deactivate).toHaveBeenCalledTimes(2);
+
+      // Resuming does not bring the stopwatch back; starting it again does, and choosing another
+      // set (the first, still pending) lets it go.
+      await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+      expect(activate).toHaveBeenCalledTimes(2);
+      await startStopwatch();
+      expect(activate).toHaveBeenCalledTimes(3);
+      await fireEvent.press(screen.getByTestId(`plate-bar-item-${first?.id}`));
+      expect(deactivate).toHaveBeenCalledTimes(3);
+
+      // Leaving the screen with the stopwatch running lets it go.
+      await startStopwatch();
+      expect(activate).toHaveBeenCalledTimes(4);
+      await screenOne.unmount();
+      expect(deactivate).toHaveBeenCalledTimes(4);
+    });
+
+    it('does not keep the screen on for a time typed by hand', async () => {
+      await renderLogSet(timedFixture());
+
+      await markByTyping('3', '0');
+
+      expect(screen.getByLabelText('Tempo, 30 s, toque para digitar')).toBeOnTheScreen();
+      expect(activate).not.toHaveBeenCalled();
+    });
   });
 
   it('drops the running stopwatch when another set is chosen', async () => {

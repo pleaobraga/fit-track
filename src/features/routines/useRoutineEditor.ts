@@ -47,9 +47,9 @@ export type RoutineEditor = {
   dirty: boolean;
   /** The "Variação de ficha" switch. Never stored: it opens as `showsVariations(draft)`. */
   variationsOn: boolean;
-  /** Shows the variations; the draft does not change. */
+  /** Shows the variations, bringing back the name the only variation had when they were hidden. */
   turnVariationsOn(): void;
-  /** Hides them, dropping the custom name of the only variation. With more than one it changes nothing and gives false. */
+  /** Hides them, dropping the custom name of the only variation from the draft (the editor remembers it while it is open). With more than one it changes nothing and gives false. */
   turnVariationsOff(): boolean;
   setName(name: string): void;
   setRestSeconds(seconds: number | null): void;
@@ -88,6 +88,11 @@ type EditorState = {
   variationsOn: boolean;
   /** What each kind of recurrence had when it was left; never saved, gone with the editor. */
   recurrenceMemory: { weekdays: number[]; restDays: number };
+  /**
+   * The name the only variation had when the switch was turned off, to give back when it is turned
+   * on again. Lost when the routine is saved with the switch off; never saved, gone with the editor.
+   */
+  variationNameMemory: string | null;
 };
 
 function loadState(db: Db, requested: string | null): EditorState {
@@ -104,6 +109,7 @@ function loadState(db: Db, requested: string | null): EditorState {
     notFound: requested !== null && found === null,
     variationsOn: showsVariations(draft),
     recurrenceMemory: { weekdays: [], restDays: DEFAULT_REST_DAYS },
+    variationNameMemory: null,
   };
 }
 
@@ -197,9 +203,28 @@ export function useRoutineEditor(id?: string): RoutineEditor {
       ...current,
       draft: setVariationNameAt(current.draft, 0, null),
       variationsOn: false,
+      variationNameMemory: current.draft.variations[0]?.name ?? null,
     }));
     return true;
   }, [hasSeveralVariations, change]);
+
+  const turnVariationsOn = useCallback(
+    () =>
+      change((current) => {
+        const remembered = current.variationNameMemory;
+        const bringsNameBack =
+          current.draft.variations.length === 1 &&
+          remembered !== null &&
+          (current.draft.variations[0]?.name ?? null) === null;
+        return {
+          ...current,
+          variationsOn: true,
+          draft: bringsNameBack ? setVariationNameAt(current.draft, 0, remembered) : current.draft,
+          variationNameMemory: bringsNameBack ? null : current.variationNameMemory,
+        };
+      }),
+    [change],
+  );
 
   const save = useCallback((): SaveResult => {
     const result = saveRoutine(db, { id: state.routineId ?? undefined, draft: state.draft });
@@ -209,6 +234,7 @@ export function useRoutineEditor(id?: string): RoutineEditor {
       routineId: result.id,
       version: result.version,
       baseline: draftKey(saved),
+      variationNameMemory: current.variationsOn ? current.variationNameMemory : null,
     }));
     return result;
   }, [db, state.routineId, state.draft, change]);
@@ -223,7 +249,7 @@ export function useRoutineEditor(id?: string): RoutineEditor {
     notFound: state.notFound,
     dirty: draftKey(state.draft) !== state.baseline,
     variationsOn: state.variationsOn,
-    turnVariationsOn: () => change((current) => ({ ...current, variationsOn: true })),
+    turnVariationsOn,
     turnVariationsOff,
     setName: (name) => changeDraft((draft) => ({ ...draft, name })),
     setRestSeconds: (restSeconds) => changeDraft((draft) => ({ ...draft, restSeconds })),

@@ -36,6 +36,32 @@ describe('usePickerResult', () => {
     });
   });
 
+  it('passes the title to the picker only when given', async () => {
+    const { result } = await renderHook(() => usePickerResult(jest.fn()));
+
+    result.current.open({ mode: 'single', exclude: ['a'], title: 'Escolher exercício' });
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/pick-exercise',
+      params: { mode: 'single', title: 'Escolher exercício', exclude: 'a' },
+    });
+
+    result.current.open({ mode: 'single', exclude: [], title: 'Escolher exercício' });
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/pick-exercise',
+      params: { mode: 'single', title: 'Escolher exercício' },
+    });
+
+    // The two cases of today stay exactly as they were: no `title` key at all.
+    result.current.open({ mode: 'multiple', exclude: ['a', 'b'] });
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/pick-exercise',
+      params: { mode: 'multiple', exclude: 'a,b' },
+    });
+    expect(Object.keys(mockPush.mock.lastCall?.[0].params ?? {})).toEqual(['mode', 'exclude']);
+    result.current.open({ mode: 'single', exclude: [] });
+    expect(Object.keys(mockPush.mock.lastCall?.[0].params ?? {})).toEqual(['mode']);
+  });
+
   it('delivers the ids to the opener once', async () => {
     const onPick = jest.fn();
     const { result } = await renderHook(() => usePickerResult(onPick));

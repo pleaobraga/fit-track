@@ -25,10 +25,11 @@ export function parseExclude(value: string | undefined): string[] {
 
 /**
  * Opens the exercise picker (`/pick-exercise`) and gives the ids it picks to `onPick`. The
- * callback is dropped once delivered, and when the screen that opened the picker unmounts.
+ * callback is dropped once delivered, and when the screen that opened the picker unmounts. A
+ * `title` replaces the picker's top-bar text; without one the route parameters are as they always were.
  */
 export function usePickerResult(onPick: OnPick): {
-  open(params: { mode: PickerMode; exclude: string[] }): void;
+  open(params: { mode: PickerMode; exclude: string[]; title?: string }): void;
 } {
   const router = useRouter();
   const latest = useRef(onPick);
@@ -46,7 +47,7 @@ export function usePickerResult(onPick: OnPick): {
   );
 
   const open = useCallback(
-    (params: { mode: PickerMode; exclude: string[] }) => {
+    (params: { mode: PickerMode; exclude: string[]; title?: string }) => {
       const callback: OnPick = (ids) => latest.current(ids);
       mine.current = callback;
       opener = callback;
@@ -54,6 +55,7 @@ export function usePickerResult(onPick: OnPick): {
         pathname: '/pick-exercise',
         params: {
           mode: params.mode,
+          ...(params.title !== undefined ? { title: params.title } : {}),
           ...(params.exclude.length > 0 ? { exclude: params.exclude.join(',') } : {}),
         },
       });

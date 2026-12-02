@@ -40,8 +40,15 @@ function addLabel(count: number): string {
  */
 export default function ExercisePickerScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ mode?: string; exclude?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; exclude?: string; title?: string }>();
   const mode: PickerMode = params.mode === 'single' ? 'single' : 'multiple';
+  // A caller may name the screen; without a title it is titled by the mode, as it always was.
+  const title =
+    typeof params.title === 'string' && params.title !== ''
+      ? params.title
+      : mode === 'single'
+        ? 'Trocar exercício'
+        : 'Adicionar exercício';
   const excluded = useMemo(() => new Set(parseExclude(params.exclude)), [params.exclude]);
   const { items, reload } = useExercises();
   const groups = useMuscleGroups();
@@ -85,10 +92,7 @@ export default function ExercisePickerScreen() {
 
   return (
     <Screen>
-      <TopBar
-        title={mode === 'single' ? 'Trocar exercício' : 'Adicionar exercício'}
-        onBack={() => router.back()}
-      />
+      <TopBar title={title} onBack={() => router.back()} />
       <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" autoFocus />
       <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList

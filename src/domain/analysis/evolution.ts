@@ -179,7 +179,8 @@ export function formatTotal(value: number, measure: Measure): string {
   return measure === 'reps' ? formatWork(value) : formatSetTime(value);
 }
 
-function setLine(set: SessionSet): string {
+/** One set as the screens write it: "70 × 10" by reps, "50 s" or "10 kg × 45 s" by time. */
+export function setLine(set: SessionSet): string {
   if (set.measure === 'reps') return `${formatLoad(set.loadGrams)} × ${set.reps ?? 0}`;
   const time = formatSetTime(set.seconds ?? 0);
   return set.loadGrams > 0 ? `${formatLoad(set.loadGrams)} kg × ${time}` : time;

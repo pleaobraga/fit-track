@@ -16,7 +16,8 @@ import {
   formatMax,
   formatTotal,
   positionChanges,
-  setsLine,
+  setLine,
+  type SessionSet,
   type EvolutionPoint,
 } from '@/domain/analysis/evolution';
 import { outsideLegend, positionChangeText } from '@/domain/analysis/position';
@@ -226,7 +227,7 @@ export function WorkoutRow({ row, measure, onPress }: RowProps) {
       style={({ pressed }) => [styles.row, changed && styles.rowChanged, pressed && styles.pressed]}
     >
       <PositionChip position={point.position} changed={changed} />
-      <View style={styles.rowText}>
+      <View testID={`evolution-text-${point.workoutId}`} style={styles.rowText}>
         <AppText variant="body" style={styles.rowDate}>
           {formatIsoDayMonth(point.date)}
         </AppText>
@@ -240,8 +241,12 @@ export function WorkoutRow({ row, measure, onPress }: RowProps) {
         ) : null}
       </View>
       <View style={styles.rowValues}>
-        <AppText variant="caption" style={styles.rowSets}>
-          {setsLine(point.workSets)}
+        <AppText
+          testID={`evolution-sets-${point.workoutId}`}
+          variant="caption"
+          style={styles.rowSets}
+        >
+          {unbreakableSetsLine(point.workSets)}
         </AppText>
         <AppText variant="caption" color={colors.textMuted}>
           {`${CHART_TITLES[measure].totalPrefix} ${formatTotal(point.total, measure)}`}
@@ -249,6 +254,16 @@ export function WorkoutRow({ row, measure, onPress }: RowProps) {
       </View>
     </Pressable>
   );
+}
+
+const NO_BREAK_SPACE = '\u00a0';
+
+/**
+ * The sets of a workout on one line ("70 × 10, 75 × 8"): the line may break between two sets but
+ * never inside one, so a set is never left half on each line ("22 ×" / "8").
+ */
+export function unbreakableSetsLine(sets: readonly SessionSet[]): string {
+  return sets.map((set) => setLine(set).replace(/ /g, NO_BREAK_SPACE)).join(', ');
 }
 
 /** The space between two blocks of the list: the tinted ones must not run into each other. */
@@ -295,8 +310,10 @@ const styles = StyleSheet.create({
   gap: { height: 10 },
   rowChanged: { backgroundColor: colors.accentSurface },
   pressed: { opacity: 0.6 },
-  rowText: { flex: 1 },
+  // The left column keeps at least a third of the row, so a long list of sets never squeezes the
+  // title down to a few letters; the sets give way (breaking between sets) before it does.
+  rowText: { flex: 1, minWidth: '35%' },
   rowDate: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
-  rowValues: { maxWidth: '50%', alignItems: 'flex-end' },
+  rowValues: { maxWidth: '50%', flexShrink: 1, alignItems: 'flex-end' },
   rowSets: { fontSize: 13, lineHeight: 18, textAlign: 'right' },
 });

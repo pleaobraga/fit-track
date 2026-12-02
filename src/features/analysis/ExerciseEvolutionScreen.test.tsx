@@ -240,6 +240,18 @@ describe('ExerciseEvolutionScreen', () => {
     );
   });
 
+  it('keeps each set of the line whole and the title column at least a third of the row', async () => {
+    const { db, exerciseId, nov26 } = benchWorkouts();
+
+    await renderEvolution(db, exerciseId);
+
+    // Between two sets the line may break; inside one ("70 × 10") it may not: no-break spaces.
+    expect(screen.getByTestId(`evolution-sets-${nov26}`).props.children).toBe(
+      '70\u00a0×\u00a010, 75\u00a0×\u00a08',
+    );
+    expect(screen.getByTestId(`evolution-text-${nov26}`)).toHaveStyle({ minWidth: '35%' });
+  });
+
   it('lists the workouts newest first with position chip, sets and work, and says when the position changed', async () => {
     const { db, exerciseId, nov11, nov18, nov26 } = benchWorkouts();
 

@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { eq } from 'drizzle-orm';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { BackHandler } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { applyWorkoutEdits, completeSet, getWorkout } from '@/db/repositories/workouts';
@@ -20,9 +20,10 @@ import {
   workSet,
 } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
-import { colors } from '@/theme/tokens';
+import { colors, radius } from '@/theme/tokens';
 
 import LogSetScreen from './LogSetScreen';
+import { ACTION_CHANGE_GUARD_MS, footClock } from './LogSetFoot';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { cooldownClock, resetWriteCooldownForTests, WRITE_COOLDOWN_MS } from './writeCooldown';
 
@@ -62,6 +63,18 @@ beforeEach(() => {
 });
 
 afterEach(() => clock.mockRestore());
+
+// The foot ignores presses for a moment after its action changes. By default the clock it reads is
+// well past that at every look, so a test may press the new action at once; the tests of the guard
+// itself take the clock in their own hands.
+let footTime: jest.SpyInstance<number, []>;
+beforeEach(() => {
+  let tick = 0;
+  footTime = jest
+    .spyOn(footClock, 'now')
+    .mockImplementation(() => (tick += 2 * ACTION_CHANGE_GUARD_MS));
+});
+afterEach(() => footTime.mockRestore());
 
 // The set drawing is hidden from screen readers, so some queries must look at hidden elements too.
 const hidden = { includeHiddenElements: true };
@@ -111,6 +124,28 @@ function fixture(
   return { db, workoutId: startTestWorkout(db, { routineId }) };
 }
 
+/** Three exercises with one work set each: "Remada curvada com barra", "Voador" and "Agachamento livre". */
+function threeFixture(): Fixture {
+  const db = seededDb();
+  const routineId = saveTestRoutine(db, {
+    variations: [
+      {
+        exercises: ['Remada curvada com barra', 'Voador', 'Agachamento livre'].map((name) =>
+          exerciseDraft(db, name, [workSet]),
+        ),
+      },
+    ],
+  });
+  return { db, workoutId: startTestWorkout(db, { routineId }) };
+}
+
+/** Every set of the exercise at `position` done. */
+function completeExercise({ db, workoutId }: Fixture, position: number): void {
+  for (const set of setsOf(db, workoutId, position)) {
+    completeSet(db, set.id, { kind: set.kind, loadGrams: 20_000, reps: 10 });
+  }
+}
+
 async function renderLogSet({ db, workoutId }: Fixture, position = 0) {
   mockParams = { id: workoutId, position: String(position) };
   return renderWithProviders(<LogSetScreen />, { db });
@@ -120,10 +155,17 @@ const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 const conclude = () => fireEvent.press(screen.getByRole('button', { name: 'Concluir série' }));
 const column = (setId: string) => within(screen.getByTestId(`plate-bar-item-${setId}`));
 
-const openEditSheet = () => press('Editar exercício');
-/** The way the user skips: the pencil, "Pular exercício", then "Pular" on the confirmation. */
+const COMPARE = 'Comparar com a última vez';
+const openMenu = () => press('Menu do exercício');
+/** Turns the comparison on from the switch of the menu, then closes the menu. */
+async function showComparison() {
+  await openMenu();
+  await fireEvent.press(screen.getByRole('switch', { name: COMPARE }));
+  await fireEvent.press(screen.getByText('Fechar'));
+}
+/** The way the user skips: the menu, "Pular exercício", then "Pular" on the confirmation. */
 async function skipFromSheet() {
-  await openEditSheet();
+  await openMenu();
   await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
 }
@@ -162,7 +204,7 @@ describe('LogSetScreen', () => {
     expect(screen.getByLabelText('Carga, 25 kg, toque para digitar')).toBeOnTheScreen();
     expect(screen.getByLabelText('Repetições, 10, toque para digitar')).toBeOnTheScreen();
 
-    await press('Mostrar a última vez');
+    await showComparison();
     const [warmup, work1, , work3] = setsOf(setup.db, setup.workoutId);
     expect(column(warmup?.id ?? '').getByText('26/11', hidden)).toBeOnTheScreen();
     expect(column(warmup?.id ?? '').getByText('25', hidden)).toBeOnTheScreen();
@@ -171,7 +213,7 @@ describe('LogSetScreen', () => {
     expect(column(work3?.id ?? '').getByText('6', hidden)).toBeOnTheScreen();
   });
 
-  it('starts with the comparison hidden and shows the last-time column after the button is pressed', async () => {
+  it('starts with the comparison hidden and shows the last-time column once the menu switch is on', async () => {
     const setup = fixture({ afterEarlier: true });
     await renderLogSet(setup);
     const [warmup] = setsOf(setup.db, setup.workoutId);
@@ -179,24 +221,20 @@ describe('LogSetScreen', () => {
     expect(screen.queryByText('26/11', hidden)).not.toBeOnTheScreen();
     expect(column(warmup?.id ?? '').getByText('carga', hidden)).toBeOnTheScreen();
     expect(column(warmup?.id ?? '').getByText('reps', hidden)).toBeOnTheScreen();
-    const show = screen.getByRole('button', { name: 'Mostrar a última vez' });
-    expect(show).toBeOnTheScreen();
 
-    await fireEvent.press(show);
+    await showComparison();
 
     expect(screen.getAllByText('26/11', hidden).length).toBeGreaterThan(0);
     expect(column(warmup?.id ?? '').getByText('hoje', hidden)).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Mostrar a última vez' })).not.toBeOnTheScreen();
 
-    await press('Esconder a última vez');
+    await showComparison();
     expect(screen.queryByText('26/11', hidden)).not.toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Mostrar a última vez' })).toBeOnTheScreen();
   });
 
-  it('hides the comparison again when the screen opens on another exercise', async () => {
+  it('opens the comparison off on every exercise', async () => {
     const setup = fixture({ afterEarlier: true });
     const first = await renderLogSet(setup);
-    await press('Mostrar a última vez');
+    await showComparison();
     expect(screen.getAllByText('26/11', hidden).length).toBeGreaterThan(0);
 
     // Going on to another exercise and coming back opens screens that start from nothing.
@@ -207,15 +245,17 @@ describe('LogSetScreen', () => {
     await renderLogSet(setup, 0);
 
     expect(screen.queryByText('26/11', hidden)).not.toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Mostrar a última vez' })).toBeOnTheScreen();
+    await openMenu();
+    expect(screen.getByRole('switch', { name: COMPARE })).not.toBeChecked();
   });
 
-  it('has no comparison button for an exercise that was never done', async () => {
+  it('has no comparison item for an exercise never done', async () => {
     await renderLogSet(fixture({ afterEarlier: true }), 1);
 
     expect(screen.getByText('Voador')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Mostrar a última vez')).not.toBeOnTheScreen();
-    expect(screen.queryByLabelText('Esconder a última vez')).not.toBeOnTheScreen();
+    await openMenu();
+    expect(screen.queryByRole('switch', { name: COMPARE })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Trocar exercício' })).toBeOnTheScreen();
   });
 
   it('records the set, writes its values under the plate and moves to the next pending one', async () => {
@@ -366,6 +406,8 @@ describe('LogSetScreen', () => {
     await conclude();
     await press('Aumentar carga');
     await conclude();
+    // Every set is done: the card of a done exercise offers one more.
+    await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
 
     expect(screen.getByText('4ª série')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
@@ -380,7 +422,62 @@ describe('LogSetScreen', () => {
     const sets = setsOf(setup.db, setup.workoutId);
     expect(sets).toHaveLength(5);
     expect(sets[4]).toMatchObject({ kind: 'work', planned: false, loadGrams: 82_500, reps: 10 });
-    expect(screen.getByText('5ª série')).toBeOnTheScreen();
+    // Concluding the extra set brings the card of a done exercise back.
+    expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+    expect(screen.getByText('5 de 5 séries')).toBeOnTheScreen();
+  });
+
+  it('shows the card of a done exercise once its last set is concluded', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    for (let done = 0; done < 4; done += 1) await conclude();
+
+    expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+    expect(screen.getByText('4 de 4 séries')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '+ Mais uma série' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Aquecimento' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Trabalho' })).not.toBeOnTheScreen();
+    // The dashed plate follows the last one, and no plate is the set of the turn.
+    expect(screen.getByLabelText('Acrescentar série', hidden)).toBeOnTheScreen();
+  });
+
+  it('opens one more set filled like the previous from "+ Mais uma série", as the dashed plate does', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await press('Aumentar carga');
+    await conclude();
+    await conclude();
+    await conclude();
+    await press('Aumentar carga');
+    await conclude();
+
+    await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
+
+    expect(screen.queryByText('Séries deste exercício feitas')).not.toBeOnTheScreen();
+    expect(screen.getByText('4ª série')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+    expect(screen.getByLabelText('Carga, 82,5 kg, toque para digitar')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Repetições, 10, toque para digitar')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Acrescentar série', hidden)).not.toBeOnTheScreen();
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
+
+    await conclude();
+
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(5);
+    expect(screen.getByText('5 de 5 séries')).toBeOnTheScreen();
+  });
+
+  it('opens one more set from the dashed plate of the card of a done exercise', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    for (let done = 0; done < 4; done += 1) await conclude();
+
+    await fireEvent.press(screen.getByLabelText('Acrescentar série', hidden));
+
+    expect(screen.queryByText('Séries deste exercício feitas')).not.toBeOnTheScreen();
+    expect(screen.getByText('4ª série')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
   });
 
   it('opens a tentative set at the end from the dashed plate, with the kind that is on', async () => {
@@ -503,72 +600,6 @@ describe('LogSetScreen', () => {
 
     await conclude();
     expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 30_500, reps: 12 });
-  });
-
-  it('records the number typed on the pad when "Concluir série" is pressed without OK', async () => {
-    const setup = fixture();
-    await renderLogSet(setup);
-
-    await press('Carga, 20 kg, toque para digitar');
-    for (const key of ['6', '7', 'Vírgula', '5']) await press(key);
-    await conclude();
-
-    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 67_500, reps: 12 });
-    expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
-    expect(screen.getByTestId('plate-bar')).toBeOnTheScreen();
-    // The next set, not the one just recorded, is the one on the card.
-    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
-  });
-
-  it('records the reps typed on the pad together with the load already on the card', async () => {
-    const setup = fixture();
-    await renderLogSet(setup);
-
-    await press('Aumentar carga');
-    await press('Repetições, 12, toque para digitar');
-    await press('8');
-    await conclude();
-
-    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 22_500, reps: 8 });
-    expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
-  });
-
-  it('disables "Concluir série" while the pad text is empty', async () => {
-    const setup = fixture();
-    await renderLogSet(setup);
-    const button = () => screen.getByRole('button', { name: 'Concluir série' });
-
-    await press('Carga, 20 kg, toque para digitar');
-    expect(button()).toBeEnabled();
-    await press('Apagar');
-    await press('Apagar');
-    expect(button()).toBeDisabled();
-    await fireEvent.press(button());
-
-    expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
-    expect(screen.getByLabelText('OK')).toBeOnTheScreen();
-  });
-
-  it('saves the number typed on the pad when "Salvar correção" is pressed without OK', async () => {
-    const setup = fixture();
-    await renderLogSet(setup);
-    await conclude();
-    const [warmup] = setsOf(setup.db, setup.workoutId);
-    await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
-    const save = () => screen.getByRole('button', { name: 'Salvar correção' });
-    expect(save()).toBeDisabled();
-
-    // Typing the number the set already has is no correction.
-    await press('Carga, 20 kg, toque para digitar');
-    for (const key of ['2', '0']) await press(key);
-    expect(save()).toBeDisabled();
-    await press('Apagar');
-    await press('Apagar');
-    for (const key of ['2', '5']) await press(key);
-    await fireEvent.press(save());
-
-    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 25_000, reps: 12 });
-    expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
   });
 
   it('starts a new number over on the first key, and a backspace first takes one character off the old one', async () => {
@@ -762,47 +793,217 @@ describe('LogSetScreen', () => {
     expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
   });
 
-  it('returns a done set to pending from the menu', async () => {
+  it('has no three-dots menu on the set card', async () => {
     const setup = fixture();
     await renderLogSet(setup);
+    expect(screen.queryByLabelText('Mais opções')).not.toBeOnTheScreen();
+
     await conclude();
     const [warmup] = setsOf(setup.db, setup.workoutId);
     await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
 
-    await press('Mais opções');
-    expect(screen.queryByText('Remover série')).not.toBeOnTheScreen();
-    await fireEvent.press(screen.getByText('Desfazer série'));
-
-    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({
-      completedAt: null,
-      loadGrams: null,
-      reps: null,
-    });
-    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'Aquecimento' })).toBeChecked();
-    expect(screen.getByLabelText('Carga, 20 kg, toque para digitar')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Mais opções')).not.toBeOnTheScreen();
   });
 
-  it('removes a pending set from the menu, and shows the reason when it is the only one', async () => {
+  it('offers "Remover série" under the reps of a done set, and the set leaves the workout', async () => {
     const setup = fixture();
     await renderLogSet(setup);
-    const [, , work2] = setsOf(setup.db, setup.workoutId);
-    await fireEvent.press(screen.getByTestId(`plate-bar-item-${work2?.id}`));
+    // A set that is not done has no such button.
+    expect(screen.queryByRole('button', { name: 'Remover série' })).not.toBeOnTheScreen();
+    await conclude();
+    const [warmup, work1] = setsOf(setup.db, setup.workoutId);
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
 
-    await press('Mais opções');
-    await fireEvent.press(screen.getByText('Remover série'));
+    const remove = screen.getByRole('button', { name: 'Remover série' });
+    expect(remove).toBeEnabled();
+    await fireEvent.press(remove);
 
-    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(3);
-    expect(screen.getByText('3 séries: 1 aquec. + 2 trab.')).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'Aquecimento' })).toBeChecked();
+    const sets = setsOf(setup.db, setup.workoutId);
+    expect(sets).toHaveLength(3);
+    expect(sets.map((set) => set.id)).not.toContain(warmup?.id);
+    expect(screen.getByText('3 séries: 3 trab.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Remover série' })).not.toBeOnTheScreen();
+    // Back to the set of the turn, the first of the ones that are left.
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+    expect(screen.getByTestId(`plate-bar-item-${work1?.id}`)).toBeOnTheScreen();
+  });
 
-    await screen.unmount();
+  it('greys out "Remover série" on the only set of an exercise', async () => {
+    const setup = fixture();
     await renderLogSet(setup, 1);
-    await press('Mais opções');
-    await fireEvent.press(screen.getByText('Remover série'));
+    await conclude();
+    const [only] = setsOf(setup.db, setup.workoutId, 1);
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${only?.id}`));
 
-    expect(screen.getByText('O exercício precisa de pelo menos uma série.')).toBeOnTheScreen();
-    expect(setsOf(setup.db, setup.workoutId, 1)).toHaveLength(1);
+    const remove = screen.getByRole('button', { name: 'Remover série' });
+    expect(remove).toBeDisabled();
+    await fireEvent.press(remove);
+
+    expect(setsOf(setup.db, setup.workoutId, 1).map((set) => set.id)).toEqual([only?.id]);
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
+  });
+
+  it('removes a done set of an ended workout without changing its times', async () => {
+    const setup = fixture();
+    const [warmup, work1] = setsOf(setup.db, setup.workoutId);
+    const at = new Date(2026, 10, 30, 18, 30).getTime();
+    completeSet(setup.db, warmup?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 }, at);
+    completeSet(
+      setup.db,
+      work1?.id ?? '',
+      { kind: 'work', loadGrams: 72_500, reps: 10 },
+      at + 60_000,
+    );
+    finishWorkout(setup.db, setup.workoutId);
+    const before = getWorkout(setup.db, setup.workoutId);
+    expect(before?.status).not.toBe('in_progress');
+    await renderLogSet(setup);
+
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${work1?.id}`));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover série' }));
+
+    const after = getWorkout(setup.db, setup.workoutId);
+    expect(after?.exercises[0]?.sets.map((set) => set.id)).not.toContain(work1?.id);
+    expect(after).toMatchObject({
+      status: before?.status,
+      startedAt: before?.startedAt,
+      endedAt: before?.endedAt,
+      elapsedMs: before?.elapsedMs,
+      lastSetAt: before?.lastSetAt,
+      elapsedAtLastSetMs: before?.elapsedAtLastSetMs,
+    });
+  });
+
+  it('hides the menu button while the number pad is open', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    expect(screen.getByRole('button', { name: 'Menu do exercício' })).toBeOnTheScreen();
+
+    await press('Carga, 20 kg, toque para digitar');
+    await press('7');
+    expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Menu do exercício' })).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+    expect(screen.getByRole('button', { name: 'Menu do exercício' })).toBeOnTheScreen();
+  });
+
+  describe('the exercise menu', () => {
+    it('has only "Resumo do treino" and the pause at the top', async () => {
+      await renderLogSet(fixture());
+
+      expect(screen.getByRole('button', { name: 'Resumo do treino' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Pausar treino' })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Editar exercício' })).not.toBeOnTheScreen();
+    });
+
+    it('has no history button on the set count line any more', async () => {
+      await renderLogSet(fixture({ afterEarlier: true }));
+
+      expect(screen.queryByLabelText('Mostrar a última vez')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('Esconder a última vez')).not.toBeOnTheScreen();
+    });
+
+    it('draws the button on the set count line, 44 by 44 with the three dots lying down', async () => {
+      await renderLogSet(fixture());
+
+      const button = screen.getByRole('button', { name: 'Menu do exercício' });
+      expect(button).toHaveStyle({
+        width: 44,
+        height: 44,
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: colors.line2,
+      });
+      expect(within(button).getByTestId('exercise-menu-icon', hidden)).toBeOnTheScreen();
+      // It sits on the line of "4 séries: 1 aquec. + 3 trab.", at its right.
+      expect(screen.getByText('4 séries: 1 aquec. + 3 trab.')).toBeOnTheScreen();
+    });
+
+    it('opens the menu from the button of the set count, with the name, the three items in order and "Fechar"', async () => {
+      await renderLogSet(fixture({ afterEarlier: true }));
+      expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
+
+      await openMenu();
+
+      // The name is on the screen twice now: the heading and the sheet title.
+      expect(screen.getAllByText('Remada curvada com barra')).toHaveLength(2);
+      const names = [COMPARE, 'Trocar exercício', 'Pular exercício'];
+      const rows = screen.getAllByRole(/^(switch|button)$/, { name: new RegExp(names.join('|')) });
+      expect(rows.map((row) => row.props.accessibilityRole)).toEqual([
+        'switch',
+        'button',
+        'button',
+      ]);
+      expect(screen.getByRole('button', { name: 'Trocar exercício' })).toBeOnTheScreen();
+      expect(screen.getByRole('switch', { name: COMPARE })).not.toBeChecked();
+      expect(screen.getByText('Fechar')).toBeOnTheScreen();
+      expect(screen.queryByText('Cancelar')).not.toBeOnTheScreen();
+    });
+
+    it('turns the comparison on and off from the switch, keeping the sheet open', async () => {
+      const setup = fixture({ afterEarlier: true });
+      await renderLogSet(setup);
+      await openMenu();
+      expect(screen.queryByText('26/11', hidden)).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('switch', { name: COMPARE }));
+
+      expect(screen.getByRole('switch', { name: COMPARE })).toBeChecked();
+      expect(screen.getByRole('button', { name: 'Pular exercício' })).toBeOnTheScreen();
+      expect(screen.getAllByText('26/11', hidden).length).toBeGreaterThan(0);
+
+      await fireEvent.press(screen.getByRole('switch', { name: COMPARE }));
+
+      expect(screen.getByRole('switch', { name: COMPARE })).not.toBeChecked();
+      expect(screen.getByRole('button', { name: 'Pular exercício' })).toBeOnTheScreen();
+      expect(screen.queryByText('26/11', hidden)).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('switch', { name: COMPARE }));
+      await fireEvent.press(screen.getByText('Fechar'));
+      expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
+      // Closing the menu leaves the comparison as it was.
+      expect(screen.getAllByText('26/11', hidden).length).toBeGreaterThan(0);
+    });
+
+    it('closes on the backdrop', async () => {
+      await renderLogSet(fixture());
+      await openMenu();
+
+      // The backdrop and the button under the list both carry the name "Fechar"; the backdrop is first.
+      const [backdrop] = screen.getAllByRole('button', { name: 'Fechar' });
+      if (!backdrop) throw new Error('expected the backdrop');
+      await fireEvent.press(backdrop);
+
+      expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
+    });
+
+    it('offers only the comparison in an ended workout, and no menu button when there is nothing to compare', async () => {
+      const withEarlier = fixture({ afterEarlier: true });
+      const [first] = setsOf(withEarlier.db, withEarlier.workoutId);
+      completeSet(withEarlier.db, first?.id ?? '', { kind: 'warmup', loadGrams: 20_000, reps: 12 });
+      finishWorkout(withEarlier.db, withEarlier.workoutId);
+      const ended = await renderLogSet(withEarlier);
+
+      await openMenu();
+      expect(screen.getByRole('switch', { name: COMPARE })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
+      await ended.unmount();
+
+      // Nothing was done before, so there is no last time and nothing for the menu to offer.
+      const alone = fixture();
+      const [set] = setsOf(alone.db, alone.workoutId);
+      completeSet(alone.db, set?.id ?? '', { kind: 'warmup', loadGrams: 20_000, reps: 12 });
+      finishWorkout(alone.db, alone.workoutId);
+      await renderLogSet(alone);
+      expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Menu do exercício' })).not.toBeOnTheScreen();
+    });
   });
 
   describe('during the workout', () => {
@@ -825,142 +1026,31 @@ describe('LogSetScreen', () => {
       expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
     });
 
-    it('shows where "Anterior" and "Próximo" lead, and only "Próximo" on the first exercise', async () => {
-      const setup = fixture();
-      // A work set done (index 0 is the warm-up, which does not count), so "Próximo" goes straight on.
-      const [, firstWork] = setsOf(setup.db, setup.workoutId);
-      completeSet(setup.db, firstWork?.id ?? '', { kind: 'work', loadGrams: 70_000, reps: 8 });
-      await renderLogSet(setup);
-
-      expect(screen.queryByRole('button', { name: /Anterior/ })).not.toBeOnTheScreen();
-      const next = screen.getByRole('button', { name: /Próximo/ });
-      expect(within(next).getByText('Próximo ›')).toBeOnTheScreen();
-      expect(within(next).getByText('Voador')).toBeOnTheScreen();
-      await fireEvent.press(next);
-      // The other exercise takes the place of this screen: the stack does not grow.
-      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
-      expect(mockPush).not.toHaveBeenCalled();
-
-      await screen.unmount();
-      await renderLogSet(setup, 1);
-      expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeOnTheScreen();
-      const previous = screen.getByRole('button', { name: /Anterior/ });
-      expect(within(previous).getByText('‹ Anterior')).toBeOnTheScreen();
-      expect(within(previous).getByText('Remada curvada com barra')).toBeOnTheScreen();
-      await fireEvent.press(previous);
-      expect(mockReplace).toHaveBeenLastCalledWith(`/workout/${setup.workoutId}/exercise/0`);
-    });
-
-    it('leads "Anterior" and "Próximo" by the new order after the exercises were reordered', async () => {
-      const setup = fixture();
-      const [remada, voador] = getWorkout(setup.db, setup.workoutId)?.exercises ?? [];
-      if (!remada || !voador) throw new Error('two exercises expected');
-      applyWorkoutEdits(setup.db, setup.workoutId, [
-        { workoutExerciseId: voador.id, exerciseId: voador.exerciseId },
-        { workoutExerciseId: remada.id, exerciseId: remada.exerciseId },
-      ]);
-      await renderLogSet(setup);
-
-      expect(screen.queryByRole('button', { name: /Anterior/ })).not.toBeOnTheScreen();
-      expect(
-        within(screen.getByRole('button', { name: /Próximo/ })).getByText(
-          'Remada curvada com barra',
-        ),
-      ).toBeOnTheScreen();
-
-      await screen.unmount();
-      await renderLogSet(setup, 1);
-      expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeOnTheScreen();
-      expect(
-        within(screen.getByRole('button', { name: /Anterior/ })).getByText('Voador'),
-      ).toBeOnTheScreen();
-    });
-
-    it('pins "‹ Anterior" and "Próximo ›" at the bottom, only "Próximo" on the first and only "Anterior" on the last', async () => {
+    it('closes the menu on "Fechar" and on its backdrop without doing anything', async () => {
       const setup = fixture();
       await renderLogSet(setup);
+      await openMenu();
 
-      // Outside the scroll: the card scrolls under them and is never covered.
-      const scroll = within(screen.getByTestId('log-set-scroll'));
-      expect(scroll.queryByRole('button', { name: /Próximo/ })).not.toBeOnTheScreen();
-      expect(scroll.queryByRole('button', { name: /Anterior/ })).not.toBeOnTheScreen();
-      const nav = within(screen.getByTestId('exercise-nav'));
-      expect(nav.getByRole('button', { name: /Próximo/ })).toBeOnTheScreen();
-      expect(nav.queryByRole('button', { name: /Anterior/ })).not.toBeOnTheScreen();
-      expect(screen.getByTestId('log-set-scroll').props.showsVerticalScrollIndicator).toBe(false);
-
-      await screen.unmount();
-      await renderLogSet(setup, 1);
-      const last = within(screen.getByTestId('exercise-nav'));
-      expect(last.getByRole('button', { name: /Anterior/ })).toBeOnTheScreen();
-      expect(last.queryByRole('button', { name: /Próximo/ })).not.toBeOnTheScreen();
-    });
-
-    it('has no swap and skip buttons at the bottom any more', async () => {
-      await renderLogSet(fixture());
-
-      expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: 'Pular' })).not.toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
-    });
-
-    it('hides the navigation while the number pad is open and brings it back after OK', async () => {
-      await renderLogSet(fixture());
-
-      await press('Repetições, 12, toque para digitar');
-
-      expect(screen.queryByRole('button', { name: /Próximo/ })).not.toBeOnTheScreen();
-      expect(screen.queryByTestId('exercise-nav')).not.toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Pausar treino' })).toBeOnTheScreen();
-
-      await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
-      expect(screen.getByRole('button', { name: /Próximo/ })).toBeOnTheScreen();
-    });
-
-    it('opens the sheet from the pencil with the exercise name, "Trocar exercício" and "Pular exercício"', async () => {
-      await renderLogSet(fixture());
-      expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
-
-      await openEditSheet();
-
-      // The name is on the screen twice now: the heading and the sheet title.
-      expect(screen.getAllByText('Remada curvada com barra')).toHaveLength(2);
-      expect(screen.getByRole('button', { name: 'Trocar exercício' })).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Pular exercício' })).toBeOnTheScreen();
-      expect(screen.queryByRole('radio', { name: /exercício/ })).not.toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Cancelar' })).toBeOnTheScreen();
-    });
-
-    it('closes the sheet on "Cancelar" without doing anything', async () => {
-      const setup = fixture();
-      await renderLogSet(setup);
-      await openEditSheet();
-
-      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+      await fireEvent.press(screen.getByText('Fechar'));
 
       expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
       expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
       expect(mockPush).not.toHaveBeenCalled();
     });
 
-    it('shows no pencil while paused or when correcting a set of an ended workout', async () => {
-      const setup = fixture();
-      const running = await renderLogSet(setup);
-      expect(screen.getByRole('button', { name: 'Editar exercício' })).toBeOnTheScreen();
+    it('takes no touch on the menu button while paused', async () => {
+      await renderLogSet(fixture());
+      expect(screen.getByRole('button', { name: 'Menu do exercício' })).toBeOnTheScreen();
 
       await press('Pausar treino');
-      expect(screen.queryByRole('button', { name: 'Editar exercício' })).not.toBeOnTheScreen();
-      await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
-      expect(screen.getByRole('button', { name: 'Editar exercício' })).toBeOnTheScreen();
 
-      await running.unmount();
-      // A workout with nothing done is discarded when it ends, so one set is recorded first.
-      const [first] = setsOf(setup.db, setup.workoutId);
-      completeSet(setup.db, first?.id ?? '', { kind: 'warmup', loadGrams: 20_000, reps: 12 });
-      finishWorkout(setup.db, setup.workoutId);
-      await renderLogSet(setup);
-      expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: 'Editar exercício' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Menu do exercício' })).not.toBeOnTheScreen();
+      const menu = screen.getByRole('button', { name: 'Menu do exercício', ...hidden });
+      await fireEvent.press(menu);
+      expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+      expect(screen.getByRole('button', { name: 'Menu do exercício' })).toBeOnTheScreen();
     });
 
     it('remembers the exercise the user moved to', async () => {
@@ -975,11 +1065,11 @@ describe('LogSetScreen', () => {
       expect(getWorkout(setup.db, setup.workoutId)?.currentPosition).toBe(0);
     });
 
-    it('swaps from the sheet, and warns when the exercise already has a done set', async () => {
+    it('swaps from the menu, and warns when the exercise already has a done set', async () => {
       const setup = fixture();
       await renderLogSet(setup);
 
-      await openEditSheet();
+      await openMenu();
       await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
 
       const listed = ['Remada curvada com barra', 'Voador'].map((name) =>
@@ -1011,7 +1101,7 @@ describe('LogSetScreen', () => {
 
       // With a set done the option is still there; the blue warning comes at once, with no picker.
       mockPush.mockClear();
-      await openEditSheet();
+      await openMenu();
       await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
       expect(mockPush).not.toHaveBeenCalled();
 
@@ -1023,7 +1113,7 @@ describe('LogSetScreen', () => {
 
     describe('when the exercise is swapped', () => {
       const swapTo = async (setup: Fixture, name: string) => {
-        await openEditSheet();
+        await openMenu();
         await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
         await act(async () => deliverPickedIds([exerciseId(setup.db, name)]));
       };
@@ -1039,26 +1129,6 @@ describe('LogSetScreen', () => {
         expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
         // The planned numbers belonged to the old exercise: the new one starts empty.
         expect(screen.getByLabelText('Carga, sem valor, toque para digitar')).toBeOnTheScreen();
-      });
-
-      it('closes the number pad when the pencil opens, and writes nothing typed after the swap', async () => {
-        const setup = fixture();
-        await renderLogSet(setup);
-        await press('Carga, 20 kg, toque para digitar');
-        await press('7');
-        expect(screen.getByLabelText('Carga, 7 kg, toque para digitar')).toBeOnTheScreen();
-        expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
-
-        await openEditSheet();
-        expect(screen.queryByRole('button', { name: 'OK' })).not.toBeOnTheScreen();
-        await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
-        await act(async () => deliverPickedIds([exerciseId(setup.db, 'Agachamento livre')]));
-
-        expect(screen.queryByRole('button', { name: 'OK' })).not.toBeOnTheScreen();
-        expect(screen.getByLabelText('Carga, sem valor, toque para digitar')).toBeOnTheScreen();
-        expect(setsOf(setup.db, setup.workoutId).every((set) => set.completedAt === null)).toBe(
-          true,
-        );
       });
 
       it('forgets the measure chosen for the set on the old exercise', async () => {
@@ -1110,7 +1180,7 @@ describe('LogSetScreen', () => {
     it('shows the reason when the picked exercise cannot replace this one', async () => {
       const setup = fixture();
       await renderLogSet(setup);
-      await openEditSheet();
+      await openMenu();
       await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
       // A set done after the picker was opened (from another screen) makes the swap refused.
       const [first] = setsOf(setup.db, setup.workoutId);
@@ -1128,7 +1198,7 @@ describe('LogSetScreen', () => {
       const setup = fixture();
       await renderLogSet(setup);
 
-      await openEditSheet();
+      await openMenu();
       await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
 
       expect(screen.getByText('Pular Remada curvada com barra?')).toBeOnTheScreen();
@@ -1143,7 +1213,7 @@ describe('LogSetScreen', () => {
       expect(mockBack).not.toHaveBeenCalled();
       expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
 
-      await openEditSheet();
+      await openMenu();
       await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
       await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
 
@@ -1153,12 +1223,12 @@ describe('LogSetScreen', () => {
       expect(screen.queryByText('Pular Remada curvada com barra?')).not.toBeOnTheScreen();
     });
 
-    describe('on "Próximo" with no work set done', () => {
+    describe('on the right arrow with no work set done', () => {
       const ASK = 'Pular Remada curvada com barra?';
       const REASON = 'Nenhuma série de trabalho foi feita neste exercício.';
-      const next = () => fireEvent.press(screen.getByRole('button', { name: /Próximo/ }));
+      const next = () => fireEvent.press(screen.getByLabelText(/^Ir para o próximo exercício/));
 
-      it('asks "Pular Remada curvada com barra?" with the reason on "Próximo"', async () => {
+      it('asks "Pular Remada curvada com barra?" with the reason on the right arrow', async () => {
         const setup = fixture();
         await renderLogSet(setup);
 
@@ -1199,7 +1269,7 @@ describe('LogSetScreen', () => {
         expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
       });
 
-      it('skips and opens the next exercise on "Pular", as the pencil does', async () => {
+      it('skips and opens the next exercise on "Pular", as the menu does', async () => {
         const setup = fixture();
         await renderLogSet(setup);
         await next();
@@ -1255,17 +1325,17 @@ describe('LogSetScreen', () => {
           expect(mockReplace).not.toHaveBeenCalled();
         });
 
-        it('gives the same line on the dialog of the pencil, and none once a set is done', async () => {
+        it('gives the same line on the dialog of the menu, and none once a set is done', async () => {
           const setup = warmupsOnly();
           await renderLogSet(setup);
-          await openEditSheet();
+          await openMenu();
           await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
           expect(screen.getByText(NO_SET_REASON)).toBeOnTheScreen();
           expect(screen.queryByText(REASON)).not.toBeOnTheScreen();
           await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
 
           await conclude();
-          await openEditSheet();
+          await openMenu();
           await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
 
           expect(screen.getByText(ASK)).toBeOnTheScreen();
@@ -1286,11 +1356,11 @@ describe('LogSetScreen', () => {
         });
       });
 
-      it('never asks on "Anterior"', async () => {
+      it('never asks on the left arrow', async () => {
         const setup = fixture();
         await renderLogSet(setup, 1);
 
-        await fireEvent.press(screen.getByRole('button', { name: /Anterior/ }));
+        await fireEvent.press(screen.getByLabelText(/^Ir para o exercício anterior/));
 
         expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/0`);
         expect(screen.queryByText('Pular Voador?')).not.toBeOnTheScreen();
@@ -1302,18 +1372,18 @@ describe('LogSetScreen', () => {
         completeSet(setup.db, firstWork?.id ?? '', { kind: 'work', loadGrams: 70_000, reps: 8 });
         await renderLogSet(setup);
 
-        await openEditSheet();
+        await openMenu();
         await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
 
         expect(screen.getByText(ASK)).toBeOnTheScreen();
         expect(screen.queryByText(REASON)).not.toBeOnTheScreen();
       });
 
-      it('gives the reason on the dialog of the pencil when no work set is done', async () => {
+      it('gives the reason on the dialog of the menu when no work set is done', async () => {
         const setup = fixture();
         await renderLogSet(setup);
 
-        await openEditSheet();
+        await openMenu();
         await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
 
         expect(screen.getByText(ASK)).toBeOnTheScreen();
@@ -1343,7 +1413,7 @@ describe('LogSetScreen', () => {
     });
   });
 
-  describe('ending the workout once everything is done', () => {
+  describe('the foot', () => {
     /** Every set of the workout done, but for the sets of the exercise at `leave`. */
     function finishAll({ db, workoutId }: Fixture, leave?: number) {
       getWorkout(db, workoutId)?.exercises.forEach((exercise, index) => {
@@ -1353,52 +1423,173 @@ describe('LogSetScreen', () => {
         }
       });
     }
+    const foot = () => within(screen.getByTestId('log-set-foot'));
     const endButton = () => screen.queryByRole('button', { name: 'Encerrar treino' });
-    const nextButton = () => screen.queryByRole('button', { name: /Próximo/ });
     const asked = () => screen.queryByText('Encerrar o treino?');
 
-    it('swaps "Próximo ›" for "Encerrar treino" on any exercise, and leaves the set card as it is', async () => {
+    it('shows "Concluir série" at the foot, outside the card, and records the set from there', async () => {
       const setup = fixture();
-      finishAll(setup);
+      await renderLogSet(setup);
 
-      const first = await renderLogSet(setup, 0);
-      expect(endButton()).toBeOnTheScreen();
-      expect(nextButton()).not.toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Editar exercício' })).toBeOnTheScreen();
-      await first.unmount();
-
-      await renderLogSet(setup, 1);
-      expect(endButton()).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: /Anterior/ })).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
-    });
-
-    it('draws it in the box of the navigation buttons, outlined and written in the accent colour', async () => {
-      const setup = fixture();
-      finishAll(setup);
-      await renderLogSet(setup, 1);
-
-      const button = screen.getByRole('button', { name: 'Encerrar treino' });
-      expect(button).toHaveStyle({ minHeight: 52, borderColor: colors.accent });
-      expect(within(button).getByText('Encerrar treino')).toHaveStyle({ color: colors.accent });
+      expect(foot().getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+      // The card is inside the scroll: it has no button of its own.
       expect(
-        within(screen.getByTestId('exercise-nav')).getByRole('button', { name: 'Encerrar treino' }),
-      ).toBe(button);
-      expect(JSON.stringify(screen.toJSON())).toContain('lucide-circle-check-big');
+        within(screen.getByTestId('log-set-scroll')).queryByRole('button', {
+          name: 'Concluir série',
+        }),
+      ).not.toBeOnTheScreen();
+      // The foot is outside the scroll, so the card scrolls under it.
+      expect(screen.getByTestId('log-set-scroll').props.showsVerticalScrollIndicator).toBe(false);
+
+      await fireEvent.press(foot().getByRole('button', { name: 'Concluir série' }));
+
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
     });
 
-    it('shows no "Encerrar treino" while a set is pending, on any exercise', async () => {
+    it('leaves at least 16 between the end of the card and the foot, outside the scrolling content', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+
+      const content = StyleSheet.flatten(
+        screen.getByTestId('log-set-scroll').props.contentContainerStyle,
+      );
+      expect(content.paddingBottom).toBeGreaterThanOrEqual(16);
+      expect(within(screen.getByTestId('log-set-scroll')).queryByTestId('log-set-foot')).toBeNull();
+      expect(screen.getByTestId('log-set-foot')).toBeOnTheScreen();
+    });
+
+    it('disables "Concluir série" at the foot while the card cannot be saved', async () => {
+      const setup = fixture({ firstSets: [{ kind: 'work', loadGrams: null, reps: null }] });
+      await renderLogSet(setup);
+      const button = () => foot().getByRole('button', { name: 'Concluir série' });
+      expect(button()).toBeDisabled();
+
+      await press('Aumentar carga');
+      await fireEvent.press(button());
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+
+      await press('Aumentar repetições');
+      expect(button()).toBeEnabled();
+    });
+
+    it('shows "Salvar correção" while a done set is corrected, and goes back to the set of the turn when it is pressed again', async () => {
+      const setup = fixture();
+      for (const set of setsOf(setup.db, setup.workoutId)) {
+        completeSet(setup.db, set.id, { kind: set.kind, loadGrams: 20_000, reps: 10 });
+      }
+      await renderLogSet(setup);
+      expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+      expect(foot().getByRole('button', { name: 'Próximo exercício, Voador' })).toBeOnTheScreen();
+      const [first] = setsOf(setup.db, setup.workoutId);
+      const plate = () => screen.getByTestId(`plate-bar-item-${first?.id}`);
+
+      await fireEvent.press(plate());
+      expect(foot().getByRole('button', { name: 'Salvar correção' })).toBeDisabled();
+      expect(screen.queryByText('Séries deste exercício feitas')).not.toBeOnTheScreen();
+      await press('Aumentar carga');
+      expect(foot().getByRole('button', { name: 'Salvar correção' })).toBeEnabled();
+
+      await fireEvent.press(plate());
+
+      // What was adjusted is dropped, nothing is written, and the card of a done exercise is back.
+      expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+      expect(foot().getByRole('button', { name: 'Próximo exercício, Voador' })).toBeOnTheScreen();
+      expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 20_000 });
+    });
+
+    it('turns the foot into "Próximo exercício" with the name once every set is done, and opens it', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+      for (let done = 0; done < 3; done += 1) await conclude();
+      expect(screen.queryByRole('button', { name: /^Próximo exercício/ })).not.toBeOnTheScreen();
+
+      await conclude();
+
+      const next = foot().getByRole('button', { name: 'Próximo exercício, Voador' });
+      expect(within(next).getByText('Próximo exercício ›')).toBeOnTheScreen();
+      expect(within(next).getByText('Voador')).toBeOnTheScreen();
+      await fireEvent.press(next);
+      // The other exercise takes the place of this screen: the stack does not grow, nothing is asked.
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.queryByText(/^Pular /)).not.toBeOnTheScreen();
+    });
+
+    it('points "Próximo exercício" back to an earlier exercise with sets to do when the last one is done', async () => {
+      const setup = threeFixture();
+      completeExercise(setup, 2);
+      await renderLogSet(setup, 2);
+
+      expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+      const next = foot().getByRole('button', {
+        name: 'Próximo exercício, Remada curvada com barra',
+      });
+      expect(endButton()).not.toBeOnTheScreen();
+
+      await fireEvent.press(next);
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/0`);
+    });
+
+    it('passes over skipped and fully done exercises when choosing the next one', async () => {
+      const setup = threeFixture();
+      completeExercise(setup, 0);
+      completeExercise(setup, 1);
+      await renderLogSet(setup, 0);
+      // The second is done: the third is the next to do.
+      expect(
+        foot().getByRole('button', { name: 'Próximo exercício, Agachamento livre' }),
+      ).toBeOnTheScreen();
+      await screen.unmount();
+
+      const skipped = threeFixture();
+      completeExercise(skipped, 0);
+      const [, voador] = getWorkout(skipped.db, skipped.workoutId)?.exercises ?? [];
+      workouts.setExerciseSkipped(skipped.db, voador?.id ?? '', true);
+      await renderLogSet(skipped, 0);
+      expect(
+        foot().getByRole('button', { name: 'Próximo exercício, Agachamento livre' }),
+      ).toBeOnTheScreen();
+      await fireEvent.press(foot().getByRole('button', { name: /^Próximo exercício/ }));
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${skipped.workoutId}/exercise/2`);
+    });
+
+    it('shows "Concluir série" on the last exercise while it has sets to do', async () => {
+      await renderLogSet(fixture(), 1);
+
+      expect(foot().getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+      expect(endButton()).not.toBeOnTheScreen();
+    });
+
+    it('shows "Concluir série" while a set is pending, on any exercise', async () => {
       const setup = fixture();
       finishAll(setup, 1);
 
       const first = await renderLogSet(setup, 0);
       expect(endButton()).not.toBeOnTheScreen();
-      expect(nextButton()).toBeOnTheScreen();
+      expect(foot().getByRole('button', { name: 'Próximo exercício, Voador' })).toBeOnTheScreen();
       await first.unmount();
 
       await renderLogSet(setup, 1);
       expect(endButton()).not.toBeOnTheScreen();
+      expect(foot().getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+    });
+
+    it('shows "Encerrar treino" once the whole workout is done or skipped, and asks before ending', async () => {
+      const setup = fixture();
+      finishAll(setup);
+
+      const first = await renderLogSet(setup, 0);
+      expect(foot().getByRole('button', { name: 'Encerrar treino' })).toBeOnTheScreen();
+      expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+      await first.unmount();
+      await renderLogSet(setup, 1);
+      expect(foot().getByRole('button', { name: 'Encerrar treino' })).toBeOnTheScreen();
+      expect(asked()).not.toBeOnTheScreen();
+
+      await fireEvent.press(foot().getByRole('button', { name: 'Encerrar treino' }));
+
+      expect(asked()).toBeOnTheScreen();
+      expect(getWorkout(setup.db, setup.workoutId)?.status).toBe('in_progress');
     });
 
     it('counts a skipped exercise as done', async () => {
@@ -1409,38 +1600,37 @@ describe('LogSetScreen', () => {
 
       await renderLogSet(setup, 0);
 
-      expect(endButton()).toBeOnTheScreen();
+      expect(foot().getByRole('button', { name: 'Encerrar treino' })).toBeOnTheScreen();
     });
 
-    it('brings "Próximo ›" back when a set is undone, and takes "Encerrar treino" back when it is done again', async () => {
+    it('keeps "Encerrar treino" after a done set of a finished workout is removed', async () => {
       const setup = fixture();
       finishAll(setup);
       await renderLogSet(setup, 0);
       expect(endButton()).toBeOnTheScreen();
       const [warmup] = setsOf(setup.db, setup.workoutId);
       await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
-
-      await press('Mais opções');
-      await fireEvent.press(screen.getByText('Desfazer série'));
-
       expect(endButton()).not.toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: /Próximo/ })).toBeOnTheScreen();
 
-      await conclude();
+      await fireEvent.press(screen.getByRole('button', { name: 'Remover série' }));
 
+      expect(setsOf(setup.db, setup.workoutId)).toHaveLength(3);
       expect(endButton()).toBeOnTheScreen();
-      expect(nextButton()).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeOnTheScreen();
     });
 
-    it('keeps "Encerrar treino" while one more set is written, so more sets can follow', async () => {
+    it('shows "Concluir série" for one more set of a finished workout, and "Encerrar treino" again after it', async () => {
       const setup = fixture();
       finishAll(setup);
       await renderLogSet(setup, 0);
 
-      // With everything done the card offers one more set, ready to be recorded.
+      // With everything done the card offers one more set, ready to be recorded once asked.
+      await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
       expect(screen.getByText('4ª série')).toBeOnTheScreen();
       expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
-      expect(endButton()).toBeOnTheScreen();
+      expect(endButton()).not.toBeOnTheScreen();
+      expect(foot().getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
       await conclude();
 
       expect(setsOf(setup.db, setup.workoutId)).toHaveLength(5);
@@ -1486,15 +1676,168 @@ describe('LogSetScreen', () => {
       expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
     });
 
-    it('is not offered when an ended workout is opened to be corrected', async () => {
-      const setup = fixture();
-      finishAll(setup);
-      finishWorkout(setup.db, setup.workoutId);
+    it('shows the number pad in place of the foot, with no "Concluir série", and the action again after OK', async () => {
+      await renderLogSet(fixture());
 
+      await press('Repetições, 12, toque para digitar');
+
+      expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
+      expect(screen.queryByTestId('log-set-foot')).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Pausar treino' })).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+
+      expect(foot().getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+    });
+
+    it('ignores a tap on the foot for 500 ms after the number pad closes, then takes it', async () => {
+      let now = 50_000;
+      footTime.mockImplementation(() => now);
+      const setup = fixture();
+      await renderLogSet(setup);
+      await press('Repetições, 12, toque para digitar');
+      now += 10_000;
+
+      await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+      // The second tap of a double tap on "OK" lands where the foot is now.
+      now += 100;
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+      now += ACTION_CHANGE_GUARD_MS - 100 - 1;
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+
+      now += 1;
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
+    });
+
+    it('dims the foot with the rest of the screen while paused, and it takes no touch', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+
+      await press('Pausar treino');
+
+      const dimmed = (element: ReturnType<typeof screen.getByTestId>) => {
+        for (let node = element.parent; node; node = node.parent) {
+          if (node.props.pointerEvents === 'none') return true;
+        }
+        return false;
+      };
+      const footElement = screen.getByTestId('log-set-foot', hidden);
+      expect(dimmed(footElement)).toBe(true);
+      expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série', ...hidden }));
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+    });
+  });
+
+  describe('the arrows at the top', () => {
+    const previousArrow = (name: string) =>
+      screen.queryByLabelText(`Ir para o exercício anterior, ${name}`);
+    const nextArrow = (name: string) =>
+      screen.queryByLabelText(`Ir para o próximo exercício, ${name}`);
+
+    it('puts the arrows beside "Exercício 2 de 3", with no arrow on a side that has no exercise', async () => {
+      const setup = threeFixture();
+      completeExercise(setup, 1);
       await renderLogSet(setup, 1);
 
-      expect(endButton()).not.toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: /Anterior/ })).toBeOnTheScreen();
+      expect(screen.getByText('Exercício 2 de 3')).toBeOnTheScreen();
+      expect(previousArrow('Remada curvada com barra')).toBeOnTheScreen();
+      expect(nextArrow('Agachamento livre')).toBeOnTheScreen();
+      // A box of 30 by 30, with room to reach it by thumb.
+      expect(nextArrow('Agachamento livre')).toHaveStyle({ width: 30, height: 30 });
+      expect(nextArrow('Agachamento livre')?.props.hitSlop).toBe(7);
+      await fireEvent.press(
+        screen.getByLabelText('Ir para o próximo exercício, Agachamento livre'),
+      );
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/2`);
+      await fireEvent.press(
+        screen.getByLabelText('Ir para o exercício anterior, Remada curvada com barra'),
+      );
+      expect(mockReplace).toHaveBeenLastCalledWith(`/workout/${setup.workoutId}/exercise/0`);
+      expect(mockPush).not.toHaveBeenCalled();
+      await screen.unmount();
+
+      await renderLogSet(setup, 0);
+      expect(screen.getByText('Exercício 1 de 3')).toBeOnTheScreen();
+      expect(screen.queryByLabelText(/^Ir para o exercício anterior/)).not.toBeOnTheScreen();
+      expect(nextArrow('Voador')).toBeOnTheScreen();
+      await screen.unmount();
+
+      await renderLogSet(setup, 2);
+      expect(screen.getByText('Exercício 3 de 3')).toBeOnTheScreen();
+      expect(previousArrow('Voador')).toBeOnTheScreen();
+      expect(screen.queryByLabelText(/^Ir para o próximo exercício/)).not.toBeOnTheScreen();
+    });
+
+    it('names the exercises by the new order after they were reordered', async () => {
+      const setup = fixture();
+      const [remada, voador] = getWorkout(setup.db, setup.workoutId)?.exercises ?? [];
+      if (!remada || !voador) throw new Error('two exercises expected');
+      applyWorkoutEdits(setup.db, setup.workoutId, [
+        { workoutExerciseId: voador.id, exerciseId: voador.exerciseId },
+        { workoutExerciseId: remada.id, exerciseId: remada.exerciseId },
+      ]);
+      await renderLogSet(setup);
+
+      expect(screen.queryByLabelText(/^Ir para o exercício anterior/)).not.toBeOnTheScreen();
+      expect(nextArrow('Remada curvada com barra')).toBeOnTheScreen();
+
+      await screen.unmount();
+      await renderLogSet(setup, 1);
+      expect(screen.queryByLabelText(/^Ir para o próximo exercício/)).not.toBeOnTheScreen();
+      expect(previousArrow('Voador')).toBeOnTheScreen();
+    });
+
+    it('passes over skipped exercises', async () => {
+      const setup = threeFixture();
+      const [, voador] = getWorkout(setup.db, setup.workoutId)?.exercises ?? [];
+      workouts.setExerciseSkipped(setup.db, voador?.id ?? '', true);
+      await renderLogSet(setup, 0);
+
+      expect(nextArrow('Agachamento livre')).toBeOnTheScreen();
+      expect(nextArrow('Voador')).not.toBeOnTheScreen();
+    });
+
+    it('asks before skipping from the right arrow when no work set is done', async () => {
+      const setup = threeFixture();
+      await renderLogSet(setup, 0);
+
+      await fireEvent.press(screen.getByLabelText('Ir para o próximo exercício, Voador'));
+
+      expect(screen.getByText('Pular Remada curvada com barra?')).toBeOnTheScreen();
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('never asks on the left arrow', async () => {
+      const setup = threeFixture();
+      await renderLogSet(setup, 1);
+
+      await fireEvent.press(
+        screen.getByLabelText('Ir para o exercício anterior, Remada curvada com barra'),
+      );
+
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/0`);
+      expect(screen.queryByText(/^Pular /)).not.toBeOnTheScreen();
+    });
+
+    it('hides the arrows while the number pad is open', async () => {
+      await renderLogSet(fixture());
+      expect(nextArrow('Voador')).toBeOnTheScreen();
+
+      await press('Repetições, 12, toque para digitar');
+
+      expect(screen.queryByLabelText(/^Ir para o próximo exercício/)).not.toBeOnTheScreen();
+      expect(screen.queryByText('Exercício 1 de 2')).not.toBeOnTheScreen();
+      expect(
+        screen.getByText('Remada curvada com barra, 1ª série de aquecimento'),
+      ).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+      expect(nextArrow('Voador')).toBeOnTheScreen();
     });
   });
 
@@ -1531,7 +1874,7 @@ describe('LogSetScreen', () => {
       return setup;
     }
 
-    it('shows no pause, pencil, swap or skip in an ended workout', async () => {
+    it('shows no pause, swap or skip in an ended workout', async () => {
       const setup = endedFixture(true);
       const running = await renderLogSet(setup);
       expect(screen.getByText(/última vez/)).toBeOnTheScreen();
@@ -1547,23 +1890,52 @@ describe('LogSetScreen', () => {
       expect(screen.queryByRole('button', { name: 'Pausar treino' })).not.toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Pular' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Editar exercício' })).not.toBeOnTheScreen();
       // The line is there while correcting too.
       expect(screen.getByText(/última vez/)).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: /Próximo/ })).toBeOnTheScreen();
+      expect(screen.getByLabelText('Ir para o próximo exercício, Voador')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
       expect(mockBack).toHaveBeenCalledTimes(1);
     });
 
-    it('never asks on "Próximo" in an ended workout opened to be corrected', async () => {
+    it('heads the column of an ended workout of another day with its date once the comparison is on', async () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db, {
+        variations: [{ exercises: [exerciseDraft(db, 'Voador', [workSet])] }],
+      });
+      let ended = '';
+      for (const day of [10, 24]) {
+        const startedAt = new Date(2026, 10, day, 18).getTime();
+        ended = startTestWorkout(db, { routineId, now: startedAt });
+        const [set] = setsOf(db, ended);
+        completeSet(
+          db,
+          set?.id ?? '',
+          { kind: 'work', loadGrams: 30_000, reps: 12 },
+          startedAt + 60_000,
+        );
+        finishWorkout(db, ended);
+      }
+      await renderLogSet({ db, workoutId: ended });
+
+      await showComparison();
+
+      const [set] = setsOf(db, ended);
+      expect(column(set?.id ?? '').getByText('10/11')).toBeOnTheScreen();
+      expect(column(set?.id ?? '').getByText('24/11')).toBeOnTheScreen();
+      expect(screen.queryByText('hoje')).not.toBeOnTheScreen();
+    });
+
+    it('never asks on the right arrow in an ended workout opened to be corrected', async () => {
       const setup = fixture();
       const voador = getWorkout(setup.db, setup.workoutId)?.exercises[1]?.sets[0];
       completeSet(setup.db, voador?.id ?? '', { kind: 'work', loadGrams: 30_000, reps: 12 });
       finishWorkout(setup.db, setup.workoutId);
 
       await renderLogSet(setup, 0);
-      await fireEvent.press(screen.getByRole('button', { name: /Próximo/ }));
+      await fireEvent.press(screen.getByLabelText(/^Ir para o próximo exercício/));
 
       expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
       expect(screen.queryByText('Pular Remada curvada com barra?')).not.toBeOnTheScreen();
@@ -1571,6 +1943,38 @@ describe('LogSetScreen', () => {
         screen.queryByText('Nenhuma série de trabalho foi feita neste exercício.'),
       ).not.toBeOnTheScreen();
       expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
+    });
+
+    it('never offers "Encerrar treino": "Próximo exercício" to the next one with a set to do, else "Voltar"', async () => {
+      const setup = threeFixture();
+      completeExercise(setup, 1);
+      completeExercise(setup, 2);
+      finishWorkout(setup.db, setup.workoutId);
+      const endButton = () => screen.queryByRole('button', { name: 'Encerrar treino' });
+
+      // The first exercise was left undone: the last one points back to it.
+      await renderLogSet(setup, 2);
+      const foot = within(screen.getByTestId('log-set-foot'));
+      expect(endButton()).not.toBeOnTheScreen();
+      await fireEvent.press(
+        foot.getByRole('button', { name: 'Próximo exercício, Remada curvada com barra' }),
+      );
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/0`);
+      await screen.unmount();
+
+      // Everything done: no exercise to go to, and the foot goes back.
+      const done = threeFixture();
+      completeExercise(done, 0);
+      completeExercise(done, 1);
+      completeExercise(done, 2);
+      finishWorkout(done.db, done.workoutId);
+      await renderLogSet(done, 2);
+      expect(endButton()).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /^Próximo exercício/ })).not.toBeOnTheScreen();
+      await fireEvent.press(
+        within(screen.getByTestId('log-set-foot')).getByRole('button', { name: 'Voltar' }),
+      );
+      expect(mockBack).toHaveBeenCalledTimes(1);
     });
 
     it('does not move the exercise the workout continues from', async () => {
@@ -1641,6 +2045,168 @@ describe('LogSetScreen', () => {
   });
 });
 
+describe('LogSetScreen: removing a set by holding its plate', () => {
+  const holdPlate = (setId: string | undefined) =>
+    fireEvent(screen.getByTestId(`plate-bar-item-${setId}`), 'longPress');
+  const hint = () =>
+    screen.queryByText('Toque no X para remover a série · toque fora para cancelar');
+  const anyX = () => screen.queryByLabelText(/^Remover (aquec|trab)\./);
+
+  it('shows the X after a long press on a pending set, and removes the set on the X', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , , third] = setsOf(setup.db, setup.workoutId);
+    expect(anyX()).not.toBeOnTheScreen();
+
+    await holdPlate(third?.id);
+
+    expect(hint()).toBeOnTheScreen();
+    // Nothing is removed by the long press itself.
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 3' }));
+
+    const sets = setsOf(setup.db, setup.workoutId);
+    expect(sets).toHaveLength(3);
+    expect(sets.map((set) => set.id)).not.toContain(third?.id);
+    expect(screen.getByText('3 séries: 1 aquec. + 2 trab.')).toBeOnTheScreen();
+    expect(hint()).not.toBeOnTheScreen();
+    expect(anyX()).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Cancelar remoção' })).not.toBeOnTheScreen();
+  });
+
+  it('places the X at the corner of the plate once the plate is measured', async () => {
+    const measure = jest
+      .spyOn(View.prototype, 'measureInWindow')
+
+      .mockImplementation((...args: unknown[]) => {
+        const [callback] = args;
+        if (typeof callback === 'function') callback(120, 340, 50, 34);
+      });
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , , third] = setsOf(setup.db, setup.workoutId);
+
+    await holdPlate(third?.id);
+
+    const x = screen.getByRole('button', { name: 'Remover trab. 3' });
+    expect(StyleSheet.flatten(x.props.style)).toMatchObject({ left: 156, top: 328 });
+    measure.mockRestore();
+  });
+
+  it('removes a done set the same way: it leaves the workout, with what was recorded', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await conclude();
+    const [warmup] = setsOf(setup.db, setup.workoutId);
+    expect(warmup?.completedAt).not.toBeNull();
+
+    await holdPlate(warmup?.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover aquec. 1' }));
+
+    const sets = setsOf(setup.db, setup.workoutId);
+    expect(sets.map((set) => set.id)).not.toContain(warmup?.id);
+    expect(sets).toHaveLength(3);
+    expect(sets.some((set) => set.completedAt !== null)).toBe(false);
+    expect(screen.getByText('3 séries: 3 trab.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+  });
+
+  it('cancels on a press anywhere else, and the set stays', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , , third] = setsOf(setup.db, setup.workoutId);
+    await holdPlate(third?.id);
+    expect(hint()).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar remoção' }));
+
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
+    expect(hint()).not.toBeOnTheScreen();
+    expect(anyX()).not.toBeOnTheScreen();
+    // The tables are back.
+    expect(screen.getByTestId('plate-bar-item-' + third?.id)).toBeOnTheScreen();
+  });
+
+  it('shows no X on the only set of an exercise', async () => {
+    const setup = fixture();
+    await renderLogSet(setup, 1);
+    const [only] = setsOf(setup.db, setup.workoutId, 1);
+
+    await holdPlate(only?.id);
+
+    expect(anyX()).not.toBeOnTheScreen();
+    expect(hint()).not.toBeOnTheScreen();
+    expect(setsOf(setup.db, setup.workoutId, 1)).toHaveLength(1);
+  });
+
+  it('removes a set from the accessibility action of its plate', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [, , second] = setsOf(setup.db, setup.workoutId);
+
+    await fireEvent(screen.getByTestId(`plate-bar-item-${second?.id}`), 'accessibilityAction', {
+      nativeEvent: { actionName: 'remove' },
+    });
+
+    // Straight away: no X, no question.
+    expect(setsOf(setup.db, setup.workoutId).map((set) => set.id)).not.toContain(second?.id);
+    expect(hint()).not.toBeOnTheScreen();
+  });
+
+  it('offers the accessibility action on no plate of the only set of an exercise', async () => {
+    const setup = fixture();
+    await renderLogSet(setup, 1);
+    const [only] = setsOf(setup.db, setup.workoutId, 1);
+    const plate = screen.getByTestId(`plate-bar-item-${only?.id}`);
+    expect(plate.props.accessibilityActions).toBeUndefined();
+
+    await fireEvent(plate, 'accessibilityAction', { nativeEvent: { actionName: 'remove' } });
+
+    expect(setsOf(setup.db, setup.workoutId, 1)).toHaveLength(1);
+  });
+
+  it('goes back to the set of the turn when the set under correction is removed by its X', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await conclude();
+    const [warmup, work1] = setsOf(setup.db, setup.workoutId);
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
+
+    await holdPlate(warmup?.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover aquec. 1' }));
+
+    expect(setsOf(setup.db, setup.workoutId).map((set) => set.id)).not.toContain(warmup?.id);
+    expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+    expect(screen.getByTestId(`plate-bar-item-${work1?.id}`)).toBeOnTheScreen();
+  });
+
+  it('removes a set of an ended workout without changing its times', async () => {
+    const setup = fixture();
+    const [warmup, work1] = setsOf(setup.db, setup.workoutId);
+    const at = new Date(2026, 10, 30, 18, 30).getTime();
+    completeSet(setup.db, warmup?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 }, at);
+    completeSet(
+      setup.db,
+      work1?.id ?? '',
+      { kind: 'work', loadGrams: 72_500, reps: 10 },
+      at + 60_000,
+    );
+    finishWorkout(setup.db, setup.workoutId);
+    const before = getWorkout(setup.db, setup.workoutId);
+    await renderLogSet(setup);
+
+    await holdPlate(work1?.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 1' }));
+
+    const after = getWorkout(setup.db, setup.workoutId);
+    expect(after?.exercises[0]?.sets.map((set) => set.id)).not.toContain(work1?.id);
+    expect(after).toMatchObject({ endedAt: before?.endedAt, elapsedMs: before?.elapsedMs });
+  });
+});
+
 describe('LogSetScreen: sets measured by time', () => {
   const NOW = new Date(2026, 11, 1, 18, 42).getTime();
   const plank: SetDraft = { kind: 'work', loadGrams: 5_000, reps: null, seconds: 45 };
@@ -1678,7 +2244,27 @@ describe('LogSetScreen: sets measured by time', () => {
   }
 
   const elapse = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
-  const startStopwatch = () => press('Iniciar cronômetro');
+
+  it('writes the time total on the card of a done plank', async () => {
+    const setup = timedFixture({ sets: [plank, plank, plank] });
+    setsOf(setup.db, setup.workoutId).forEach((set, index) =>
+      completeSet(setup.db, set.id, {
+        kind: set.kind,
+        measure: 'time',
+        loadGrams: 0,
+        seconds: [50, 45, 40][index] ?? 1,
+      }),
+    );
+
+    await renderLogSet(setup);
+
+    expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+    expect(screen.getByText('3 de 3 séries · tempo total 2 min 15 s')).toBeOnTheScreen();
+  });
+  // The stopwatch is driven from the foot of the screen.
+  const startStopwatch = () =>
+    fireEvent.press(screen.getByRole('button', { name: 'Iniciar cronômetro' }));
+  const stopStopwatch = () => fireEvent.press(screen.getByRole('button', { name: 'Parar' }));
   const type = async (...keys: string[]) => {
     for (const key of keys) await press(key);
   };
@@ -1697,7 +2283,11 @@ describe('LogSetScreen: sets measured by time', () => {
     await renderLogSet(timedFixture({ lastTime: true }));
 
     expect(screen.getByText('0:00')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('log-set-foot')).getByRole('button', {
+        name: 'Iniciar cronômetro',
+      }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'digitar o tempo' })).toBeOnTheScreen();
     expect(unitSelector('tempo')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
@@ -1707,18 +2297,24 @@ describe('LogSetScreen: sets measured by time', () => {
     // The rest of the screen is the one of today.
     expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
     expect(screen.getByTestId('plate-bar')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: /Próximo/ })).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Ir para o próximo exercício/)).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
   });
 
-  it('runs the stopwatch, stops it and shows the time, the load and "Concluir série"', async () => {
+  it('starts and stops the stopwatch from the foot, then concludes the set from it', async () => {
     const setup = timedFixture();
     await renderLogSet(setup);
 
     await startStopwatch();
-    // Only the time and "Parar": no selector, no way to type, no load, no way to conclude.
+    // Only the time on the card, and "Parar" at the foot: no selector, no way to type, no load, no
+    // way to conclude.
     expect(screen.getByText('0:00')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Parar' })).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('log-set-foot')).getByRole('button', { name: 'Parar' }),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('log-set-scroll')).queryByRole('button', { name: 'Parar' }),
+    ).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Iniciar cronômetro' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'digitar o tempo' })).not.toBeOnTheScreen();
     expect(unitSelector('tempo')).not.toBeOnTheScreen();
@@ -1731,7 +2327,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await elapse(29_000);
     expect(screen.getByText('0:32')).toBeOnTheScreen();
 
-    await press('Parar');
+    await stopStopwatch();
 
     expect(screen.getByLabelText('Tempo, 32 s, toque para digitar')).toBeOnTheScreen();
     expect(loadField('5')).toBeOnTheScreen();
@@ -1759,7 +2355,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await startStopwatch();
     await elapse(30_000);
 
-    await press('Parar');
+    await stopStopwatch();
     // The second tap of a double tap lands where "Parar" was: the card is on the time now.
     await press('Aumentar tempo');
     expect(screen.getByLabelText('Tempo, 30 s, toque para digitar')).toBeOnTheScreen();
@@ -1777,6 +2373,27 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(screen.getByLabelText('Tempo, 35 s, toque para digitar')).toBeOnTheScreen();
     await press('Tempo, 35 s, toque para digitar');
     expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
+  });
+
+  it('ignores a second tap on "Parar" that lands on "Concluir série"', async () => {
+    let now = 50_000;
+    footTime.mockImplementation(() => now);
+    const setup = timedFixture();
+    await renderLogSet(setup);
+    await startStopwatch();
+    await elapse(30_000);
+    now += 1_000;
+    await stopStopwatch();
+
+    // The second tap of the double tap lands where "Parar" was, 100 ms later.
+    now += 100;
+    await conclude();
+    expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+    expect(screen.getByLabelText('Tempo, 30 s, toque para digitar')).toBeOnTheScreen();
+
+    now += ACTION_CHANGE_GUARD_MS;
+    await conclude();
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ measure: 'time', seconds: 30 });
   });
 
   it('keeps counting by the clock when the screen draws late', async () => {
@@ -1847,7 +2464,7 @@ describe('LogSetScreen: sets measured by time', () => {
 
     await startStopwatch();
     expect(unitSelector('tempo')).not.toBeOnTheScreen();
-    await press('Parar');
+    await stopStopwatch();
     expect(unitSelector('tempo')).toBeOnTheScreen();
     // Away to repetitions and back drops the time that was marked: the card is at the start again.
     await press('Medida desta série: tempo');
@@ -1956,36 +2573,6 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(done[0]).toMatchObject({ measure: 'time', seconds: 30 });
   });
 
-  it('saves the typed seconds when "Concluir série" is pressed with the pad open', async () => {
-    const setup = timedFixture();
-    await renderLogSet(setup);
-    await markByTyping('3', '0');
-
-    await press('Tempo, 30 s, toque para digitar');
-    // The load stays in view beside the pad on the time.
-    expect(loadField('5')).toBeOnTheScreen();
-    expect(unitSelector('tempo')).not.toBeOnTheScreen();
-    expect(within(screen.getByTestId('seconds-unit')).getByText('s')).toBeOnTheScreen();
-    await type('4', '0');
-    await conclude();
-
-    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ measure: 'time', seconds: 40 });
-    expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
-  });
-
-  it('records the load typed on the pad together with the time on the card', async () => {
-    const setup = timedFixture();
-    await renderLogSet(setup);
-    await markByTyping('3', '0');
-
-    await press('Carga, 5 kg, toque para digitar');
-    expect(unitSelector('tempo')).not.toBeOnTheScreen();
-    await type('1', '2');
-    await conclude();
-
-    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ seconds: 30, loadGrams: 12_000 });
-  });
-
   it('steps the time by 5 s with the buttons of the marked time', async () => {
     await renderLogSet(timedFixture());
     await markByTyping('3', '0');
@@ -2030,7 +2617,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await elapse(5_000);
     expect(jest.getTimerCount()).toBeGreaterThan(timersAtRest);
 
-    await fireEvent.press(screen.getByRole('button', { name: /Próximo/ }));
+    await fireEvent.press(screen.getByLabelText(/^Ir para o próximo exercício/));
     expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
     await fireEvent.press(screen.getByRole('button', { name: 'Resumo do treino' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
@@ -2072,7 +2659,7 @@ describe('LogSetScreen: sets measured by time', () => {
       expect(activate).toHaveBeenLastCalledWith('stopwatch');
       expect(deactivate).not.toHaveBeenCalled();
       await elapse(3_000);
-      await press('Parar');
+      await stopStopwatch();
       expect(deactivate).toHaveBeenCalledTimes(1);
       expect(deactivate).toHaveBeenLastCalledWith('stopwatch');
 
@@ -2108,6 +2695,32 @@ describe('LogSetScreen: sets measured by time', () => {
       expect(screen.getByLabelText('Tempo, 30 s, toque para digitar')).toBeOnTheScreen();
       expect(activate).not.toHaveBeenCalled();
     });
+  });
+
+  it('cancels a running stopwatch when the running set is removed, writing nothing else', async () => {
+    const setup = timedFixture({ sets: [plank, plank, plank] });
+    await renderLogSet(setup);
+    await elapse(1_000);
+    const timersAtRest = jest.getTimerCount();
+    await startStopwatch();
+    await elapse(5_000);
+    expect(screen.getByRole('button', { name: 'Parar' })).toBeOnTheScreen();
+    const [running] = setsOf(setup.db, setup.workoutId);
+
+    await fireEvent(screen.getByTestId(`plate-bar-item-${running?.id}`), 'longPress');
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 1' }));
+
+    const left = setsOf(setup.db, setup.workoutId);
+    expect(left).toHaveLength(2);
+    expect(left.map((set) => set.id)).not.toContain(running?.id);
+    // Nothing was written for the others, and the next set opens at the stopwatch, at zero.
+    expect(left.every((set) => set.completedAt === null)).toBe(true);
+    expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Parar' })).not.toBeOnTheScreen();
+    expect(screen.getByText('0:00')).toBeOnTheScreen();
+    // The redraw timer of the stopwatch is not left running.
+    await elapse(1_000);
+    expect(jest.getTimerCount()).toBe(timersAtRest);
   });
 
   it('drops the running stopwatch when another set is chosen', async () => {
@@ -2148,6 +2761,32 @@ describe('LogSetScreen: sets measured by time', () => {
       measure: 'time',
       seconds: 35,
       loadGrams: 7_500,
+    });
+  });
+
+  it('offers "Iniciar cronômetro" at the foot when a done set is switched to time while corrected', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await conclude();
+    const [first] = setsOf(setup.db, setup.workoutId);
+    await fireEvent.press(screen.getByTestId(`plate-bar-item-${first?.id}`));
+    expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
+
+    await press('Medida desta série: repetições');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo (segundos)' }));
+
+    // The time is not marked yet: the foot starts the stopwatch before it can save the correction.
+    expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeOnTheScreen();
+    await startStopwatch();
+    await elapse(20_000);
+    await stopStopwatch();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar correção' }));
+
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({
+      measure: 'time',
+      seconds: 20,
+      reps: null,
     });
   });
 

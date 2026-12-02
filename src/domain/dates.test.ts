@@ -1,4 +1,5 @@
 import {
+  dayColumnLabel,
   formatDate,
   formatDateTime,
   formatDayMonth,
@@ -88,5 +89,12 @@ describe('formatIsoDayMonth', () => {
   it('writes dd/mm from a yyyy-mm-dd day', () => {
     expect(formatIsoDayMonth('2026-11-26')).toBe('26/11');
     expect(formatIsoDayMonth('2026-01-05')).toBe('05/01');
+  });
+});
+
+describe('dayColumnLabel', () => {
+  it('says "hoje" for today’s workout and the dd/mm date for any other day', () => {
+    expect(dayColumnLabel('2026-12-02', '2026-12-02')).toBe('hoje');
+    expect(dayColumnLabel('2026-11-24', '2026-12-02')).toBe('24/11');
   });
 });

@@ -341,6 +341,16 @@ describe('ExerciseEvolutionScreen', () => {
       expect(row.marginHorizontal).toBe(-8);
     });
 
+    it('leaves the same gap of 10 between the blocks of the numbers view', async () => {
+      const { db, exerciseId } = benchWorkouts();
+      await renderEvolution(db, exerciseId);
+      await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+      // Three workouts, two gaps between them, and none before the first or after the last.
+      expect(screen.getAllByTestId('evolution-gap')).toHaveLength(2);
+      expect(screen.getAllByTestId('evolution-gap')[0]).toHaveStyle({ height: 10 });
+    });
+
     it('is the rule of the blocks of the numbers view too', async () => {
       const { db, exerciseId, nov26 } = benchWorkouts();
       await renderEvolution(db, exerciseId);

@@ -8,7 +8,7 @@ import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { launchTestPastWorkout } from '@/testing/workoutFixtures';
 
 import { notifyWorkoutsChanged } from '../workout/useWorkout';

@@ -1,6 +1,9 @@
+import type { Measure } from '@/domain/measure';
+
 import type { SetKind, WorkoutExercise, WorkoutSet } from './types';
 import {
   describeSetCount,
+  exerciseDoneLine,
   hasAnyDoneSet,
   isDone,
   isExerciseDone,
@@ -125,5 +128,51 @@ describe('describeSetCount', () => {
   it('uses the singular for a single set', () => {
     expect(describeSetCount(kinds('w'))).toBe('1 série: 1 trab.');
     expect(describeSetCount(kinds('W'))).toBe('1 série: 1 aquec.');
+  });
+});
+
+describe('exerciseDoneLine', () => {
+  const done = (
+    kind: SetKind,
+    measure: Measure,
+    seconds: number | null,
+    completedAt: number | null = 1,
+  ) => ({
+    kind,
+    measure,
+    seconds,
+    completedAt,
+  });
+  const workDone = done('work', 'reps', null);
+  const warmupDone = done('warmup', 'reps', null);
+  const timed = (seconds: number) => done('work', 'time', seconds);
+  const warmupTimed = (seconds: number) => done('warmup', 'time', seconds);
+
+  it('says the sets done of all, with the singular for one', () => {
+    expect(exerciseDoneLine([warmupDone, workDone, workDone, workDone])).toBe('4 de 4 séries');
+    expect(exerciseDoneLine([workDone])).toBe('1 de 1 série');
+  });
+
+  it('counts only the sets that are done', () => {
+    expect(exerciseDoneLine([workDone, done('work', 'reps', null, null)])).toBe('1 de 2 séries');
+  });
+
+  it('adds the total time when every done work set is measured by time', () => {
+    expect(exerciseDoneLine([timed(50), timed(45), timed(40)])).toBe(
+      '3 de 3 séries · tempo total 2 min 15 s',
+    );
+    expect(exerciseDoneLine([timed(45)])).toBe('1 de 1 série · tempo total 45 s');
+  });
+
+  it('adds no time total when a done work set is by repetitions, whatever the warm-up', () => {
+    expect(exerciseDoneLine([warmupTimed(30), workDone])).toBe('2 de 2 séries');
+    expect(exerciseDoneLine([timed(50), workDone])).toBe('2 de 2 séries');
+  });
+
+  it('adds no time total for work sets that are not done, nor with no work set done', () => {
+    expect(exerciseDoneLine([timed(50), done('work', 'time', null, null)])).toBe(
+      '1 de 2 séries · tempo total 50 s',
+    );
+    expect(exerciseDoneLine([warmupTimed(30)])).toBe('1 de 1 série');
   });
 });

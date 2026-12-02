@@ -39,6 +39,9 @@ const UNIT_HIT_SLOP = 8;
  */
 export const UNIT_WIDTH = 64;
 
+/** Border plus left padding of the unit selector: a plain unit starts its text this far in, so every unit's text starts at the same x. */
+export const UNIT_TEXT_INSET = 7;
+
 type Limits = { min: number; max: number; step: number };
 
 function limitsOf(mode: PadMode, stepGrams: number): Limits {
@@ -158,7 +161,7 @@ export function ValueStepper({
       {selector ? (
         <UnitSelector unit={mode === 'seconds' ? 's' : 'reps'} onPress={onPressUnit} />
       ) : (
-        <AppText variant="label" color={colors.textMuted} style={styles.unit}>
+        <AppText variant="label" color={colors.textMuted} style={styles.plainUnit}>
           {unit}
         </AppText>
       )}
@@ -175,7 +178,7 @@ export function ValueStepper({
       />
       {selector ? (
         // The selector is a button of its own, so it cannot sit inside the button of the number.
-        <View style={[styles.value, editing && styles.editing]}>
+        <View testID={`${mode}-value`} style={[styles.value, editing && styles.editing]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${title}, ${spokenOf(mode, value)}, toque para digitar`}
@@ -188,6 +191,7 @@ export function ValueStepper({
         </View>
       ) : (
         <Pressable
+          testID={`${mode}-value`}
           accessibilityRole="button"
           accessibilityLabel={`${title}, ${spokenOf(mode, value)}, toque para digitar`}
           onPress={onPressValue}
@@ -228,10 +232,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  numberPress: { flex: 1, flexDirection: 'row', alignItems: 'baseline' },
+  numberPress: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   editing: { backgroundColor: colors.background, borderColor: colors.accent },
   // The number runs to the right edge of its column: that edge is the axis the rows share.
   numberColumn: { flex: 1, alignItems: 'flex-end' },
@@ -243,12 +247,19 @@ const styles = StyleSheet.create({
   },
   numberText: { ...typography.title, fontSize: 46, lineHeight: 52, flexShrink: 1 },
   caret: { width: 2, height: 34, marginLeft: 3, backgroundColor: colors.accent },
-  unitColumn: { width: UNIT_WIDTH, paddingLeft: 5 },
+  // The unit sits on the vertical centre of the row, level with the step buttons; the selector
+  // keeps the width of its content instead of stretching across the column.
+  unitColumn: {
+    width: UNIT_WIDTH,
+    paddingLeft: 5,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+  },
   unit: { fontSize: 16, lineHeight: 22 },
+  plainUnit: { fontSize: 16, lineHeight: 22, marginLeft: UNIT_TEXT_INSET },
   selector: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 1,
     paddingVertical: 3,
     paddingLeft: 6,

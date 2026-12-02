@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
+import { answerMeasureInWindow } from '@/testing/measureInWindow';
 import { colors } from '@/theme/tokens';
 
 import { PlateBar, type PlateBarItem } from './PlateBar';
@@ -91,6 +93,14 @@ describe('with a lastLabel', () => {
     };
     await render(<PlateBar items={[warmupNow]} size="large" lastLabel="26/11" />);
     expect(column('w1').getByText('hoje')).toHaveStyle({ color: colors.warmup });
+  });
+
+  it('writes the given label over the column of the open workout, in the colour of the current set', async () => {
+    await render(<PlateBar items={items} size="large" lastLabel="10/11" todayLabel="24/11" />);
+    expect(column('k2').getByText('24/11')).toHaveStyle({ color: colors.accent });
+    expect(column('k1').getByText('24/11')).not.toHaveStyle({ color: colors.accent });
+    expect(column('k2').getByText('10/11')).toBeOnTheScreen();
+    expect(screen.queryByText('hoje')).not.toBeOnTheScreen();
   });
 
   it('writes last time’s load and reps under the date header, and dashes where there was no equivalent set', async () => {
@@ -379,5 +389,126 @@ describe('the bar', () => {
 
     expect(screen.getByText('2 ›')).toBeOnTheScreen();
     expect(screen.getByText('‹ 3')).toBeOnTheScreen();
+  });
+});
+
+describe('removing', () => {
+  // A stored set of an exercise with more than one set.
+  const removable = (item: PlateBarItem): PlateBarItem => ({ ...item, removable: true });
+  const stored = [removable(warmupDone), removable(workDone), removable(workNow), addPlate];
+  const noop = () => {};
+  const longPress = (key: string) =>
+    fireEvent(screen.getByTestId(`plate-bar-item-${key}`), 'longPress');
+
+  it('reports a long press on a removable plate at once, without measuring first', async () => {
+    const onLongPressItem = jest.fn();
+    await render(
+      <PlateBar items={stored} size="large" onPressItem={noop} onLongPressItem={onLongPressItem} />,
+    );
+
+    await longPress('k2');
+
+    // The measure of the plate never answers here: the call that came is the one with no anchor.
+    expect(onLongPressItem).toHaveBeenCalledTimes(1);
+    expect(onLongPressItem).toHaveBeenCalledWith('k2', null);
+  });
+
+  it('reports where the plate is once it is measured', async () => {
+    const measure = answerMeasureInWindow({ x: 120, y: 340, width: 50, height: 34 });
+    const onLongPressItem = jest.fn();
+    await render(
+      <PlateBar items={stored} size="large" onPressItem={noop} onLongPressItem={onLongPressItem} />,
+    );
+
+    await longPress('k2');
+
+    expect(onLongPressItem.mock.calls).toEqual([
+      ['k2', null],
+      ['k2', { x: 120, y: 340, width: 50 }],
+    ]);
+    measure.mockRestore();
+  });
+
+  it('does nothing on a long press of a plate that is not removable, or of the dashed plate', async () => {
+    const onLongPressItem = jest.fn();
+    const mixed = [workDone, removable(workNow), addPlate];
+    await render(
+      <PlateBar items={mixed} size="large" onPressItem={noop} onLongPressItem={onLongPressItem} />,
+    );
+
+    await longPress('k1');
+    await longPress('add');
+
+    expect(onLongPressItem).not.toHaveBeenCalled();
+  });
+
+  it('still chooses the set on a short press', async () => {
+    const onPressItem = jest.fn();
+    const onLongPressItem = jest.fn();
+    await render(
+      <PlateBar
+        items={stored}
+        size="large"
+        onPressItem={onPressItem}
+        onLongPressItem={onLongPressItem}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('plate-bar-item-k1'));
+    expect(onPressItem).toHaveBeenCalledWith('k1');
+    expect(onLongPressItem).not.toHaveBeenCalled();
+  });
+
+  it('fades the other plates, hides the tables and explains the gesture while a plate is armed', async () => {
+    await render(<PlateBar items={stored} size="large" lastLabel="26/11" armedKey="k1" />);
+
+    const opacityOf = (key: string) =>
+      StyleSheet.flatten(screen.getByTestId(`plate-bar-item-${key}`).props.style).opacity;
+    expect(opacityOf('k1')).toBeUndefined();
+    for (const key of ['w1', 'k2', 'add']) expect(opacityOf(key)).toBe(0.28);
+    // No table and no row labels: the line that explains the gesture takes their place.
+    expect(screen.queryByText('hoje')).toBeNull();
+    expect(screen.queryByText('26/11')).toBeNull();
+    expect(screen.queryByText('carga')).toBeNull();
+    expect(screen.queryByTestId('plate-bar-row-labels')).toBeNull();
+    const hint = screen.getByText('Toque no X para remover a série · toque fora para cancelar');
+    expect(hint).toHaveStyle({ color: colors.textMuted });
+    expect(StyleSheet.flatten(hint.props.style)).toMatchObject({ marginTop: 10 });
+    // The labels under the plates stay.
+    expect(screen.getByText('trab. 1')).toBeOnTheScreen();
+  });
+
+  it('draws the held plate at 1.12 of its size, and only that one', async () => {
+    await render(<PlateBar items={stored} size="large" armedKey="k1" />);
+    const scaleOf = (key: string) => screen.getByTestId(`plate-bar-item-${key}-plate`).props.style;
+    expect(StyleSheet.flatten(scaleOf('k1'))).toMatchObject({ transform: [{ scale: 1.12 }] });
+    expect(StyleSheet.flatten(scaleOf('k2')).transform).toBeUndefined();
+  });
+
+  it('shows nothing of the sort when no plate is armed', async () => {
+    await render(<PlateBar items={stored} size="large" lastLabel="26/11" />);
+    expect(screen.queryByText(/Toque no X/)).toBeNull();
+    expect(screen.getAllByText('hoje').length).toBeGreaterThan(0);
+    expect(StyleSheet.flatten(screen.getByTestId('plate-bar-item-k1').props.style).opacity).toBe(
+      undefined,
+    );
+  });
+
+  it('offers "Remover série" to the screen reader on removable plates only', async () => {
+    const onRemoveItem = jest.fn();
+    const mixed = [workDone, removable(workNow), addPlate];
+    await render(
+      <PlateBar items={mixed} size="large" onPressItem={noop} onRemoveItem={onRemoveItem} />,
+    );
+
+    expect(screen.getByTestId('plate-bar-item-k2').props.accessibilityActions).toEqual([
+      { name: 'remove', label: 'Remover série' },
+    ]);
+    expect(screen.getByTestId('plate-bar-item-k1').props.accessibilityActions).toBeUndefined();
+    expect(screen.getByTestId('plate-bar-item-add').props.accessibilityActions).toBeUndefined();
+
+    await fireEvent(screen.getByTestId('plate-bar-item-k2'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'remove' },
+    });
+    expect(onRemoveItem).toHaveBeenCalledWith('k2');
   });
 });

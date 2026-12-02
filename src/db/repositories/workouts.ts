@@ -545,24 +545,13 @@ export function correctSet(db: Db, setId: string, values: SetValues): void {
   });
 }
 
-/** Returns a done set to pending, with the measure it had. The workout clock is not changed. */
-export function uncompleteSet(db: Db, setId: string): void {
-  db.transaction((tx) => {
-    getSetRow(tx, setId);
-    tx.update(workoutSets)
-      .set({ loadGrams: null, reps: null, seconds: null, completedAt: null, updatedAt: Date.now() })
-      .where(eq(workoutSets.id, setId))
-      .run();
-  });
-}
-
-/** Deletes a pending set and closes the gap in the positions. Never the last set of the exercise. */
+/**
+ * Deletes a set, done or pending, and closes the gap in the positions. Never the last set of the
+ * exercise. The workout clock, its status and its times are not changed.
+ */
 export function removeSet(db: Db, setId: string): void {
   db.transaction((tx) => {
     const set = getSetRow(tx, setId);
-    if (set.completedAt !== null) {
-      throw new ValidationError('set', 'Desfaça a série antes de remover.');
-    }
     const total =
       tx
         .select({ total: count() })

@@ -63,6 +63,27 @@ it('keeps the regular size when it is not compact', async () => {
   });
   expect(screen.getByText('Descanso em dias')).toHaveStyle({ fontSize: 13 });
   expect(groupOf('Descanso em dias')).not.toHaveStyle({ alignSelf: 'flex-start' });
+  expect(screen.getByRole('radio', { name: 'Descanso em dias' })).toHaveStyle({
+    paddingHorizontal: 8,
+  });
+  expect(screen.getByText('Descanso em dias').props.numberOfLines).toBeUndefined();
+});
+
+it('brings the labels closer to the edges and keeps them on one line in a dense control', async () => {
+  const four = [
+    { value: 'workouts', label: 'Treinos' },
+    { value: 'exercises', label: 'Exercícios' },
+    { value: 'week', label: 'Semana' },
+    { value: 'simulator', label: 'Simulador' },
+  ];
+  await render(<Segmented options={four} value="workouts" onChange={() => {}} dense />);
+  expect(screen.getByRole('radio', { name: 'Exercícios' })).toHaveStyle({
+    paddingHorizontal: 2,
+    minHeight: 44,
+    flex: 1,
+  });
+  expect(screen.getByText('Exercícios').props.numberOfLines).toBe(1);
+  expect(screen.getByText('Exercícios')).toHaveStyle({ fontSize: 13 });
 });
 
 describe('compact option width', () => {

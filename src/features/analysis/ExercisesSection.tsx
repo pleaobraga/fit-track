@@ -7,23 +7,35 @@ import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { SearchField } from '@/ui/SearchField';
 
+import { GroupFilterStrip } from '../exercises/GroupFilterStrip';
 import { INITIAL_ROWS } from '../exercises/useExerciseFilter';
+import { useMuscleGroups } from '../exercises/useMuscleGroups';
 import { AnalysisExerciseRow } from './AnalysisExerciseRow';
 import { EmptyState } from './EmptyState';
 import { useAnalysisExercises } from './useAnalysisExercises';
 
 /**
- * The "Exercícios" section of the analyses: a search and the exercises that have at least one
- * ended workout; pressing one opens its evolution. The search text is kept here, so it starts
- * empty again when the section is left and chosen again.
+ * The "Exercícios" section of the analyses: a search, the muscle group chips and the exercises
+ * that have at least one ended workout; pressing one opens its evolution. The search text and the
+ * chosen group are kept here, so they start empty ("Todos") again when the section is left and
+ * chosen again.
  */
 export function ExercisesSection() {
   const router = useRouter();
   const exercises = useAnalysisExercises();
+  const groups = useMuscleGroups();
   const [query, setQuery] = useState('');
+  const [chosenGroupId, setGroupId] = useState<string | null>(null);
+  // A user-created group disappears when its last exercise is moved away, as in the exercise list.
+  const groupId = groups.some((group) => group.id === chosenGroupId) ? chosenGroupId : null;
   const visible = useMemo(
-    () => exercises.filter((item) => matchesQuery([item.name, item.groupName], query)),
-    [exercises, query],
+    () =>
+      exercises.filter(
+        (item) =>
+          (groupId === null || item.groupId === groupId) &&
+          matchesQuery([item.name, item.groupName], query),
+      ),
+    [exercises, groupId, query],
   );
 
   return (
@@ -31,6 +43,7 @@ export function ExercisesSection() {
       <View style={styles.search}>
         <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" />
       </View>
+      <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
         testID="analysis-exercise-list"
         data={visible}

@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 
 import * as analysisQueries from '@/db/repositories/analysisQueries';
 import { archiveExercise, saveExercise } from '@/db/repositories/exercises';
+import { listMuscleGroups } from '@/db/repositories/muscleGroups';
 import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
@@ -57,7 +58,7 @@ function someWorkouts() {
 
 function rowIds(): string[] {
   return screen
-    .getAllByTestId(/^analysis-exercise-row-/)
+    .queryAllByTestId(/^analysis-exercise-row-/)
     .map((row) => String(row.props.testID).replace('analysis-exercise-row-', ''));
 }
 
@@ -205,6 +206,90 @@ describe('ExercisesSection', () => {
 
     expect(screen.getByText('Leg press 45°')).toBeOnTheScreen();
     expect(screen.queryByText('Nenhum exercício feito ainda')).not.toBeOnTheScreen();
+  });
+
+  describe('muscle group chips', () => {
+    const chipLabels = () =>
+      within(screen.getByTestId('group-filter'))
+        .getAllByRole('button')
+        .map((chip) => within(chip).getByText(/.+/).props.children as string);
+    const chip = (label: string) => within(screen.getByTestId('group-filter')).getByText(label);
+
+    it('shows the muscle group chips under the search, "Todos" first and selected', async () => {
+      const { db } = someWorkouts();
+      await renderWithProviders(<ExercisesSection />, { db });
+
+      const groups = listMuscleGroups(db).map((group) => group.name);
+      expect(chipLabels()).toEqual(['Todos', ...groups]);
+      expect(chipLabels().slice(0, 3)).toEqual(['Todos', 'Peito', 'Costas']);
+      const todos = within(screen.getByTestId('group-filter')).getAllByRole('button')[0];
+      expect(todos?.props.accessibilityState).toEqual({ selected: true });
+      // Under the search: the field comes before the strip in the tree.
+      const inOrder = screen.getAllByTestId(/^(group-filter|analysis-exercise-list)$/);
+      expect(inOrder.map((node) => node.props.testID)).toEqual([
+        'group-filter',
+        'analysis-exercise-list',
+      ]);
+    });
+
+    it('lists only the exercises of the chosen group, and all of them again on "Todos"', async () => {
+      const { db } = someWorkouts();
+      await renderWithProviders(<ExercisesSection />, { db });
+
+      await fireEvent.press(chip('Quadríceps'));
+      expect(rowIds()).toEqual(idsOf(db, 'Agachamento livre', 'Leg press 45°'));
+
+      await fireEvent.press(chip('Costas'));
+      expect(rowIds()).toEqual(idsOf(db, 'Remada curvada com barra'));
+
+      await fireEvent.press(chip('Todos'));
+      expect(rowIds()).toEqual(
+        idsOf(db, 'Agachamento livre', 'Leg press 45°', 'Remada curvada com barra'),
+      );
+    });
+
+    it('combines the chosen group with the search', async () => {
+      const { db } = someWorkouts();
+      await renderWithProviders(<ExercisesSection />, { db });
+
+      await fireEvent.press(chip('Quadríceps'));
+      await fireEvent.changeText(screen.getByPlaceholderText('Buscar exercício'), 'leg');
+      expect(rowIds()).toEqual(idsOf(db, 'Leg press 45°'));
+
+      // The search matches an exercise of another group, which the chosen group hides.
+      await fireEvent.changeText(screen.getByPlaceholderText('Buscar exercício'), 'remada');
+      expect(rowIds()).toEqual([]);
+      expect(screen.getByText('Nenhum exercício encontrado')).toBeOnTheScreen();
+    });
+
+    it('keeps an archived exercise with workouts under its group', async () => {
+      const { db } = someWorkouts();
+      const [remada] = idsOf(db, 'Remada curvada com barra');
+      archiveExercise(db, remada ?? '');
+      await renderWithProviders(<ExercisesSection />, { db });
+
+      await fireEvent.press(chip('Costas'));
+
+      expect(rowIds()).toEqual([remada]);
+    });
+
+    it('says "Nenhum exercício encontrado" for a group with no exercise done', async () => {
+      const { db } = someWorkouts();
+      await renderWithProviders(<ExercisesSection />, { db });
+
+      await fireEvent.press(chip('Peito'));
+
+      expect(rowIds()).toEqual([]);
+      expect(screen.getByText('Nenhum exercício encontrado')).toBeOnTheScreen();
+      expect(screen.queryByText('Nenhum exercício feito ainda')).not.toBeOnTheScreen();
+    });
+
+    it('shows the chips and the empty state with no exercise done', async () => {
+      await renderWithProviders(<ExercisesSection />);
+
+      expect(chipLabels()[0]).toBe('Todos');
+      expect(screen.getByText('Nenhum exercício feito ainda')).toBeOnTheScreen();
+    });
   });
 
   it('reports a failed read and leaves the list empty', async () => {

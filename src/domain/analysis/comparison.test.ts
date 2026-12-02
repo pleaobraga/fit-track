@@ -1,4 +1,11 @@
-import { numberRows, positionSummary, NUMBER_HEADERS, SUMMARY_HEADERS } from './comparison';
+import {
+  numberRows,
+  pickColumns,
+  positionSummary,
+  visibleColumns,
+  NUMBER_HEADERS,
+  SUMMARY_HEADERS,
+} from './comparison';
 import { evolutionPoints, type EvolutionPoint, type SessionSet } from './evolution';
 import { bench } from './testing/benchSessions';
 
@@ -340,5 +347,37 @@ describe('positionSummary', () => {
       ['down', '2,5 kg'],
       ['up', '32 s'],
     ]);
+  });
+});
+
+describe('visibleColumns', () => {
+  const plankPoint = (day: number, ...loads: number[]): EvolutionPoint => ({
+    ...point(day, 1, 45, 0, 45 * loads.length),
+    workSets: loads.map((load, index) => timeSet(index, 45, load)),
+  });
+
+  it('keeps the three columns of an exercise by repetitions', () => {
+    expect(visibleColumns(evolutionPoints(bench, 'reps'), 'reps')).toEqual([0, 1, 2]);
+  });
+
+  it('leaves the "carga" column out of an exercise by time when no work set of the period had a load', () => {
+    expect(visibleColumns([plankPoint(11, 0, 0), plankPoint(26, 0)], 'time')).toEqual([0, 2]);
+  });
+
+  it('keeps it when a single set of a single workout had a load', () => {
+    expect(visibleColumns([plankPoint(11, 0, 0), plankPoint(26, 0, 10_000)], 'time')).toEqual([
+      0, 1, 2,
+    ]);
+  });
+
+  it('leaves it out for a period with no workout', () => {
+    expect(visibleColumns([], 'time')).toEqual([0, 2]);
+  });
+});
+
+describe('pickColumns', () => {
+  it('gives the entries at the columns, in order', () => {
+    expect(pickColumns(['a', 'b', 'c'], [0, 2])).toEqual(['a', 'c']);
+    expect(pickColumns(['a', 'b', 'c'], [0, 1, 2])).toEqual(['a', 'b', 'c']);
   });
 });

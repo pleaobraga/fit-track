@@ -28,11 +28,16 @@ Onde dois desenhos discordam, vale o de número maior: as telas 36 e 38 ainda mo
 - Com a lista de tempos de descanso aberta, só o campo "Descanso entre séries" fica amarelo: ao abrir a lista, o campo "Nome" perde o cursor e o destaque. (decidido: "Só o descanso amarelo")
 - O "Descanso padrão" das Configurações passa a ser escrito `01:30`, como o campo da ficha. (decidido: "Mudar para 01:30")
 - A edição da ficha lembra o nome próprio da variação enquanto está aberta: desligar a chave "Variação de ficha" e ligar de novo devolve o nome; ele só se perde ao salvar com a chave desligada. (decidido: "Lembrar o nome na tela")
+- Um nome digitado na edição e ainda não salvo também volta ao desligar a chave e ligá-la de novo, não só o nome que já estava salvo. (proposta, do plano)
 
 - Na visão em números da evolução de um exercício por tempo, a coluna "carga" some quando nenhum treino do período teve carga no exercício; ficam "maior tempo" e "tempo total". Com carga em algum treino, ela aparece. (decidido: "Esconder quando for tudo zero")
+- A coluna "carga" sai também do resumo por posição ("carga média") quando nenhum treino do período teve carga. "Teve carga" quer dizer uma série de trabalho com carga maior que zero. (proposta, do plano)
 - Na lista "Treinos com este exercício" de um exercício por tempo, as séries são escritas em relógio, separadas por um ponto ("1:00 · 0:45"); o total continua por extenso ("total 1 min 45 s"). (decidido: "Em relógio")
+- Uma série por tempo que tem carga é escrita "10 kg × 0:45". (proposta, do plano)
 - A lista de exercícios da aba Análises ganha, embaixo da busca, a mesma fileira de filtros por grupo muscular da aba Exercícios. Os exercícios arquivados que têm treino continuam aparecendo. (decidido: "Acrescentar os filtros por grupo")
+- A fileira tem todos os grupos da aba Exercícios, também os que não têm exercício feito; escolher um grupo sem exercício feito mostra "Nenhum exercício encontrado". (proposta, do plano)
 - No Simulador, "Usar a última sessão de um exercício" preenche as repetições com a média das séries de trabalho, arredondada, no lugar das da série mais pesada: para 70 × 10 e 70 × 8, a combinação fica 2 × 9 × 70 = 1.260 kg, igual ao treino. (decidido: "Pela média das repetições") A carga continua sendo a maior do treino. (proposta)
+- A média das repetições arredonda o meio para cima (9,5 → 10). (proposta, do plano)
 - Na tabela de comparação sob os halteres, a coluna do treino aberto leva a data dele ("24/11") quando o treino não é de hoje; num treino de hoje continua "hoje". (decidido: "Pela data do treino")
 
 Os três primeiros já estão escritos nos documentos de origem ([ajustes de uso](2026-12-01-ajustes-de-uso-design.md), itens 1 e 2). Os demais pontos em aberto da 1.0.0 foram todos percorridos com ele em 02/12/2026, vendo capturas do emulador, e confirmaram o que está construído; estão marcados como decididos nos documentos de origem ([análises](2026-12-01-analises-design.md), seção "Confirmado depois de construído").
@@ -45,6 +50,7 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 
 - "Concluir série" sai de dentro do cartão e passa a ficar preso no pé da tela, maior e com o ícone de visto. (decidido, opção B da tela 36)
 - "Anterior" e "Próximo" deixam o pé da tela e viram duas setas pequenas no alto, uma de cada lado de "Exercício 2 de 3". (decidido) A seta da direita continua perguntando antes de pular um exercício não feito, com a regra da 1.0.0; a da esquerda nunca pergunta. Sem exercício anterior ou seguinte, a seta daquele lado não aparece. (proposta)
+- As setas do alto somem com o teclado de números aberto: o cabeçalho volta a ser o nome do exercício e o número da série, como hoje. (proposta, do plano)
 - O pé da tela tem sempre uma única ação, a próxima coisa a fazer (decidido: "gostei da opção B com os botões que se transformam"):
   - série por fazer: "Concluir série";
   - série por tempo antes de marcar o tempo: "Iniciar cronômetro"; com o cronômetro rodando: "Parar"; com o tempo marcado: "Concluir série";
@@ -52,15 +58,26 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
   - todas as séries previstas do exercício feitas: "Próximo exercício", com o nome dele embaixo;
   - o treino inteiro feito ou pulado (a condição de hoje para "Encerrar treino"): "Encerrar treino", com a confirmação de hoje.
 - "Próximo exercício" leva ao próximo exercício que ainda tem série por fazer e não foi pulado, procurando para a frente e, chegando ao fim, voltando ao começo da lista. Assim, no último exercício já feito, com um anterior ainda por fazer, o botão aponta para esse anterior, e nunca fica sem ação. (proposta)
+- Num treino encerrado aberto para correção, com o exercício feito, o pé é "Próximo exercício" para o próximo exercício com série por fazer (dando a volta na lista) ou, quando não há nenhum, "Voltar". (proposta, do plano)
 - Quando todas as séries do exercício estão feitas, o cartão deixa de pedir números e mostra "Séries deste exercício feitas", com o total e um botão "+ Mais uma série". O halter tracejado da barra continua fazendo o mesmo. (proposta, vista por ele no desenho aprovado)
+- O total desse cartão é a contagem das séries, "4 de 4 séries", e, num exercício por tempo, também o tempo total ("· tempo total 2 min 15 s"). Não mostra o trabalho, porque o trabalho não aparece nas telas de registro do treino. (proposta, do plano)
 - Com o teclado de números aberto, o pé da tela é o teclado, como hoje. Com o treino pausado, a tela esmaece inteira, como hoje. (proposta)
+- Com o teclado de números aberto não há "Concluir série": o pé é só o teclado, e o "OK" vem antes dele. O "OK" grava o número e o pé volta. (proposta, do plano)
+- O pé ignora toques por meio segundo (500 ms) depois de mudar de ação, para um toque duplo não cair na ação nova. A trava vale também quando o pé volta depois que o teclado fecha, para um toque duplo no "OK" não concluir a série. (proposta, do plano)
 - No último exercício, com séries por fazer, o pé mostra "Concluir série"; "Próximo exercício" só aparece quando há um próximo. (proposta)
+- "Iniciar cronômetro" é um botão cheio, na cor do tipo do exercício, como "Parar". (proposta, do plano)
+- Numa série já feita que é passada para tempo durante a correção, o pé é "Iniciar cronômetro". (proposta, do plano)
+- Tocar de novo na série em correção sai da correção e volta à série da vez. (proposta, do plano)
 
 ### Remover uma série
 
 - O ⋮ sai do cartão da série. (decidido)
 - Segurar o halter de uma série faz aparecer um X vermelho cheio no canto dele; tocar no X remove a série; tocar em qualquer outro lugar cancela. Enquanto o X está à mostra, os outros halteres esmaecem e uma linha explica o gesto. (decidido: X vermelho cheio, opção 1 de sete)
+- Enquanto o X está à mostra, as tabelas sob os halteres dão lugar à linha que explica o gesto ("Toque no X para remover a série · toque fora para cancelar"). (proposta, do plano)
+- O botão voltar do celular também cancela o gesto. (proposta, do plano)
+- Para o leitor de tela, o halter tem a ação "Remover série", que remove direto, sem passar pelo X. (proposta, do plano)
 - Vale para qualquer série, feita ou por fazer, e remover tira a série do treino. Não existe mais "Desfazer série". (decidido: "Some do treino") Quem concluiu uma série por engano remove e toca em "+ série".
+- Remover uma série de um treino encerrado não muda a situação nem os horários dele. (proposta, do plano)
 - Ao tocar numa série já feita, o cartão de correção mostra, embaixo das repetições, "Remover série" com o X, em vermelho, que faz o mesmo. (decidido)
 - A última série de um exercício não pode ser removida, como hoje: o X não aparece nela e o "Remover série" do cartão fica apagado. (proposta: é a regra que já existe)
 - O texto "pulado, toque para desfazer" do resumo do treino não muda: é sobre o exercício pulado, não sobre a série. (proposta)
@@ -70,9 +87,12 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 - No alto da tela ficam só "Resumo do treino" e o pausar. O lápis sai. (decidido)
 - Na linha "3 séries: 3 trab." fica um único botão, de três pontos deitados, que abre o menu do exercício. (decidido: ícone A de cinco) Ele substitui também o botão do relógio que mostrava e escondia a comparação.
 - O menu tem, nesta ordem: "Ajustes do aparelho", "Comparar com a última vez" (uma chave), "Trocar exercício" e "Pular exercício". (decidido) Pode ganhar itens depois.
+- Nesta parte o menu tem três itens, "Comparar com a última vez", "Trocar exercício" e "Pular exercício"; "Ajustes do aparelho" e o ponto amarelo do botão chegam com os locais (parte 4). (proposta, do plano)
 - "Comparar com a última vez" mantém a regra de hoje: abre desligada em cada exercício e nada é gravado. (proposta) O item some do menu quando não há treino anterior com que comparar, como o botão some hoje. (proposta)
+- A chave "Comparar com a última vez" muda com a folha do menu aberta; a folha só fecha em "Fechar" ou ao tocar no fundo. (proposta, do plano)
 - O botão ganha um ponto amarelo quando o aparelho tem ajustes anotados para o local do treino. (proposta, vista por ele no desenho aprovado)
 - Num treino encerrado aberto para correção, o menu não tem "Trocar exercício" nem "Pular exercício", como o lápis não aparece hoje. (proposta)
+- O botão do menu não aparece quando o menu não tem nenhum item: um treino encerrado sem vez anterior com que comparar. (proposta, do plano)
 
 ### O cartão
 

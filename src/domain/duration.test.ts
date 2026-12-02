@@ -1,4 +1,4 @@
-import { formatSeconds } from '@/domain/duration';
+import { formatClockTime, formatSeconds } from '@/domain/duration';
 
 describe('formatSeconds', () => {
   it('formats minutes and seconds', () => {
@@ -20,5 +20,17 @@ describe('formatSeconds', () => {
   it('keeps an hour or more in minutes', () => {
     expect(formatSeconds(3600)).toBe('60 min');
     expect(formatSeconds(3725)).toBe('62 min 5 s');
+  });
+});
+
+describe('formatClockTime', () => {
+  it('writes minutes and seconds with two digits each', () => {
+    expect(formatClockTime(90)).toBe('01:30');
+    expect(formatClockTime(30)).toBe('00:30');
+    expect(formatClockTime(45)).toBe('00:45');
+    expect(formatClockTime(60)).toBe('01:00');
+    expect(formatClockTime(180)).toBe('03:00');
+    expect(formatClockTime(5)).toBe('00:05');
+    expect(formatClockTime(600)).toBe('10:00');
   });
 });

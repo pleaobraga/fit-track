@@ -26,6 +26,7 @@ import {
 } from '@/testing/routineFixtures';
 import { expectWarning } from '@/testing/toastAssertions';
 import { startTestWorkout } from '@/testing/workoutFixtures';
+import { colors } from '@/theme/tokens';
 
 import { RoutineEditorProvider } from './RoutineEditorContext';
 import RoutineEditorScreen from './RoutineEditorScreen';
@@ -49,6 +50,8 @@ beforeEach(() => {
   mockParams = {};
   jest.mocked(DateTimePickerAndroid.open).mockReset();
 });
+
+const hidden = { includeHiddenElements: true };
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -137,33 +140,105 @@ describe('RoutineEditorScreen: fields', () => {
     expect(screen.getByText('3 dias de descanso')).toBeOnTheScreen();
   });
 
-  it('chooses the rest between sets from the options, including "não definido"', async () => {
+  it('shows the clock and "__:__" in the muted colour for a routine without rest', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, { restSeconds: null });
+    await renderEditor(db, id);
+
+    const field = within(screen.getByLabelText('Descanso entre séries'));
+    expect(field.getByText('__:__')).toHaveStyle({ color: colors.textMuted });
+    expect(field.getByTestId('leading-icon-clock', hidden)).toBeOnTheScreen();
+    expect(screen.queryByText(/não definido/)).not.toBeOnTheScreen();
+  });
+
+  it('shows the rest of the routine as 01:00, after the clock', async () => {
     const db = seededDb();
     const id = saveTestRoutine(db);
     await renderEditor(db, id);
 
-    await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
-    const labels = screen.getAllByRole('radio').map((option) => within(option).getByText(/./));
-    expect(labels.slice(0, 8).map((label) => label.props.children)).toEqual([
-      'não definido',
-      '30 s',
-      '45 s',
-      '1 min',
-      '1 min 30 s',
-      '2 min',
-      '2 min 30 s',
-      '3 min',
-    ]);
-    await fireEvent.press(screen.getByRole('radio', { name: '2 min 30 s' }));
-    expect(
-      within(screen.getByLabelText('Descanso entre séries')).getByText('2 min 30 s'),
-    ).toBeOnTheScreen();
+    const field = within(screen.getByLabelText('Descanso entre séries'));
+    expect(field.getByText('01:00')).toBeOnTheScreen();
+    expect(field.getByTestId('leading-icon-clock', hidden)).toBeOnTheScreen();
+  });
 
+  it('lists 01:00 to 03:00, with no empty option, and saves the chosen time', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+
+    const before = screen.getAllByRole('radio').length;
     await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
-    await fireEvent.press(screen.getByRole('radio', { name: 'não definido' }));
+    const radios = screen.getAllByRole('radio', { name: /^\d\d:\d\d$/ });
+    expect(screen.getAllByRole('radio')).toHaveLength(before + 5);
+    expect(radios.map((option) => within(option).getByText(/./).props.children)).toEqual([
+      '01:00',
+      '01:30',
+      '02:00',
+      '02:30',
+      '03:00',
+    ]);
+    expect(screen.getByRole('radio', { name: '01:00' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: '02:30' }));
+    expect(
+      within(screen.getByLabelText('Descanso entre séries')).getByText('02:30'),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(getRoutineDraft(db, id)?.draft.restSeconds).toBeNull();
+    expect(getRoutineDraft(db, id)?.draft.restSeconds).toBe(150);
+  });
+
+  it('outlines the field and colours the clock in the accent while the list is open', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderEditor(db, id);
+    const field = () => screen.getByLabelText('Descanso entre séries');
+    const clock = () => within(field()).getByTestId('leading-icon-clock', hidden);
+
+    expect(field()).toHaveStyle({ borderColor: colors.surface3 });
+    expect(clock().props.stroke).toBe(colors.textMuted);
+
+    await fireEvent.press(field());
+    expect(field()).toHaveStyle({ borderColor: colors.accent });
+    expect(clock().props.stroke).toBe(colors.accent);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(field()).toHaveStyle({ borderColor: colors.surface3 });
+  });
+
+  it('keeps a rest of 30 s saved by 0.4.0 as 00:30, with no option checked', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, { restSeconds: 30 });
+    await renderEditor(db, id);
+
+    expect(
+      within(screen.getByLabelText('Descanso entre séries')).getByText('00:30'),
+    ).toBeOnTheScreen();
+    const before = screen.getAllByRole('radio').length;
+    await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
+    const radios = screen.getAllByRole('radio', { name: /^\d\d:\d\d$/ });
+    expect(screen.getAllByRole('radio')).toHaveLength(before + 5);
+    expect(radios).toHaveLength(5);
+    radios.forEach((radio) => expect(radio).not.toBeChecked());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expectWarning('Nada mudou');
+    expect(getRoutineDraft(db, id)?.draft.restSeconds).toBe(30);
+
+    await fireEvent.press(screen.getByLabelText('Descanso entre séries'));
+    await fireEvent.press(screen.getByRole('radio', { name: '01:00' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(getRoutineDraft(db, id)?.draft.restSeconds).toBe(60);
+  });
+
+  it('shows a rest of 45 s as 00:45', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, { restSeconds: 45 });
+    await renderEditor(db, id);
+
+    expect(
+      within(screen.getByLabelText('Descanso entre séries')).getByText('00:45'),
+    ).toBeOnTheScreen();
   });
 
   it('shows the start date only while the routine was never used, and picks it from the dialog', async () => {

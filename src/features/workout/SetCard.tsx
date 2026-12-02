@@ -90,6 +90,7 @@ export function SetCard({
             value={kind}
             onChange={logSet.setKind}
             selectedColor={color}
+            low
           />
         </View>
       </View>

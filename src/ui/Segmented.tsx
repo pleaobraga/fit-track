@@ -14,10 +14,15 @@ type Props<T extends string> = {
   compact?: boolean;
   /** Four options in one row of a 360 dp screen (the analyses tab): 2 dp each side of a label instead of 8, and the label on one line. */
   dense?: boolean;
+  /** 34 dp high instead of 44, for the kind of the set on its card (mockup 42, option C). The touch still reaches 44 dp by its slop. */
+  low?: boolean;
 };
 
 /** The options of a compact control are short, so each one reaches 48 dp of height by its slop. */
 const COMPACT_HIT_SLOP = { top: 11, bottom: 11 } as const;
+
+/** A low option is 34 dp high and reaches 44 dp of touch by its slop. */
+const LOW_HIT_SLOP = { top: 5, bottom: 5 } as const;
 
 /** Mockup 30 puts 9 dp each side of a compact label: 1 dp of slack in the label box, the rest here. */
 const COMPACT_LABEL_SLACK = 1;
@@ -33,6 +38,7 @@ export function Segmented<T extends string>({
   selectedColor,
   compact,
   dense,
+  low,
 }: Props<T>) {
   const textColor = (selected: boolean) =>
     selected ? (selectedColor !== undefined ? colors.background : colors.text) : colors.textMuted;
@@ -51,11 +57,12 @@ export function Segmented<T extends string>({
             accessibilityLabel={compact ? option.label : undefined}
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
-            hitSlop={compact ? COMPACT_HIT_SLOP : undefined}
+            hitSlop={compact ? COMPACT_HIT_SLOP : low ? LOW_HIT_SLOP : undefined}
             style={[
               styles.option,
               compact && styles.compactOption,
               dense && !compact && styles.denseOption,
+              low && !compact && styles.lowOption,
               selected && styles.selected,
               selected && selectedColor !== undefined && { backgroundColor: selectedColor },
             ]}
@@ -146,6 +153,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   denseOption: { paddingHorizontal: DENSE_OPTION_PADDING },
+  lowOption: { minHeight: 34 },
   selected: { backgroundColor: colors.surface3 },
   text: { textAlign: 'center' },
   textSelected: { fontFamily: fontFamilies.semiBold },

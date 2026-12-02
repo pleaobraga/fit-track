@@ -1,5 +1,6 @@
 import {
   exercisePositions,
+  exerciseStartedAt,
   firstDoneAt,
   ordinal,
   outsideLegend,
@@ -62,6 +63,39 @@ describe('firstDoneAt', () => {
   it('is null when no set is done', () => {
     expect(firstDoneAt([{ completedAt: null }])).toBeNull();
     expect(firstDoneAt([])).toBeNull();
+  });
+});
+
+describe('exerciseStartedAt', () => {
+  const set = (kind: 'warmup' | 'work', completedAt: number | null) => ({ kind, completedAt });
+
+  it('is the time of the first done set, warm-up included, once a work set is done', () => {
+    expect(exerciseStartedAt([set('warmup', 300), set('work', 700), set('work', 900)])).toBe(300);
+  });
+
+  it('is null when only warm-up sets are done: the exercise was not done', () => {
+    expect(exerciseStartedAt([set('warmup', 300), set('work', null)])).toBeNull();
+    expect(exerciseStartedAt([set('warmup', 300)])).toBeNull();
+  });
+
+  it('is null when nothing is done', () => {
+    expect(exerciseStartedAt([set('work', null)])).toBeNull();
+    expect(exerciseStartedAt([])).toBeNull();
+  });
+
+  it('gives a warm-up-only exercise no position and does not push the others', () => {
+    const positions = exercisePositions(
+      [
+        { key: 'a', listPosition: 0, firstDoneAt: exerciseStartedAt([set('warmup', 100)]) },
+        {
+          key: 'b',
+          listPosition: 1,
+          firstDoneAt: exerciseStartedAt([set('work', 200), set('work', 300)]),
+        },
+      ],
+      false,
+    );
+    expect(positions).toEqual(new Map([['b', 1]]));
   });
 });
 

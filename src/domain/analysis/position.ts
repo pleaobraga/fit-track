@@ -1,9 +1,12 @@
+import type { SetKind } from '@/domain/workouts/types';
+
+/** `firstDoneAt` is null for an exercise that was not done: see `exerciseStartedAt`. */
 export type PositionInput = { key: string; listPosition: number; firstDoneAt: number | null };
 
 /**
- * 1-based order the exercises were done in; items with no done set get none. The order is the time
- * of the first done set, a tie goes to the list order. A workout launched for a past day has no
- * real times, so the list order holds.
+ * 1-based order the exercises were done in; items with no `firstDoneAt` get none. The order is that
+ * time, a tie goes to the list order. A workout launched for a past day has no real times, so the
+ * list order holds.
  */
 export function exercisePositions(
   items: readonly PositionInput[],
@@ -28,6 +31,18 @@ export function firstDoneAt(sets: readonly { completedAt: number | null }[]): nu
     }
   }
   return first;
+}
+
+/**
+ * When the exercise was started, to order it among the others: the time of its first done set,
+ * warm-up included, but only once a work set is done. An exercise with only warm-up sets done was
+ * not done, so it gets null: no position, and it does not push the others.
+ */
+export function exerciseStartedAt(
+  sets: readonly { kind: SetKind; completedAt: number | null }[],
+): number | null {
+  const hasDoneWork = sets.some((set) => set.kind === 'work' && set.completedAt !== null);
+  return hasDoneWork ? firstDoneAt(sets) : null;
 }
 
 /** "1º" */

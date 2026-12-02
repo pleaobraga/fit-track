@@ -79,6 +79,36 @@ describe('workoutBreakdown', () => {
     expect(byExercise.map((item) => item.name)).toEqual(['Remada', 'Leg press']);
   });
 
+  it('puts an exercise with only a warm-up done after the done ones, in list order', () => {
+    const { byExercise } = workoutBreakdown({
+      pastEntry: false,
+      exercises: [
+        exercise('Rosca', 'Bíceps', [
+          { kind: 'warmup', loadGrams: 10000, reps: 12, completedAt: at(18, 5) },
+          repsSet(20, 10, null),
+        ]),
+        exercise('Leg press', 'Pernas', [repsSet(100, 10, at(18, 30))]),
+        exercise('Remada', 'Costas', [repsSet(50, 10, null)]),
+      ],
+    });
+    // The warm-up of the first exercise came earlier, but it does not count as having done it.
+    expect(byExercise.map((item) => item.name)).toEqual(['Leg press', 'Rosca', 'Remada']);
+  });
+
+  it('orders an exercise by its first done set, warm-up included, once a work set is done', () => {
+    const { byExercise } = workoutBreakdown({
+      pastEntry: false,
+      exercises: [
+        exercise('Leg press', 'Pernas', [repsSet(100, 10, at(18, 30))]),
+        exercise('Rosca', 'Bíceps', [
+          { kind: 'warmup', loadGrams: 10000, reps: 12, completedAt: at(18, 5) },
+          repsSet(20, 10, at(18, 40)),
+        ]),
+      ],
+    });
+    expect(byExercise.map((item) => item.name)).toEqual(['Rosca', 'Leg press']);
+  });
+
   it('keeps the list order for a workout launched for a past day', () => {
     const { byExercise } = workoutBreakdown({
       pastEntry: true,

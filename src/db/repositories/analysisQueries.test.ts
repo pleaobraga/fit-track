@@ -20,6 +20,7 @@ import {
   completeSet,
   getWorkout,
   replaceWorkoutExercise,
+  setExerciseSkipped,
 } from './workouts';
 
 const LEG_PRESS = 'Leg press 45°';
@@ -474,6 +475,38 @@ describe('listAnalysisExercises', () => {
     expect(items.find((item) => item.name === 'Agachamento livre')).toBeUndefined();
   });
 
+  it('breaks a tie of normalized names by the exercise id', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const rosca = db
+      .select()
+      .from(exercises)
+      .where(eq(exercises.id, exerciseId(db, ROSCA)))
+      .get();
+    if (!rosca) throw new Error('Rosca is missing');
+    // The app refuses two exercises with one name, but the order must not depend on it.
+    const twins = ['z-twin', 'a-twin', 'm-twin'];
+    for (const id of twins) {
+      db.insert(exercises)
+        .values({ ...rosca, id, name: 'Gêmeo', nameNormalized: 'gemeo', seedKey: null })
+        .run();
+    }
+    twins.forEach((id, index) =>
+      finishWithAdded(db, {
+        routineId,
+        start: at(20 + index),
+        exerciseId: id,
+        sets: [work(30_000, 10)],
+      }),
+    );
+
+    expect(listAnalysisExercises(db).map((item) => item.id)).toEqual([
+      'a-twin',
+      'm-twin',
+      'z-twin',
+    ]);
+  });
+
   it('reads in one statement, however many workouts there are', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
@@ -485,6 +518,128 @@ describe('listAnalysisExercises', () => {
 
     expect(withOne).toBe(1);
     expect(statementsOf(db, () => listAnalysisExercises(db))).toBe(1);
+  });
+});
+
+const warmup = (loadGrams: number, reps: number) => ({
+  kind: 'warmup' as const,
+  loadGrams,
+  reps,
+});
+
+describe('only work sets count', () => {
+  it('leaves a workout with only a warm-up of the exercise out of its sessions, count and last date', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const rosca = exerciseId(db, ROSCA);
+    const legPress = exerciseId(db, LEG_PRESS);
+    const worked = finishTestWorkout(db, {
+      routineId,
+      start: at(20),
+      done: [{ exercise: ROSCA, sets: [warmup(20_000, 12), work(30_000, 10)] }],
+    });
+    // The newest workout has a warm-up of the rosca only, and is the only one of the leg press.
+    finishTestWorkout(db, {
+      routineId,
+      start: at(26),
+      done: [
+        { exercise: ROSCA, sets: [warmup(20_000, 12)] },
+        { exercise: LEG_PRESS, sets: [warmup(40_000, 12)] },
+      ],
+    });
+
+    const sessions = listExerciseSessions(db, rosca);
+
+    expect(sessions.map((session) => session.workoutId)).toEqual([worked]);
+    // Inside a real session the done warm-up is still carried with its kind.
+    expect(sessions[0]?.sets.map((set) => set.kind)).toEqual(['warmup', 'work']);
+    expect(listExerciseSessions(db, legPress)).toEqual([]);
+    expect(listAnalysisExercises(db)).toEqual([
+      { id: rosca, name: ROSCA, groupName: 'Bíceps', workoutCount: 1, lastDate: '2026-11-20' },
+    ]);
+    expect(getLastRepsSession(db, rosca)?.date).toBe('2026-11-20');
+    expect(getLastRepsSession(db, legPress)).toBeNull();
+    // The three statements of the sessions still cover the same workouts.
+    expect(statementsOf(db, () => listExerciseSessions(db, rosca))).toBe(3);
+  });
+
+  it('counts a skipped exercise only with a done work set', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const rosca = exerciseId(db, ROSCA);
+    const legPress = exerciseId(db, LEG_PRESS);
+    const id = startTestWorkout(db, { routineId, now: at(24).getTime() });
+    const rows = getWorkout(db, id)?.exercises ?? [];
+    const roscaRow = rows.find((item) => item.exerciseName === ROSCA);
+    const legRow = rows.find((item) => item.exerciseName === LEG_PRESS);
+    if (!roscaRow || !legRow) throw new Error('Exercises are missing');
+    const first = (row: typeof roscaRow, kind: 'warmup' | 'work', time: number) => {
+      const planned = row.sets.find((set) => set.kind === kind);
+      if (!planned) throw new Error(`No planned ${kind} set`);
+      completeSet(db, planned.id, { kind, loadGrams: 10_000, reps: 10 }, time);
+    };
+    first(roscaRow, 'warmup', at(24).getTime());
+    first(legRow, 'work', at(24).getTime() + MINUTE);
+    setExerciseSkipped(db, roscaRow.id, true);
+    setExerciseSkipped(db, legRow.id, true);
+    finishWorkout(db, id);
+
+    expect(listExerciseSessions(db, rosca)).toEqual([]);
+    expect(listExerciseSessions(db, legPress).map((session) => session.position)).toEqual([1]);
+    expect(listAnalysisExercises(db).map((item) => item.name)).toEqual([LEG_PRESS]);
+  });
+
+  it('gives an exercise with only a warm-up done no position and does not push the others', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const legPress = exerciseId(db, LEG_PRESS);
+    const id = finishTestWorkout(db, {
+      routineId,
+      start: at(24),
+      done: [
+        { exercise: ROSCA, sets: [warmup(20_000, 12)] },
+        { exercise: LEG_PRESS, sets: [work(100_000, 10)] },
+      ],
+    });
+
+    expect(listExerciseSessions(db, legPress).map((session) => session.position)).toEqual([1]);
+    // The warm-up-only rosca goes after the done exercise, in the list order like the ones not done.
+    const listed = (getWorkout(db, id)?.exercises ?? []).map((item) => item.exerciseName);
+    expect(getWorkoutAnalysis(db, id)?.byExercise.map((item) => item.name)).toEqual([
+      LEG_PRESS,
+      ...listed.filter((name) => name !== LEG_PRESS),
+    ]);
+  });
+
+  it('orders an exercise by its first done set, warm-up included, once it has a done work set', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const start = at(24).getTime();
+    const id = startTestWorkout(db, { routineId, now: start });
+    const rows = getWorkout(db, id)?.exercises ?? [];
+    const roscaSets = rows.find((item) => item.exerciseName === ROSCA)?.sets ?? [];
+    const legSets = rows.find((item) => item.exerciseName === LEG_PRESS)?.sets ?? [];
+    const warm = roscaSets.find((set) => set.kind === 'warmup');
+    const roscaWork = roscaSets.find((set) => set.kind === 'work');
+    const legWork = legSets.find((set) => set.kind === 'work');
+    if (!warm || !roscaWork || !legWork) throw new Error('Planned sets are missing');
+    // The rosca started first (a warm-up), the leg press worked next, the rosca worked last.
+    completeSet(db, warm.id, warmup(10_000, 12), start);
+    completeSet(db, legWork.id, work(100_000, 10), start + MINUTE);
+    completeSet(db, roscaWork.id, work(30_000, 10), start + 2 * MINUTE);
+    finishWorkout(db, id);
+
+    expect(
+      listExerciseSessions(db, exerciseId(db, ROSCA)).map((session) => session.position),
+    ).toEqual([1]);
+    expect(
+      listExerciseSessions(db, exerciseId(db, LEG_PRESS)).map((session) => session.position),
+    ).toEqual([2]);
+    expect(
+      getWorkoutAnalysis(db, id)
+        ?.byExercise.slice(0, 2)
+        .map((item) => item.name),
+    ).toEqual([ROSCA, LEG_PRESS]);
   });
 });
 

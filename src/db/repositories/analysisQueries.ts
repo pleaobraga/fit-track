@@ -1,7 +1,7 @@
 import { and, asc, countDistinct, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 
 import type { ExerciseSession, SessionSet } from '@/domain/analysis/evolution';
-import { exercisePositions, firstDoneAt } from '@/domain/analysis/position';
+import { exercisePositions, exerciseStartedAt } from '@/domain/analysis/position';
 import { workoutBreakdown, type WorkoutBreakdown } from '@/domain/analysis/workoutBreakdown';
 import { isPastEntry } from '@/domain/workouts/pastEntry';
 import { workoutTitle } from '@/domain/workouts/titles';
@@ -54,7 +54,8 @@ export function getWorkoutAnalysis(db: Db, id: string): WorkoutAnalysis | null {
 const ENDED = ['completed', 'incomplete'] as const;
 
 /**
- * The ids of the ended workouts with a done set of the exercise, as a subquery: the other reads
+ * The ids of the ended workouts with a done work set of the exercise (a warm-up alone does not
+ * make it done), as a subquery: the other reads
  * filter on it instead of binding a list of ids, which has no limit to reach however many
  * workouts there are over the years.
  */
@@ -67,13 +68,17 @@ function workoutsWithDoneSetOf(db: Db, exerciseId: string) {
     .where(
       and(
         eq(workoutExercises.exerciseId, exerciseId),
+        eq(workoutSets.kind, 'work'),
         isNotNull(workoutSets.completedAt),
         inArray(workouts.status, ENDED),
       ),
     );
 }
 
-/** Oldest first: every ended workout with at least one done set of the exercise. */
+/**
+ * Oldest first: every ended workout with at least one done work set of the exercise. The done
+ * warm-up sets of those workouts come along in `sets`, with their kind.
+ */
 export function listExerciseSessions(db: Db, exerciseId: string): ExerciseSession[] {
   const matching = workoutsWithDoneSetOf(db, exerciseId);
   const workoutRows = db
@@ -132,7 +137,7 @@ export function listExerciseSessions(db: Db, exerciseId: string): ExerciseSessio
       workoutRowsOf.map((row) => ({
         key: row.id,
         listPosition: row.position,
-        firstDoneAt: firstDoneAt(setsByRow.get(row.id) ?? []),
+        firstDoneAt: exerciseStartedAt(setsByRow.get(row.id) ?? []),
       })),
       isPastEntry(workout),
     );
@@ -158,11 +163,11 @@ export type AnalysisExerciseItem = {
   id: string;
   name: string;
   groupName: string;
-  workoutCount: number; // ended workouts with a done set of it
+  workoutCount: number; // ended workouts with a done work set of it
   lastDate: string; // yyyy-mm-dd of the latest of them
 };
 
-/** Exercises with at least one such workout, archived ones too, by normalized name. */
+/** Exercises with at least one such workout, archived ones too, by normalized name, then id. */
 export function listAnalysisExercises(db: Db): AnalysisExerciseItem[] {
   return db
     .select({
@@ -177,9 +182,15 @@ export function listAnalysisExercises(db: Db): AnalysisExerciseItem[] {
     .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
     .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
     .innerJoin(muscleGroups, eq(exercises.muscleGroupId, muscleGroups.id))
-    .where(and(isNotNull(workoutSets.completedAt), inArray(workouts.status, ENDED)))
+    .where(
+      and(
+        eq(workoutSets.kind, 'work'),
+        isNotNull(workoutSets.completedAt),
+        inArray(workouts.status, ENDED),
+      ),
+    )
     .groupBy(exercises.id)
-    .orderBy(asc(exercises.nameNormalized))
+    .orderBy(asc(exercises.nameNormalized), asc(exercises.id))
     .all();
 }
 

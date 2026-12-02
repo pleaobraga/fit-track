@@ -165,20 +165,28 @@ Tela de referência: 39, imagens 1 e 2, e 40.
 - O treino é associado a um local. Na "Conferir o treino" entra o campo "Local", já preenchido com o último local usado; tocar abre a lista dos locais, com "Sem local" e "Novo local", que pede só o nome. (decidido ao aprovar o desenho)
 - Trocar o local na "Conferir o treino" troca na hora a lista mostrada para a ficha daquele local, se ele tiver a sua; o que já tinha sido mexido naquela tela (ordem, exercícios) volta ao começo. (proposta)
 - O local aparece junto do treino onde ele é listado: Hoje, calendário, treino encerrado, histórico das análises. Pode ser trocado depois, ao corrigir o treino. (proposta)
+- O local que vem marcado na "Conferir o treino" é o do treino mais recente, também quando ele foi "sem local". (decidido pelo usuário em 02/12/2026)
+- Nas listas de treinos, um treino sem local não mostra nada: só aparece o nome de um local que existe. (decidido pelo usuário em 02/12/2026)
+- O local de um treino se troca no treino encerrado e também no "Resumo do treino", durante o treino. (decidido pelo usuário em 02/12/2026)
 - Os treinos anteriores a esta versão ficam "sem local". (proposta)
 - Apagar um local não apaga os treinos feitos nele; eles ficam "sem local". Os ajustes e a ficha daquele local somem com ele, depois de uma confirmação. (proposta)
 
 ### A carga por local
 
-- "Pesos" é a carga que ele usa em cada aparelho daquele local. A frase "última vez" vira "última vez aqui", e o número preenchido e as setas olham o último treino feito no mesmo local. (decidido ao pedir que a evolução leve o local em conta)
-- No primeiro treino num local, sem treino anterior ali, não há aviso de "primeira vez neste local". (decidido) O número de partida vem, nesta ordem: da carga prevista na ficha própria daquele local, se ele tiver uma; da última vez em qualquer lugar; e só então da carga prevista na ficha padrão. Quando vem de outro local, a linha mostra essa referência, com o nome dele, sem seta. (proposta; a segunda parte é dele: "1 sim")
+- "Pesos" é a carga que ele usa em cada aparelho daquele local. O número preenchido e as setas olham o último treino feito no mesmo local. (decidido ao pedir que a evolução leve o local em conta) A frase continua sendo só "última vez", nunca "última vez aqui". (decidido pelo usuário em 02/12/2026)
+- No primeiro treino num local, sem treino anterior ali, não há aviso de "primeira vez neste local". (decidido) O número de partida vem, nesta ordem: da carga prevista na ficha própria daquele local, se ele tiver uma; da última vez em qualquer lugar; e só então da carga prevista na ficha padrão. Quando vem de outro local, a linha mostra essa referência sem seta. (proposta; a segunda parte é dele: "1 sim") A linha é a de sempre, "última vez 60 kg × 10", sem o nome do outro local e sem "sem local". (decidido pelo usuário em 02/12/2026)
+- Uma série sem equivalente no último treino feito neste local vem da carga prevista da ficha, não de outro local: o outro local só dá o ponto de partida do primeiro treino do exercício ali. (decidido pelo usuário em 02/12/2026)
+- "Comparar com a última vez" compara só com a última vez no mesmo local; no primeiro treino num local, o item sai do menu. (decidido pelo usuário em 02/12/2026)
 - Num treino "sem local", a "última vez" olha os treinos sem local. (proposta)
+- A análise de um treino compara o trabalho com a vez anterior da mesma variação no mesmo local (um treino sem local, com a anterior sem local). O "Usar a última sessão" do simulador continua pegando a última sessão em qualquer local, e o volume da semana soma todos os locais. (decidido pelo usuário em 02/12/2026)
 
 ### A evolução por local
 
 - Na evolução de um exercício, uma fileira deixa escolher o local, com "Todos" no fim. A tela abre no local do treino mais recente daquele exercício. (decidido: opção A, "escolher o local")
 - Com um local escolhido, os dois gráficos, os números, as setas, os avisos de posição, a lista e o CSV mostram só os treinos daquele local. (proposta)
 - "Sem local" conta como um local nessa fileira, com esse nome, quando o exercício tem treinos sem local. A fileira só aparece quando há mais de uma escolha além de "Todos", e abre na do treino mais recente. (proposta)
+- A fileira tem só os locais com treino do exercício no período escolhido. (decidido pelo usuário em 02/12/2026)
+- O CSV ganha a coluna `local`, logo depois de `variacao`, com o nome do local ou "sem local". (decidido pelo usuário em 02/12/2026)
 
 ## 6. Os ajustes do aparelho
 
@@ -189,15 +197,19 @@ Telas de referência: 39, imagens 3 a 10, e 40, imagens 5 a 12.
 - Eles não ficam sempre à mostra na tela do exercício: aparecem ao tocar em "Ajustes do aparelho", no menu. (decidido, depois de ver a caixa e o botão lado a lado já com o tipo de carga no cartão)
 - A folha "Ajustes do aparelho" abre só para ver: o nome de cada ajuste de um lado, o valor do outro, em linhas simples, sem etiquetas. Embaixo, "Fechar" e "Editar". (decidido)
 - "Editar" mostra os campos: o valor de cada ajuste, um X para tirá-lo, e "Adicionar ajuste". Embaixo, "Cancelar" e "Salvar" lado a lado, com um espaço maior entre "Adicionar ajuste" e os botões. Salvar volta ao modo de ver. (decidido)
-- Sem nenhum ajuste para mostrar, a folha abre direto nos campos, com "Altura do banco" e "Encosto" esperando o valor. O que ficar sem valor não é guardado. (proposta)
+- Sem nenhum ajuste para mostrar, a folha abre direto nos campos, com "Altura do banco" e "Encosto" esperando o valor (salvo num local deixado vazio de propósito, logo abaixo, em "O padrão"). O que ficar sem valor não é guardado. (proposta)
+- De um ajuste já guardado só o valor se edita; para mudar o nome, tira-se o ajuste e acrescenta-se outro. (decidido pelo usuário em 02/12/2026)
 
 ### O padrão
 
 - Um local novo usa o padrão como base, inclusive os ajustes, e o usuário muda o que precisar durante o treino naquele local. (decidido)
 - O padrão é um só por exercício, o mesmo em todas as fichas em que o exercício aparece, porque o aparelho é o mesmo. (decidido ao aprovar o desenho)
 - Os primeiros ajustes anotados para um exercício, se ainda não houver padrão, viram o padrão. Depois disso, o que se muda num treino vale só para o local daquele treino. (decidido: "1 sim")
+- Os primeiros ajustes, anotados num local, viram o padrão e ficam também como os ajustes daquele local. (decidido pelo usuário em 02/12/2026)
 - O padrão é mostrado e mudado em dois lugares: na ficha normal, na tela do exercício, porque "ela vai ser a referência para todas as outras", e no cadastro do exercício. (decidido)
 - Um local que ainda não mudou os ajustes de um exercício mostra os do padrão, com o aviso "Do padrão". O que for salvo ali passa a ser daquele local, e o aviso some. (proposta, vista por ele)
+- Tirar todos os ajustes de um aparelho num local deixa aquele local vazio para aquele aparelho, mesmo que o padrão tenha ajustes: ele não volta ao padrão. A folha abre vazia, para ver, com "Editar", sem o aviso "Do padrão", e o botão de menu fica sem o ponto amarelo. (decidido pelo usuário em 02/12/2026)
+- O ponto amarelo do botão de menu aparece sempre que a folha tem algo para mostrar (os ajustes do local ou os do padrão), também num local novo; não aparece sem nenhum ajuste, nem num local deixado vazio. (decidido pelo usuário em 02/12/2026)
 - Salvar os ajustes num local guarda a lista inteira daquele exercício para aquele local, não só a linha mexida. Dali em diante, mudar o padrão não mexe naquele local. (proposta)
 - Num treino "sem local", "Ajustes do aparelho" mostra e muda o próprio padrão, sem o aviso "Do padrão"; o ponto amarelo do botão aparece quando o exercício tem padrão. (proposta)
 

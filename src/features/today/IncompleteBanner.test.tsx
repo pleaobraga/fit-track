@@ -21,6 +21,7 @@ function item(id: string, startedAt: Date): WorkoutListItem {
     estimatedSeconds: 2280,
     timesKnown: true,
     groups: ['Peito'],
+    placeName: null,
   };
 }
 

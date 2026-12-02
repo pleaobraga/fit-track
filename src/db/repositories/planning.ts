@@ -13,6 +13,7 @@ import type { WorkoutStatus } from '@/domain/workouts/types';
 import { newId } from '../ids';
 import { absences, routines, settings, workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { placeNames } from './places';
 import { getRoutineDraft, listRoutines } from './routines';
 import { getSettings, type Settings } from './settings';
 import { hasWorkoutOn } from './workouts';
@@ -39,6 +40,8 @@ export type WorkoutEntry = {
   endedAt: number | null;
   durationMs: number;
   estimatedSeconds: number;
+  /** The place's name now; null for "sem local". */
+  placeName: string | null;
 };
 
 export type AbsenceEntry = { kind: 'absence'; routineId: string; title: string; letter: string };
@@ -311,6 +314,10 @@ export function getCalendarDays(db: Db, from: string, to: string, today: string)
     .where(between(workouts.date, from, to))
     .orderBy(asc(workouts.startedAt))
     .all();
+  const names = placeNames(
+    db,
+    rows.map((row) => row.placeId),
+  );
   for (const row of rows) {
     const entry: WorkoutEntry = {
       kind: 'workout',
@@ -323,6 +330,7 @@ export function getCalendarDays(db: Db, from: string, to: string, today: string)
       endedAt: row.endedAt,
       durationMs: row.elapsedMs,
       estimatedSeconds: row.estimatedSeconds,
+      placeName: row.placeId === null ? null : (names.get(row.placeId) ?? null),
     };
     const day = workoutsByDate.get(row.date);
     if (day) day.push(entry);

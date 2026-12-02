@@ -236,3 +236,62 @@ describe('lastTimeLine', () => {
     });
   });
 });
+
+describe('lastTimeLine by where the last time comes from', () => {
+  const today = { measure: 'reps' as const, loadGrams: 62_500, reps: 10, seconds: null };
+  const last = { measure: 'reps' as const, loadGrams: 60_000, reps: 10, seconds: null };
+
+  it('draws the arrows for the last time here, with or without the lead', () => {
+    const expected = {
+      lastText: 'última vez 60 kg × 10',
+      diffs: [{ field: 'load', direction: 'up', text: '2,5 kg' }],
+      spoken: 'última vez 60 kg, 10 repetições; hoje 2,5 kg a mais',
+    };
+    expect(lastTimeLineOf(today, last, 'here')).toMatchObject(expected);
+    expect(lastTimeLineOf(today, last)).toMatchObject(expected);
+  });
+
+  it('draws no arrow for a reference elsewhere, even with a change', () => {
+    expect(lastTimeLineOf(today, last, 'elsewhere')).toMatchObject({
+      lastText: 'última vez 60 kg × 10',
+      diffs: [],
+    });
+  });
+
+  it('speaks a reference elsewhere without the comparison', () => {
+    expect(lastTimeLineOf(today, last, 'elsewhere').spoken).toBe('última vez 60 kg, 10 repetições');
+  });
+
+  it('writes "última vez --" whatever the lead when there is no equivalent set', () => {
+    for (const lead of ['here', 'elsewhere', undefined] as const) {
+      expect(lastTimeLineOf(today, null, lead)).toEqual({
+        lastText: 'última vez --',
+        diffs: [],
+        spoken: 'sem registro da última vez',
+      });
+    }
+  });
+
+  it('writes a reference elsewhere in the load type of the card', () => {
+    expect(
+      lastTimeLineOf(
+        { measure: 'reps', loadType: 'per_side', loadGrams: 20_000, reps: 12, seconds: null },
+        { measure: 'reps', loadType: 'total', loadGrams: 35_000, reps: 12, seconds: null },
+        'elsewhere',
+      ),
+    ).toMatchObject({ lastText: 'última vez 17,5 kg × 12', diffs: [] });
+  });
+
+  it('never writes "aqui", a place name or "sem local"', () => {
+    for (const lead of ['here', 'elsewhere', undefined] as const) {
+      for (const line of [lastTimeLineOf(today, last, lead), lastTimeLineOf(today, null, lead)]) {
+        expect(line.lastText).toMatch(/^última vez /);
+        for (const text of [line.lastText, line.spoken]) {
+          expect(text).not.toContain('aqui');
+          expect(text).not.toContain('local');
+        }
+      }
+      expect(lastTimeLineOf(today, last, lead).spoken).toMatch(/^última vez /);
+    }
+  });
+});

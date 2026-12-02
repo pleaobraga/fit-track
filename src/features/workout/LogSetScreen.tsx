@@ -28,6 +28,7 @@ import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
+import { ExerciseDoneCard } from './ExerciseDoneCard';
 import { ExerciseNav } from './ExerciseNav';
 import { positionAfterSkip } from './exerciseOrder';
 import { NumberPad } from './NumberPad';
@@ -371,13 +372,17 @@ export default function LogSetScreen() {
           )}
 
           <View style={styles.card}>
-            <SetCard
-              logSet={logSet}
-              stepGrams={stepGrams}
-              editing={editing}
-              onPressValue={openPad}
-              onPressMeasure={() => setMeasureOpen(true)}
-            />
+            {logSet.exerciseComplete ? (
+              <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
+            ) : (
+              <SetCard
+                logSet={logSet}
+                stepGrams={stepGrams}
+                editing={editing}
+                onPressValue={openPad}
+                onPressMeasure={() => setMeasureOpen(true)}
+              />
+            )}
           </View>
         </ScrollView>
 

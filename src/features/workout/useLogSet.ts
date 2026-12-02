@@ -69,6 +69,7 @@ export type LogSet = {
   workout: Workout | null;
   exercise: WorkoutExercise | null;
   items: PlateBarItem[]; // slots + the dashed plate, ready for PlateBar
+  exerciseComplete: boolean; // every set done and no set chosen (view.selection === null)
   lastLabel: string | undefined; // "26/11"; undefined when there is no last time or the comparison is hidden
   todayLabel: string; // "hoje", or "24/11" when the workout is not today's; "hoje" while it is not loaded
   canToggleLast: boolean; // false when the exercise has no last time
@@ -89,6 +90,7 @@ export type LogSet = {
   canConfirmWith(override: PadOverride): boolean; // the same, as if the override were on the card
   menu: 'uncomplete' | 'remove' | null; // which action the three-dots menu offers
   pressItem(key: string): void;
+  addSet(): void; // one more set at the end, as the dashed plate does
   setKind(kind: SetKind): void;
   setLoad(grams: number): void;
   setReps(reps: number): void;
@@ -374,6 +376,10 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       },
       currentLast,
     );
+  // Every set done and none chosen: the screen opens, or comes back after the last set, with
+  // nothing to do. The provisional set that `initialSelection` puts at the end is no plate then.
+  const exerciseComplete =
+    view.selection === null && sets.length > 0 && sets.every((set) => isDone(set));
   const items: PlateBarItem[] = slots.map((slot, index) => {
     const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
     const doneSet = set !== null && isDone(set) ? set : null;
@@ -394,9 +400,13 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       last: lastValues[index] ?? 'none',
     };
   });
+  if (exerciseComplete) {
+    const tentativeAt = items.findIndex((item) => item.key === 'tentative');
+    if (tentativeAt !== -1) items.splice(tentativeAt, 1);
+  }
   // The dashed plate follows the last one, unless the set of the turn already is that extra set.
   const tentativeAtEnd = selection.type === 'tentative' && selection.index >= sets.length;
-  if (!tentativeAtEnd) {
+  if (!tentativeAtEnd || exerciseComplete) {
     items.push({
       key: ADD_KEY,
       kind,
@@ -433,6 +443,11 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     if (selectionKeyOf(next) !== selectionKey) update({ selection: next });
   };
 
+  // One more set at the end. Written to the selection directly, not through `choose`: in the
+  // complete state the provisional selection is already this very set, and `choose` would do
+  // nothing, leaving `view.selection` null and the state as it was.
+  const addSet = () => update({ selection: selectNewAtEnd(sets, kind) });
+
   const edit = (patch: Omit<Edits, 'selectionKey'>) =>
     update({ edits: { ...edits, selectionKey, ...patch } });
 
@@ -440,6 +455,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     workout,
     exercise,
     items,
+    exerciseComplete,
     lastLabel,
     todayLabel,
     canToggleLast: last !== null,
@@ -468,9 +484,10 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     canConfirm,
     canConfirmWith: canSaveWith,
     menu: selectedSet === null ? null : mode === 'correct' ? 'uncomplete' : 'remove',
+    addSet,
     pressItem: (key) => {
       if (key === ADD_KEY) {
-        choose(selectNewAtEnd(sets, kind));
+        addSet();
         return;
       }
       const slot = slots.find((item) => item.key === key);

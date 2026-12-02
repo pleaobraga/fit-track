@@ -366,6 +366,8 @@ describe('LogSetScreen', () => {
     await conclude();
     await press('Aumentar carga');
     await conclude();
+    // Every set is done: the card of a done exercise offers one more.
+    await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
 
     expect(screen.getByText('4ª série')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
@@ -380,7 +382,62 @@ describe('LogSetScreen', () => {
     const sets = setsOf(setup.db, setup.workoutId);
     expect(sets).toHaveLength(5);
     expect(sets[4]).toMatchObject({ kind: 'work', planned: false, loadGrams: 82_500, reps: 10 });
-    expect(screen.getByText('5ª série')).toBeOnTheScreen();
+    // Concluding the extra set brings the card of a done exercise back.
+    expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+    expect(screen.getByText('5 de 5 séries')).toBeOnTheScreen();
+  });
+
+  it('shows the card of a done exercise once its last set is concluded', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    for (let done = 0; done < 4; done += 1) await conclude();
+
+    expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+    expect(screen.getByText('4 de 4 séries')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '+ Mais uma série' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Aquecimento' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Trabalho' })).not.toBeOnTheScreen();
+    // The dashed plate follows the last one, and no plate is the set of the turn.
+    expect(screen.getByLabelText('Acrescentar série', hidden)).toBeOnTheScreen();
+  });
+
+  it('opens one more set filled like the previous from "+ Mais uma série", as the dashed plate does', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await press('Aumentar carga');
+    await conclude();
+    await conclude();
+    await conclude();
+    await press('Aumentar carga');
+    await conclude();
+
+    await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
+
+    expect(screen.queryByText('Séries deste exercício feitas')).not.toBeOnTheScreen();
+    expect(screen.getByText('4ª série')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+    expect(screen.getByLabelText('Carga, 82,5 kg, toque para digitar')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Repetições, 10, toque para digitar')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Acrescentar série', hidden)).not.toBeOnTheScreen();
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
+
+    await conclude();
+
+    expect(setsOf(setup.db, setup.workoutId)).toHaveLength(5);
+    expect(screen.getByText('5 de 5 séries')).toBeOnTheScreen();
+  });
+
+  it('opens one more set from the dashed plate of the card of a done exercise', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    for (let done = 0; done < 4; done += 1) await conclude();
+
+    await fireEvent.press(screen.getByLabelText('Acrescentar série', hidden));
+
+    expect(screen.queryByText('Séries deste exercício feitas')).not.toBeOnTheScreen();
+    expect(screen.getByText('4ª série')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
   });
 
   it('opens a tentative set at the end from the dashed plate, with the kind that is on', async () => {
@@ -1357,21 +1414,21 @@ describe('LogSetScreen', () => {
     const nextButton = () => screen.queryByRole('button', { name: /Próximo/ });
     const asked = () => screen.queryByText('Encerrar o treino?');
 
-    it('swaps "Próximo ›" for "Encerrar treino" on any exercise, and leaves the set card as it is', async () => {
+    it('swaps "Próximo ›" for "Encerrar treino" on any exercise, and leaves the card of the exercise as it is', async () => {
       const setup = fixture();
       finishAll(setup);
 
       const first = await renderLogSet(setup, 0);
       expect(endButton()).toBeOnTheScreen();
       expect(nextButton()).not.toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+      expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Editar exercício' })).toBeOnTheScreen();
       await first.unmount();
 
       await renderLogSet(setup, 1);
       expect(endButton()).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: /Anterior/ })).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+      expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
     });
 
     it('draws it in the box of the navigation buttons, outlined and written in the accent colour', async () => {
@@ -1437,7 +1494,8 @@ describe('LogSetScreen', () => {
       finishAll(setup);
       await renderLogSet(setup, 0);
 
-      // With everything done the card offers one more set, ready to be recorded.
+      // With everything done the card offers one more set, ready to be recorded once asked.
+      await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
       expect(screen.getByText('4ª série')).toBeOnTheScreen();
       expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
       expect(endButton()).toBeOnTheScreen();
@@ -1706,6 +1764,23 @@ describe('LogSetScreen: sets measured by time', () => {
   }
 
   const elapse = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+
+  it('writes the time total on the card of a done plank', async () => {
+    const setup = timedFixture({ sets: [plank, plank, plank] });
+    setsOf(setup.db, setup.workoutId).forEach((set, index) =>
+      completeSet(setup.db, set.id, {
+        kind: set.kind,
+        measure: 'time',
+        loadGrams: 0,
+        seconds: [50, 45, 40][index] ?? 1,
+      }),
+    );
+
+    await renderLogSet(setup);
+
+    expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+    expect(screen.getByText('3 de 3 séries · tempo total 2 min 15 s')).toBeOnTheScreen();
+  });
   const startStopwatch = () => press('Iniciar cronômetro');
   const type = async (...keys: string[]) => {
     for (const key of keys) await press(key);

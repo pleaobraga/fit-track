@@ -231,8 +231,8 @@ Desenho, item 2; tela `34`, opção B (quadros B1, desligada, e B2, ligada).
 **Files:**
 
 - Create: `src/ui/SwitchRow.tsx`
-- Modify: `src/domain/routines/recurrence.ts`, `src/features/routines/useRoutineEditor.ts`, `src/features/routines/RoutineForm.tsx`
-- Test: `src/ui/SwitchRow.test.tsx`, `src/domain/routines/recurrence.test.ts`, `src/features/routines/useRoutineEditor.test.tsx`, `src/features/routines/RoutineEditorScreen.test.tsx`
+- Modify: `src/domain/routines/recurrence.ts`, `src/domain/routines/validate.ts` (as mensagens de uma ficha de uma variação só), `src/features/routines/routineDraftOps.ts` (`setVariationNameAt` aceita `null`), `src/features/routines/useRoutineEditor.ts`, `src/features/routines/RoutineForm.tsx`
+- Test: `src/ui/SwitchRow.test.tsx`, `src/domain/routines/recurrence.test.ts`, `src/domain/routines/validate.test.ts`, `src/features/routines/useRoutineEditor.test.tsx`, `src/features/routines/RoutineEditorScreen.test.tsx`
 
 **Interfaces:**
 
@@ -267,6 +267,7 @@ Regras:
 - `RoutineForm`: depois de "Quando ela se repete" e de "Começa em" (quando aparece), a `SwitchRow` com `label="Variação de ficha"` e `caption="versões diferentes da mesma ficha"`. Desligada: só o título `"Exercícios"` (`caption`, `colors.textMuted`) acima da lista. Ligada: o título `"Variações de ficha"` no lugar de `"Variações e exercícios"`, as abas (`VariationTabs`) e o campo "Nome desta variação", como hoje; nenhum título "Exercícios".
 - Tocar na chave ligada: `turnVariationsOff()`; se der `false`, `toast.warn({ message: 'Apague as outras variações para desligar.' })` e nada muda.
 - O resto da ficha não muda: continua tendo pelo menos uma variação gravada, e a lista mexe na variação selecionada (a única, com a chave desligada).
+- `validateRoutine` (`validate.ts`): com uma variação só (`draft.variations.length === 1`, com ou sem nome próprio), as três mensagens que citam a variação deixam de citá-la: `` `A variação ${label} está sem exercícios.` `` → `"A ficha está sem exercícios."`; `` `${exercise.exerciseName}, na variação ${label}, está sem séries.` `` → `` `${exercise.exerciseName} está sem séries.` ``; `` `${exercise.exerciseName}, na variação ${label}, tem um tempo previsto fora do limite.` `` → `` `${exercise.exerciseName} tem um tempo previsto fora do limite.` ``. Com duas ou mais, as três ficam como hoje, letra por letra. Nada mais muda em `validate.ts` (os campos, as outras mensagens e a ordem ficam). O repositório (`saveRoutine`) só repassa a primeira mensagem: nenhum teste dele cita estes textos.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -279,6 +280,17 @@ expect(showsVariations({ name: 'Ficha C', variations: [v('C')] })).toBe(false); 
 expect(showsVariations({ name: 'Peito e ombro', variations: [v('1')] })).toBe(false);
 expect(showsVariations({ name: 'Ficha C', variations: [v('Foco peito')] })).toBe(true);
 expect(showsVariations({ name: 'Ficha A', variations: [v(null), v(null)] })).toBe(true);
+
+// validate.test.ts — validDraft() has two variations, so its existing message tests stay verbatim:
+// 'A variação A2 está sem exercícios.', 'Leg press, na variação A1, está sem séries.',
+// 'Prancha, na variação A1, tem um tempo previsto fora do limite.', 'A variação 2 está sem exercícios.',
+// 'A variação Foco peito está sem exercícios.'
+it('does not name the only variation in its messages');
+// a single variation: { exercises: [] } → 'A ficha está sem exercícios.'; Leg press without sets →
+// 'Leg press está sem séries.'; Prancha with seconds 6000 → 'Prancha tem um tempo previsto fora do limite.'
+it('does not name the only variation even when it has its own name'); // name 'Foco peito', no exercises →
+// 'A ficha está sem exercícios.'
+it('keeps naming the variation when there are two'); // the three texts above with 'na variação A1' / 'A variação A2'
 
 // SwitchRow.test.tsx
 it('is a switch named by its label, with the caption, reporting the opposite value on press');
@@ -307,18 +319,20 @@ it('leaves "Nada mudou" after on, off and on again on a routine without names');
 // existing tests that change:
 // - 'shows the name field for a routine with a single variation too' → removed (the second test above covers it)
 // - 'does not offer removing the only variation' → turns the switch on before the long press on 'C'
+// - describe 'RoutineEditorScreen: saving', 'shows other validation messages in a line outside the scrolling
+//   list' → the alert reads 'A ficha está sem exercícios.' (was 'A variação 1 está sem exercícios.')
 ```
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/ui/SwitchRow.test.tsx src/domain/routines src/features/routines`. Expected: FAIL.
 
-- [ ] **Step 3: Implementar `showsVariations`, `SwitchRow`, o estado da chave e o `RoutineForm` novo**
+- [ ] **Step 3: Implementar `showsVariations`, `SwitchRow`, o estado da chave, o `RoutineForm` novo e as mensagens de uma variação só**
 
 - [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck && pnpm format:check`. Expected: PASS, incluindo `PlannedSetsScreen.test.tsx`, `RoutineEditorContext.test.tsx` e `ArchivedRoutineScreen.test.tsx`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/ui/SwitchRow.tsx src/ui/SwitchRow.test.tsx src/domain/routines/recurrence.ts src/domain/routines/recurrence.test.ts src/features/routines/routineDraftOps.ts src/features/routines/useRoutineEditor.ts src/features/routines/useRoutineEditor.test.tsx src/features/routines/RoutineForm.tsx src/features/routines/RoutineEditorScreen.test.tsx
+git add src/ui/SwitchRow.tsx src/ui/SwitchRow.test.tsx src/domain/routines/recurrence.ts src/domain/routines/recurrence.test.ts src/domain/routines/validate.ts src/domain/routines/validate.test.ts src/features/routines/routineDraftOps.ts src/features/routines/useRoutineEditor.ts src/features/routines/useRoutineEditor.test.tsx src/features/routines/RoutineForm.tsx src/features/routines/RoutineEditorScreen.test.tsx
 git commit -m "feat: hide the routine variations behind the Variação de ficha switch"
 ```
 
@@ -406,6 +420,7 @@ expect(isExerciseDone({ sets: [set('warmup', null), set('work', 1)] })).toBe(tru
 expect(isExerciseDone({ sets: [set('work', null), set('work', null)] })).toBe(false);
 expect(isExerciseDone({ sets: [] })).toBe(false);
 it('counts a skipped exercise that has a done work set as done'); // { skipped: true, sets: [work done] } → true
+// (held in a variable first: the parameter has no `skipped`, so an inline literal fails `pnpm typecheck`)
 
 // LogSetScreen.test.tsx, describe 'during the workout' (fixture(): Remada com 1 aquec. + 3 trab., Voador)
 it('asks "Pular Remada curvada com barra?" with "Nenhuma série de trabalho foi feita neste exercício." on "Próximo"');
@@ -419,7 +434,8 @@ it('never asks on "Anterior"'); // render position 1 (Voador, nothing done) → 
 it('keeps the dialog of the pencil without the line when a work set is done');
 // describe 'in an ended workout'
 it('never asks on "Próximo" in an ended workout opened to be corrected'); // Review Focus 5
-// a set of Voador done, finishWorkout, render position 0 (Remada, nothing done) → "Próximo" → replace exercise/1
+// a set of Voador done, finishWorkout, render position 0 (Remada, no work set done) → "Próximo" → replace
+// exercise/1 at once: no 'Pular Remada curvada com barra?', no 'Nenhuma série de trabalho…', skipped still false
 // existing tests that change, keeping what they prove:
 // - 'shows where "Anterior" and "Próximo" lead…': completeSet of the first WORK set of exercise 0 (index 1;
 //   index 0 is the warm-up, which no longer counts) before render
@@ -474,18 +490,23 @@ Regras:
 
 ```ts
 // useKeepAwakeWhile.test.tsx — a probe component rendered with renderWithProviders and rerendered
+// (the Jest config does not clear mocks between tests: mockClear the two functions in a beforeEach,
+// here and in LogSetScreen.test.tsx, before counting calls)
 it('keeps the screen on while active and lets it go when inactive or unmounted');
 // false: nothing called; true: activateKeepAwakeAsync('stopwatch') once; false: deactivateKeepAwake('stopwatch')
 // once; true again then unmount: deactivateKeepAwake called twice in all
 it('reports a failure to keep the screen on, and to let it go, without throwing');
 // mockRejectedValueOnce(new Error('no activity')) → listErrors(db)[0] toMatchObject
-// { screen: 'Registrar série', action: 'manter a tela acesa', message: 'no activity' } (console.error silenced)
+// { screen: 'Registrar série', action: 'manter a tela acesa', message: 'no activity' } (console.error silenced);
+// the failure to let it go by turning `active` false while the providers are mounted: after an unmount the
+// error sink is gone and nothing reaches listErrors
 
 // LogSetScreen.test.tsx, describe 'LogSetScreen: sets measured by time'
 it('keeps the screen on only while the stopwatch runs'); // Review Focus 6
-// 'Iniciar cronômetro' → activate('stopwatch'); 'Parar' → deactivate; start again → 'Pausar treino' →
-// deactivate (2); 'Continuar', start again → press a pending set of the bar → deactivate (3);
-// start again → unmount → deactivate (4); activate was called 4 times, never left without its deactivate
+// 'Iniciar cronômetro' → activate('stopwatch'); 'Parar' → deactivate (1); the set now has its time marked and
+// offers no stopwatch: press the second set of the bar (the marked time is dropped), start → 'Pausar treino' →
+// deactivate (2); 'Continuar', start → press the first set of the bar (pending) → deactivate (3);
+// start → unmount → deactivate (4); activate was called 4 times, never left without its deactivate
 it('does not keep the screen on for a time typed by hand'); // 'digitar o tempo' … OK → activate never called
 ```
 
@@ -599,13 +620,13 @@ Desenho, item 5, e a regra de que só série de trabalho conta; tela `35`, "Como
 
 **Interfaces:**
 
-- Consumes: `splitDone`, `NOTHING_DONE_TEXT`, `NotDoneCard` (tarefa 7); `WorkoutExerciseBlock` (sem mudança, com `highlighted={false}`, `undoableSkip={false}`, `showSetCount={false}`, como hoje).
+- Consumes: `splitDone(exercises): { done: { exercise, position }[]; notDone: { exercise, position, reason }[] }` e `NOTHING_DONE_TEXT` de `src/domain/workouts/doneOnly.ts`, `NotDoneCard({ items, onOpen: (position) => void })` de `src/features/workout/NotDoneCard.tsx` (tarefa 7; leia os dois no HEAD); `WorkoutExerciseBlock` (sem mudança, com `highlighted={false}`, `undoableSkip={false}`, `showSetCount={false}`, como hoje).
 - Produces: nada que outra tarefa use.
 
 Regras:
 
 - Vale para treinos encerrados, concluídos ou não, nas duas telas: a visão de dia (`WorkoutBlock` de `DayView`, ramo do treino que não está em andamento) e o "Treino concluído" / "Treino não concluído" (`WorkoutDetailScreen`, que só abre treinos encerrados). A lista de exercícios passa a ser `splitDone(exercises).done`, cada bloco abrindo `` `/workout/${id}/exercise/${position}` `` com a `position` do treino inteiro; depois dela, `NotDoneCard` com `notDone` e o mesmo `onOpen`.
-- Sem nenhum exercício feito (nada feito, ou só aquecimento): no lugar da lista, `NOTHING_DONE_TEXT` (`"Nenhum exercício feito."`) em `label` `colors.textMuted` (margem de cima `spacing.md`), e o cartão embaixo dela, para os exercícios continuarem ao alcance (é por eles que se preenche um treino lançado em data passada).
+- Sem nenhum exercício feito (nada feito, ou só aquecimento): no lugar da lista, `NOTHING_DONE_TEXT` (`"Nenhum exercício feito."`) em `label` `colors.textMuted` (margem de cima `spacing.md`), e o cartão embaixo dela, para os exercícios continuarem ao alcance (é por eles que se preenche um treino lançado em data passada). Um treino que não pôde ser lido no dia (`workout` `undefined`, erro já em `reportError`) continua sem lista, como hoje, e sem essa linha.
 - Não muda: o treino em andamento no dia (título e "Continuar treino"), o resumo do treino em andamento (`WorkoutSummaryScreen`, que não usa `splitDone`), os dias planejados, as faltas, o descanso, o cabeçalho, os horários, as marcas e os botões de cada tela. A tela do exercício continua mostrando todas as séries previstas.
 
 - [ ] **Step 1: Escrever os testes que falham**
@@ -615,7 +636,7 @@ Regras:
 it('shows only the done exercises with their done sets, warm-ups included, and the others in a closed card');
 // first exercise: its warm-up done and one work set done (50 × 10), the other work set pending → its block
 // shows two '50' (warm-up and work), not three; the exercises with nothing done have no block;
-// '2 exercícios não feitos' (button, collapsed)
+// '3 exercícios não feitos' (button, collapsed): Ficha A1 has four exercises (the file's A1_EXERCISES lists three)
 it('puts an exercise with only the warm-up done in the card as "só aquecimento"'); // Review Focus 1
 // second exercise: only its warm-up done → no 'workout-exercise-…' block for it; open the card → 'só aquecimento'
 it('opens a done exercise and a not-done one by their positions in the whole workout'); // Review Focus 4
@@ -641,6 +662,8 @@ it('opens a skipped exercise from the card'); // replaces 'opens an exercise to 
 it('shows "Nenhum exercício feito." for a workout launched for a past day, with every exercise in the card');
 // adjust 'shows an incomplete workout with its day, times, exercises and the three ways out': the four names are
 // now rows of the card once it is opened (no block, since only a warm-up was done); the ways out stay the same
+// adjust 'shows no "N séries" line under the exercises, and no scroll indicator': render completedWorkout, so
+// there is a block to look under (incompleteWorkout now has none and the assertion would prove nothing)
 // WorkoutSummaryScreen.test.tsx must pass untouched (every exercise and "3 séries: 1 aquec. + 2 trab.").
 ```
 
@@ -665,7 +688,7 @@ O desenho é a autoridade, e há "propostas" e silêncios que o plano teve de af
 
 - Modify: `docs/superpowers/specs/2026-12-01-ajustes-de-uso-design.md`
 
-- [ ] **Step 1: Atualizar o texto** — no item de cada um, uma linha marcada "(proposta, do plano)": item 2, a chave fica depois de "Começa em", e uma ficha "Ficha X" de uma variação mostra a aba "C" (o rótulo automático), não "1" como a tela 34; item 4, num treino encerrado aberto para correção o "Próximo" nunca pergunta, e a linha "Nenhuma série de trabalho foi feita neste exercício." aparece também no pular do lápis quando o exercício não está feito; item 5, um pulado que teve série de trabalho feita aparece na lista com as séries feitas, sem a marca de pulado; um pulado sem série de trabalho feita é "pulado" no cartão, mesmo com aquecimento feito; as linhas do cartão abrem o exercício, qualquer que seja o motivo; o cartão diz "1 exercício não feito" no singular.
+- [ ] **Step 1: Atualizar o texto** — no item de cada um, uma linha marcada "(proposta, do plano)": item 2, a chave fica depois de "Começa em", e uma ficha "Ficha A" de uma variação mostra a aba "A" (o rótulo automático), não "1" como a tela 34; item 4, num treino encerrado aberto para correção o "Próximo" nunca pergunta, e a linha "Nenhuma série de trabalho foi feita neste exercício." aparece também no pular do lápis quando o exercício não está feito; item 5, um pulado que teve série de trabalho feita aparece na lista com as séries feitas, sem a marca de pulado; um pulado sem série de trabalho feita é "pulado" no cartão, mesmo com aquecimento feito; as linhas do cartão abrem o exercício, qualquer que seja o motivo; o cartão diz "1 exercício não feito" no singular; e no item 2, uma linha a mais: numa ficha de uma variação só, os avisos ao salvar não citam a variação ("A ficha está sem exercícios.", "Leg press está sem séries.", "Prancha tem um tempo previsto fora do limite."; antes "A variação 1 está sem exercícios." e "…, na variação 1, …"); com duas ou mais, ficam como estão.
 
 - [ ] **Step 2: Conferir** — Run: `pnpm format:check`. Expected: PASS.
 
@@ -692,7 +715,8 @@ Cada linha: o que este plano decidiu, e o que mudaria se a resposta fosse outra.
 - **Campo de descanso com a lista aberta:** a borda e o relógio ficam amarelos enquanto a lista está aberta, como o quadro 3 da tela 33. Se não quiser, sai a prop `active`.
 - **Lugar da chave "Variação de ficha":** depois de "Quando ela se repete" e de "Começa em" (quando aparece), logo acima da lista. Se devesse ficar antes de "Começa em", troca a ordem em `RoutineForm`.
 - **Rótulo da única variação de "Ficha C" com a chave ligada:** "C", o rótulo automático de hoje (a tela 34 desenha "1"). Se devesse ser "1", muda `automaticVariationLabel`, que vale para todos os títulos.
-- **"Próximo" num treino encerrado aberto pelo calendário:** nunca pergunta; anda como hoje (um treino encerrado não tem pulo). Se devesse perguntar e pular, o treino encerrado ganha o pulo, que hoje não tem.
+- **"Próximo" num treino encerrado aberto pelo calendário:** nunca pergunta; anda como hoje (um treino encerrado não tem pulo). A pergunta é sobre fazer o treino; num treino que acabou, o "Próximo" é o jeito de percorrer os exercícios para corrigir, e marcar pulado depois do fato reescreveria o que aconteceu. Se devesse perguntar e pular, o treino encerrado ganha o pulo, que hoje não tem.
+- **Avisos ao salvar uma ficha de uma variação só:** não citam a variação: "A ficha está sem exercícios." (era "A variação 1 está sem exercícios."), "Leg press está sem séries." (era "Leg press, na variação 1, está sem séries."), "Prancha tem um tempo previsto fora do limite." (era "Prancha, na variação 1, tem um tempo previsto fora do limite."). Com duas ou mais variações ficam como hoje. Se devessem continuar citando a variação, volta só `validate.ts`.
 - **Linha "Nenhuma série de trabalho foi feita neste exercício." no lápis:** aparece sempre que o exercício não está feito, também no pular do lápis; com série de trabalho feita, a janela do lápis fica como hoje, sem linha. Se a linha devesse ser só do "Próximo", a janela ganha uma origem.
 - **Pulado que teve série de trabalho feita, no dia e no treino encerrado:** aparece na lista com as séries feitas, sem riscar e sem "pulado". Se devesse ir para o cartão como "pulado", muda só `splitDone`.
 - **Pulado com só aquecimento feito:** no cartão, o motivo é "pulado" (o pulo vence o "só aquecimento"). Se devesse ser "só aquecimento", troca a ordem dos motivos em `splitDone`.

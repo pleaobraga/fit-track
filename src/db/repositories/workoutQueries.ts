@@ -292,7 +292,9 @@ function findLastTime(
 
 /**
  * The exercise in the latest earlier workout of the same routine and variation, and in the
- * latest earlier workout of any routine. Only ended workouts where it had a done set count.
+ * latest earlier workout of any routine, both at the place of the workout (or both without place);
+ * and, only when there is none at that place, in the latest earlier workout of any routine at any
+ * place. Only ended workouts where it had a done set count.
  * With `before`, only workouts that come before that place in time count: a finished workout
  * opened to be corrected does not take a newer one for its last time. Without it, every other
  * ended workout counts (the one in progress is the latest).
@@ -305,17 +307,28 @@ export function getLastTimes(
     variationIndex: number;
     excludeWorkoutId: string;
     before?: WorkoutPlace;
+    /** The place of the workout: only workouts there count. Absent or null: only the workouts without place. */
+    placeId?: string | null;
   },
-): { sameVariation: LastTime | null; anywhere: LastTime | null } {
+): {
+  sameVariation: LastTime | null; // same routine and variation, same place
+  anywhere: LastTime | null; // any routine, same place
+  /** Any routine, any place, read only when `anywhere` is null: the first time of the exercise at this place. */
+  elsewhere: LastTime | null;
+} {
   const { exerciseId, routineId, variationIndex, excludeWorkoutId, before } = query;
+  const here = atPlace(query.placeId ?? null);
+  const anywhere = findLastTime(db, exerciseId, excludeWorkoutId, before, here);
   return {
     sameVariation: findLastTime(
       db,
       exerciseId,
       excludeWorkoutId,
       before,
-      and(eq(workouts.routineId, routineId), eq(workouts.variationIndex, variationIndex)),
+      and(here, eq(workouts.routineId, routineId), eq(workouts.variationIndex, variationIndex)),
     ),
-    anywhere: findLastTime(db, exerciseId, excludeWorkoutId, before, undefined),
+    anywhere,
+    elsewhere:
+      anywhere === null ? findLastTime(db, exerciseId, excludeWorkoutId, before, undefined) : null,
   };
 }

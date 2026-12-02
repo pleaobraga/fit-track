@@ -89,18 +89,37 @@ function describeLast(last: LastValues): { text: string; spoken: string } | null
 }
 
 /**
+ * Where the last time of the line comes from: 'here' (the same place, or none for a workout without
+ * place), with arrows; 'elsewhere' (another place, the first workout of the exercise here), a reference
+ * without arrows. The text is "última vez …" either way.
+ */
+export type LastTimeLead = 'here' | 'elsewhere';
+
+/**
  * The "last time" line of the set card: what the equivalent set of the previous workout was, and
  * how the values now on the card differ from it. `last` is null when there is no such set. It is
  * first written in the load type of `current`, so the line and the arrows compare like with like.
  * The load is always compared; reps only when both sets are by reps, seconds only when both are by time.
  */
-export function lastTimeLine(current: Values, lastRecorded: LastValues | null): LastTimeLine {
+export function lastTimeLine(
+  current: Values,
+  lastRecorded: LastValues | null,
+  /** Absent: 'here', the line of today. */
+  lead: LastTimeLead = 'here',
+): LastTimeLine {
   const last = lastRecorded && valuesIn(lastRecorded, current.loadType ?? 'total');
   const described = last === null ? null : describeLast(last);
   if (last === null || described === null) {
     return { lastText: 'última vez --', diffs: [], spoken: 'sem registro da última vez' };
   }
   const sameMeasure = current.measure === last.measure;
+  if (lead === 'elsewhere') {
+    return {
+      lastText: `última vez ${described.text}`,
+      diffs: [],
+      spoken: `última vez ${described.spoken}`,
+    };
+  }
   const diffs = [
     diffOf('load', current.loadGrams, last.loadGrams),
     sameMeasure && current.measure === 'reps' ? diffOf('reps', current.reps, last.reps) : null,

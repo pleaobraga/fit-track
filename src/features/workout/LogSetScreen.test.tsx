@@ -1694,7 +1694,7 @@ describe('LogSetScreen', () => {
       expect(mockDismissAll).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledWith(`/workout/${setup.workoutId}`);
-      expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
+      expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
     });
 
     it('shows the number pad in place of the foot, with no "Concluir série", and the action again after OK', async () => {

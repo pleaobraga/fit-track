@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, lt, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
 import { setsWork, type WorkCandidate } from '@/domain/analysis/work';
@@ -10,6 +10,7 @@ import type { WorkoutStatus } from '@/domain/workouts/types';
 
 import { exercises, muscleGroups, workoutExercises, workouts, workoutSets } from '../schema';
 import type { Db } from '../types';
+import { placeNames } from './places';
 import { getRoutineDraft, listRoutines } from './routines';
 import { getSettings } from './settings';
 import { nextVariationIndex } from './workouts';
@@ -39,6 +40,8 @@ export type WorkoutListItem = {
   /** False for a workout launched afterwards for a past day, whose start and end are placeholders. */
   timesKnown: boolean;
   groups: string[];
+  /** The place's name now; null for "sem local". */
+  placeName: string | null;
 };
 
 function unique(values: string[]): string[] {
@@ -110,6 +113,10 @@ function toListItems(db: Db, rows: WorkoutRow[]): WorkoutListItem[] {
     )
     .orderBy(asc(workoutExercises.position))
     .all();
+  const names = placeNames(
+    db,
+    rows.map((row) => row.placeId),
+  );
 
   return rows.map((row) => ({
     id: row.id,
@@ -125,6 +132,7 @@ function toListItems(db: Db, rows: WorkoutRow[]): WorkoutListItem[] {
     groups: unique(
       groupRows.filter((item) => item.workoutId === row.id).map((item) => item.groupName),
     ),
+    placeName: row.placeId === null ? null : (names.get(row.placeId) ?? null),
   }));
 }
 
@@ -167,6 +175,11 @@ export function placedBefore(place: WorkoutPlace): SQL | undefined {
     lt(workouts.date, place.date),
     and(eq(workouts.date, place.date), lt(workouts.startedAt, place.startedAt)),
   );
+}
+
+/** Workouts at that place, for `where`: `isNull(workouts.placeId)` for null ("sem local"). */
+export function atPlace(placeId: string | null): SQL {
+  return placeId === null ? isNull(workouts.placeId) : eq(workouts.placeId, placeId);
 }
 
 /**

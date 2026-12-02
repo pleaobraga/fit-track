@@ -10,6 +10,7 @@ import {
 
 import { workoutSets } from '../schema';
 import { archiveExercise, saveExercise } from './exercises';
+import { createPlace, renamePlace, setWorkoutPlace } from './places';
 import { archiveRoutine } from './routines';
 import { updateSettings } from './settings';
 import {
@@ -163,6 +164,7 @@ describe('workout lists', () => {
       estimatedSeconds: 12 * 60 + 11 * 60,
       groups: ['Quadríceps', 'Costas', 'Bíceps'],
       timesKnown: true,
+      placeName: null,
     });
 
     const onDay = listFinishedWorkoutsOn(db, '2026-11-26');
@@ -170,6 +172,45 @@ describe('workout lists', () => {
     expect(onDay[0]).toMatchObject({ status: 'completed', groups: ['Quadríceps'] });
     expect(listFinishedWorkoutsOn(db, '2026-11-24').map((item) => item.id)).toEqual([completed]);
     expect(listFinishedWorkoutsOn(db, '2026-11-29')).toEqual([]);
+  });
+});
+
+describe('the place of listed workouts', () => {
+  it('gives the place of each listed workout, null for one without', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    const atSmartFit = finishedWorkout(db, { routineId, at: day(20), count: 1 });
+    const atBluefit = finishedWorkout(db, { routineId, at: day(22), count: 1 });
+    const nowhere = finishedWorkout(db, { routineId, at: day(24) });
+    setWorkoutPlace(db, atSmartFit, smartFit.id);
+    setWorkoutPlace(db, atBluefit, bluefit.id);
+
+    const names = (items: { id: string; placeName: string | null }[]) =>
+      Object.fromEntries(items.map((item) => [item.id, item.placeName]));
+    expect(names(listIncompleteWorkouts(db))).toEqual({
+      [atSmartFit]: 'Smart Fit Centro',
+      [atBluefit]: 'Bluefit Savassi',
+    });
+    expect(names(listFinishedWorkoutsOn(db, '2026-11-24'))).toEqual({ [nowhere]: null });
+    expect(names(listWorkoutHistory(db, 'all'))).toEqual({
+      [atSmartFit]: 'Smart Fit Centro',
+      [atBluefit]: 'Bluefit Savassi',
+      [nowhere]: null,
+    });
+  });
+
+  it('lists a workout under the new name of its place after a rename', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const place = createPlace(db, 'Smart Fit Centro');
+    const id = finishedWorkout(db, { routineId, at: day(20), count: 1 });
+    setWorkoutPlace(db, id, place.id);
+
+    renamePlace(db, place.id, 'Smart Fit Savassi');
+
+    expect(listIncompleteWorkouts(db)[0]?.placeName).toBe('Smart Fit Savassi');
   });
 });
 

@@ -160,4 +160,17 @@ describe('comparison wording', () => {
   it('formats the difference with a thousands dot', () => {
     expect(compareWorkText(7000000, 5420000, a1)).toBe('1.580 kg a mais que na A1 anterior');
   });
+
+  it('says it is the first time at this place, or without a place, when it was done elsewhere', () => {
+    expect(compareWorkText(900_000, null, a1, 'place')).toBe('primeira vez neste local');
+    expect(compareWorkText(900_000, null, a1, 'none')).toBe('primeira vez sem local');
+    expect(compareWorkText(900_000, null, single, 'place')).toBe('primeira vez neste local');
+  });
+
+  it("keeps today's sentences without firstWhere, and with a previous time", () => {
+    expect(compareWorkText(900_000, null, a1)).toBe('primeira vez da A1');
+    expect(compareWorkText(900_000, null, named)).toBe('primeira vez desta variação');
+    expect(compareWorkText(5634000, 5420000, a1, 'place')).toBe('214 kg a mais que na A1 anterior');
+    expect(compareWorkText(5634000, 5634000, named, 'none')).toBe('igual à vez anterior');
+  });
 });

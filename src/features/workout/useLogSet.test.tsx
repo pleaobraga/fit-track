@@ -1892,6 +1892,62 @@ describe('useLogSet: the last time at the place of the workout', () => {
     expect(result.current.canToggleLast).toBe(false);
   });
 
+  it('keeps the numbers typed on the card when the place of the workout changes, and the line follows the new place', async () => {
+    const db = seededDb();
+    const { routineId, smartFit, bluefit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000, placeId: smartFit });
+    finishEarlierWorkout(db, routineId, { day: day(27), workLoad: 60_000, placeId: bluefit });
+    const workoutId = startTestWorkout(db, { routineId, placeId: smartFit });
+    const { result } = await renderLogSet(db, workoutId);
+    await toFirstWorkSet(result);
+    await act(async () => result.current.setLoad(72_500));
+    await act(async () => result.current.setReps(9));
+    expect(result.current.lastTime.lastText).toBe('última vez 70 kg × 8');
+
+    setWorkoutPlace(db, workoutId, bluefit);
+    await act(async () => notifyWorkoutsChanged());
+    expect(result.current.lastTime.lastText).toBe('última vez 60 kg × 8');
+    expect(result.current.loadGrams).toBe(72_500);
+    expect(result.current.reps).toBe(9);
+    expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual(['load', 'reps']);
+
+    // No place: the reference is now one done elsewhere, with no arrows; what was typed stays.
+    setWorkoutPlace(db, workoutId, null);
+    await act(async () => notifyWorkoutsChanged());
+    expect(result.current.lastTime.lastText).toBe('última vez 60 kg × 8');
+    expect(result.current.lastTime.diffs).toEqual([]);
+    expect(result.current.loadGrams).toBe(72_500);
+    expect(result.current.reps).toBe(9);
+  });
+
+  it('turns the comparison off when the new place has no last time, and leaves it off when one exists again', async () => {
+    const db = seededDb();
+    const { routineId, smartFit, bluefit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000, placeId: smartFit });
+    const workoutId = startTestWorkout(db, { routineId, placeId: smartFit });
+    const { result } = await renderLogSet(db, workoutId);
+    await act(async () => result.current.toggleLast());
+    expect(result.current.showLast).toBe(true);
+    expect(result.current.lastLabel).toBe('26/11');
+
+    // The exercise was never done at Bluefit: there is no last time, and the user cannot turn it off.
+    setWorkoutPlace(db, workoutId, bluefit);
+    await act(async () => notifyWorkoutsChanged());
+    expect(result.current.canToggleLast).toBe(false);
+    expect(result.current.showLast).toBe(false);
+    expect(result.current.lastLabel).toBeUndefined();
+
+    // Back where it was done: the comparison stays off until the user turns it on.
+    setWorkoutPlace(db, workoutId, smartFit);
+    await act(async () => notifyWorkoutsChanged());
+    expect(result.current.canToggleLast).toBe(true);
+    expect(result.current.showLast).toBe(false);
+    expect(result.current.lastLabel).toBeUndefined();
+    await act(async () => result.current.toggleLast());
+    expect(result.current.showLast).toBe(true);
+    expect(result.current.lastLabel).toBe('26/11');
+  });
+
   it('writes a reference elsewhere in the load type of the card', async () => {
     const db = seededDb();
     const { routineId, smartFit, bluefit } = setup(db);

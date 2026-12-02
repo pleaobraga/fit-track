@@ -312,7 +312,14 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // both at the place of the workout (none, for a workout without place): the first workout at a
   // place has no comparison.
   const last = lastRead.sameVariation ?? lastRead.anywhere;
-  const lastLabel = last && view.showLast ? formatDayMonth(last.startedAt) : undefined;
+  // With no last time the comparison cannot be turned off from the menu, so it goes off by itself
+  // (the place of the workout can change with the screen open) and stays off when a last time
+  // exists again: only the user turns it on.
+  const showLast = view.showLast && last !== null;
+  if (view.showLast && last === null && stored.scope === scope) {
+    setStored({ ...stored, showLast: false });
+  }
+  const lastLabel = last && showLast ? formatDayMonth(last.startedAt) : undefined;
   const todayLabel = workoutDate ? dayColumnLabel(workoutDate, todayIsoDate()) : 'hoje';
 
   const selection = usableSelection(sets, view.selection, view.preferKind);
@@ -438,7 +445,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     grams === null ? null : convertLoad(grams, from, exerciseLoadType);
   const lastItem = (values: LastValues | null): LastValues | 'none' => {
     if (values === null) return 'none';
-    return view.showLast ? valuesIn(values, exerciseLoadType) : values;
+    return showLast ? valuesIn(values, exerciseLoadType) : values;
   };
   const items: PlateBarItem[] = slots.map((slot, index) => {
     const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
@@ -458,7 +465,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         ? {
             // The comparison puts every load in the type of the exercise: a side is never
             // compared with a total.
-            loadGrams: view.showLast
+            loadGrams: showLast
               ? doneLoadIn(doneSet.loadGrams, doneSet.loadType)
               : doneSet.loadGrams,
             reps: doneSet.reps,
@@ -529,8 +536,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     lastLabel,
     todayLabel,
     canToggleLast: last !== null,
-    showLast: view.showLast,
-    toggleLast: () => update({ showLast: !view.showLast }),
+    showLast,
+    toggleLast: () => update({ showLast: !showLast }),
     kind,
     ordinal,
     mode,

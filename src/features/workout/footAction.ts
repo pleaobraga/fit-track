@@ -9,9 +9,7 @@ export type FootInput = {
   exerciseComplete: boolean;
   timedStep: TimedStep;
   mode: 'record' | 'correct';
-  /** `!ended && isWorkoutComplete(exercises)`: what offered "Encerrar treino" in 1.0.0. */
-  finishable: boolean;
-  /** `nextPendingPosition(exercises, position)`. */
+  /** `nextPendingPosition(exercises, position)`: null when no other exercise has a set to do. */
   nextTarget: number | null;
 };
 
@@ -30,7 +28,8 @@ export function footAction(input: FootInput): FootAction {
   if (input.padOpen) return { type: 'pad' };
   if (input.exerciseComplete) {
     if (input.nextTarget !== null) return { type: 'nextExercise', position: input.nextTarget };
-    // An ended workout has no "Encerrar treino"; a running one with no exercise left to do is complete.
+    // "Encerrar treino" is the exercise complete, no next exercise with a set to do, and the
+    // workout not ended: by then every exercise is done or skipped. An ended workout goes back.
     return input.ended ? { type: 'back' } : { type: 'finish' };
   }
   if (input.timedStep === 'running') return { type: 'stopStopwatch' };

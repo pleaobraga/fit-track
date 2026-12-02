@@ -12,7 +12,7 @@ import {
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
 import type { Measure } from '@/domain/measure';
-import { isDone, isExerciseDone, isWorkoutComplete } from '@/domain/workouts/progress';
+import { isDone, isExerciseDone } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
@@ -236,11 +236,10 @@ export default function LogSetScreen() {
     if (armedItem) logSet.removeSet(armedItem.key);
     setArmed(null);
   };
-  // The three inputs of the foot come from the same workout, here and nowhere else: whether the
-  // exercise is complete (the card of a done exercise), where "Próximo exercício" leads (a
-  // not skipped exercise with a set to do, going round the list), and whether the workout can end
-  // (everything done or skipped). An ended workout opened to be corrected has nothing to end.
-  const finishable = !ended && isWorkoutComplete(workout.exercises);
+  // The inputs of the foot come from the same workout, here and nowhere else: whether the
+  // exercise is complete (the card of a done exercise) and where "Próximo exercício" leads (a
+  // not skipped exercise with a set to do, going round the list). With the exercise complete and
+  // nowhere to go, the foot ends the workout, or goes back if it had ended already.
   const nextTarget = nextPendingPosition(workout.exercises, position);
   const action = footAction({
     padOpen: pad !== null,
@@ -248,7 +247,6 @@ export default function LogSetScreen() {
     exerciseComplete: logSet.exerciseComplete,
     timedStep: logSet.timedStep,
     mode: logSet.mode,
-    finishable,
     nextTarget,
   });
   // "Próximo" on an exercise with no work set done asks before it leaves, the way the menu's

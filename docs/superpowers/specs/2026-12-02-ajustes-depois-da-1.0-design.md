@@ -1,6 +1,6 @@
 # fit-track — ajustes depois da 1.0.0
 
-Seis pedidos do usuário em 02/12/2026, no dia em que a versão 1.0.0 foi liberada, mais três mudanças pequenas que saíram das respostas dele aos pontos em aberto da 1.0.0. Tudo foi conversado tela a tela, com desenhos que ele viu no navegador e foi corrigindo.
+Seis pedidos do usuário em 02/12/2026, no dia em que a versão 1.0.0 foi liberada, mais oito mudanças pequenas que saíram das respostas dele aos pontos em aberto da 1.0.0. Tudo foi conversado tela a tela, com desenhos que ele viu no navegador e foi corrigindo.
 
 Cada item está marcado como "decidido" (dito pelo usuário, na conversa ou ao aprovar o desenho) ou "proposta" (preenchido pelo Claude, para o usuário confirmar; é construído como está escrito, salvo aviso dele).
 
@@ -23,13 +23,19 @@ Onde dois desenhos discordam, vale o de número maior: as telas 36 e 38 ainda mo
 - Ele treina em academias diferentes, por um aplicativo de passe, e "as máquinas podem variar": quer associar o treino a uma academia e guardar "os pesos e ajustes para aquela academia". (decidido)
 - Quer ver "o volume total de treino da semana agrupado por grupo muscular". (decidido)
 
-## 1. Três mudanças pequenas, das respostas aos pontos em aberto
+## 1. Oito mudanças pequenas, das respostas aos pontos em aberto
 
 - Com a lista de tempos de descanso aberta, só o campo "Descanso entre séries" fica amarelo: ao abrir a lista, o campo "Nome" perde o cursor e o destaque. (decidido: "Só o descanso amarelo")
 - O "Descanso padrão" das Configurações passa a ser escrito `01:30`, como o campo da ficha. (decidido: "Mudar para 01:30")
 - A edição da ficha lembra o nome próprio da variação enquanto está aberta: desligar a chave "Variação de ficha" e ligar de novo devolve o nome; ele só se perde ao salvar com a chave desligada. (decidido: "Lembrar o nome na tela")
 
-Estes três já estão escritos nos documentos de origem ([ajustes de uso](2026-12-01-ajustes-de-uso-design.md), itens 1 e 2). Os outros pontos em aberto da 1.0.0 que ele respondeu confirmaram o que está construído e estão marcados como decididos nesses documentos. Ficaram sem resposta cerca de doze pontos das análises (seção "Perguntas em aberto" do plano das análises): continuam como estão.
+- Na visão em números da evolução de um exercício por tempo, a coluna "carga" some quando nenhum treino do período teve carga no exercício; ficam "maior tempo" e "tempo total". Com carga em algum treino, ela aparece. (decidido: "Esconder quando for tudo zero")
+- Na lista "Treinos com este exercício" de um exercício por tempo, as séries são escritas em relógio, separadas por um ponto ("1:00 · 0:45"); o total continua por extenso ("total 1 min 45 s"). (decidido: "Em relógio")
+- A lista de exercícios da aba Análises ganha, embaixo da busca, a mesma fileira de filtros por grupo muscular da aba Exercícios. Os exercícios arquivados que têm treino continuam aparecendo. (decidido: "Acrescentar os filtros por grupo")
+- No Simulador, "Usar a última sessão de um exercício" preenche as repetições com a média das séries de trabalho, arredondada, no lugar das da série mais pesada: para 70 × 10 e 70 × 8, a combinação fica 2 × 9 × 70 = 1.260 kg, igual ao treino. (decidido: "Pela média das repetições") A carga continua sendo a maior do treino. (proposta)
+- Na tabela de comparação sob os halteres, a coluna do treino aberto leva a data dele ("24/11") quando o treino não é de hoje; num treino de hoje continua "hoje". (decidido: "Pela data do treino")
+
+Os três primeiros já estão escritos nos documentos de origem ([ajustes de uso](2026-12-01-ajustes-de-uso-design.md), itens 1 e 2). Os demais pontos em aberto da 1.0.0 foram todos percorridos com ele em 02/12/2026, vendo capturas do emulador, e confirmaram o que está construído; estão marcados como decididos nos documentos de origem ([análises](2026-12-01-analises-design.md), seção "Confirmado depois de construído").
 
 ## 2. A tela de registrar série
 
@@ -210,11 +216,10 @@ O que não muda: as fichas, os treinos e as séries já gravados continuam valen
 - A lista de pesos disponíveis em cada academia (halteres, anilhas): "pesos" aqui é a carga usada em cada aparelho.
 - Endereço, mapa ou localização automática do local.
 - O volume da semana por local.
-- Os doze pontos em aberto das análises que ele não quis percorrer nesta conversa.
 
 ## Para quem for construir
 
-- São cinco partes que se apoiam umas nas outras nesta ordem: (1) as três mudanças pequenas e a tela de execução com o menu do exercício, sem banco; (2) o tipo de carga; (3) o volume da semana; (4) os locais, com a carga e os ajustes por local e a evolução por local; (5) a tela dos locais e a ficha por local. As partes 2, 4 e 5 mexem no banco. (proposta)
+- São cinco partes que se apoiam umas nas outras nesta ordem: (1) as oito mudanças pequenas e a tela de execução com o menu do exercício, sem banco; (2) o tipo de carga; (3) o volume da semana; (4) os locais, com a carga e os ajustes por local e a evolução por local; (5) a tela dos locais e a ficha por local. As partes 2, 4 e 5 mexem no banco. (proposta)
 - A regra do que é um exercício feito (`isExerciseDone`) e a de "só série de trabalho conta" não mudam.
 - As regras de cálculo (dobro do trabalho, conversão da "última vez" entre os tipos, trabalho da semana por grupo, diferenças entre semanas, o que mudou entre a ficha e o treino) ficam em `src/domain/`, sem banco e sem tela, com testes.
 - Os títulos de treino continuam saindo de `workoutTitle` e companhia; o local não entra no título, aparece ao lado. (proposta)

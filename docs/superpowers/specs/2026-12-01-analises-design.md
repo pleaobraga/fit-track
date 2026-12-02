@@ -107,3 +107,15 @@ Pontos que o plano decidiu por conta própria e que o usuário confirmou em 02/1
 - A linha da maior carga tem folga em cima e embaixo (com cargas entre 70 e 75 kg, o eixo vai de 60 a 80). (decidido: "Com folga")
 - No gráfico de barras, quando o eixo passa de 10.000 kg os números do eixo são escritos "6k" e "12k"; o valor exato fica na etiqueta e na lista. (decidido: "Tudo bem com 12k")
 - Os avisos de posição ("mudou de 1º para 2º", "primeira vez nesta posição") olham só os treinos dentro do período mostrado. (decidido: "Só dentro do período")
+- Na visão em números, as repetições de cada treino são as da série mais pesada (em empate de carga, a série com mais repetições). (decidido, depois de um exemplo: "deixe como está")
+- Um exercício com séries por repetições e por tempo tem o seletor "Repetições | Tempo" sob o período. (decidido: "Fica o seletor")
+- A frase do trabalho total compara "que na vez anterior", sem citar a variação. (decidido)
+- O ícone de gráfico no alto da tela do treino encerrado, que abre a análise dele, fica. (decidido: "Fica")
+- Um grupo muscular só com exercício por tempo fica fora de "Trabalho por grupo muscular" na análise de um treino. (decidido: "Fica assim")
+- "Ver as séries deste treino" abre a tela do treino encerrado. (decidido)
+- A folha de exportar mostra só "Todo o histórico" quando o período da tela é "Tudo", e apaga a escolha do período quando ele não tem séries. (decidido: "Fica assim")
+- No CSV, um nome que comece com `=`, `+`, `-` ou `@` sai com um apóstrofo na frente. (decidido: "Fica o apóstrofo")
+- A aba Análises lembra a seção escolhida enquanto o app está aberto. (decidido: "Fica onde deixei")
+- O número grande no alto de cada gráfico é sempre o do treino mais recente, mesmo com outro ponto tocado. (decidido: "Deixar como está")
+
+Cinco mudanças pedidas na mesma conversa ficam para a versão seguinte e estão no documento [ajustes depois da 1.0.0](2026-12-02-ajustes-depois-da-1.0-design.md), item 1: a coluna "carga" de um exercício por tempo some quando é tudo zero; as séries por tempo da lista são escritas em relógio; a lista de exercícios das análises ganha os filtros por grupo; o simulador preenche as repetições pela média; e a coluna da tabela de comparação leva a data do treino quando ele não é de hoje.

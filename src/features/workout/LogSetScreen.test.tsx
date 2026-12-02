@@ -1585,6 +1585,28 @@ describe('LogSetScreen', () => {
       expect(foot().getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
     });
 
+    it('ignores a tap on the foot for 500 ms after the number pad closes, then takes it', async () => {
+      let now = 50_000;
+      footTime.mockImplementation(() => now);
+      const setup = fixture();
+      await renderLogSet(setup);
+      await press('Repetições, 12, toque para digitar');
+      now += 10_000;
+
+      await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+      // The second tap of a double tap on "OK" lands where the foot is now.
+      now += 100;
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+      now += ACTION_CHANGE_GUARD_MS - 100 - 1;
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
+
+      now += 1;
+      await conclude();
+      expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
+    });
+
     it('dims the foot with the rest of the screen while paused, and it takes no touch', async () => {
       const setup = fixture();
       await renderLogSet(setup);

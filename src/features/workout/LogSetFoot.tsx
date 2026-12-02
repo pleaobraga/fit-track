@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -13,7 +13,7 @@ export const ACTION_CHANGE_GUARD_MS = 500;
 /** The clock the guard reads, apart from `Date.now` so a test can move it by itself. */
 export const footClock = { now: (): number => Date.now() };
 
-type Props = {
+type ButtonProps = {
   action: Exclude<FootAction, { type: 'pad' }>;
   /** The colour of the kind of the set: conclude, save, start and stop. */
   color: string;
@@ -22,6 +22,11 @@ type Props = {
   /** The name under "Próximo exercício". */
   nextName?: string;
   onPress: () => void;
+};
+
+type Props = Omit<ButtonProps, 'action'> & {
+  /** `pad` draws nothing, but the foot stays mounted so the guard sees the pad close. */
+  action: FootAction;
 };
 
 const LABELS = {
@@ -45,9 +50,11 @@ const ICONS = {
 /**
  * The foot of the set screen: one full-width button, the next thing to do. The first press after
  * the action changed type is ignored for a moment, since it is most likely the second tap of a
- * double tap on the old action, landing on the new one.
+ * double tap on the old action, landing on the new one. That includes the number pad closing: its
+ * "OK" shares the bottom of the screen with the foot. So the foot stays mounted, drawing nothing,
+ * while the pad is open: mounted fresh when the pad closes it would have no guard.
  */
-export function LogSetFoot({ action, color, enabled, nextName, onPress }: Props) {
+export function LogSetFoot({ action, onPress, ...rest }: Props) {
   // When the action last changed type; null for the first one after mounting, which has no guard.
   const [tracked, setTracked] = useState<{ type: string; changedAt: number | null }>({
     type: action.type,
@@ -65,6 +72,15 @@ export function LogSetFoot({ action, color, enabled, nextName, onPress }: Props)
     onPress();
   };
 
+  if (action.type === 'pad') return null;
+  return (
+    <View testID="log-set-foot" style={styles.foot}>
+      <FootButton action={action} onPress={press} {...rest} />
+    </View>
+  );
+}
+
+function FootButton({ action, color, enabled, nextName, onPress: press }: ButtonProps) {
   if (action.type === 'nextExercise') {
     return (
       <Pressable
@@ -121,6 +137,7 @@ export function LogSetFoot({ action, color, enabled, nextName, onPress }: Props)
 }
 
 const styles = StyleSheet.create({
+  foot: { paddingTop: spacing.md },
   button: {
     minHeight: 64,
     borderRadius: radius.lg,

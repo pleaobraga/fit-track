@@ -67,7 +67,29 @@ describe('SettingsScreen', () => {
       '2 min 30 s',
       '3 min',
     ]);
-    expect(await optionsOf('Passo da carga')).toEqual(['0,5 kg', '1 kg', '2 kg', '2,5 kg', '5 kg']);
+    expect(await optionsOf('Passo da carga')).toEqual([
+      '0,5 kg',
+      '1 kg',
+      '2 kg',
+      '2,5 kg',
+      '5 kg',
+      '10 kg',
+    ]);
+  });
+
+  it('chooses a load step of 10 kg and shows it after the screen is opened again', async () => {
+    const { db, unmount } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('10 kg'));
+
+    expect(getSettings(db).loadStepGrams).toBe(10000);
+    expect(screen.getByText('10 kg')).toBeOnTheScreen();
+    await unmount();
+
+    await renderWithProviders(<SettingsScreen />, { db });
+    expect(screen.getByText('10 kg')).toBeOnTheScreen();
+    expect(screen.queryByText('2,5 kg')).not.toBeOnTheScreen();
   });
 
   it('changes the load step', async () => {

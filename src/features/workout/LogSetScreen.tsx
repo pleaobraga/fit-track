@@ -356,6 +356,7 @@ export default function LogSetScreen() {
         <ScrollView
           testID="log-set-scroll"
           style={styles.fill}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -513,6 +514,8 @@ export default function LogSetScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  // The room between the end of the card and the foot; taller content scrolls under the foot.
+  scrollContent: { paddingBottom: spacing.lg },
   summary: {
     minHeight: 44,
     flexDirection: 'row',

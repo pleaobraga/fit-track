@@ -187,35 +187,96 @@ describe('describeDifference', () => {
   });
 });
 
+describe('combinationWork with a load type', () => {
+  it('counts both sides of a per-side load, and a total load once', () => {
+    expect(combinationWork({ sets: 2, reps: 12, loadGrams: 20_000, loadType: 'per_side' })).toBe(
+      960_000,
+    );
+    expect(combinationWork({ sets: 2, reps: 12, loadGrams: 20_000, loadType: 'total' })).toBe(
+      480_000,
+    );
+    // No type: total.
+    expect(combinationWork({ sets: 2, reps: 12, loadGrams: 20_000 })).toBe(480_000);
+  });
+
+  it('keeps the guards for numbers that are not valid', () => {
+    expect(
+      combinationWork({ sets: 2, reps: Number.NaN, loadGrams: 20_000, loadType: 'per_side' }),
+    ).toBe(0);
+    expect(combinationWork({ sets: -1, reps: 10, loadGrams: 20_000, loadType: 'per_side' })).toBe(
+      0,
+    );
+  });
+});
+
 describe('fromLastSession', () => {
   it('takes the number of sets, the rounded average of the reps and the heaviest load', () => {
-    const session = fromLastSession([
-      { loadGrams: 70000, reps: 10 },
-      { loadGrams: 70000, reps: 8 },
-    ]);
-    expect(session).toEqual({ sets: 2, reps: 9, loadGrams: 70000 });
+    const session = fromLastSession(
+      [
+        { loadGrams: 70000, reps: 10, loadType: 'total' },
+        { loadGrams: 70000, reps: 8, loadType: 'total' },
+      ],
+      'total',
+    );
+    expect(session).toEqual({ sets: 2, reps: 9, loadGrams: 70000, loadType: 'total' });
     // 1.260 kg, as the workout.
     expect(session === null ? 0 : combinationWork(session)).toBe(1_260_000);
     // 28 / 3 = 9.33
     expect(
-      fromLastSession([
-        { loadGrams: 60000, reps: 10 },
-        { loadGrams: 65000, reps: 8 },
-        { loadGrams: 65000, reps: 10 },
-      ]),
-    ).toEqual({ sets: 3, reps: 9, loadGrams: 65000 });
+      fromLastSession(
+        [
+          { loadGrams: 60000, reps: 10, loadType: 'total' },
+          { loadGrams: 65000, reps: 8, loadType: 'total' },
+          { loadGrams: 65000, reps: 10, loadType: 'total' },
+        ],
+        'total',
+      ),
+    ).toEqual({ sets: 3, reps: 9, loadGrams: 65000, loadType: 'total' });
   });
 
   it('rounds half a rep up', () => {
     expect(
-      fromLastSession([
-        { loadGrams: 70000, reps: 10 },
-        { loadGrams: 70000, reps: 9 },
-      ])?.reps,
+      fromLastSession(
+        [
+          { loadGrams: 70000, reps: 10, loadType: 'total' },
+          { loadGrams: 70000, reps: 9, loadType: 'total' },
+        ],
+        'total',
+      )?.reps,
     ).toBe(10);
   });
 
   it('is null when there are no sets', () => {
-    expect(fromLastSession([])).toBeNull();
+    expect(fromLastSession([], 'total')).toBeNull();
+    expect(fromLastSession([], 'per_side')).toBeNull();
+  });
+
+  it('keeps the load of one side of a per-side exercise and takes that type', () => {
+    expect(
+      fromLastSession(
+        [
+          { loadGrams: 20_000, reps: 12, loadType: 'per_side' },
+          { loadGrams: 20_000, reps: 10, loadType: 'per_side' },
+        ],
+        'per_side',
+      ),
+    ).toEqual({ sets: 2, reps: 11, loadGrams: 20_000, loadType: 'per_side' });
+  });
+
+  it('writes every load in the type of the exercise before taking the heaviest', () => {
+    // 40 kg in total is 20 kg a side: the heaviest is the 22,5 kg a side.
+    expect(
+      fromLastSession(
+        [
+          { loadGrams: 40_000, reps: 12, loadType: 'total' },
+          { loadGrams: 22_500, reps: 10, loadType: 'per_side' },
+        ],
+        'per_side',
+      ),
+    ).toEqual({ sets: 2, reps: 11, loadGrams: 22_500, loadType: 'per_side' });
+    // And the other way: 20 kg a side is 40 kg in total.
+    expect(
+      fromLastSession([{ loadGrams: 20_000, reps: 12, loadType: 'per_side' }], 'total'),
+    ).toEqual({ sets: 1, reps: 12, loadGrams: 40_000, loadType: 'total' });
   });
 });

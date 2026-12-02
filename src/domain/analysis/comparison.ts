@@ -90,7 +90,7 @@ export function spokenSeconds(seconds: number): string {
   const parts = [];
   if (minutes > 0) parts.push(unit(minutes, 'minuto', 'minutos'));
   if (rest > 0) parts.push(unit(rest, 'segundo', 'segundos'));
-  return parts.join(' e ');
+  return parts.length === 0 ? unit(0, 'segundo', 'segundos') : parts.join(' e ');
 }
 
 function timeDiff(deltaSeconds: number): Diff {

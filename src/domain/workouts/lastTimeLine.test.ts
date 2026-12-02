@@ -15,6 +15,67 @@ const byTime = (loadGrams: number | null, seconds: number | null) => ({
   seconds,
 });
 
+describe('lastTimeLine in the load type of the card', () => {
+  const reps12 = { measure: 'reps' as const, reps: 12, seconds: null };
+
+  it('writes and compares the last total as half when the card is per side', () => {
+    expect(
+      lastTimeLineOf(
+        { ...reps12, loadType: 'per_side', loadGrams: 20_000 },
+        { ...reps12, loadType: 'total', loadGrams: 35_000 },
+      ),
+    ).toMatchObject({
+      lastText: 'última vez 17,5 kg × 12',
+      diffs: [{ field: 'load', direction: 'up', text: '2,5 kg' }],
+    });
+  });
+
+  it('writes and compares the last side as twice when the card is total', () => {
+    expect(
+      lastTimeLineOf(
+        { ...reps12, loadType: 'total', loadGrams: 40_000 },
+        { ...reps12, loadType: 'per_side', loadGrams: 17_500 },
+      ),
+    ).toMatchObject({
+      lastText: 'última vez 35 kg × 12',
+      diffs: [{ field: 'load', direction: 'up', text: '5 kg' }],
+    });
+  });
+
+  it('draws no load arrow when half of the last total is the load on the card', () => {
+    const line = lastTimeLineOf(
+      { ...reps12, loadType: 'per_side', loadGrams: 8_800 },
+      { ...reps12, loadType: 'total', loadGrams: 17_500 },
+    );
+    expect(line.lastText).toBe('última vez 8,8 kg × 12');
+    expect(line.diffs).toEqual([]);
+  });
+
+  it('leaves a null load null', () => {
+    expect(
+      lastTimeLineOf(
+        { ...reps12, loadType: 'per_side', loadGrams: 20_000 },
+        { ...reps12, loadType: 'total', loadGrams: null },
+      ),
+    ).toMatchObject({ lastText: 'última vez -- × 12', diffs: [] });
+  });
+
+  it('reads a current and a last value without load type as total', () => {
+    expect(
+      lastTimeLineOf(
+        { ...reps12, loadGrams: 40_000 },
+        { ...reps12, loadType: 'total', loadGrams: 35_000 },
+      ),
+    ).toMatchObject({ lastText: 'última vez 35 kg × 12', diffs: [{ text: '5 kg' }] });
+    expect(
+      lastTimeLineOf(
+        { ...reps12, loadType: 'per_side', loadGrams: 20_000 },
+        { ...reps12, loadGrams: 35_000 },
+      ).lastText,
+    ).toBe('última vez 17,5 kg × 12');
+  });
+});
+
 describe('lastTimeLine', () => {
   it('shows the last time and what went up and down since, load first', () => {
     expect(lastTimeLine({ loadGrams: 67_500, reps: 9 }, { loadGrams: 65_000, reps: 10 })).toEqual({

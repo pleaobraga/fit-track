@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
+import { setExerciseLoadType } from '@/db/repositories/exercises';
 import { getLastTimes } from '@/db/repositories/workoutQueries';
 import {
   addCompletedSet,
@@ -11,6 +12,7 @@ import {
   type SetValues,
 } from '@/db/repositories/workouts';
 import { dayColumnLabel, formatDayMonth, todayIsoDate } from '@/domain/dates';
+import { convertLoad, type LoadType } from '@/domain/loadType';
 import {
   clampSetSeconds,
   elapsedSeconds,
@@ -20,10 +22,14 @@ import {
 } from '@/domain/measure';
 import { lastTimeLine, type LastTimeLine } from '@/domain/workouts/lastTimeLine';
 import {
+  lastTimeIn,
   lastTimeValues,
   prefillSeconds,
   prefillSet,
+  setsIn,
+  valuesIn,
   type LastTime,
+  type LastValues,
   type PrefillInput,
 } from '@/domain/workouts/prefill';
 import { isDone } from '@/domain/workouts/progress';
@@ -78,6 +84,8 @@ export type LogSet = {
   kind: SetKind;
   ordinal: number;
   mode: 'record' | 'correct'; // 'correct' when the selected set is already done
+  /** Of the card: a set to do in the exercise's type now; a done set as stored, or as switched in its correction. */
+  loadType: LoadType;
   loadGrams: number | null;
   reps: number | null; // null when the set is measured by time
   measure: Measure; // of the selected set: as chosen on screen, else as stored, else the exercise's defaultMeasure
@@ -93,6 +101,12 @@ export type LogSet = {
   pressItem(key: string): void;
   addSet(): void; // one more set at the end, as the dashed plate does
   setKind(kind: SetKind): void;
+  /**
+   * A set to do: the exercise takes `next` from now on (setExerciseLoadType, which only stores the type)
+   * and the number on the card is converted to stay the same weight; no routine and no other set is
+   * touched. A done set under correction: only this set, number unchanged, saved with "Salvar correção".
+   */
+  setLoadType(next: LoadType): void;
   setLoad(grams: number): void;
   setReps(reps: number): void;
   setMeasure(measure: Measure): void; // for the selected set only; drops a time marked and not saved
@@ -108,6 +122,8 @@ export type LogSet = {
 type Edits = {
   selectionKey: string;
   kind?: SetKind;
+  /** Only in a correction: a set to do takes the type of the exercise. */
+  loadType?: LoadType;
   loadGrams?: number;
   reps?: number;
   measure?: Measure;
@@ -300,9 +316,19 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const storedMeasure: Measure = selectedSet?.measure ?? exercise?.defaultMeasure ?? 'reps';
   const measure = edits?.measure ?? storedMeasure;
 
+  // A set to do is written in the exercise's type, a done one as stored or as switched in its
+  // correction.
+  const exerciseLoadType: LoadType = exercise?.defaultLoadType ?? 'total';
+  const loadType: LoadType =
+    mode === 'correct' && selectedSet
+      ? (edits?.loadType ?? selectedSet.loadType)
+      : exerciseLoadType;
+
   // A set to do starts from what the plan and the last time say; a done one from what is stored.
+  // The numbers are written in the type of the card; the planned load is a number nobody converts,
+  // and means the type of the card.
   const prefillInput: PrefillInput = {
-    sets,
+    sets: setsIn(sets, loadType),
     kind: storedKind,
     ordinal,
     planned: {
@@ -310,8 +336,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       reps: selectedSet?.plannedReps ?? null,
       seconds: selectedSet?.plannedSeconds ?? null,
     },
-    lastSameVariation: lastRead.sameVariation,
-    lastAnywhere: lastRead.anywhere,
+    lastSameVariation: lastTimeIn(lastRead.sameVariation, loadType),
+    lastAnywhere: lastTimeIn(lastRead.anywhere, loadType),
   };
   const prefilled = prefillSet(prefillInput);
   const base =
@@ -349,6 +375,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       selectedSet !== null &&
       (kind !== selectedSet.kind ||
         measure !== selectedSet.measure ||
+        loadType !== selectedSet.loadType ||
         load !== selectedSet.loadGrams ||
         (measure === 'time'
           ? markedSeconds !== selectedSet.seconds
@@ -372,6 +399,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     lastTimeLine(
       {
         measure,
+        loadType,
         loadGrams: load,
         reps: measure === 'reps' ? repetitions : null,
         seconds: measure === 'time' ? markedSeconds : null,
@@ -382,6 +410,12 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // nothing to do. The provisional set that `initialSelection` puts at the end is no plate then.
   const exerciseComplete =
     view.selection === null && sets.length > 0 && sets.every((set) => isDone(set));
+  const doneLoadIn = (grams: number | null, from: LoadType): number | null =>
+    grams === null ? null : convertLoad(grams, from, exerciseLoadType);
+  const lastItem = (values: LastValues | null): LastValues | 'none' => {
+    if (values === null) return 'none';
+    return view.showLast ? valuesIn(values, exerciseLoadType) : values;
+  };
   const items: PlateBarItem[] = slots.map((slot, index) => {
     const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
     const doneSet = set !== null && isDone(set) ? set : null;
@@ -397,11 +431,19 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       // A stored set, done or not, may be removed unless it is the only one of the exercise.
       removable: slot.setId !== null && canRemove,
       today: doneSet
-        ? { loadGrams: doneSet.loadGrams, reps: doneSet.reps, seconds: doneSet.seconds }
+        ? {
+            // The comparison puts every load in the type of the exercise: a side is never
+            // compared with a total.
+            loadGrams: view.showLast
+              ? doneLoadIn(doneSet.loadGrams, doneSet.loadType)
+              : doneSet.loadGrams,
+            reps: doneSet.reps,
+            seconds: doneSet.seconds,
+          }
         : slot.current
           ? 'now'
           : null,
-      last: lastValues[index] ?? 'none',
+      last: lastItem(lastValues[index] ?? null),
     };
   });
   if (exerciseComplete) {
@@ -468,6 +510,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     kind,
     ordinal,
     mode,
+    loadType,
     loadGrams,
     reps,
     measure,
@@ -512,6 +555,23 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         choose(selectKind(sets, selection, next));
       }
     },
+    setLoadType: (next) => {
+      if (next === loadType) return;
+      if (mode === 'correct' && selectedSet) {
+        edit({ loadType: next === selectedSet.loadType ? undefined : next });
+        return;
+      }
+      if (!exercise) return;
+      // Not through `run`: it goes back to the set of the turn and drops what was adjusted, and the
+      // selection must stay where it is with the converted number on the card.
+      if (
+        !attempt('trocar o tipo de carga', () => setExerciseLoadType(db, exercise.exerciseId, next))
+      ) {
+        return;
+      }
+      if (loadGrams !== null) edit({ loadGrams: convertLoad(loadGrams, loadType, next) });
+      notifyWorkoutsChanged();
+    },
     setLoad: (grams) => edit({ loadGrams: grams }),
     setReps: (next) => edit({ reps: next }),
     // The choice is for this set only. Going to time opens at the stopwatch, and going back to
@@ -552,10 +612,10 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       let values: SetValues;
       if (measure === 'time') {
         if (seconds === null) return;
-        values = { kind, measure: 'time', loadGrams, seconds };
+        values = { kind, measure: 'time', loadType, loadGrams, seconds };
       } else {
         if (reps === null) return;
-        values = { kind, measure: 'reps', loadGrams, reps };
+        values = { kind, measure: 'reps', loadType, loadGrams, reps };
       }
       run(
         mode === 'correct' ? 'corrigir série' : 'concluir série',

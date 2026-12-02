@@ -169,6 +169,9 @@ describe('comparison wording', () => {
 
   it("keeps today's sentences without firstWhere, and with a previous time", () => {
     expect(compareWorkText(900_000, null, a1)).toBe('primeira vez da A1');
+    expect(compareWorkText(1960000, null, b2)).toBe('primeira vez da B2');
+    expect(compareWorkText(1960000, null, b2, null)).toBe('primeira vez da B2');
+    expect(compareWorkText(900_000, null, named, null)).toBe('primeira vez desta variação');
     expect(compareWorkText(900_000, null, named)).toBe('primeira vez desta variação');
     expect(compareWorkText(5634000, 5420000, a1, 'place')).toBe('214 kg a mais que na A1 anterior');
     expect(compareWorkText(5634000, 5634000, named, 'none')).toBe('igual à vez anterior');

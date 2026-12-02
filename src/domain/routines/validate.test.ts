@@ -299,3 +299,47 @@ describe('validateRoutine variation names', () => {
     ]);
   });
 });
+
+describe('validateRoutine messages of a routine with a single variation', () => {
+  function single(name: string | null, exercises: RoutineExerciseDraft[]): RoutineDraft {
+    return { ...validDraft(), variations: [{ name, exercises }] };
+  }
+
+  it('does not name the only variation in its messages', () => {
+    expect(validateRoutine(single(null, []))).toEqual([
+      { field: 'variations', message: 'A ficha está sem exercícios.' },
+    ]);
+    expect(validateRoutine(single(null, [exercise('Leg press', 'Pernas', [])]))).toEqual([
+      { field: 'variations', message: 'Leg press está sem séries.' },
+    ]);
+    const timed = exercise('Prancha', 'Abdômen', [{ ...work, reps: null, seconds: 6000 }]);
+    expect(validateRoutine(single(null, [timed]))).toEqual([
+      { field: 'variations', message: 'Prancha tem um tempo previsto fora do limite.' },
+    ]);
+  });
+
+  it('does not name the only variation even when it has its own name', () => {
+    expect(validateRoutine(single('Foco peito', []))).toEqual([
+      { field: 'variations', message: 'A ficha está sem exercícios.' },
+    ]);
+  });
+
+  it('keeps naming the variation when there are two', () => {
+    const draft = validDraft();
+    draft.variations = [{ exercises: [exercise('Leg press', 'Pernas', [])] }, { exercises: [] }];
+    expect(validateRoutine(draft)).toEqual([
+      { field: 'variations', message: 'Leg press, na variação A1, está sem séries.' },
+      { field: 'variations', message: 'A variação A2 está sem exercícios.' },
+    ]);
+    draft.variations = [
+      { exercises: [exercise('Prancha', 'Abdômen', [{ ...work, reps: null, seconds: 6000 }])] },
+      { exercises: [exercise('Remada curvada', 'Costas')] },
+    ];
+    expect(validateRoutine(draft)).toEqual([
+      {
+        field: 'variations',
+        message: 'Prancha, na variação A1, tem um tempo previsto fora do limite.',
+      },
+    ]);
+  });
+});

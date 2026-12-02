@@ -646,4 +646,99 @@ describe('useRoutineEditor', () => {
     expect(result.current.draft.name).toBe('Ficha B');
     expect(result.current.dirty).toBe(false);
   });
+
+  describe('the variations switch', () => {
+    it('opens with the variations hidden for a new routine and for a single unnamed variation', async () => {
+      const db = seededDb();
+      const fresh = await renderEditor(db);
+      expect(fresh.result.current.variationsOn).toBe(false);
+
+      const single = await renderEditor(
+        db,
+        saveTestRoutine(db, {
+          name: 'Ficha C',
+          variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+        }),
+      );
+      expect(single.result.current.variationsOn).toBe(false);
+    });
+
+    it('opens with the variations shown for several variations or a single custom-named one', async () => {
+      const db = seededDb();
+      const several = await renderEditor(db, saveTestRoutine(db));
+      expect(several.result.current.variationsOn).toBe(true);
+
+      const named = await renderEditor(
+        db,
+        saveTestRoutine(db, {
+          name: 'Ficha C',
+          variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+        }),
+      );
+      expect(named.result.current.variationsOn).toBe(true);
+    });
+
+    it('turns the variations on without touching the draft', async () => {
+      const db = seededDb();
+      const { result } = await renderEditor(db);
+      const before = result.current.draft;
+
+      await act(async () => result.current.turnVariationsOn());
+
+      expect(result.current.variationsOn).toBe(true);
+      expect(result.current.draft).toBe(before);
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it('turns them off dropping the custom name of the only variation', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, {
+        name: 'Ficha C',
+        variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      const { result } = await renderEditor(db, id);
+
+      let turned = false;
+      await act(async () => {
+        turned = result.current.turnVariationsOff();
+      });
+
+      expect(turned).toBe(true);
+      expect(result.current.variationsOn).toBe(false);
+      expect(result.current.draft.variations[0]?.name ?? null).toBeNull();
+      expect(result.current.dirty).toBe(true);
+
+      await act(async () => result.current.turnVariationsOn());
+      expect(result.current.variationsOn).toBe(true);
+      expect(result.current.draft.variations[0]?.name ?? null).toBeNull();
+    });
+
+    it('turns off a variation without a name leaving the routine clean', async () => {
+      const db = seededDb();
+      const { result } = await renderEditor(db);
+      await act(async () => result.current.turnVariationsOn());
+
+      await act(async () => {
+        result.current.turnVariationsOff();
+      });
+
+      expect(result.current.variationsOn).toBe(false);
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it('refuses to turn them off with more than one variation', async () => {
+      const db = seededDb();
+      const { result } = await renderEditor(db, saveTestRoutine(db));
+      const before = result.current.draft;
+
+      let turned = true;
+      await act(async () => {
+        turned = result.current.turnVariationsOff();
+      });
+
+      expect(turned).toBe(false);
+      expect(result.current.variationsOn).toBe(true);
+      expect(result.current.draft).toBe(before);
+    });
+  });
 });

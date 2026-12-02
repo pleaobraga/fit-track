@@ -7,7 +7,9 @@ import {
 } from '@/domain/routines/recurrence';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { SwitchRow } from '@/ui/SwitchRow';
 import { TextField } from '@/ui/TextField';
+import { useToast } from '@/ui/toast/useToast';
 
 import { RecurrenceSection } from './RecurrenceSection';
 import { RestField } from './RestField';
@@ -26,9 +28,17 @@ type Props = {
 /** The routine's fields and the variation tabs: everything above the list of exercises. */
 export function RoutineForm({ nameError, variationNameError, onChangeName }: Props) {
   const editor = useRoutineEditorContext();
+  const toast = useToast();
   const { draft, selectedVariation } = editor;
   const total = draft.variations.length;
   const typedName = draft.variations[selectedVariation]?.name;
+  const toggleVariations = (on: boolean) => {
+    if (on) {
+      editor.turnVariationsOn();
+    } else if (!editor.turnVariationsOff()) {
+      toast.warn({ message: 'Apague as outras variações para desligar.' });
+    }
+  };
   return (
     <View style={styles.form}>
       <View style={styles.pair}>
@@ -53,27 +63,39 @@ export function RoutineForm({ nameError, variationNameError, onChangeName }: Pro
       {editor.used ? null : (
         <StartDateField value={draft.startDate} onChange={editor.setStartDate} />
       )}
-      <View style={styles.variations}>
-        <AppText variant="caption" color={colors.textMuted}>
-          Variações e exercícios
-        </AppText>
-        <VariationTabs
-          labels={draftVariationLabels(draft)}
-          selected={selectedVariation}
-          onSelect={editor.selectVariation}
-          onDuplicate={editor.duplicateVariation}
-          onRemove={editor.removeVariation}
-        />
-        <View style={styles.variationName}>
-          <TextField
-            label="Nome desta variação"
-            maxLength={VARIATION_NAME_MAX_LENGTH}
-            value={typedName ?? automaticVariationLabel(draft.name, selectedVariation, total)}
-            error={variationNameError}
-            onChangeText={(text) => editor.setVariationName(selectedVariation, text)}
+      <SwitchRow
+        label="Variação de ficha"
+        caption="versões diferentes da mesma ficha"
+        value={editor.variationsOn}
+        onChange={toggleVariations}
+      />
+      {editor.variationsOn ? (
+        <View style={styles.variations}>
+          <AppText variant="caption" color={colors.textMuted}>
+            Variações de ficha
+          </AppText>
+          <VariationTabs
+            labels={draftVariationLabels(draft)}
+            selected={selectedVariation}
+            onSelect={editor.selectVariation}
+            onDuplicate={editor.duplicateVariation}
+            onRemove={editor.removeVariation}
           />
+          <View style={styles.variationName}>
+            <TextField
+              label="Nome desta variação"
+              maxLength={VARIATION_NAME_MAX_LENGTH}
+              value={typedName ?? automaticVariationLabel(draft.name, selectedVariation, total)}
+              error={variationNameError}
+              onChangeText={(text) => editor.setVariationName(selectedVariation, text)}
+            />
+          </View>
         </View>
-      </View>
+      ) : (
+        <AppText variant="caption" color={colors.textMuted}>
+          Exercícios
+        </AppText>
+      )}
     </View>
   );
 }

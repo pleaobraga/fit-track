@@ -385,6 +385,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
   it('does not offer removing the only variation', async () => {
     const db = seededDb();
     await renderEditor(db, ficha(db, 'Ficha C'));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Variação de ficha' }));
 
     await fireEvent(screen.getByRole('button', { name: 'C' }), 'longPress');
 
@@ -489,7 +490,7 @@ describe('RoutineEditorScreen: saving', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A variação 1 está sem exercícios.');
+    expect(screen.getByRole('alert')).toHaveTextContent('A ficha está sem exercícios.');
     // Not in the list's header, which scrolls away: the line stays where it is seen.
     expect(within(screen.getByTestId('exercise-list')).queryByRole('alert')).not.toBeOnTheScreen();
     expect(scroll).not.toHaveBeenCalled();
@@ -1056,13 +1057,6 @@ describe('RoutineEditorScreen: variation names', () => {
     expect(getRoutineDraft(db, id)?.draft.variations.map((v) => v.name)).toEqual([null, null]);
   });
 
-  it('shows the name field for a routine with a single variation too', async () => {
-    const db = seededDb();
-    await renderEditor(db, ficha(db, 'Ficha C'));
-
-    expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('C');
-  });
-
   it('renames the selected variation and shows the new name on its tab', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
@@ -1188,5 +1182,119 @@ describe('RoutineEditorScreen: variation names', () => {
       'Foco peito',
       null,
     ]);
+  });
+});
+
+describe('RoutineEditorScreen: variation switch', () => {
+  const SWITCH = 'Variação de ficha';
+
+  it('starts a new routine with the switch off, "Exercícios" and no tabs or name field', async () => {
+    const db = seededDb();
+    await renderEditor(db, 'new');
+
+    expect(screen.getByRole('switch', { name: SWITCH })).not.toBeChecked();
+    expect(screen.getByText('versões diferentes da mesma ficha')).toBeOnTheScreen();
+    expect(screen.getByText('Exercícios')).toBeOnTheScreen();
+    expect(screen.queryByTestId('variation-tabs')).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('Nome desta variação')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Variações e exercícios')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Variações de ficha')).not.toBeOnTheScreen();
+  });
+
+  it('shows "Variações de ficha", the tab and the name field once the switch is on, and saving changes nothing', async () => {
+    const db = seededDb();
+    await renderEditor(db, ficha(db, 'Ficha C'));
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    expect(screen.getByText('Variações de ficha')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'C' })).toBeSelected();
+    expect(screen.getByLabelText('Nome desta variação').props.value).toBe('C');
+    expect(screen.queryByText('Exercícios')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expectWarning('Nada mudou');
+  });
+
+  it('opens with the switch on and the tabs for a routine with two variations', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'A1' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'A2' })).toBeOnTheScreen();
+    expect(screen.queryByText('Exercícios')).not.toBeOnTheScreen();
+  });
+
+  it('opens with the switch on for a single variation with its own name', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderEditor(db, id);
+
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Foco peito' })).toBeSelected();
+    expect(screen.getByLabelText('Nome desta variação').props.value).toBe('Foco peito');
+  });
+
+  it('warns "Apague as outras variações para desligar." and keeps the tabs with two variations', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expectWarning('Apague as outras variações para desligar.');
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'A2' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('turns off a single named variation and saves it without the name', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db, {
+      name: 'Ficha C',
+      variations: [{ name: 'Foco peito', exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderEditor(db, id);
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expect(screen.getByRole('switch', { name: SWITCH })).not.toBeChecked();
+    expect(screen.getByText('Exercícios')).toBeOnTheScreen();
+    expect(screen.queryByTestId('variation-tabs')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByText('Ficha salva')).toBeOnTheScreen();
+    expect(getRoutineDraft(db, id)?.draft.variations.map((v) => v.name ?? null)).toEqual([null]);
+  });
+
+  it('leaves "Nada mudou" after on, off and on again on a routine without names', async () => {
+    const db = seededDb();
+    await renderEditor(db, ficha(db, 'Ficha C'));
+
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+
+    expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expectWarning('Nada mudou');
+  });
+
+  it('names the variation in the messages again once there are two', async () => {
+    const db = seededDb();
+    await renderEditor(db, 'new');
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha D');
+    await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await fireEvent.press(screen.getByLabelText('Duplicar variação'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('A variação D1 está sem exercícios.');
   });
 });

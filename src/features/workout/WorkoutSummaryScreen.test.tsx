@@ -273,7 +273,7 @@ describe('WorkoutSummaryScreen', () => {
     await press('Encerrar');
 
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
-    expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
+    expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
   });
 
@@ -359,7 +359,7 @@ describe('WorkoutSummaryScreen', () => {
       expect(getWorkout(db, workoutId)?.status).toBe('completed');
       expect(mockDismissAll).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}`);
-      expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
+      expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
     });
 
     it('ends once when "Encerrar" is pressed twice', async () => {

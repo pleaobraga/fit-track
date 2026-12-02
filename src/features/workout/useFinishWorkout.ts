@@ -46,8 +46,8 @@ export function useFinishWorkout(workout: Workout): { finish: () => void } {
       toast.show({ message: 'Treino descartado' });
       return;
     }
+    // No toast here: the screen that opens already says the workout ended, and how.
     router.push(`/workout/${workout.id}`);
-    toast.show({ message: 'Treino encerrado' });
   };
 
   return { finish };

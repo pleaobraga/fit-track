@@ -10,11 +10,13 @@ type Props = {
   icon: IconName;
   /** Makes the fact tappable, with a pencil beside the label to say it can be changed. */
   onPress?: () => void;
+  /** Cuts the value to this many lines, with an ellipsis. Default: it wraps as long as it needs. */
+  numberOfLines?: number;
   children: ReactNode;
 };
 
 /** One fact about a workout, such as its day or its duration: a small label with an icon, and the value under it. */
-export function Fact({ label, icon, onPress, children }: Props) {
+export function Fact({ label, icon, onPress, numberOfLines, children }: Props) {
   const content = (
     <>
       <View style={styles.label}>
@@ -24,7 +26,9 @@ export function Fact({ label, icon, onPress, children }: Props) {
         </AppText>
         {onPress ? <Icon name="edit" size={12} color={colors.textMuted} /> : null}
       </View>
-      <AppText variant="number">{children}</AppText>
+      <AppText variant="number" numberOfLines={numberOfLines}>
+        {children}
+      </AppText>
     </>
   );
   if (!onPress) return <View style={styles.fact}>{content}</View>;

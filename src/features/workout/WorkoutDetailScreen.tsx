@@ -176,6 +176,9 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
         testID="workout-detail-scroll"
         style={styles.fill}
         contentContainerStyle={styles.content}
+        // The place sheets are Modals inside this ScrollView in the React tree: by default it eats
+        // the first tap on their buttons while the keyboard is open, to close the keyboard.
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <AppText variant="title" numberOfLines={2} style={styles.title}>

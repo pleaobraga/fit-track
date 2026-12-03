@@ -18,8 +18,7 @@ type Props = {
   onChoose: (place: Place | null) => void;
   /**
    * Asks to close: "Cancelar", the backdrop or back. It also fires right before `onChoose` after a
-   * choice or a save, and when saving fails for a reason other than the name (so the error toast
-   * is seen), so it does not mean "cancelled".
+   * choice or a save, so it does not mean "cancelled".
    */
   onClose: () => void;
 };
@@ -58,12 +57,8 @@ export function PlacePicker({ visible, value, screen, onChoose, onClose }: Props
   const save = (name: string) => {
     const result = create(name);
     if ('failed' in result) {
-      // A name taken meanwhile is said on the sheet, which stays open. Any other failure closes both
-      // sheets: the error toast is under them (they are Modals).
-      if (result.failed === 'other') {
-        setCreating(false);
-        onClose();
-      }
+      // The sheet stays open with the name either way: a name taken meanwhile is said on it, and any
+      // other failure shows the error toast over it.
       return;
     }
     setCreating(false);

@@ -8,6 +8,7 @@ import { AppText } from '@/ui/AppText';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { SwitchTrack } from './SwitchRow';
+import { ToastLayer } from './toast/ToastProvider';
 
 export type Option<T extends string | number = number> = {
   value: T;
@@ -157,6 +158,7 @@ export function OptionSheet<T extends string | number>({
           <Button label={closeLabel ?? 'Cancelar'} variant="tonal" onPress={onClose} />
         </View>
       </View>
+      <ToastLayer />
     </Modal>
   );
 }

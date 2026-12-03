@@ -13,6 +13,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
+import { ToastLayer } from './toast/ToastProvider';
 
 type MenuItem = {
   label: string;
@@ -83,6 +84,7 @@ export function Menu({ items }: Props) {
             );
           })}
         </View>
+        <ToastLayer />
       </Modal>
     </>
   );

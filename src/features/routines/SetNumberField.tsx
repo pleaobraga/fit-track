@@ -15,6 +15,17 @@ type Props = {
   color: string;
   /** Shown after the number, inside the field ("kg", "min"). */
   suffix?: string;
+  /**
+   * The number may be as wide as a time ("44:44") and the suffix is wider than "kg" ("min"): the
+   * field gives the number more room and its text no longer follows a larger system font scale,
+   * because the column is fixed and "44:44" leaves under 1 dp of slack at the normal size.
+   */
+  wide?: boolean;
+  /**
+   * While the field is focused the cursor stays at the end of the text, so what is typed goes on
+   * from the right, as in a number filled from the right (a clock). Unset, the cursor is free.
+   */
+  cursorAtEnd?: boolean;
   /** Called as the field gains or loses the focus. */
   onFocus?: () => void;
   onBlur?: () => void;
@@ -22,6 +33,8 @@ type Props = {
 };
 
 const FIELD_HEIGHT = 44;
+// 1: the room of a wide field is fixed, so its text keeps the size it was measured at.
+const WIDE_MAX_FONT_SCALE = 1;
 
 /** A small centred number field of a planned set. */
 export function SetNumberField({
@@ -32,12 +45,13 @@ export function SetNumberField({
   maxLength,
   color,
   suffix,
+  wide = false,
+  cursorAtEnd = false,
   onFocus,
   onBlur,
   invalid = false,
 }: Props) {
   const [focused, setFocused] = useState(false);
-  const long = suffix !== undefined && suffix.length > 2;
   return (
     <View style={styles.field}>
       <TextInput
@@ -46,6 +60,8 @@ export function SetNumberField({
         onChangeText={onChangeText}
         keyboardType={keyboardType}
         maxLength={maxLength}
+        selection={focused && cursorAtEnd ? { start: value.length, end: value.length } : undefined}
+        maxFontSizeMultiplier={wide ? WIDE_MAX_FONT_SCALE : undefined}
         selectionColor={colors.accent}
         cursorColor={colors.accent}
         onFocus={() => {
@@ -59,14 +75,18 @@ export function SetNumberField({
         style={[
           styles.input,
           { color },
-          suffix ? (long ? styles.withLongSuffix : styles.withSuffix) : null,
+          suffix ? (wide ? styles.withWideSuffix : styles.withSuffix) : null,
           focused && styles.focused,
           invalid && styles.invalid,
         ]}
       />
       {suffix ? (
-        <View pointerEvents="none" style={[styles.suffix, long && styles.longSuffix]}>
-          <AppText variant="caption" color={colors.textMuted}>
+        <View pointerEvents="none" style={[styles.suffix, wide && styles.wideSuffix]}>
+          <AppText
+            variant="caption"
+            color={colors.textMuted}
+            maxFontSizeMultiplier={wide ? WIDE_MAX_FONT_SCALE : undefined}
+          >
             {suffix}
           </AppText>
         </View>
@@ -90,12 +110,13 @@ const styles = StyleSheet.create({
   },
   // Room for the unit, so a long number still centres in the space that is left.
   withSuffix: { paddingRight: 22 },
-  // "min" is 19,5 dp wide at 12 pt and the longest time, "99:59", 39,8 dp at 16 pt (Barlow metrics):
-  // in a 76 dp column on a 360 dp screen that leaves 44 dp for the number, so the unit sits closer
-  // to the edge and the left padding shrinks to keep the number centred in what is left.
-  withLongSuffix: { paddingLeft: spacing.xs, paddingRight: 26 },
+  // "min" is 19,5 dp wide at 12 pt and the widest time, "44:44", 43,1 dp at 16 pt (Barlow SemiBold:
+  // "4" 0,585 em, ":" 0,355 em; "99:59" is only 39,4 dp): in a 76 dp column on a 360 dp screen that
+  // leaves 44 dp for the number (76 - 2 border - 4 - 26 padding), under 1 dp of slack. The unit sits
+  // closer to the edge and the left padding shrinks to keep the number centred in what is left.
+  withWideSuffix: { paddingLeft: spacing.xs, paddingRight: 26 },
   focused: { borderColor: colors.accent },
   invalid: { borderColor: colors.danger },
   suffix: { position: 'absolute', right: spacing.sm, top: 0, bottom: 0, justifyContent: 'center' },
-  longSuffix: { right: spacing.xs },
+  wideSuffix: { right: spacing.xs },
 });

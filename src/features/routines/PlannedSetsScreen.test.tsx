@@ -642,6 +642,34 @@ describe('PlannedSetsScreen', () => {
       expect(field).toHaveProp('maxLength', 4);
     });
 
+    it('keeps the cursor at the end of the digits while the time is edited, so typing goes on from the right', async () => {
+      await renderTimed();
+      const field = () => screen.getByLabelText('Tempo do Trabalho 1');
+      expect(field().props.selection).toBeUndefined();
+
+      // The tap has put the cursor anywhere in "0:45"; the swap to the digits sends it to the end.
+      await fireEvent(field(), 'focus');
+      expect(field()).toHaveProp('selection', { start: 2, end: 2 });
+
+      await fireEvent.changeText(field(), '451');
+      expect(field()).toHaveProp('selection', { start: 3, end: 3 });
+      await fireEvent.changeText(field(), '4');
+      expect(field()).toHaveProp('selection', { start: 1, end: 1 });
+
+      await fireEvent(field(), 'blur');
+      expect(field().props.selection).toBeUndefined();
+    });
+
+    it('does not let a larger font scale grow the planned time past its field', async () => {
+      await renderTimed();
+
+      expect(screen.getByLabelText('Tempo do Trabalho 1')).toHaveProp('maxFontSizeMultiplier', 1);
+      expect(screen.getAllByText('min')[0]).toHaveProp('maxFontSizeMultiplier', 1);
+      expect(
+        screen.getByLabelText('Carga do Trabalho 1').props.maxFontSizeMultiplier,
+      ).toBeUndefined();
+    });
+
     it('reads the digits typed as a clock filled from the right', async () => {
       await renderTimed();
       const field = () => screen.getByLabelText('Tempo do Trabalho 1');

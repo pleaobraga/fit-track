@@ -1,4 +1,4 @@
-import { formatSetTime, type Measure } from '@/domain/measure';
+import { formatSetTime, spokenSetTime, type Measure } from '@/domain/measure';
 import { describeSets } from '@/domain/routines/validate';
 
 import type { SetKind, WorkoutExercise } from './types';
@@ -49,22 +49,31 @@ export function describeSetCount(sets: { kind: SetKind }[]): string {
   return `${sets.length} ${noun}: ${describeSets(drafts)}`;
 }
 
-/**
- * The line of the card of a done exercise: "4 de 4 séries" (done of all, "1 de 1 série" in the
- * singular); when every done work set is measured by time, "3 de 3 séries · tempo total 2 min 15 s".
- */
-export function exerciseDoneLine(
-  sets: readonly {
-    kind: SetKind;
-    measure: Measure;
-    seconds: number | null;
-    completedAt: number | null;
-  }[],
-): string {
+type DoneLineSet = {
+  kind: SetKind;
+  measure: Measure;
+  seconds: number | null;
+  completedAt: number | null;
+};
+
+function doneLine(sets: readonly DoneLineSet[], timeOf: (seconds: number) => string): string {
   const done = sets.filter(isDone).length;
   const line = `${done} de ${sets.length} ${sets.length === 1 ? 'série' : 'séries'}`;
   const doneWork = sets.filter((set) => set.kind === 'work' && isDone(set));
   if (doneWork.length === 0 || doneWork.some((set) => set.measure !== 'time')) return line;
   const total = doneWork.reduce((sum, set) => sum + (set.seconds ?? 0), 0);
-  return `${line} · tempo total ${formatSetTime(total)}`;
+  return `${line} · tempo total ${timeOf(total)}`;
+}
+
+/**
+ * The line of the card of a done exercise: "4 de 4 séries" (done of all, "1 de 1 série" in the
+ * singular); when every done work set is measured by time, "3 de 3 séries · tempo total 2:15".
+ */
+export function exerciseDoneLine(sets: readonly DoneLineSet[]): string {
+  return doneLine(sets, formatSetTime);
+}
+
+/** The same line with the time in words ("2 min 15 s"), for a screen reader. */
+export function spokenExerciseDoneLine(sets: readonly DoneLineSet[]): string {
+  return doneLine(sets, spokenSetTime);
 }

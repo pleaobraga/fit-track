@@ -104,6 +104,8 @@ export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemov
           maxLength={timeDigits === null ? MAX_CLOCK_LENGTH : MAX_TIME_DIGITS}
           color={colors.reps}
           suffix="min"
+          wide
+          cursorAtEnd
         />
       ) : (
         <SetNumberField

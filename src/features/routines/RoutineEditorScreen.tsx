@@ -151,6 +151,7 @@ export default function RoutineEditorScreen() {
         exercises={exercises}
         onOpen={(index) => router.push(`/routines/${idSegment}/exercise/${index}`)}
         onMove={editor.moveExercise}
+        onRemove={editor.removeExercise}
         onAdd={() =>
           picker.open({
             mode: 'multiple',

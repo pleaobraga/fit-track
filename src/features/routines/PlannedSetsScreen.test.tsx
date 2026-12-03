@@ -1,11 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { eq, sql } from 'drizzle-orm';
 import { useEffect } from 'react';
 
 import { listExercises, saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
 import { getRoutineDraft } from '@/db/repositories/routines';
+import { exercises } from '@/db/schema';
 import type { Db } from '@/db/types';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
-import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { colors } from '@/theme/tokens';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import {
@@ -130,20 +131,195 @@ describe('PlannedSetsScreen', () => {
     await renderPlannedSets(db, '0', { routineId: id });
 
     expect(screen.getByText('Cada lado')).toBeOnTheScreen();
+    expect(screen.queryByText('Peso total')).not.toBeOnTheScreen();
     expect(screen.queryByText('Carga')).not.toBeOnTheScreen();
     expect(screen.getByLabelText('Carga de cada lado do Trabalho 1')).toBeOnTheScreen();
     expect(screen.getByLabelText('Carga de cada lado do Aquecimento 1')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Carga do Trabalho 1')).not.toBeOnTheScreen();
   });
 
-  it('keeps "Carga" and "Carga do ..." for an exercise with the total weight', async () => {
+  it('titles the load column "Peso total" for an exercise with the total weight, keeping "Carga do ..." for its fields', async () => {
     const db = seededDb();
     await renderPlannedSets(db, '0');
 
-    expect(screen.getByText('Carga')).toBeOnTheScreen();
+    expect(screen.getByText('Peso total')).toBeOnTheScreen();
     expect(screen.queryByText('Cada lado')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Carga')).not.toBeOnTheScreen();
     expect(screen.getByLabelText('Carga do Trabalho 1')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Carga de cada lado do Trabalho 1')).not.toBeOnTheScreen();
+  });
+
+  describe('the load type, chosen in the title of the load column', () => {
+    const SUBTITLE = 'Como você anota o peso deste exercício.';
+
+    /** "Voador" (per side) and "Barra fixa" (total), the same two in both variations. */
+    function twoVariationsDb() {
+      const db = seededDb();
+      const id = saveTestRoutine(db, {
+        variations: [
+          { exercises: [exerciseDraft(db, 'Voador'), exerciseDraft(db, 'Barra fixa')] },
+          { exercises: [exerciseDraft(db, 'Barra fixa'), exerciseDraft(db, 'Voador')] },
+        ],
+      });
+      return { db, id };
+    }
+
+    function storedLoadType(db: Db, name: string) {
+      return listExercises(db).find((item) => item.name === name)?.loadType;
+    }
+
+    it('is a button that a screen reader names "Tipo de carga: peso total" or "... cada lado"', async () => {
+      const { db, id } = twoVariationsDb();
+      setExerciseLoadType(db, exerciseId(db, 'Voador'), 'per_side');
+
+      await renderPlannedSets(db, '0', { routineId: id });
+      expect(screen.getByRole('button', { name: 'Tipo de carga: cada lado' })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Tipo de carga: peso total' })).toBeNull();
+    });
+
+    it('says "Tipo de carga: peso total" for a total exercise, with no note beside it', async () => {
+      const db = seededDb();
+      await renderPlannedSets(db, '0');
+
+      expect(screen.getByRole('button', { name: 'Tipo de carga: peso total' })).toBeOnTheScreen();
+      expect(screen.queryByText('o trabalho conta os dois lados')).not.toBeOnTheScreen();
+    });
+
+    it('leaves "Tipo" and the repetitions title as plain text', async () => {
+      const db = seededDb();
+      await renderPlannedSets(db, '0');
+
+      expect(screen.getByText('Tipo')).toBeOnTheScreen();
+      expect(screen.getByText('Repetições')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /^Tipo$|^Repetições$/ })).toBeNull();
+    });
+
+    it('opens the sheet "Tipo de carga" with both choices and the current one checked', async () => {
+      const db = seededDb();
+      await renderPlannedSets(db, '0');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Tipo de carga: peso total' }));
+
+      expect(screen.getByText('Tipo de carga')).toBeOnTheScreen();
+      expect(screen.getByText(SUBTITLE)).toBeOnTheScreen();
+      expect(screen.getByText('o número é a soma: conta uma vez')).toBeOnTheScreen();
+      expect(screen.getByText('o número é o peso de um lado: conta em dobro')).toBeOnTheScreen();
+      expect(screen.getByRole('radio', { name: 'Peso total' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'Cada lado' })).not.toBeChecked();
+    });
+
+    it('closes the sheet with "Cancelar" and changes nothing', async () => {
+      const db = seededDb();
+      await renderPlannedSets(db, '0');
+      await fireEvent.press(screen.getByRole('button', { name: 'Tipo de carga: peso total' }));
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+      expect(screen.queryByText(SUBTITLE)).not.toBeOnTheScreen();
+      expect(storedLoadType(db, exercisesOfDraft()[0]?.exerciseName ?? '')).toBe('total');
+    });
+
+    it('stores the type on the exercise at once, titles the column and names the fields after it, and keeps the planned numbers', async () => {
+      const db = seededDb();
+      await renderPlannedSets(db, '0');
+      const name = exercisesOfDraft()[0]?.exerciseName ?? '';
+      const sets = setsOf(0);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Tipo de carga: peso total' }));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Cada lado' }));
+
+      expect(storedLoadType(db, name)).toBe('per_side');
+      expect(screen.queryByText(SUBTITLE)).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Tipo de carga: cada lado' })).toBeOnTheScreen();
+      expect(screen.getByText('Cada lado')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Carga de cada lado do Trabalho 1')).toBeOnTheScreen();
+      expect(setsOf(0)).toEqual(sets);
+      expect(screen.getByLabelText('Carga de cada lado do Trabalho 1')).toHaveDisplayValue('80');
+    });
+
+    it('does not mark the routine as changed and creates no version of it', async () => {
+      const db = seededDb();
+      const id = await renderPlannedSets(db, '0');
+      const before = getRoutineDraft(db, id)?.version;
+      expect(editor.dirty).toBe(false);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Tipo de carga: peso total' }));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Cada lado' }));
+
+      expect(editor.dirty).toBe(false);
+      expect(getRoutineDraft(db, id)?.version).toBe(before);
+    });
+
+    it('gives the new type to the exercise in every variation of the draft, and to no other exercise', async () => {
+      const { db, id } = twoVariationsDb();
+      await renderPlannedSets(db, '1', { routineId: id });
+      // The first variation is the selected one, and its second exercise is "Barra fixa".
+      expect(exercisesOfDraft()[1]?.exerciseName).toBe('Barra fixa');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Tipo de carga: peso total' }));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Cada lado' }));
+
+      const loadTypes = editor.draft.variations.map((variation) =>
+        variation.exercises.map((item) => [item.exerciseName, item.loadType]),
+      );
+      expect(loadTypes).toEqual([
+        [
+          ['Voador', 'total'],
+          ['Barra fixa', 'per_side'],
+        ],
+        [
+          ['Barra fixa', 'per_side'],
+          ['Voador', 'total'],
+        ],
+      ]);
+      expect(storedLoadType(db, 'Barra fixa')).toBe('per_side');
+      expect(storedLoadType(db, 'Voador')).toBe('total');
+    });
+
+    it('changes nothing when the type already in use is chosen again', async () => {
+      const db = seededDb();
+      await renderPlannedSets(db, '0');
+      const draftBefore = editor.draft;
+      const name = exercisesOfDraft()[0]?.exerciseName ?? '';
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Tipo de carga: peso total' }));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Peso total' }));
+
+      expect(screen.queryByText(SUBTITLE)).not.toBeOnTheScreen();
+      expect(editor.draft).toBe(draftBefore);
+      expect(storedLoadType(db, name)).toBe('total');
+    });
+
+    it('goes back to "Peso total" and the column title follows', async () => {
+      const { db, id } = twoVariationsDb();
+      setExerciseLoadType(db, exerciseId(db, 'Voador'), 'per_side');
+      await renderPlannedSets(db, '0', { routineId: id });
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Tipo de carga: cada lado' }));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Peso total' }));
+
+      expect(storedLoadType(db, 'Voador')).toBe('total');
+      expect(screen.getByText('Peso total')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Carga do Trabalho 1')).toBeOnTheScreen();
+    });
+
+    it('reports a failed write and keeps the type on the screen', async () => {
+      const db = seededDb();
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      await renderPlannedSets(db, '0');
+      // The exercise vanishes from the database behind the screen's back: the write refuses it.
+      db.run(sql`PRAGMA foreign_keys = OFF`);
+      db.delete(exercises)
+        .where(eq(exercises.id, exercisesOfDraft()[0]?.exerciseId ?? ''))
+        .run();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Tipo de carga: peso total' }));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Cada lado' }));
+
+      expect(screen.getByText('Aconteceu um erro')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Tipo de carga: peso total' })).toBeOnTheScreen();
+      expect(exercisesOfDraft()[0]?.loadType).toBe('total');
+    });
   });
 
   it('accepts load with a comma', async () => {
@@ -387,91 +563,16 @@ describe('PlannedSetsScreen', () => {
     expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
   });
 
-  it('keeps "Tirar da ficha" away from "Pronto"', async () => {
-    const db = seededDb();
-    await renderPlannedSets(db, '0');
-
-    const texts = textsInOrder();
-    const remove = texts.indexOf('Tirar da ficha');
-    expect(remove).toBeGreaterThan(-1);
-    expect(texts.indexOf('Trocar exercício')).toBeGreaterThan(-1);
-    expect(remove).toBeLessThan(texts.indexOf('Aquecimento 1'));
-    expect(remove).toBeLessThan(texts.indexOf('Trabalho 2'));
-    expect(texts[texts.length - 1]).toBe('Pronto');
-    expect(texts.filter((text) => text === 'Tirar da ficha')).toHaveLength(1);
-  });
-
-  it('opens the picker for one exercise, leaving out the ones already in the variation', async () => {
+  it('has neither "Trocar exercício" nor "Tirar da ficha": the planned sets are only the sets', async () => {
     const db = seededDb();
     await renderPlannedSets(db, '1');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
-
-    const call = mockPush.mock.calls[0]?.[0] as {
-      pathname: string;
-      params: { mode: string; exclude: string };
-    };
-    expect(call.pathname).toBe('/pick-exercise');
-    expect(call.params.mode).toBe('single');
-    const excluded = call.params.exclude.split(',');
-    expect(excluded).toHaveLength(4);
-    expect(excluded).toEqual(exercisesOfDraft().map((exercise) => exercise.exerciseId));
-  });
-
-  it('replaces the exercise with the picked one and keeps its sets', async () => {
-    const db = seededDb();
-    await renderPlannedSets(db, '1');
-    const sets = setsOf(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
-
-    await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
-
-    expect(exercisesOfDraft()[1]?.exerciseName).toBe('Voador');
-    expect(setsOf(1)).toEqual(sets);
-    expect(screen.getByText('Voador')).toBeOnTheScreen();
-    expect(screen.queryByText('Remada curvada com barra')).not.toBeOnTheScreen();
-    expect(mockBack).not.toHaveBeenCalled();
-  });
-
-  it('reports an exercise that cannot be found when replacing', async () => {
-    const db = seededDb();
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    await renderPlannedSets(db, '1');
-    await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
-
-    await act(async () => deliverPickedIds(['no-such-exercise']));
-
-    expect(exercisesOfDraft()[1]?.exerciseName).toBe('Remada curvada com barra');
-    expect(screen.getByText('Aconteceu um erro')).toBeOnTheScreen();
-  });
-
-  it('takes the exercise off the draft and goes back once, without asking', async () => {
-    const db = seededDb();
-    const id = await renderPlannedSets(db, '1');
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Tirar da ficha' }));
-
-    expect(exercisesOfDraft().map((exercise) => exercise.exerciseName)).not.toContain(
-      'Remada curvada com barra',
-    );
-    expect(exercisesOfDraft()).toHaveLength(3);
-    expect(mockBack).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
-    // The draft is not saved: the database still has the exercise.
-    expect(getRoutineDraft(db, id)?.draft.variations[0]?.exercises).toHaveLength(4);
-  });
-
-  it('goes back once when the last exercise is taken off', async () => {
-    const db = seededDb();
-    const id = saveTestRoutine(db, {
-      variations: [{ exercises: [exerciseDraft(db, 'Voador', [warmupSet, workSet])] }],
-    });
-    await renderPlannedSets(db, '0', { routineId: id });
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Tirar da ficha' }));
-
-    expect(exercisesOfDraft()).toHaveLength(0);
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Trocar exercício')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Tirar da ficha')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Tirar da ficha' })).not.toBeOnTheScreen();
+    expect(textsInOrder().at(-1)).toBe('Pronto');
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('goes back with "Pronto" and with the back button, without a dialog', async () => {
@@ -602,21 +703,6 @@ describe('PlannedSetsScreen', () => {
       expect(screen.queryByLabelText('Tempo do Trabalho 1')).not.toBeOnTheScreen();
       expect(screen.getByText('Repetições')).toBeOnTheScreen();
       expect(screen.queryByText('Tempo')).not.toBeOnTheScreen();
-    });
-
-    it('switches to the time fields when the exercise is replaced by a timed one', async () => {
-      const db = seededDb();
-      timedExerciseDraft(db, []);
-      await renderPlannedSets(db, '1');
-      expect(screen.getByLabelText('Repetições do Trabalho 1')).toBeOnTheScreen();
-      await fireEvent.press(screen.getByRole('button', { name: 'Trocar exercício' }));
-
-      await act(async () => deliverPickedIds([exerciseId(db, 'Abdominal infra')]));
-
-      expect(exercisesOfDraft()[1]?.measure).toBe('time');
-      expect(screen.getByLabelText('Tempo do Trabalho 1')).toHaveDisplayValue('');
-      expect(screen.queryByLabelText('Repetições do Trabalho 1')).not.toBeOnTheScreen();
-      expect(screen.getByText('Tempo')).toBeOnTheScreen();
     });
   });
 

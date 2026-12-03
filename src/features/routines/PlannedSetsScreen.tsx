@@ -1,15 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { SetDraft } from '@/domain/routines/types';
 import { workoutTitle } from '@/domain/workouts/titles';
-import { reportError } from '@/errors/reportError';
-import { usePickerResult } from '@/features/exercises/pickerResult';
+import { useDb } from '@/db/DbProvider';
+import { setExerciseLoadType } from '@/db/repositories/exercises';
+import type { LoadType } from '@/domain/loadType';
+import { useAttempt } from '@/errors/useAttempt';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
+import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
+import { OptionSheet } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
 import { TopBar } from '@/ui/TopBar';
@@ -53,15 +57,9 @@ export default function PlannedSetsScreen() {
   const exercises = draft.variations[selectedVariation]?.exercises ?? [];
   const exercise = index === null ? undefined : exercises[index];
 
-  const picker = usePickerResult((ids) => {
-    const [id] = ids;
-    if (id === undefined || index === null) return;
-    try {
-      editor.replaceExercise(index, id);
-    } catch (error) {
-      reportError(error, { screen: PLANNED_SETS_SCREEN, action: 'trocar exercício' });
-    }
-  });
+  const db = useDb();
+  const attempt = useAttempt(PLANNED_SETS_SCREEN);
+  const [loadTypeOpen, setLoadTypeOpen] = useState(false);
 
   // Going back is asked for once, however many times the screen renders on its way out.
   const leaving = useRef(false);
@@ -88,10 +86,15 @@ export default function PlannedSetsScreen() {
   const measure = exercise.measure ?? 'reps';
   const loadType = exercise.loadType ?? 'total';
 
-  const takeOff = () => {
-    leaving.current = true;
-    editor.removeExercise(index);
-    router.back();
+  const chooseLoadType = (next: LoadType) => {
+    setLoadTypeOpen(false);
+    if (next === loadType) return;
+    // The type belongs to the exercise, so it is stored at once; the draft only follows it, so the
+    // column and the names of the fields change, without the routine counting as changed.
+    const stored = attempt('trocar o tipo de carga', () =>
+      setExerciseLoadType(db, exercise.exerciseId, next),
+    );
+    if (stored) editor.setLoadType(exercise.exerciseId, next);
   };
 
   return (
@@ -112,26 +115,11 @@ export default function PlannedSetsScreen() {
         <AppText variant="caption" color={colors.textMuted} style={styles.hint}>
           {measure === 'time' ? PLANNED_TIME_HINT : PLANNED_REPS_HINT}
         </AppText>
-        <View style={styles.actions}>
-          <OutlinedAction
-            label="Trocar exercício"
-            icon="swap"
-            borderColor={colors.line2}
-            onPress={() =>
-              picker.open({
-                mode: 'single',
-                exclude: exercises.map((item) => item.exerciseId),
-              })
-            }
-          />
-          <OutlinedAction
-            label="Tirar da ficha"
-            icon="trash"
-            color={colors.danger}
-            onPress={takeOff}
-          />
-        </View>
-        <PlannedSetsColumns measure={measure} loadType={loadType} />
+        <PlannedSetsColumns
+          measure={measure}
+          loadType={loadType}
+          onPressLoadType={() => setLoadTypeOpen(true)}
+        />
         {exercise.sets.map((set, setIndex) => (
           <PlannedSetRow
             // The sets have no id of their own. A row holds the text typed in its load field, so
@@ -166,6 +154,15 @@ export default function PlannedSetsScreen() {
       <View style={styles.footer}>
         <Button label="Pronto" icon="check" variant="primary" onPress={() => router.back()} />
       </View>
+      <OptionSheet
+        visible={loadTypeOpen}
+        title="Tipo de carga"
+        subtitle="Como você anota o peso deste exercício."
+        options={LOAD_TYPE_OPTIONS}
+        value={loadType}
+        onSelect={chooseLoadType}
+        onClose={() => setLoadTypeOpen(false)}
+      />
     </Screen>
   );
 }
@@ -182,7 +179,6 @@ const styles = StyleSheet.create({
   },
   name: { flex: 1 },
   hint: { marginTop: 7 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   add: { flexDirection: 'row', gap: 10, marginTop: 14 },
   footer: { paddingTop: spacing.md },
 });

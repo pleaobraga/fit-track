@@ -32,7 +32,7 @@ it('shows "0 kg" and no bar for zero work', async () => {
 
 it('shows the total time of a timed exercise and no bar', async () => {
   await render(<WorkBarRow label="Prancha" work={0} fraction={0} timedSeconds={70} />);
-  expect(screen.getByText('1 min 10 s')).toHaveStyle({ color: colors.textMuted });
+  expect(screen.getByText('1:10')).toHaveStyle({ color: colors.textMuted });
   expect(screen.queryByText('0 kg')).toBeNull();
   expect(screen.queryByTestId('work-bar')).toBeNull();
 });
@@ -62,7 +62,7 @@ it('never leaves the spoken label empty for a timed exercise with no seconds', a
 it('says the time of a timed exercise in words, as the comparisons do', async () => {
   await render(<WorkBarRow label="Prancha" work={0} fraction={0} timedSeconds={70} />);
   expect(screen.getByLabelText('Prancha, 1 minuto e 10 segundos')).toBeOnTheScreen();
-  expect(screen.queryByLabelText(/1 min 10 s/)).toBeNull();
+  expect(screen.queryByLabelText(/1:10/)).toBeNull();
 });
 
 describe('footer', () => {

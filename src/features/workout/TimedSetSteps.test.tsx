@@ -11,7 +11,8 @@ describe('StopwatchStart', () => {
     await render(<StopwatchStart onType={noop} onPressUnit={noop} />);
     expect(screen.getByText('0:00')).toBeOnTheScreen();
     expect(screen.getByLabelText('Medida desta série: tempo')).toBeOnTheScreen();
-    expect(screen.getByText('s')).toBeOnTheScreen();
+    expect(screen.getByText('min')).toBeOnTheScreen();
+    expect(screen.queryByText('s')).toBeNull();
     expect(screen.getByText('digitar o tempo')).toBeOnTheScreen();
     // The button that starts the stopwatch is at the foot of the screen now.
     expect(screen.queryByText('Iniciar cronômetro')).toBeNull();

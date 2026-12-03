@@ -235,10 +235,10 @@ describe('describeChange', () => {
     const earlier = evolutionPoints([session(3, [timeSet(1, 45)])], 'time', 'total');
     const later = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 45)])], 'time', 'total');
     const both = [...earlier, ...later];
-    expect(describeChange(both, '3m', 'time')).toBe('5 s a mais em 3 meses');
-    expect(describeChange([...later, ...earlier], '3m', 'time')).toBe('5 s a menos em 3 meses');
+    expect(describeChange(both, '3m', 'time')).toBe('0:05 a mais em 3 meses');
+    expect(describeChange([...later, ...earlier], '3m', 'time')).toBe('0:05 a menos em 3 meses');
     expect(describeChange([...earlier, ...earlier], '3m', 'time')).toBe('mesmo tempo em 3 meses');
-    expect(describeChange(both, 'all', 'time')).toBe('5 s a mais desde o início');
+    expect(describeChange(both, 'all', 'time')).toBe('0:05 a mais desde o início');
   });
 });
 
@@ -246,12 +246,12 @@ describe('formatting', () => {
   it('writes the maximum by measure', () => {
     expect(formatMax(75000, 'reps')).toBe('75 kg');
     expect(formatMax(72500, 'reps')).toBe('72,5 kg');
-    expect(formatMax(50, 'time')).toBe('50 s');
+    expect(formatMax(50, 'time')).toBe('0:50');
   });
 
   it('writes the total by measure', () => {
     expect(formatTotal(1300000, 'reps')).toBe('1.300 kg');
-    expect(formatTotal(95, 'time')).toBe('1 min 35 s');
+    expect(formatTotal(95, 'time')).toBe('1:35');
   });
 
   it('writes the sets of a session', () => {
@@ -325,13 +325,21 @@ describe('chartMarks', () => {
     expect(chartMarks(plank, 'time', 'max', 2)[0]).toEqual({
       value: 50,
       hollow: false,
-      label: '10/11: 50 s',
+      label: '10/11: 0:50',
       spoken: '10/11: 50 s',
     });
     expect(chartMarks(plank, 'time', 'total', 2)[0]).toMatchObject({
       value: 95,
-      label: '10/11: 1 min 35 s',
+      label: '10/11: 1:35',
+      spoken: '10/11: 1 min 35 s',
     });
+  });
+
+  it('says a hollow time mark in words too, not as a clock', () => {
+    const plank = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 45)])], 'time', 'total');
+    expect(chartMarks(plank, 'time', 'max', 1)[0]?.spoken).toBe(
+      '10/11: 50 s, feito em 2º, fora da posição de sempre',
+    );
   });
 });
 

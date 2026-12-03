@@ -154,7 +154,7 @@ describe('lastTimeLine', () => {
   describe('by time', () => {
     it('writes the last time of a timed set without a load as just the time', () => {
       expect(lastTimeLineOf(byTime(0, 50), byTime(0, 50))).toEqual({
-        lastText: 'última vez 50 s',
+        lastText: 'última vez 0:50',
         diffs: [],
         spoken: 'última vez 50 segundos',
       });
@@ -162,7 +162,7 @@ describe('lastTimeLine', () => {
 
     it('writes the load of a timed set before its time', () => {
       expect(lastTimeLineOf(byTime(10_000, 50), byTime(10_000, 50))).toEqual({
-        lastText: 'última vez 10 kg × 50 s',
+        lastText: 'última vez 10 kg × 0:50',
         diffs: [],
         spoken: 'última vez 10 kg, 50 segundos',
       });
@@ -170,11 +170,11 @@ describe('lastTimeLine', () => {
 
     it('compares the seconds of two timed sets', () => {
       expect(lastTimeLineOf(byTime(0, 50), byTime(0, 45))).toMatchObject({
-        lastText: 'última vez 45 s',
-        diffs: [{ field: 'seconds', direction: 'up', text: '5 s', spoken: '5 segundos a mais' }],
+        lastText: 'última vez 0:45',
+        diffs: [{ field: 'seconds', direction: 'up', text: '0:05', spoken: '5 segundos a mais' }],
       });
       expect(lastTimeLineOf(byTime(0, 44), byTime(0, 45)).diffs).toEqual([
-        { field: 'seconds', direction: 'down', text: '1 s', spoken: '1 segundo a menos' },
+        { field: 'seconds', direction: 'down', text: '0:01', spoken: '1 segundo a menos' },
       ]);
     });
 
@@ -184,10 +184,10 @@ describe('lastTimeLine', () => {
       );
     });
 
-    it('writes a time of a minute or more in minutes and seconds', () => {
+    it('writes a time of a minute or more as a clock', () => {
       expect(lastTimeLineOf(byTime(0, 75), byTime(0, 70))).toMatchObject({
-        lastText: 'última vez 1 min 10 s',
-        diffs: [{ field: 'seconds', text: '5 s' }],
+        lastText: 'última vez 1:10',
+        diffs: [{ field: 'seconds', text: '0:05' }],
       });
     });
 
@@ -220,7 +220,7 @@ describe('lastTimeLine', () => {
         spoken: 'última vez 0 kg, 10 repetições',
       });
       expect(lastTimeLineOf(byReps({ loadGrams: 0, reps: 12 }), byTime(0, 45))).toEqual({
-        lastText: 'última vez 45 s',
+        lastText: 'última vez 0:45',
         diffs: [],
         spoken: 'última vez 45 segundos',
       });

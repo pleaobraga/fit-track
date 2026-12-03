@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { formatSetTime } from '@/domain/measure';
-import { formatClock } from '@/domain/workouts/estimate';
+import { formatSetTime, spokenSetTime } from '@/domain/measure';
 import { colors, fontFamilies } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
@@ -30,7 +29,7 @@ export function StopwatchStart({ onType, onPressUnit }: StartProps) {
           0:00
         </AppText>
         <View style={styles.unit}>
-          <UnitSelector unit="s" onPress={onPressUnit} />
+          <UnitSelector unit="min" onPress={onPressUnit} />
         </View>
       </View>
       <Pressable accessibilityRole="button" onPress={onType} hitSlop={8} style={styles.link}>
@@ -47,11 +46,11 @@ export function StopwatchRunning({ color, elapsedSeconds }: RunningProps) {
   return (
     <View
       accessible
-      accessibilityLabel={`Cronômetro, ${formatSetTime(elapsedSeconds)}`}
+      accessibilityLabel={`Cronômetro, ${spokenSetTime(elapsedSeconds)}`}
       style={styles.clockRow}
     >
       <AppText variant="title" color={color} style={styles.clock}>
-        {formatClock(elapsedSeconds)}
+        {formatSetTime(elapsedSeconds)}
       </AppText>
     </View>
   );

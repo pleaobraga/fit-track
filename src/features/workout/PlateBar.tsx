@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
-import { formatTableTime, type Measure } from '@/domain/measure';
+import { formatSetTime, type Measure } from '@/domain/measure';
 import type { LastValues } from '@/domain/workouts/prefill';
 import type { SetKind } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius } from '@/theme/tokens';
@@ -95,7 +95,7 @@ const loadText = (values: PlateValues) =>
   values.loadGrams === null ? null : formatLoad(values.loadGrams);
 /** The second value of a set: its repetitions, or its time with the unit ("50 s", "1:10"). */
 function measureText(values: PlateValues, measure: Measure): string | null {
-  if (measure === 'time') return values.seconds === null ? null : formatTableTime(values.seconds);
+  if (measure === 'time') return values.seconds === null ? null : formatSetTime(values.seconds);
   return values.reps === null ? null : String(values.reps);
 }
 

@@ -48,6 +48,6 @@ describe('ExerciseDoneCard', () => {
       <ExerciseDoneCard sets={[timed(0, 50), timed(1, 45), timed(2, 40)]} onAddSet={jest.fn()} />,
     );
 
-    expect(screen.getByText('3 de 3 séries · tempo total 2 min 15 s')).toBeOnTheScreen();
+    expect(screen.getByText('3 de 3 séries · tempo total 2:15')).toBeOnTheScreen();
   });
 });

@@ -172,7 +172,7 @@ describe('WeekSection', () => {
     const { db } = twoWeeks();
     await renderWithProviders(<Harness />, { db });
 
-    expect(screen.getByText('Abdômen: 2 séries por tempo, 1 min 30 s.')).toBeOnTheScreen();
+    expect(screen.getByText('Abdômen: 2 séries por tempo, 1:30.')).toBeOnTheScreen();
     expect(
       screen.getByLabelText('Abdômen: 2 séries por tempo, 1 minuto e 30 segundos'),
     ).toBeOnTheScreen();

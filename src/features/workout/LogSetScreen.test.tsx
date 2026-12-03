@@ -2229,7 +2229,7 @@ describe('LogSetScreen', () => {
       expect(screen.getByRole('radio', { name: 'Peso total' })).not.toBeChecked();
     });
 
-    it('switches a set to do to "Cada lado": the number becomes half, the next workout comes that way, the done sets stay', async () => {
+    it('switches a set to do to "Cada lado": the number stays, the sum follows, the next workout comes that way, the done sets stay', async () => {
       const setup = fixture();
       await renderLogSet(setup);
       await conclude();
@@ -2240,8 +2240,8 @@ describe('LogSetScreen', () => {
       await fireEvent.press(screen.getByRole('radio', { name: 'Cada lado' }));
 
       expect(screen.queryByText('Tipo de carga')).not.toBeOnTheScreen();
-      expect(screen.getByLabelText('Carga, 40 kg, toque para digitar')).toBeOnTheScreen();
-      expect(typeButton('Tipo de carga: cada lado, 80 kg no total')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Carga, 80 kg, toque para digitar')).toBeOnTheScreen();
+      expect(typeButton('Tipo de carga: cada lado, 160 kg no total')).toBeOnTheScreen();
       // Only the type of the exercise is written: no number of any set moves.
       expect(defaultType(setup.db)).toBe('per_side');
       const [done, next] = setsOf(setup.db, setup.workoutId);
@@ -2251,12 +2251,24 @@ describe('LogSetScreen', () => {
       await conclude();
       expect(setsOf(setup.db, setup.workoutId)[1]).toMatchObject({
         loadType: 'per_side',
-        loadGrams: 40_000,
+        loadGrams: 80_000,
       });
       expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({
         loadType: 'total',
         loadGrams: 20_000,
       });
+    });
+
+    it('switches a per-side set to do to "Peso total": the number stays and the sum goes away', async () => {
+      await renderLogSet(perSideFixture());
+      expect(typeButton('Tipo de carga: cada lado, 40 kg no total')).toBeOnTheScreen();
+
+      await press('Tipo de carga: cada lado, 40 kg no total');
+      await fireEvent.press(screen.getByRole('radio', { name: 'Peso total' }));
+
+      expect(screen.getByLabelText('Carga, 20 kg, toque para digitar')).toBeOnTheScreen();
+      expect(typeButton('Tipo de carga: peso total')).toBeOnTheScreen();
+      expect(screen.queryByText('no total', { exact: false })).not.toBeOnTheScreen();
     });
 
     it('switches only a done set under correction, keeping its number, and saves it with "Salvar correção"', async () => {

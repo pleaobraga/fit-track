@@ -21,6 +21,18 @@ The current release is `v1.3.2` (versionCode 12). See "Project status" in `READM
   - `.superpowers/tools/`: emulator helpers (`adbx.sh`, `tapt.sh`, `dbsnap.sh`, `render-mockup.sh`, `seed-emulator/`).
 - **Never "fix" product decisions on your own.** Every visible behaviour was decided by the user. If code and design seem to disagree, check the design documents (next section), then ask.
 
+## Next task
+
+- **Implement the approved full-app UI/UX redesign (`docs/superpowers/specs/telas/76`–`104`)** across all 6 flows (no database migrations, no changes to business/domain rules):
+  1. **Shared UI primitives (`src/ui/`, `src/theme/`):** recessed `Segmented` (`surface0` track + `surface2` active pill with `accent` text), global tinted `Chip` / `ChipStrip` (`89`), `surface0` recessed inputs/search, and unified `77`-style 19×12 lying-down `MiniPlates` dumbbells (filled / outlined / halo). Ensure every new token works cleanly in both **Oceano** and **Clássico** themes.
+  2. **Workout flow (`telas/76`–`83`):** `TodayScreen` (`76 B2` + _Outras fichas_ `v3 option 3`), `ReviewWorkoutScreen` (`77 A1`), `LogSetScreen` & `ExerciseDoneCard` (`78 2B+` + `D2+`), `ValueEditScreen` (`79 3+`), `WorkoutSummaryScreen` (`80`/`82 1C + D2` with collapsible `Cargas ⌄` cards), and `WorkoutDetailScreen` (`83 Option 1` with `•••` menu holding `Ajustar horário`, `Trocar local`, and `Excluir treino`, plus `NotDoneCard`).
+  3. **Routines flow (`telas/85`–`92`):** `RoutinesScreen` (`86 Option 1+`), `RoutineEditorScreen` (`87`/`88 Option 2` two-tab `Detalhes | Exercícios (N)` keeping swipe-to-remove `Tirar`), `ExercisePickerScreen` (`89 Option 1`), and `RoutineExerciseSetsScreen` (`92 · 2C` with `✓ Pronto` top-right and pinned footer `+ Aquecimento` / `+ Trabalho`).
+  4. **Exercises flow (`telas/93`–`94`):** `ExercisesScreen` (`93 Option 1`) and `ExerciseFormScreen` (`94 Option 2`).
+  5. **Settings (`telas/95`):** `SettingsScreen` (`95 Option 1` — grouped `Treino`, `Aparência`, `Sobre` cards + local-data notice).
+  6. **Analysis flow (`telas/96`–`100`):** `HistorySection` (`96 Option 2`), `WorkoutAnalysisScreen` (`97 Option 1`), `ExercisesSection` & `ExerciseEvolutionScreen` (`98`), `WeekSection` (`100 Option 2` with 12 dp padding + `line1` dividers), and `SimulatorSection` (`99`).
+  7. **Calendar flow (`telas/101`–`104`):** `CalendarHeader` + `CalendarScreen` (`102`), `MonthView` (`104` — clean dark grid + uppercase `SEG–DOM` strip on `surface1`), `WeekView` (`102 Option 1` — dark rows + `surface0` date squares + existing `BatteryCharging` rest icon), and `DayView` (`103` — inheriting `76`, `77`, `82`, `83`, and `BatteryCharging`).
+- **Verification before finishing:** update/add unit and screen tests, pass `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, keep `showsVerticalScrollIndicator={false}` / `showsHorizontalScrollIndicator={false}`, 48 dp touch targets, and `useFootGuard` intact, and visually verify all redesigned screens on the `fit-track-s23` emulator (`360 × 699 dp`) in both Oceano and Clássico themes.
+
 ## Where the decisions live
 
 - `docs/superpowers/specs/2026-11-30-fit-track-design.md`: the original behaviour rules.

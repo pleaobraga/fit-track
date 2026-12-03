@@ -52,6 +52,6 @@ export function LoadTypeLine({ loadType, loadGrams, onPress }: Props): ReactElem
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   sum: { fontFamily: fontFamilies.semiBold },
 });

@@ -1,13 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { LastTimeLine } from '@/domain/workouts/lastTimeLine';
+import type { LastTimeLine, ValueDiff } from '@/domain/workouts/lastTimeLine';
 import type { SetKind } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Segmented } from '@/ui/Segmented';
 
-import { LastTimeRow } from './LastTimeRow';
 import { LoadTypeLine } from './LoadTypeLine';
 import type { PadMode } from './numberPadInput';
 import { StopwatchRunning, StopwatchStart } from './TimedSetSteps';
@@ -30,7 +29,7 @@ export type Editing = {
   text: string;
   /** The number the stepper buttons start from: the typed number, else the field's own. */
   value: number | null;
-  /** The last time line with the typed number in place of the field's own. */
+  /** The comparison with the last time, with the typed number in place of the field's own. */
   lastTime: LastTimeLine;
   onChange: (value: number) => void;
 };
@@ -74,6 +73,11 @@ export function SetCard({
   // A done set under correction can be taken out of the workout, from under its numbers. Not
   // while the pad is open: the set would go and the pad would stay on a field of a set that is gone.
   const removable = logSet.mode === 'correct' && logSet.canRemove;
+  // How each number differs from the same one last time: it hangs left of the number. The card's
+  // own numbers, or the one being typed while the pad is open.
+  const lastTime = editing ? editing.lastTime : logSet.lastTime;
+  const diffOf = (field: ValueDiff['field']): ValueDiff | null =>
+    lastTime.diffs.find((diff) => diff.field === field) ?? null;
   const removeSelected = () => {
     if (logSet.selectedSetId !== null) logSet.removeSet(logSet.selectedSetId);
   };
@@ -110,24 +114,23 @@ export function SetCard({
         />
       ) : (
         <>
-          <LastTimeRow line={editing ? editing.lastTime : logSet.lastTime} />
-
           <View style={styles.fields}>
-            <View style={styles.load}>
-              <ValueStepper
-                mode="load"
-                value={loadGrams}
-                stepGrams={stepGrams}
-                editingText={editing?.field === 'load' ? editing.text : null}
-                onChange={editing?.field === 'load' ? editing.onChange : logSet.setLoad}
-                onPressValue={() => onPressValue('load')}
-              />
-              <LoadTypeLine
-                loadType={logSet.loadType}
-                loadGrams={loadGrams}
-                onPress={editing ? undefined : onPressLoadType}
-              />
-            </View>
+            <ValueStepper
+              mode="load"
+              value={loadGrams}
+              stepGrams={stepGrams}
+              editingText={editing?.field === 'load' ? editing.text : null}
+              onChange={editing?.field === 'load' ? editing.onChange : logSet.setLoad}
+              onPressValue={() => onPressValue('load')}
+              diff={diffOf('load')}
+              under={
+                <LoadTypeLine
+                  loadType={logSet.loadType}
+                  loadGrams={loadGrams}
+                  onPress={editing ? undefined : onPressLoadType}
+                />
+              }
+            />
             {timed ? (
               <ValueStepper
                 mode="seconds"
@@ -145,6 +148,7 @@ export function SetCard({
                   if (!logSet.timeJustMarked()) onPressValue('seconds');
                 }}
                 onPressUnit={onPressUnit}
+                diff={diffOf('seconds')}
               />
             ) : (
               <ValueStepper
@@ -155,6 +159,7 @@ export function SetCard({
                 onChange={editing?.field === 'reps' ? editing.onChange : logSet.setReps}
                 onPressValue={() => onPressValue('reps')}
                 onPressUnit={onPressUnit}
+                diff={diffOf('reps')}
               />
             )}
           </View>
@@ -191,8 +196,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: fontFamilies.semiBold },
   kind: { flex: 1 },
   fields: { gap: spacing.xl },
-  // The load and the line under it sit closer than the two fields.
-  load: { gap: 6 },
   remove: {
     minHeight: 44,
     flexDirection: 'row',

@@ -1500,4 +1500,65 @@ describe('ReviewWorkoutScreen after a sheet over the foot closes', () => {
 
     expect(workoutCount(db)).toBe(1);
   });
+
+  it('keeps the row 100 ms after a place is chosen, and removes it 600 ms after', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    createPlace(db, 'Bluefit Savassi');
+    const clock = await openPastTheGuard(db, routineId);
+    const remove = () =>
+      fireEvent.press(
+        screen.getByRole('button', { name: 'Tirar Leg press 45° do treino de hoje' }),
+      );
+
+    await openPlaces();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+
+    clock.wait(100);
+    await remove();
+    expect(listedNames()).toContain('Leg press 45°');
+
+    clock.wait(ACTION_CHANGE_GUARD_MS);
+    await remove();
+    expect(listedNames()).not.toContain('Leg press 45°');
+  });
+
+  it('does not open the swap picker 100 ms after a place is chosen, and opens it 600 ms after', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    createPlace(db, 'Bluefit Savassi');
+    const clock = await openPastTheGuard(db, routineId);
+    const swap = () =>
+      fireEvent.press(screen.getByRole('button', { name: 'Trocar Leg press 45°' }));
+
+    await openPlaces();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+
+    clock.wait(100);
+    await swap();
+    expect(mockPush).not.toHaveBeenCalled();
+
+    clock.wait(ACTION_CHANGE_GUARD_MS);
+    await swap();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open the add picker 100 ms after a place is chosen, and opens it 600 ms after', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    createPlace(db, 'Bluefit Savassi');
+    const clock = await openPastTheGuard(db, routineId);
+    const add = () => fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
+
+    await openPlaces();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+
+    clock.wait(100);
+    await add();
+    expect(mockPush).not.toHaveBeenCalled();
+
+    clock.wait(ACTION_CHANGE_GUARD_MS);
+    await add();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
 });

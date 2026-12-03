@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>79 · Fluxo de treino — Tela 4: Editar valor (Decidido: 3+)</title><style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px}
+h1{font-family:B6;font-size:18px;margin:0 0 4px}
+.intro{color:#9BB1C2;font-size:13px;margin:0 0 22px;line-height:1.4}
+.grid{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.col{width:360px;display:flex;flex-direction:column;gap:8px}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.35;min-height:36px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #1D394A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.sb{height:30px;padding:8px 18px 0;display:flex;justify-content:space-between;font-family:B5;font-size:11.5px;color:#7EA5BA;flex-shrink:0}
+.content{flex:1;padding:6px 18px 14px;display:flex;flex-direction:column;overflow:hidden}
+.num{font-family:BC6;font-variant-numeric:tabular-nums;letter-spacing:-0.015em}
+.row{display:flex;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:16px}
+.well{background:#0A1922;border:1px solid #1D394A;border-radius:12px}
+.btn-box{background:#10232E;border:1px solid #1D394A;border-radius:12px;height:42px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;font-family:B5;font-size:13px;color:#F0F9FF}
+.btn-sq{width:42px;padding:0;position:relative}
+.btn-primary{height:50px;border-radius:14px;background:#0284C7;color:#FFFFFF;font-family:B6;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+.tag{background:#193342;color:#C8E3F2;font-family:B5;font-size:11px;padding:2px 7px;border-radius:7px;white-space:nowrap}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 7px}
+.sec-lbl{font-family:B6;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7EA5BA}
+.foot{margin-top:auto;padding-top:10px}
+.tabs{height:52px;border-top:1px solid #1D394A;background:#0A1922;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-family:B5;font-size:10px;color:#7EA5BA;flex-shrink:0}
+.tabs .on{color:#38BDF8;font-family:B6}
+body{width:410px}</style></head><body><h1>79 · Fluxo de treino — Tela 4: Editar valor (Decidido: 3+)</h1><p class="intro">Contexto do campo, série e exercício no topo; visor largo em surface0 (sem data após "+5 kg"); barra simétrica "− 2,5 kg" / "+ 2,5 kg" acima do teclado numérico tátil.</p><div class="grid"><div class="col"><div class="ct">3+ · Editar carga (Aprovado)</div><div class="cs">Decisão do usuário: visor largo + barra −/+ embaixo + diff limpo ("+5 kg", sem a data).</div><div class="phone"><div class="sb"><span>10:29</span><span>5G · 90%</span></div><div class="content">
+        <div class="row" style="gap:10px;padding:4px 0 0">
+          <div class="btn-box btn-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+          <div style="min-width:0">
+            <div style="font-family:B6;font-size:15.5px;line-height:1.15">Carga · 2ª série</div>
+            <div class="trunc" style="font-size:12px;color:#7EA5BA">Agachamento livre</div>
+          </div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px">
+          <div class="well" style="padding:18px 16px 20px;border-radius:18px;display:flex;flex-direction:column;align-items:center">
+            <div class="between" style="width:100%;font-family:B6;font-size:10.5px;letter-spacing:.05em">
+              <span style="color:#7EA5BA">PESO TOTAL</span>
+              <span style="color:#34D399">+5 kg</span>
+            </div>
+            <div class="row" style="align-items:baseline;gap:8px;margin-top:8px">
+              <div class="row"><span class="num" style="font-size:70px;line-height:1">85</span><span style="width:3.5px;height:52px;margin-left:5px;border-radius:2px;background:#38BDF8;display:inline-block"></span></div>
+              <span style="font-family:B5;font-size:22px;color:#7EA5BA">kg</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="card" style="height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:18px;color:#38BDF8">− 2,5 kg</div>
+            <div class="card" style="height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:18px;color:#38BDF8">+ 2,5 kg</div>
+          </div>
+        </div>
+        <div style="margin:0 -18px -14px;padding:10px 10px 16px;background:#0A1922;border-top:1px solid #1D394A;display:flex;gap:6px">
+          <div style="flex:3;display:flex;flex-direction:column;gap:6px">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">1</div><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">2</div><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">3</div></div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">4</div><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">5</div><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">6</div></div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">7</div><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">8</div><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">9</div></div>
+            <div><div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">0</div></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+            <div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></div>
+            <div style="height:46px;background:#10232E;border:1px solid #1D394A;border-radius:11px;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:19px">,</div>
+            <div style="flex:1;border-radius:11px;background:#0284C7;color:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:B6;font-size:13.5px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>OK</span></div>
+          </div>
+        </div>
+      </div></div></div></div></body></html>

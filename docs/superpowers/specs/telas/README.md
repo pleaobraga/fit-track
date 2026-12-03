@@ -88,6 +88,15 @@ Atualizado em 30/11/2026.
 | [73-anterior-e-proximo-no-fim](73-anterior-e-proximo-no-fim.html) | Anterior e próximo no fim do menu | Decidido: quadro 2, em amarelo (1.3.1) |
 | [74-cartao-blocos-tateis](74-cartao-blocos-tateis.html) | Cartão da série em dois blocos táteis simétricos, seletor de tipo rebaixado e rodapés separados | Decidido: opção B (1.3.2) |
 | [75-tema-oceano](75-tema-oceano.html) | Tema Oceano (padrão, azul-marinho com turquesa-água) e seletor de tema em Configurações preservando o Clássico | Decidido (1.3.2) |
+| [76-fluxo-hoje](76-fluxo-hoje.html) | Fluxo de treino · Tela 1 (Hoje): cartão principal B2 com tiles coloridos e lista "Outras fichas" com ícone da ficha (v3 opção 3) | Decidido (próxima entrega) |
+| [77-fluxo-conferir-treino](77-fluxo-conferir-treino.html) | Fluxo de treino · Tela 2 (Conferir o treino): A1 — seletor de Local largo, faixa dividida "N exercícios \| ~X min" e halteres reais (MiniPlates) | Decidido (próxima entrega) |
+| [78-fluxo-registrar-serie](78-fluxo-registrar-serie.html) | Fluxo de treino · Tela 3 (Registrar série): 2B+ (pílula "Pausar", ••• com caixa, mini-cartões na barra de halteres) e D2+ (exercício concluído com tags coloridas) | Decidido (próxima entrega) |
+| [79-fluxo-editar-valor](79-fluxo-editar-valor.html) | Fluxo de treino · Tela 4 (Editar valor): 3+ — contexto no topo, visor largo sem data após a diferença, barra −/+ embaixo e teclado numérico tátil | Decidido (próxima entrega) |
+| [80-fluxo-resumo-treino](80-fluxo-resumo-treino.html) | Fluxo de treino · Tela 5 (Resumo do treino em andamento): painel 1C (Local + 3 blocos com ícones ao lado dos valores) + cartões D2 (halteres deitados mini recolhidos com botão "Cargas ⌄" que expande as tabelas no lugar) | Decidido (ajustado na 82) |
+| [81-fluxo-treino-encerrado](81-fluxo-treino-encerrado.html) | Fluxo de treino · Tela 6 (Treino encerrado): Opção 1 + D2 — selo "Feito", painel 1C com Horário editável, "Ver análise deste treino ›" no rodapé do painel e cartões D2 expansíveis | Decidido (ajustado na 82) |
+| [82-fluxo-resumo-e-encerrado-halteres-77](82-fluxo-resumo-e-encerrado-halteres-77.html) | Ajuste nas telas 80 e 81: unifica os halteres no formato/tamanho da tela 77 (19×12, preenchidos/vazados/halo) acompanhados da contagem de séries ("1 aquec. · 3 trab.") ao lado da pílula "Cargas ⌄" | Decidido (próxima entrega) |
+| [83-fluxo-encerrado-excluir](83-fluxo-encerrado-excluir.html) | Ajuste na tela 81/82 (Treino encerrado): tira o botão vermelho "Excluir treino" do rodapé e move para o menu ••• no canto superior direito (junto com Ajustar horário e Trocar local); selo "Feito" vai ao lado de B1 no cartão | Decidido: opção 1 (próxima entrega) |
+| [84-fluxo-encerrado-analise-espaco](84-fluxo-encerrado-analise-espaco.html) | Teste de espaçamento extra em "Ver análise deste treino" na Tela 6 (botão interno com margem vs cartão separado) | Descartado — mantido o quadro 83 opção 1 |
 
 Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
 

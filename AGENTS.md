@@ -30,6 +30,13 @@ The current release is `v1.3.2` (versionCode 12). See "Project status" in `READM
 - `docs/superpowers/specs/telas/`: the mockups, as HTML at the real dp sizes plus a PNG of each. `telas/README.md` lists every mockup and what was decided about it.
 - `docs/superpowers/plans/`: the implementation plans of the deliveries and parts.
   - Part 5 (places screen and routine per place, `1.4.0`) is planned but **on hold until the user says to start**.
+  - **Workout flow UI/UX redesign (`telas/76`–`84`)** is **fully decided** (all 6 screens approved before implementation):
+    - Tela 1 · Hoje (`76`): **decided** (main card **B2**, "Outras fichas" **v3 option 3** with routine icon).
+    - Tela 2 · Conferir o treino (`77`): **decided** (**A1** — full-width `Local` selector, split `N exercícios | ~X min` bar, real `MiniPlates` dumbbells, direct `⇄` / `✕` buttons).
+    - Tela 3 · Registrar série (`78`): **decided** (**2B+** pill `|| Pausar` + boxed `•••` + mini-card `PlateBar`, approved `SetCard` from `74`, and **D2+** centered `ExerciseDoneCard` with colored warm-up/work tags).
+    - Tela 4 · Editar valor (`79`): **decided** (**3+** — context header, full-width display without date after diff, wide `− / +` bar above tactile `NumberPad`).
+    - Tela 5 · Resumo do treino (`80`, refined in `82`): **decided** (**1C + D2 with `77` dumbbells & set counts** — top panel with `Local` + 3 separate blocks with icons next to `Início`, `Tempo`, `Descanso`; exercise cards collapsed by default with `77`-style 19×12 lying-down dumbbells filled/outlined/halo + set count text + `Cargas ⌄` pill expanding load/reps tables in place).
+    - Tela 6 · Treino encerrado (`81`, refined in `82` & `83`; `84` discarded): **decided** (**83 Option 1 + D2 with `77` dumbbells & set counts** — mirrors Tela 5 with `•••` button in top-right opening `OptionSheet` for `Ajustar horário`, `Trocar local`, and `Excluir treino` (removed from screen bottom); `✓ Feito` badge next to `B1` in card header; 1C panel with editable `Horário` and `Ver análise deste treino ›` in card footer; expandable exercise cards with `77` dumbbells + set count; polished `NotDoneCard`).
 
 ## How the user works (keep to it)
 

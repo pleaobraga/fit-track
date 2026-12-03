@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
 import { colors } from '@/theme/tokens';
 
 import { UNIT_TEXT_INSET, UNIT_WIDTH, ValueStepper } from './ValueStepper';
 
 const noop = () => undefined;
+const timeProps = { stepGrams: 2500, editingText: null, onChange: noop, onPressValue: noop };
 
 it('steps the load by the configured step and writes it on the buttons', async () => {
   const onChange = jest.fn();
@@ -19,8 +21,8 @@ it('steps the load by the configured step and writes it on the buttons', async (
       onPressValue={noop}
     />,
   );
-  expect(screen.getByText('+2,5')).toBeOnTheScreen();
-  expect(screen.getByText('−2,5')).toBeOnTheScreen();
+  expect(screen.queryByText('+2,5')).toBeNull();
+  expect(screen.queryByText('−2,5')).toBeNull();
   expect(screen.getByText('65')).toBeOnTheScreen();
   expect(screen.getByText('kg')).toBeOnTheScreen();
   await fireEvent.press(screen.getByLabelText('Aumentar carga'));
@@ -87,9 +89,6 @@ it('steps the load by 10 kg within 0 and 999,9 kg', async () => {
     />
   );
   const { rerender } = await render(stepper(65000));
-  expect(screen.getByText('+10')).toBeOnTheScreen();
-  expect(screen.getByText('−10')).toBeOnTheScreen();
-
   await fireEvent.press(screen.getByLabelText('Aumentar carga'));
   expect(onChange).toHaveBeenLastCalledWith(75000);
   await fireEvent.press(screen.getByLabelText('Diminuir carga'));
@@ -136,8 +135,6 @@ it('keeps reps between 1 and 999', async () => {
       onPressValue={noop}
     />,
   );
-  expect(screen.getByText('+1')).toBeOnTheScreen();
-  expect(screen.getByText('−1')).toBeOnTheScreen();
   expect(screen.getByText('reps')).toBeOnTheScreen();
   expect(screen.getByText('10')).toHaveStyle({ color: colors.reps });
   await fireEvent.press(screen.getByLabelText('Aumentar repetições'));
@@ -232,7 +229,7 @@ it('shows the text being typed instead of the value', async () => {
   expect(screen.getByText('kg')).toBeOnTheScreen();
 });
 
-it('keeps the stepper labels on the buttons and on the number', async () => {
+it('keeps the stepper labels on the halves of the block and on the number', async () => {
   const { rerender } = await render(
     <ValueStepper
       mode="load"
@@ -262,7 +259,7 @@ it('keeps the stepper labels on the buttons and on the number', async () => {
   expect(screen.getByLabelText('Repetições, 10, toque para digitar')).toBeOnTheScreen();
 });
 
-it('draws the step buttons 56 by 56 at the edges of the row', async () => {
+it('draws the steps as one grey block of "+" over "−", each half 56 by 48, at the right edge', async () => {
   await render(
     <ValueStepper
       mode="load"
@@ -273,9 +270,33 @@ it('draws the step buttons 56 by 56 at the edges of the row', async () => {
       onPressValue={noop}
     />,
   );
+  const block = screen.getByTestId('load-steps');
+  expect(block).toHaveStyle({ width: 56, backgroundColor: colors.surface2, overflow: 'hidden' });
   for (const label of ['Diminuir carga', 'Aumentar carga']) {
-    expect(screen.getByLabelText(label)).toHaveStyle({ width: 56, height: 56 });
+    expect(screen.getByLabelText(label)).toHaveStyle({ width: 56, height: 48 });
   }
+  // "+" on top, "−" below, with a thin line between them and no step number.
+  const halves = within(block).getAllByRole('button');
+  expect(halves.map((half) => half.props.accessibilityLabel)).toEqual([
+    'Aumentar carga',
+    'Diminuir carga',
+  ]);
+  expect(within(halves[0] as never).getByText('+')).toHaveStyle({ color: colors.accent });
+  expect(within(halves[1] as never).getByText('−')).toHaveStyle({ color: colors.accent });
+  expect(screen.getByTestId('load-steps-line')).toHaveStyle({
+    height: 1,
+    backgroundColor: colors.line3,
+    marginHorizontal: 10,
+  });
+});
+
+it('disables "+" at the top limit and "−" at the bottom limit, and nothing else', async () => {
+  const { rerender } = await render(<ValueStepper mode="reps" value={999} {...timeProps} />);
+  expect(screen.getByLabelText('Aumentar repetições')).toBeDisabled();
+  expect(screen.getByLabelText('Diminuir repetições')).toBeEnabled();
+  await rerender(<ValueStepper mode="reps" value={1} {...timeProps} />);
+  expect(screen.getByLabelText('Aumentar repetições')).toBeEnabled();
+  expect(screen.getByLabelText('Diminuir repetições')).toBeDisabled();
 });
 
 it('draws the unit in its own fixed-width column right after the number', async () => {
@@ -340,15 +361,11 @@ it('keeps a 3-digit load and 999 reps on one line', async () => {
   expect(reps).toHaveProp('adjustsFontSizeToFit', true);
 });
 
-const timeProps = { stepGrams: 2500, editingText: null, onChange: noop, onPressValue: noop };
-
 it('steps the time by 5 seconds within 1 and 5999', async () => {
   const onChange = jest.fn();
   const { rerender } = await render(
     <ValueStepper mode="seconds" value={32} {...timeProps} onChange={onChange} />,
   );
-  expect(screen.getByText('+5')).toBeOnTheScreen();
-  expect(screen.getByText('−5')).toBeOnTheScreen();
   expect(screen.getByText('0:32')).toHaveStyle({ color: colors.text });
   expect(screen.getByText('min')).toBeOnTheScreen();
   expect(screen.queryByText('s')).toBeNull();
@@ -577,12 +594,171 @@ it('starts the text of a plain unit and of the unit selector at the same x', asy
       />
     </>,
   );
-  expect(within(screen.getByTestId('load-unit')).getByText('kg')).toHaveStyle({
-    marginLeft: UNIT_TEXT_INSET,
-  });
+  expect(screen.getByTestId('load-unit-text')).toHaveStyle({ marginLeft: UNIT_TEXT_INSET });
+  expect(within(screen.getByTestId('load-unit-text')).getByText('kg')).toBeOnTheScreen();
   // The selector's border plus its left padding put its text at the same inset.
   const selector = screen.getByLabelText('Medida desta série: repetições');
   const style = StyleSheet.flatten(selector.props.style);
   expect(style).toMatchObject({ borderWidth: 1, paddingLeft: 6 });
   expect(Number(style.borderWidth) + Number(style.paddingLeft)).toBe(UNIT_TEXT_INSET);
+});
+
+describe('the difference to last time', () => {
+  const up: ValueDiff = {
+    field: 'load',
+    direction: 'up',
+    text: '1 kg',
+    spoken: '1 kg a mais',
+  };
+  const down: ValueDiff = {
+    field: 'load',
+    direction: 'down',
+    text: '2,5 kg',
+    spoken: '2,5 kg a menos',
+  };
+
+  it('shows a green triangle and the amount just left of the number', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} diff={up} />);
+    const diff = screen.getByTestId('load-diff');
+    expect(within(diff).getByTestId('diff-up')).toHaveStyle({ borderBottomColor: colors.up });
+    expect(within(diff).getByText('1 kg')).toHaveStyle({ color: colors.up });
+    // On the number's own line, with a margin of 12 before it, and before it in the row.
+    expect(diff).toHaveStyle({ flexDirection: 'row', marginRight: 12 });
+    const content = screen.getByTestId('load-content');
+    expect(content).toHaveStyle({ flexDirection: 'row', alignItems: 'center' });
+    expect(
+      content.children.map((child) => (typeof child === 'string' ? child : child.props.testID)),
+    ).toEqual(['load-diff', 'load-digits']);
+  });
+
+  it('shows a red triangle for a value that went down', async () => {
+    await render(<ValueStepper mode="load" value={100000} {...timeProps} diff={down} />);
+    const diff = screen.getByTestId('load-diff');
+    expect(within(diff).getByTestId('diff-down')).toHaveStyle({ borderTopColor: colors.danger });
+    expect(within(diff).getByText('2,5 kg')).toHaveStyle({ color: colors.danger });
+  });
+
+  it('shows nothing when there is no difference', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} diff={null} />);
+    expect(screen.queryByTestId('load-diff')).toBeNull();
+    expect(screen.queryByTestId('diff-up')).toBeNull();
+    expect(screen.queryByTestId('diff-down')).toBeNull();
+  });
+
+  it('shows nothing when no difference is given at all', async () => {
+    await render(<ValueStepper mode="reps" value={10} {...timeProps} />);
+    expect(screen.queryByTestId('reps-diff')).toBeNull();
+  });
+
+  it('tells the difference to screen readers in the label of the value, and nowhere else', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} diff={up} />);
+    expect(
+      screen.getByLabelText('Carga, 14 kg, 1 kg a mais que na última vez, toque para digitar'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Carga, 14 kg, toque para digitar')).toBeNull();
+  });
+
+  it('says "a menos" for a drop, for reps and for time', async () => {
+    const reps: ValueDiff = {
+      field: 'reps',
+      direction: 'down',
+      text: '1 rep',
+      spoken: '1 repetição a menos',
+    };
+    const seconds: ValueDiff = {
+      field: 'seconds',
+      direction: 'up',
+      text: '0:05',
+      spoken: '5 segundos a mais',
+    };
+    const { rerender } = await render(
+      <ValueStepper mode="reps" value={9} {...timeProps} onPressUnit={noop} diff={reps} />,
+    );
+    expect(
+      screen.getByLabelText(
+        'Repetições, 9, 1 repetição a menos que na última vez, toque para digitar',
+      ),
+    ).toBeOnTheScreen();
+    await rerender(
+      <ValueStepper mode="seconds" value={65} {...timeProps} onPressUnit={noop} diff={seconds} />,
+    );
+    expect(
+      screen.getByLabelText(
+        'Tempo, 1 min 5 s, 5 segundos a mais que na última vez, toque para digitar',
+      ),
+    ).toBeOnTheScreen();
+    expect(within(screen.getByTestId('seconds-diff')).getByText('0:05')).toBeOnTheScreen();
+  });
+
+  it('keeps the unit column where it is, whatever the difference', async () => {
+    await render(<ValueStepper mode="reps" value={10} {...timeProps} diff={up} />);
+    expect(screen.getByTestId('reps-unit')).toHaveStyle({ width: UNIT_WIDTH });
+    // The difference hangs from the number: it does not narrow the unit column or the number box.
+    expect(screen.getByTestId('reps-number')).toHaveStyle({ flex: 1, alignItems: 'flex-end' });
+    expect(screen.getByTestId('reps-diff')).toHaveStyle({ flexShrink: 0 });
+  });
+
+  it('is kept while the pad is open on the field', async () => {
+    await render(
+      <ValueStepper mode="load" value={14000} {...timeProps} editingText="15" diff={up} />,
+    );
+    expect(screen.getByTestId('load-diff')).toBeOnTheScreen();
+    expect(screen.getByText('15')).toBeOnTheScreen();
+  });
+});
+
+describe('the line under the load', () => {
+  const line = <Text>linha</Text>;
+  const layout = (width: number, height = 20, x = 0) => ({
+    nativeEvent: { layout: { x, y: 0, width, height } },
+  });
+  /** The measures of the card at 360 dp: a 224 wide box, the unit column from 160, "kg" 12 in, 19 wide. */
+  async function measure(numberWidth: number, lineWidth: number) {
+    await fireEvent(screen.getByTestId('load-unit'), 'layout', layout(64, 56, 160));
+    await fireEvent(screen.getByTestId('load-unit-text'), 'layout', layout(19, 22, 12));
+    await fireEvent(screen.getByTestId('load-digits'), 'layout', layout(numberWidth, 54));
+    await fireEvent(screen.getByTestId('load-line'), 'layout', layout(lineWidth));
+  }
+
+  it('sits under the value, inside the group the step block centres on', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} under={line} />);
+    expect(screen.getByText('linha')).toBeOnTheScreen();
+    const group = screen.getByTestId('load-group');
+    expect(within(group).getByTestId('load-value')).toBeOnTheScreen();
+    expect(within(group).getByTestId('load-line')).toBeOnTheScreen();
+    // The step block is outside the group and centred on it by the row.
+    expect(within(group).queryByTestId('load-steps')).toBeNull();
+    expect(screen.getByTestId('load-row')).toHaveStyle({ alignItems: 'center' });
+  });
+
+  it('puts a narrow number’s line against the end of "kg"', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} under={line} />);
+    await measure(34, 100);
+    // The centred line would end at 193; "kg" ends at 160 + 12 + 19 = 191, so it ends there.
+    expect(screen.getByTestId('load-line')).toHaveStyle({ marginLeft: 91 });
+  });
+
+  it('centres a wide number’s line under it', async () => {
+    await render(<ValueStepper mode="load" value={102500} {...timeProps} under={line} />);
+    await measure(85, 80);
+    expect(screen.getByTestId('load-line')).toHaveStyle({ marginLeft: 77.5 });
+  });
+
+  it('moves with the number as it changes width', async () => {
+    await render(<ValueStepper mode="load" value={102500} {...timeProps} under={line} />);
+    await measure(85, 80);
+    await fireEvent(screen.getByTestId('load-digits'), 'layout', layout(34, 54));
+    expect(screen.getByTestId('load-line')).toHaveStyle({ marginLeft: 103 });
+  });
+
+  it('never lets the line grow past the end of "kg"', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} under={line} />);
+    await measure(34, 100);
+    expect(screen.getByTestId('load-line')).toHaveStyle({ maxWidth: 191 });
+  });
+
+  it('is not drawn under reps or time', async () => {
+    await render(<ValueStepper mode="reps" value={10} {...timeProps} />);
+    expect(screen.queryByTestId('reps-line')).toBeNull();
+  });
 });

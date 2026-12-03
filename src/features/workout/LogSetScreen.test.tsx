@@ -514,35 +514,53 @@ describe('LogSetScreen', () => {
     await conclude();
 
     expect(screen.queryByText(/de hoje/)).not.toBeOnTheScreen();
-    expect(screen.getByLabelText('Carga, 75 kg, toque para digitar')).toBeOnTheScreen();
-    // The line now compares the card with the same set last time: 72,5 × 8.
-    expect(screen.getByText('última vez 72,5 kg × 8')).toBeOnTheScreen();
+    // The set compares with the same set last time: 72,5 × 8, so 75 is 2,5 kg more.
+    expect(
+      screen.getByLabelText('Carga, 75 kg, 2,5 kg a mais que na última vez, toque para digitar'),
+    ).toBeOnTheScreen();
   });
 
-  it('shows "última vez 25 kg × 10", "2,5 kg" after an up triangle in the green and "1 rep" after a down triangle in the red, read as one sentence', async () => {
+  it('has no "última vez" phrase on the card, and no "+2,5" or "−2,5" buttons', async () => {
+    await renderLogSet(fixture({ afterEarlier: true }));
+
+    expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^última vez/)).not.toBeOnTheScreen();
+    expect(screen.queryByText('+2,5')).not.toBeOnTheScreen();
+    expect(screen.queryByText('−2,5')).not.toBeOnTheScreen();
+    expect(screen.queryByText('+1')).not.toBeOnTheScreen();
+    expect(screen.getAllByText('+')).toHaveLength(2);
+    expect(screen.getAllByText('−')).toHaveLength(2);
+  });
+
+  it('shows "2,5 kg" after an up triangle in the green and "1 rep" after a down triangle in the red, left of each number, and tells them in the labels of the numbers', async () => {
     const setup = fixture({ afterEarlier: true });
     await renderLogSet(setup);
 
-    expect(screen.getByText('última vez 25 kg × 10')).toBeOnTheScreen();
-    expect(screen.getByLabelText('última vez 25 kg, 10 repetições')).toBeOnTheScreen();
+    // The first set is the same as last time: no difference anywhere.
     expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('diff-down')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Carga, 25 kg, toque para digitar')).toBeOnTheScreen();
 
     await press('Aumentar carga');
     await press('Diminuir repetições');
 
-    expect(screen.getByTestId('diff-up')).toHaveStyle({ borderBottomColor: colors.up });
-    expect(screen.getByText('2,5 kg')).toHaveStyle({ color: colors.up });
-    expect(screen.getByTestId('diff-down')).toHaveStyle({ borderTopColor: colors.danger });
-    expect(screen.getByText('1 rep')).toHaveStyle({ color: colors.danger });
-    expect(screen.getByText('última vez 25 kg × 10')).toHaveStyle({ color: colors.textMuted });
+    const load = within(screen.getByTestId('load-diff'));
+    expect(load.getByTestId('diff-up')).toHaveStyle({ borderBottomColor: colors.up });
+    expect(load.getByText('2,5 kg')).toHaveStyle({ color: colors.up });
+    const reps = within(screen.getByTestId('reps-diff'));
+    expect(reps.getByTestId('diff-down')).toHaveStyle({ borderTopColor: colors.danger });
+    expect(reps.getByText('1 rep')).toHaveStyle({ color: colors.danger });
+    expect(
+      screen.getByLabelText('Carga, 27,5 kg, 2,5 kg a mais que na última vez, toque para digitar'),
+    ).toBeOnTheScreen();
     expect(
       screen.getByLabelText(
-        'última vez 25 kg, 10 repetições; hoje 2,5 kg a mais, 1 repetição a menos',
+        'Repetições, 9, 1 repetição a menos que na última vez, toque para digitar',
       ),
     ).toBeOnTheScreen();
-    // The triangles are drawn, not typed.
+    // The triangles are drawn, not typed, and nothing says "última vez" aloud on its own.
     expect(screen.queryByText(/[▲▼]/)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^última vez/)).not.toBeOnTheScreen();
   });
 
   it('writes "2 reps" in the plural, and drops the triangle when the value comes back to last time’s', async () => {
@@ -557,7 +575,7 @@ describe('LogSetScreen', () => {
     await press('Diminuir repetições');
     await press('Diminuir repetições');
     expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
-    expect(screen.getByText('última vez 25 kg × 10')).toBeOnTheScreen();
+    expect(screen.queryByTestId('reps-diff')).not.toBeOnTheScreen();
   });
 
   it('follows the number being typed on the pad', async () => {
@@ -579,15 +597,15 @@ describe('LogSetScreen', () => {
     expect(screen.getByTestId('diff-down')).toBeOnTheScreen();
   });
 
-  it('shows "última vez --" on the first time of an exercise, and only the last time when nothing changed', async () => {
+  it('shows no difference on the first time of an exercise, whatever the numbers', async () => {
     const first = fixture();
     await renderLogSet(first);
 
-    expect(screen.getByText('última vez --')).toBeOnTheScreen();
-    expect(screen.getByLabelText('sem registro da última vez')).toBeOnTheScreen();
+    expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
     await press('Aumentar carga');
     expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('diff-down')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('load-diff')).not.toBeOnTheScreen();
   });
 
   it('types a load on the number pad and confirms it with OK', async () => {
@@ -2483,7 +2501,7 @@ describe('LogSetScreen', () => {
     it('shows no pause, swap or skip in an ended workout', async () => {
       const setup = endedFixture(true);
       const running = await renderLogSet(setup);
-      expect(screen.getByText(/última vez/)).toBeOnTheScreen();
+      expect(screen.getByLabelText('Aumentar carga')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Pausar treino' })).toBeOnTheScreen();
       await running.unmount();
       finishWorkout(setup.db, setup.workoutId);
@@ -2497,8 +2515,8 @@ describe('LogSetScreen', () => {
       expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Pular' })).not.toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Editar exercício' })).not.toBeOnTheScreen();
-      // The line is there while correcting too.
-      expect(screen.getByText(/última vez/)).toBeOnTheScreen();
+      // The values and the step block are there while correcting too.
+      expect(screen.getByLabelText('Aumentar carga')).toBeOnTheScreen();
       expect(screen.getByLabelText('Ir para o próximo exercício, Voador')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
 
@@ -3110,7 +3128,11 @@ describe('LogSetScreen: sets measured by time', () => {
     await press('Diminuir tempo');
     await press('OK');
 
-    expect(screen.getByLabelText('Tempo, 40 s, toque para digitar')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        'Tempo, 40 s, 10 segundos a menos que na última vez, toque para digitar',
+      ),
+    ).toBeOnTheScreen();
     expect(loadField('0')).toBeOnTheScreen();
     expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
     expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
@@ -3305,20 +3327,24 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(screen.getByLabelText('Tempo, 25 s, toque para digitar')).toBeOnTheScreen();
   });
 
-  it('shows the last time line with the time marked, with "0:05" after the up triangle', async () => {
+  it('shows "0:05" after the up triangle, left of the time marked, and no "última vez" phrase', async () => {
     await renderLogSet(timedFixture({ lastTime: true }));
 
     await markByTyping('5', '5');
 
-    expect(screen.getByText('última vez 0:50')).toBeOnTheScreen();
-    expect(screen.getByTestId('diff-up')).toBeOnTheScreen();
-    expect(screen.getByText('0:05')).toBeOnTheScreen();
+    expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
+    expect(within(screen.getByTestId('seconds-diff')).getByTestId('diff-up')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('seconds-diff')).getByText('0:05')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Tempo, 55 s, 5 segundos a mais que na última vez, toque para digitar'),
+    ).toBeOnTheScreen();
   });
 
-  it('shows "última vez --" with the time marked on the first time of an exercise', async () => {
+  it('shows no difference with the time marked on the first time of an exercise', async () => {
     await renderLogSet(timedFixture());
     await markByTyping('3', '0');
-    expect(screen.getByText('última vez --')).toBeOnTheScreen();
+    expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('seconds-diff')).not.toBeOnTheScreen();
   });
 
   it('drops the running stopwatch when leaving for the summary or another exercise', async () => {
@@ -3472,7 +3498,7 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(loadField('5')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Iniciar cronômetro' })).not.toBeOnTheScreen();
     expect(unitSelector('tempo')).toBeOnTheScreen();
-    expect(screen.getByText(/última vez/)).toBeOnTheScreen();
+    expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
     const save = () => screen.getByRole('button', { name: 'Salvar correção' });
     expect(save()).toBeDisabled();
 

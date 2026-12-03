@@ -1,0 +1,134 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+body{margin:0;background:#2a2b2e;font-family:B4,Arial,sans-serif;color:#F2F0EA;padding:24px 24px 32px;width:800px}
+.grid{display:flex;gap:22px;flex-wrap:wrap}
+.t{font-family:B6;font-size:17px;width:360px}.s{color:#aaa;font-size:13px;margin:4px 0 12px;width:360px;height:116px}
+/* the phone: the S23's 360 x 699 dp, measured on the emulator (status bar on top, three buttons below) */
+.phone{position:relative;width:360px;height:699px;background:#000;border-radius:18px;overflow:hidden}
+.sb{position:absolute;top:0;left:0;right:0;height:46px;font-family:B5;font-size:15px;padding:13px 0 0 18px;box-sizing:border-box}
+.nb{position:absolute;bottom:0;left:0;right:0;height:48px;background:#e8e8e8;display:flex;justify-content:space-around;align-items:center;color:#666;font-size:18px}
+.hdr{position:absolute;top:52.7px;left:20px;right:20px;height:44px;display:flex;align-items:center;justify-content:space-between;z-index:2}
+.ob{height:44px;border:1.5px solid #3a3b40;border-radius:16px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:16px;padding:0 16px;gap:10px}
+.sq{width:44px;padding:0}
+.pause{display:flex;gap:4px}.pause i{width:6px;height:18px;background:#F2F0EA;border-radius:1.5px}
+.scroll{position:absolute;top:96.7px;left:20px;right:20px;bottom:132.3px;overflow:hidden}
+.navr{height:30px;display:flex;align-items:center;gap:8px;margin-top:12px}
+.ar{width:30px;height:30px;border:1.5px solid #3a3b40;border-radius:10px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#F2F0EA;font-size:15px}
+.navt{color:#B9BBBF;font-family:B5;font-size:15px}
+.chip{background:#202224;border-radius:10px;padding:2px 8px;color:#B9BBBF;font-family:B5;font-size:13px;white-space:nowrap}
+.title{font-family:BC6;font-size:30px;line-height:34px}
+.ser{display:flex;align-items:center;justify-content:space-between;height:44px}
+.sert{font-size:15px;color:#B9BBBF;font-family:B5}.sert b{color:#F2B824;font-weight:normal}
+.dots{letter-spacing:2px;font-size:14px}
+.bars{display:flex;margin-top:8px}
+.cell{width:78px;display:flex;flex-direction:column;align-items:center}
+.ic{height:42px;display:flex;align-items:center;justify-content:center}
+.lab{font-family:B5;font-size:14px;color:#F2B824;margin-top:4px;height:17px;line-height:17px}
+.lab.add{color:#8C9096}
+.tb{width:78px;margin-top:5px;border-left:1px solid #2c2d30;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;text-align:center}
+.cell:nth-child(3) .tb{border-right:1px solid #2c2d30}
+.tb span{font-size:13px;color:#B9BBBF;padding:0 0 3px;border-bottom:1px solid #2c2d30}
+.tb em{font-style:normal;color:#5a5c60;font-size:14px;padding-top:2px}
+.cur .tb{background:#141516}.cur .tb span{color:#F2B824;font-family:B6}
+.cardgap{height:28px}
+.c{background:#141516;border-radius:18px;padding:16px 16px 20px;display:flex;flex-direction:column}
+.head{display:flex;align-items:center;gap:12px;height:40px}
+.ord{color:#F2B824;font-family:B6;font-size:16px;white-space:nowrap}
+.seg{flex:1;display:flex;background:#202224;border-radius:12px;padding:3px;height:34px;box-sizing:border-box}.opt{flex:1;text-align:center;color:#B9BBBF;font-family:B5;font-size:14px;line-height:28px}.on{background:#F2B824;color:#000;border-radius:10px;font-family:B6}
+.row{display:flex;align-items:center;height:97px}
+.grp{flex:1;display:flex;flex-direction:column;align-items:stretch;margin-right:8px}
+.line{display:flex;align-items:center}
+.num{flex:1;display:flex;justify-content:flex-end;align-items:center}
+.nw{display:flex;flex-direction:column;align-items:center}
+.n{font-family:BC6;font-size:46px;line-height:52px;border-bottom:2px dotted #4a4c50;white-space:nowrap}
+.unit{width:64px;flex-shrink:0;padding-left:5px;box-sizing:border-box;display:flex;align-items:center}
+.u{color:#8C9096;font-family:B5;font-size:16px;margin-left:7px}
+.sel{white-space:nowrap;border:1px solid #3a3b40;border-radius:8px;padding:3px 2px 3px 6px;color:#B9BBBF;font-family:B5;font-size:16px}
+.ty{margin-top:8px;font-size:14px}
+.blk{width:56px;border-radius:14px;background:#202224;overflow:hidden;flex-shrink:0}.blk .h{height:48px;display:flex;align-items:center;justify-content:center;color:#F2B824;font-family:B5;font-size:26px}.blk .sep{height:1px;background:#3a3b40;margin:0 10px}
+.foot{position:absolute;left:0;right:0;top:566.7px;height:84.3px;background:#000}
+.btn{position:absolute;left:20px;right:20px;top:8.6px;height:56px;background:#F2B824;color:#000;font-family:B6;font-size:18px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:12px}
+.mark{position:absolute;left:0;right:0;border-top:2px dashed #F08A7B;z-index:5}
+.mark span{position:absolute;right:6px;top:-20px;background:#F08A7B;color:#000;font-family:B6;font-size:11px;padding:1px 6px;border-radius:6px}
+/* tight card: 12 at the top and bottom, 8 between the parts */
+.tight .c{padding:12px 16px 12px}.tight .r1{margin-top:8px}.tight .r2{margin-top:8px}
+.small .ic{height:30px}.small .ic svg{transform:scale(.72)}
+.r2{margin-top:20px}.r1{margin-top:16px}
+
+.c2{background:#141516;border-radius:18px;padding:16px 16px 20px;display:flex;flex-direction:column}
+.vrow{display:flex;align-items:center;justify-content:center;min-height:56px}
+.d{font-family:B6;font-size:15px;margin-right:12px;white-space:nowrap}.up{color:#5FD4A8}.down{color:#F08A7B}
+.side{display:flex;gap:8px}.side>div{flex:1;display:flex;flex-direction:column;align-items:center}
+.side .d{margin:0 0 2px}
+.ed{position:absolute;top:96.7px;left:20px;right:20px;height:326px;display:flex;align-items:center;justify-content:space-between}
+.eb{width:64px;height:64px;border-radius:16px;background:#202224;display:flex;align-items:center;justify-content:center;color:#F2B824;font-family:B5;font-size:32px}
+.ev{display:flex;align-items:baseline;gap:8px}
+.ev .n2{font-family:BC6;font-size:64px;line-height:72px;display:flex;align-items:center}
+.caret{display:inline-block;width:3px;height:48px;background:#F2B824;margin-left:4px}
+.ev .u2{color:#8C9096;font-family:B5;font-size:20px}
+.pad{position:absolute;left:0;right:0;top:423px;height:228px;background:#000;padding:8px 8px;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;grid-template-rows:repeat(4,1fr);gap:6px}
+.k{background:#202224;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:B4;font-size:22px}
+.ok{background:#F2B824;color:#000;font-family:B6;grid-row:3/5;grid-column:4}
+.zero{grid-column:1/4}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.62);z-index:8}
+.sh{position:absolute;left:0;right:0;bottom:48px;background:#141516;border-radius:22px 22px 0 0;z-index:9;padding:22px 20px 18px}
+.sh h3{margin:0 0 14px;font-family:B6;font-size:18px;font-weight:normal}
+.it{display:flex;align-items:center;gap:12px;padding:4px 0;min-height:48px;border-bottom:1px solid #2a2b2e;box-sizing:border-box}
+.it .tl{width:40px;height:40px;border-radius:12px;background:#202224;display:flex;align-items:center;justify-content:center;color:#F2F0EA;font-size:18px;flex-shrink:0}
+.it .tx{flex:1;font-size:16px}.it .tx small{display:block;color:#B9BBBF;font-size:13px;margin-top:1px}
+.it.new .tl{background:#3a2e0a;color:#F2B824}.it.new .tx{color:#F2B824}
+.tg{width:44px;height:26px;border-radius:13px;background:#2a2b2e;position:relative}.tg:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#8C9096}
+.cl{margin-top:16px;height:50px;border-radius:16px;background:#202224;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:18px}
+</style></head><body><div class="grid">
+<div><div class="t">1 · cor de hoje (como na 69)</div><div class="s">"Exercício anterior" e "Próximo exercício" iguais às outras opções do menu.</div>
+<div class="phone">
+ <div class="sb">10:14</div>
+ <div class="hdr"><span class="ob">‹ <span>Resumo do treino</span></span><span class="ob sq"><span class="pause"><i></i><i></i></span></span></div>
+ <div class="scroll">
+  <div class="ser" style="margin-top:8px"><span class="title">Mesa flexora</span><span class="ob sq"><span class="dots">•••</span></span></div>
+  <div style="display:flex;align-items:center;gap:10px;height:22px"><span class="chip">Posterior de coxa</span><span class="sert">3 séries: <b>3 trab.</b></span></div>
+  <div class="bars" data-bars></div>
+  <div class="cardgap"></div>
+  <div class="c2"><div class="head"><span class="ord">1ª série</span><span class="seg"><span class="opt">Aquecimento</span><span class="opt on">Trabalho</span></span></div><div style="height:16px"></div><div class="side"><div><span class="d up">▲ 1 kg</span><span style="display:flex;align-items:center"><span class="n">42,5</span><span class="u">kg</span></span><span class="sel ty">peso total ⌄</span></div><div><span class="d up">▲ 1 rep</span><span style="display:flex;align-items:center"><span class="n">12</span><span class="sel" style="margin-left:6px">reps ⌄</span></span></div></div></div>
+ </div>
+ <div class="foot"><div class="btn">✓ Concluir série</div></div>
+ <div class="dim"></div><div class="sh"><h3>Mesa flexora</h3><div class="it"><span class="tl">‹</span><span class="tx">Exercício anterior<small>Cadeira extensora</small></span></div><div class="it"><span class="tl">›</span><span class="tx">Próximo exercício<small>Panturrilha em pé</small></span></div><div class="it"><span class="tl">⚙</span><span class="tx">Ajustes do aparelho<small>nenhum ajuste anotado</small></span></div><div class="it"><span class="tl">↺</span><span class="tx">Comparar com a última vez</span><span class="tg"></span></div><div class="it"><span class="tl">⇄</span><span class="tx">Trocar exercício</span></div><div class="it"><span class="tl">⏭</span><span class="tx">Pular exercício</span></div><div class="cl">Fechar</div></div><div class="nb">◀ ● ■</div>
+</div></div>
+<div><div class="t">2 · em amarelo (como na 65)</div><div class="s">"Exercício anterior" e "Próximo exercício" em amarelo, com o fundo do ícone amarelo escuro, para se destacarem das outras opções.</div>
+<div class="phone">
+ <div class="sb">10:14</div>
+ <div class="hdr"><span class="ob">‹ <span>Resumo do treino</span></span><span class="ob sq"><span class="pause"><i></i><i></i></span></span></div>
+ <div class="scroll">
+  <div class="ser" style="margin-top:8px"><span class="title">Mesa flexora</span><span class="ob sq"><span class="dots">•••</span></span></div>
+  <div style="display:flex;align-items:center;gap:10px;height:22px"><span class="chip">Posterior de coxa</span><span class="sert">3 séries: <b>3 trab.</b></span></div>
+  <div class="bars" data-bars></div>
+  <div class="cardgap"></div>
+  <div class="c2"><div class="head"><span class="ord">1ª série</span><span class="seg"><span class="opt">Aquecimento</span><span class="opt on">Trabalho</span></span></div><div style="height:16px"></div><div class="side"><div><span class="d up">▲ 1 kg</span><span style="display:flex;align-items:center"><span class="n">42,5</span><span class="u">kg</span></span><span class="sel ty">peso total ⌄</span></div><div><span class="d up">▲ 1 rep</span><span style="display:flex;align-items:center"><span class="n">12</span><span class="sel" style="margin-left:6px">reps ⌄</span></span></div></div></div>
+ </div>
+ <div class="foot"><div class="btn">✓ Concluir série</div></div>
+ <div class="dim"></div><div class="sh"><h3>Mesa flexora</h3><div class="it new"><span class="tl">‹</span><span class="tx">Exercício anterior<small>Cadeira extensora</small></span></div><div class="it new"><span class="tl">›</span><span class="tx">Próximo exercício<small>Panturrilha em pé</small></span></div><div class="it"><span class="tl">⚙</span><span class="tx">Ajustes do aparelho<small>nenhum ajuste anotado</small></span></div><div class="it"><span class="tl">↺</span><span class="tx">Comparar com a última vez</span><span class="tg"></span></div><div class="it"><span class="tl">⇄</span><span class="tx">Trocar exercício</span></div><div class="it"><span class="tl">⏭</span><span class="tx">Pular exercício</span></div><div class="cl">Fechar</div></div><div class="nb">◀ ● ■</div>
+</div></div>
+</div><script>
+function bell(on){var s=on?'#F2B824':'#4a4c50';return '<svg width="54" height="40" viewBox="0 0 54 40">'+(on?'<rect x="1" y="1" width="16" height="38" rx="6" fill="#3a2e0a"/><rect x="37" y="1" width="16" height="38" rx="6" fill="#3a2e0a"/>':'')+'<rect x="5" y="4" width="9" height="32" rx="3" fill="none" stroke="'+s+'" stroke-width="2.6"/><rect x="40" y="4" width="9" height="32" rx="3" fill="none" stroke="'+s+'" stroke-width="2.6"/><rect x="14" y="17" width="26" height="5" fill="'+s+'"/></svg>';}
+function add(){return '<svg width="40" height="34" viewBox="0 0 40 34"><rect x="2" y="2" width="9" height="30" rx="3" fill="none" stroke="#8C9096" stroke-width="1.8" stroke-dasharray="4 3"/><rect x="29" y="2" width="9" height="30" rx="3" fill="none" stroke="#8C9096" stroke-width="1.8" stroke-dasharray="4 3"/><path d="M14 17h12M20 11v12" stroke="#8C9096" stroke-width="1.8"/></svg>';}
+var cells='';for(var i=1;i<=3;i++){cells+='<div class="cell'+(i==1?' cur':'')+'"><div class="ic">'+bell(i==1)+'</div><div class="lab">trab. '+i+'</div><div class="tb"><span>carga</span><span>reps</span><em>–</em><em>–</em></div></div>';}
+cells+='<div class="cell"><div class="ic">'+add()+'</div><div class="lab add">série</div></div>';
+document.querySelectorAll('[data-bars]').forEach(function(b){b.innerHTML=cells;});
+var load='<div class="row r1"><div class="grp"><div class="line"><span class="num"><span class="nw"><span class="n">42,5</span></span></span><span class="unit"><span class="u">kg</span></span></div><div class="line"><span class="num"><span class="nw"><span class="sel ty">peso total ⌄</span></span></span><span class="unit"></span></div></div><div class="blk"><div class="h">+</div><div class="sep"></div><div class="h">−</div></div></div>';
+var reps='<div class="row r2"><div class="grp"><div class="line"><span class="num"><span class="n">12</span></span><span class="unit"><span class="sel">reps ⌄</span></span></div></div><div class="blk"><div class="h">+</div><div class="sep"></div><div class="h">−</div></div></div>';
+document.querySelectorAll('[data-card]').forEach(function(c){var o=c.getAttribute('data-card');
+ c.innerHTML=(o?'<div class="head"><span class="ord">'+o+'</span><span class="seg"><span class="opt">Aquecimento</span><span class="opt on">Trabalho</span></span></div>':'')+load+reps;
+ if(!o){c.querySelector('.r1').style.marginTop='0';}
+});
+document.fonts.ready.then(function(){document.querySelectorAll('.phone').forEach(function(p){
+ var c=p.querySelector('.c')||p.querySelector('.c2');if(!c)return;var pr=p.getBoundingClientRect(),cr=c.getBoundingClientRect();
+ var need=cr.bottom-pr.top+16, room=566.7+8.6; var short=Math.round(need-room);
+ var m=document.createElement('div');m.className='mark';m.style.top=(cr.bottom-pr.top)+'px';
+ m.innerHTML='<span>'+(short>0?'fim do cartão: faltam '+short:'cartão inteiro, respiro de '+(16-short))+'</span>';
+ p.appendChild(m);
+ p.parentNode.querySelector('.t').setAttribute('data-short',short);
+});});
+</script></body></html>

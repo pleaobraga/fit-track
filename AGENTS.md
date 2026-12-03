@@ -1,0 +1,104 @@
+# AGENTS.md
+
+Context for coding agents working on fit-track. Read this first, then the files it points to.
+
+## What this is
+
+An Android app, written in Expo / React Native and TypeScript, for logging weight-training workouts.
+It has routines with variations, warm-up and work sets, and a load and reps (or a time) for every set.
+It also does scheduling and a calendar, places (gyms) with machine settings, and analyses.
+All data is stored on the phone in SQLite, through Drizzle.
+There is a single user, who uses the app every day on a Samsung S23. A second phone, a Redmi, is behind on versions.
+
+The current release is `v1.3.1` (versionCode 11). See "Project status" in `README.md` for what each release added.
+
+## Before you touch code
+
+- **Other agents may be working at the same time.** Run `git status`, `git log --all --oneline -20` and `git worktree list` first. Do not overwrite, rebase or merge someone else's branch or worktree without asking the user.
+- **There is local working state that is not in git.** `.superpowers/` (git-ignored) holds the execution logs, the handoff note and helper tools:
+  - `.superpowers/sdd/RETOMAR.md`: the handoff note. Its top section is the latest state.
+  - `.superpowers/sdd/<date>-<part>/progress.md`: what was asked and decided, task by task.
+  - `.superpowers/tools/`: emulator helpers (`adbx.sh`, `tapt.sh`, `dbsnap.sh`, `render-mockup.sh`, `seed-emulator/`).
+- **Never "fix" product decisions on your own.** Every visible behaviour was decided by the user. If code and design seem to disagree, check the design documents (next section), then ask.
+
+## Where the decisions live
+
+- `docs/superpowers/specs/2026-11-30-fit-track-design.md`: the original behaviour rules.
+- `docs/superpowers/specs/2026-12-02-ajustes-depois-da-1.0-design.md`: every change since 1.0.
+  - Each rule is marked as _decidido_ (said by the user) or _proposta_ (filled in by an agent, still open to the user).
+  - When two lines disagree, the newer one wins. Superseded lines say so.
+- `docs/superpowers/specs/telas/`: the mockups, as HTML at the real dp sizes plus a PNG of each. `telas/README.md` lists every mockup and what was decided about it.
+- `docs/superpowers/plans/`: the implementation plans of the deliveries and parts.
+  - Part 5 (places screen and routine per place, `1.4.0`) is planned but **on hold until the user says to start**.
+
+## How the user works (keep to it)
+
+- The user decides by looking at mockups side by side, one screen at a time.
+  - For any visible change, draw it first as a new numbered mockup in `docs/superpowers/specs/telas/`. Put the options side by side, numbered, then wait for the choice.
+  - When the user asks for an adjustment to a mockup, make a **new** mockup with the before and after next to each other. Never overwrite a mockup the user has already seen.
+- Write each decision into the design document as soon as it is made, quoting the user, and mark it _decidido_ or _proposta_.
+- Visible app text is Brazilian Portuguese, exactly as decided. Code, comments, commit messages and these docs are in English.
+- Releases are tagged only when the user says so.
+- Library choices: start from the most established option, and show a table of age, usage and risk before switching.
+
+## Hard rules
+
+- **The phone holds real workout data.** Every new version must install over the old one without losing anything:
+  - Sign with the same release key. It lives outside the repo, in `~/.fit-track/` and `~/.gradle/gradle.properties`. Never print it and never commit it.
+  - Never uninstall the app on a phone.
+  - To change the schema, add a **new** migration under `drizzle/`. Never edit or rename one that was released. See "Database migrations" in `README.md`.
+- **This is a public repository.** Do not commit:
+  - personal data, real workout data, IP addresses or e-mail addresses;
+  - keys or keystores;
+  - APKs, `dist/`, `android/` or `.superpowers/`.
+
+  Commits use the GitHub noreply address that is set in the repository's local git config.
+
+- **Never use `--no-verify`.** The pre-commit hook runs `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, and all four must be clean.
+- **No visible scroll bar on any screen.** Use `showsVerticalScrollIndicator={false}` (or the horizontal one) on everything that scrolls.
+- **Target screen:** 360 × 699 dp of room for the app (the S23). The emulator AVD `fit-track-s23` is set to the same room by `scripts/emulator-s23-screen.sh`. Layouts must fit there; check them there.
+- Touch targets are at least 48 dp. Buttons whose screen or meaning changes under the finger ignore touches for 500 ms after the change. This guards against double taps; see `ACTION_CHANGE_GUARD_MS` and `footClock` in `src/features/workout/useFootGuard.ts`.
+
+## Layout of the code
+
+- `app/`: expo-router routes, kept thin. The screens live in `src/features/`.
+- `src/features/<area>/`: screens and hooks by area: `workout`, `routines`, `exercises`, `calendar`, `analysis`, `places`, `settings`, `today`.
+- `src/domain/`: pure logic, such as loads and load types, measures and time formatting, last time, progress and titles. It is heavily unit-tested.
+- `src/db/`: the Drizzle schema and the repositories.
+- `src/ui/`: shared components (`AppText`, `Icon`, `OptionSheet`, `Tag`, …).
+- `src/theme/tokens.ts`: colours, spacing, radius and typography. Use tokens, not raw values.
+- `drizzle/`: the migrations.
+- `scripts/`: `check-env.sh`, `build-apk.sh`, `install-apk.sh <ip:port>`, `emulator.sh`, `emulator-s23-screen.sh`.
+
+## Commands
+
+```bash
+pnpm install
+pnpm format:check && pnpm lint && pnpm typecheck && pnpm test   # what the hook runs
+bash scripts/build-apk.sh                       # release APK into dist/fit-track-<version>.apk (arm64)
+FITTRACK_ARCHS=x86_64 bash scripts/build-apk.sh # APK for the emulator
+bash scripts/emulator.sh                        # start the emulator (AVD fit-track-s23)
+bash scripts/install-apk.sh <ip:port>           # install on a phone over wireless debugging (adb install -r)
+```
+
+The emulator build writes the same file name as the release build, `dist/fit-track-<version>.apk`. Before building it, copy the phone APK of that version somewhere safe, and put it back afterwards.
+
+To install on a phone, the user provides the wireless-debugging address. Do not scan the network for it.
+
+## The set screen (the most used screen, changed in 1.3.1)
+
+`src/features/workout/LogSetScreen.tsx` is laid out like this (mockups 69 and 71):
+
+- The header has "‹ Resumo do treino" and the pause button. The pause icon is a filled two-bar icon in `src/ui/PauseIcon.tsx`.
+- Next come the exercise name and the ••• menu, then the muscle-group tag and the set count.
+- Then the dumbbell bar (`PlateBar`) with its table.
+- Then the set card (`SetCard`, `SetValue`), with load and reps or time side by side and no step buttons.
+- The foot has a single button (`LogSetFoot`).
+
+Tapping a number replaces the whole screen with `ValueEditScreen`:
+
+- The "‹" back arrow and the hardware back both discard what was typed.
+- Step buttons say their step ("−2,5", "+1", "−5 s").
+- The `NumberPad` sits at the bottom, and OK stores the value.
+
+Moving between exercises is done from the ••• menu (`exerciseMenu.ts`). "Exercício anterior" and "Próximo exercício" sit at the end of it, in the accent colour.

@@ -6,7 +6,7 @@ An Android app for logging weight-training workouts: routines with variations, w
 
 ## Project status
 
-Released as `v1.2.2`. The five deliveries:
+Released as `v1.3.0`. The five deliveries:
 
 1. App foundation, exercises and routines (done, released as `v0.1.0`)
 2. Workout logging (done, released as `v0.2.0`)
@@ -14,7 +14,7 @@ Released as `v1.2.2`. The five deliveries:
 4. Changes to the workout screens: custom variation names, editing the exercises of a workout in progress, sets measured by time with a stopwatch, toasts (done, released as `v0.4.0`)
 5. Analysis: the history of workouts with their work, the analysis of one workout, the evolution of an exercise in charts and in numbers (with its position in the workout), CSV export through the share panel and a work simulator. With it, a round of usage adjustments: the rest between sets as a clock time, routine variations behind a switch, a 10 kg load step, a question before skipping an exercise that was not done, the calendar day with only what was done, and the screen kept on while the stopwatch of a timed set runs (done, released as `v1.0.0`)
 
-After 1.0.0, parts 1 and 3 of a new round of adjustments: the set screen with one big button at the bottom that does the next thing, two small arrows at the top to move between exercises, a set removed by holding its dumbbell, one menu with the actions of the exercise, and eight small changes to routines, settings and analyses; and a "Semana" section in the analyses with the work of the week by muscle group, compared with the week before (done, released as `v1.1.0`); then part 2: the load type of an exercise, "peso total" or "cada lado", where the weight of one side is written down and the work counts both sides (done, released as `v1.2.0`)
+After 1.0.0, parts 1 and 3 of a new round of adjustments: the set screen with one big button at the bottom that does the next thing, two small arrows at the top to move between exercises, a set removed by holding its dumbbell, one menu with the actions of the exercise, and eight small changes to routines, settings and analyses; and a "Semana" section in the analyses with the work of the week by muscle group, compared with the week before (done, released as `v1.1.0`); then part 2: the load type of an exercise, "peso total" or "cada lado", where the weight of one side is written down and the work counts both sides (done, released as `v1.2.0`); then part 4: the place of a workout, with the last time and the machine settings of each exercise at each place and the evolution of an exercise by place, plus the load type chosen in the title of the planned load column and an exercise taken out of a routine by swiping (done, released as `v1.3.0`)
 
 ## Requirements
 

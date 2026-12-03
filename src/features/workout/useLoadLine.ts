@@ -56,10 +56,19 @@ export function useLoadLine(enabled: boolean) {
     onLineLayout: enabled
       ? measure((event) => ({ lineWidth: event.nativeEvent.layout.width }))
       : undefined,
-    /** The line's own style: its place once measured, and hidden until then. */
+    /** False until every piece is measured: the line is then hidden, from the eye and the reader. */
+    ready,
+    /**
+     * The line's own style: its place once measured, and hidden until then. The place is a
+     * translation, not a margin: a margin would take room from the line and change the width that
+     * is measured, so a line that grew could stay wrapped. `maxWidth` stops its right edge at the
+     * end of "kg", and the offset never pushes it past that (see `loadLineLeft`).
+     */
     lineStyle: ready
       ? {
-          marginLeft: loadLineLeft({ numberEnd: unitX, numberWidth, lineWidth, unitEnd }),
+          transform: [
+            { translateX: loadLineLeft({ numberEnd: unitX, numberWidth, lineWidth, unitEnd }) },
+          ],
           maxWidth: unitEnd,
         }
       : { opacity: 0 },

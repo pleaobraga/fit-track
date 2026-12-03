@@ -17,6 +17,7 @@ import type { SetDraft } from '@/domain/routines/types';
 import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { answerMeasureInWindow, deferMeasureInWindow } from '@/testing/measureInWindow';
+import { measureLoadLine } from '@/testing/loadLineLayout';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import {
   exerciseDraft,
@@ -155,7 +156,10 @@ function completeExercise({ db, workoutId }: Fixture, position: number): void {
 
 async function renderLogSet({ db, workoutId }: Fixture, position = 0) {
   mockParams = { id: workoutId, position: String(position) };
-  return renderWithProviders(<LogSetScreen />, { db });
+  const rendered = await renderWithProviders(<LogSetScreen />, { db });
+  // The line of the load type shows once it has been measured; jest does not lay out.
+  await measureLoadLine();
+  return rendered;
 }
 
 const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
@@ -2989,6 +2993,8 @@ describe('LogSetScreen: sets measured by time', () => {
     await startStopwatch();
     expect(screen.queryByText('cada lado')).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Parar' }));
+    // The card of the load is new: its line waits for its measures before it is shown.
+    await measureLoadLine();
 
     expect(
       screen.getByRole('button', { name: 'Tipo de carga: cada lado, 10 kg no total' }),

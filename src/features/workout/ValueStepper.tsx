@@ -37,6 +37,13 @@ type Props = {
 const MIN_LOAD = 0;
 const MIN_REPS = 1;
 const MAX_REPS = 999;
+/**
+ * The difference keeps its drawn size at any system font scale: it cannot shrink, and the number
+ * beside it can (`adjustsFontSizeToFit`, down to 0,8). With the difference fixed, the number's 0,8
+ * is enough at 1,3x: "44:44" is 96,0 x 1,3 x 0,8 = 99,8 plus the 55,3 of "▲ 0:05" with its margin,
+ * 155,1 of the 156 dp column. Letting the difference grow too would push the number past it.
+ */
+const DIFF_MAX_FONT_SCALE = 1;
 const PLUS = '+';
 const MINUS = '−';
 /** The selector is 30 × 56 dp, under the touch size: this much more is touchable on every side. */
@@ -170,7 +177,12 @@ export function ValueStepper({
         {diff ? (
           <View testID={`${mode}-diff`} style={styles.diff}>
             <DiffTriangle direction={diff.direction} />
-            <AppText variant="label" color={DIFF_COLOR[diff.direction]} style={styles.diffText}>
+            <AppText
+              variant="label"
+              color={DIFF_COLOR[diff.direction]}
+              style={styles.diffText}
+              maxFontSizeMultiplier={DIFF_MAX_FONT_SCALE}
+            >
               {diff.text}
             </AppText>
           </View>
@@ -243,6 +255,9 @@ export function ValueStepper({
           <View
             testID={`${mode}-line`}
             onLayout={loadLine.onLineLayout}
+            // Not read, and not focusable, until it has its place.
+            importantForAccessibility={loadLine.ready ? 'auto' : 'no-hide-descendants'}
+            accessibilityElementsHidden={!loadLine.ready}
             style={[styles.line, loadLine.lineStyle]}
           >
             {under}

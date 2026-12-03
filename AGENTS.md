@@ -54,6 +54,11 @@ The current release is `v1.3.2` (versionCode 12). See "Project status" in `READM
     - Tela 3 · Aba Exercícios e Evolução (`98`): **decided** (Exercises tab aligned with `93`; Evolution with recessed `Segmented` for mode/period, `89` place chips, `MAIOR CARGA` & `TRABALHO TOTAL` inside `surface1` cards, workouts list with position chips, and unified `surface1` `Números` table).
     - Tela 4 · Aba Semana (`99`, refined in `100`): **decided** (**`100` Option 2** — tactile week selector card, 2 summary cards with colored icons, and `POR GRUPO MUSCULAR` inside a `surface1` card with rounded `surface0`-track bars, 12 dp vertical padding per row, and subtle `line1` dividers).
     - Tela 5 · Aba Simulador (`99`): **decided** (load-last-session card with icon, color-coded combination badges/bars on `surface0` tracks, recessed `surface0` input blocks, bolt-icon verdict box, and dashed `+ Adicionar combinação` button).
+  - **Calendar flow UI/UX redesign (`telas/101`–`104`)** is **fully decided**:
+    - Top chrome (`101`–`102`): **decided** — recessed `Dia | Semana | Mês` `Segmented` + tactile `surface1` period bar with `surface0` arrow buttons (matching `99`/`100`).
+    - Visão Mês (`102`, refined in `104`): **decided** — keeps the crisp transparent dark grid, `surface1` today highlight, original `DayMark` badges and legend, adding the uppercase `SEG–DOM` header strip on `surface1` (`104`).
+    - Visão Semana (`102`): **decided** (**Option 1** — keeps dark transparent rows with `surface1` today row, original `DayMark` badges, and existing `BatteryCharging` rest icon, replacing the left date column with recessed `surface0` date squares highlighted in `accentTile` + `accent` for today).
+    - Visão Dia (`103`): **decided** — inherits approved components across all 4 states (done workout mirrors `83` + `82`; planned today uses `76 B2`; planned future uses `76`/`77` summary card + `77` dumbbell exercise cards; absence card with `Desfazer falta`; rest card preserving `BatteryCharging` icon; dashed `+ Lançar treino neste dia` on past empty/absence days).
 
 ## How the user works (keep to it)
 

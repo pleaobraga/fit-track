@@ -1,0 +1,787 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>102 · Calendário — Topo novo + grade limpa no Mês + quadradinhos na Semana</title><style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1560px}
+h1{font-family:B6;font-size:18px;margin:0 0 4px}
+.intro{color:#9BB1C2;font-size:13px;margin:0 0 22px;line-height:1.4}
+.grid{display:flex;gap:22px;flex-wrap:nowrap;align-items:flex-start}
+.col{width:360px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.35;min-height:42px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #1D394A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.sb{height:30px;padding:8px 18px 0;display:flex;justify-content:space-between;font-family:B5;font-size:11.5px;color:#7EA5BA;flex-shrink:0}
+.content{flex:1;padding:6px 18px 10px;display:flex;flex-direction:column;overflow:hidden}
+.num{font-family:BC6;font-variant-numeric:tabular-nums;letter-spacing:-0.015em}
+.row{display:flex;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:14px}
+.well{background:#0A1922;border:1px solid #1D394A;border-radius:10px}
+.tabs{height:52px;border-top:1px solid #1D394A;background:#0A1922;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-family:B5;font-size:10px;color:#7EA5BA;flex-shrink:0}
+.tabs .on{color:#38BDF8;font-family:B6}
+</style></head><body>
+  <h1>102 · Calendário — Topo adaptado (Segmented + faixa de período) + Mês limpo + quadradinhos na Semana</h1>
+  <p class="intro">Mantém a grade e os selos atuais (mais leves e contrastados), traz o topo novo alinhado às demais telas (96–100) e adota os quadradinhos de data na Semana.</p>
+  <div class="grid">
+    
+  <div class="col">
+    <div class="ct">Antes · Mês (v1.3.2)</div>
+    <div class="cs">Referência atual do Mês antes de adaptar o topo.</div>
+    <div class="phone">
+      <div class="sb"><span>10:38</span><span>5G · 90%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:11px;background:#10232E">
+    <div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Dia</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;background:#0284C7;color:#fff;font-family:B6;">Mês</div>
+  </div><div class="between" style="margin-top:10px;height:36px">
+        <div style="width:36px;display:flex;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div class="num" style="font-size:20px">Dezembro 2026</div>
+        <div style="width:36px;display:flex;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+  <div style="margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #2B5066;background:transparent">
+    <div style="display:grid;grid-template-columns:repeat(7,1fr)">
+      <div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">seg</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">ter</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">qua</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">qui</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">sex</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">sáb</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">dom</div>
+    </div>
+    
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.35;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">30</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #38BDF8;color:#38BDF8">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">1</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">2</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #F87171;color:#F87171">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:#10232E;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#38BDF8;font-family:B6;font-size:12px">3</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">4</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">5</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">6</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">7</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">8</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">9</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">10</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">11</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">12</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">13</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">14</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">15</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">16</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">17</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">18</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">19</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">20</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">21</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">22</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">23</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">24</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">25</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">26</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">27</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">28</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">29</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">30</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">31</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.35;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">1</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.35;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">2</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.35;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">3</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+      </div>
+  </div>
+  <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;row-gap:8px">
+    <div class="row" style="gap:8px"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">A</span><span style="font-size:11.5px;color:#7EA5BA">feito</span></div>
+    <div class="row" style="gap:8px"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span><span style="font-size:11.5px;color:#7EA5BA">planejado</span></div>
+    <div class="row" style="gap:8px"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #38BDF8;color:#38BDF8">B</span><span style="font-size:11.5px;color:#7EA5BA">não concluído</span></div>
+    <div class="row" style="gap:8px"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #F87171;color:#F87171">C</span><span style="font-size:11.5px;color:#7EA5BA">não fui</span></div>
+  </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span class="on">Agenda</span><span>Análises</span></div>
+    </div>
+  </div>
+
+    
+  <div class="col">
+    <div class="ct">Depois · Mês (Topo novo + grade atual)</div>
+    <div class="cs">Segmented rebaixado e seletor de mês em cartão tátil; grade transparente, destaque de hoje e legenda mantidos exatamente como hoje.</div>
+    <div class="phone">
+      <div class="sb"><span>10:38</span><span>5G · 90%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:11px;background:#0A1922;border:1px solid #1D394A">
+    <div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Dia</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;background:#193342;color:#38BDF8;font-family:B6;">Mês</div>
+  </div><div class="card between" style="padding:5px 7px;margin-top:10px;border-radius:13px">
+        <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div style="font-family:B6;font-size:14.5px;letter-spacing:-0.01em">Dezembro 2026</div>
+        <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+  <div style="margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #2B5066;background:transparent">
+    <div style="display:grid;grid-template-columns:repeat(7,1fr)">
+      <div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">seg</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">ter</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">qua</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">qui</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">sex</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">sáb</div><div style="text-align:center;padding:7px 0;font-size:10.5px;color:#7EA5BA">dom</div>
+    </div>
+    
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.35;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">30</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #38BDF8;color:#38BDF8">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">1</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">2</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #F87171;color:#F87171">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:#10232E;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#38BDF8;font-family:B6;font-size:12px">3</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">4</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">5</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">6</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">7</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">8</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">9</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">10</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">11</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">12</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">13</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">14</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">15</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">16</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">17</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">18</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">19</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">20</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">21</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">22</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">23</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">24</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">25</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">26</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">27</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #1D394A">
+        
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">28</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">29</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">30</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">31</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">B</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.35;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">1</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.35;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">2</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:19px;height:19px;font-size:11px;border-radius:5px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span></div>
+            </div>
+          </div>
+          <div style="min-height:57px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border-left:1px solid #1D394A;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.35;">
+              <span style="color:#C8E3F2;font-family:B5;font-size:12px">3</span>
+              <div style="display:flex;gap:2px;min-height:19px;align-items:center"></div>
+            </div>
+          </div>
+      </div>
+  </div>
+  <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;row-gap:8px">
+    <div class="row" style="gap:8px"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">A</span><span style="font-size:11.5px;color:#7EA5BA">feito</span></div>
+    <div class="row" style="gap:8px"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span><span style="font-size:11.5px;color:#7EA5BA">planejado</span></div>
+    <div class="row" style="gap:8px"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #38BDF8;color:#38BDF8">B</span><span style="font-size:11.5px;color:#7EA5BA">não concluído</span></div>
+    <div class="row" style="gap:8px"><span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #F87171;color:#F87171">C</span><span style="font-size:11.5px;color:#7EA5BA">não fui</span></div>
+  </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span class="on">Agenda</span><span>Análises</span></div>
+    </div>
+  </div>
+
+    
+  <div class="col">
+    <div class="ct">Semana · Opção 1 (Fundo escuro + quadradinhos)</div>
+    <div class="cs">Topo novo + fundo escuro atual (hoje em surface1) + quadradinhos de data surface0 (hoje em destaque azul) e selos originais.</div>
+    <div class="phone">
+      <div class="sb"><span>10:38</span><span>5G · 90%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:11px;background:#0A1922;border:1px solid #1D394A">
+    <div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Dia</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;background:#193342;color:#38BDF8;font-family:B6;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Mês</div>
+  </div><div class="card between" style="padding:5px 7px;margin-top:10px;border-radius:13px">
+        <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div style="font-family:B6;font-size:14.5px;letter-spacing:-0.01em">30 nov a 6 dez</div>
+        <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+  <div style="margin-top:10px;border:1px solid #2B5066;border-radius:14px;overflow:hidden;background:transparent">
+    
+      <div class="row" style="padding:8px 11px;gap:10px;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">30</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">seg</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">A1 · Peito e tríceps</div>
+                <div class="row" style="gap:5px;font-size:11px;color:#38BDF8;margin-top:2px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span class="trunc">não concluído, 32 min</span></div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #38BDF8;color:#38BDF8">A</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">01</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">ter</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">B1 · Costas e bíceps</div>
+                <div class="row" style="gap:10px;font-size:11px;color:#7EA5BA;margin-top:2px">
+    <span class="row" style="gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>48 min</span>
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Academia</span></span>
+  </div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">B</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">02</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">qua</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">C · Pernas</div>
+                <div style="font-size:11px;color:#F87171;margin-top:2px">não fui</div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #F87171;color:#F87171">C</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;background:#10232E;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0E3145;border:1px solid #38BDF8;">
+          <div class="num" style="font-size:15px;line-height:1;color:#38BDF8">03</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#38BDF8;margin-top:1px">qui</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">B2 · Costas e bíceps</div>
+                <div class="row" style="gap:10px;font-size:11px;color:#7EA5BA;margin-top:2px">
+    <span class="row" style="gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>42 min</span>
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Casa</span></span>
+  </div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">B</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">04</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">sex</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">C · Pernas</div>
+                <div class="row" style="gap:10px;font-size:11px;color:#7EA5BA;margin-top:2px">
+    <span class="row" style="gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>cerca de 44 min</span>
+    
+  </div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">05</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">sáb</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div class="row" style="gap:6px;color:#567B90;font-size:12.5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/><path d="M6 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h1"/><path d="m11 7-3 5h4l-3 5"/><line x1="22" x2="22" y1="11" y2="13"/></svg><span>descanso</span></div>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">06</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">dom</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">A2 · Peito e tríceps</div>
+                <div class="row" style="gap:10px;font-size:11px;color:#7EA5BA;margin-top:2px">
+    <span class="row" style="gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>cerca de 40 min</span>
+    
+  </div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span>
+        </div>
+      </div>
+  </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span class="on">Agenda</span><span>Análises</span></div>
+    </div>
+  </div>
+
+    
+  <div class="col">
+    <div class="ct">Semana · Opção 2 (Cartão surface1 + quadradinhos)</div>
+    <div class="cs">Topo novo + cartão surface1 (igual à 96) + quadradinhos de data surface0 e selos originais.</div>
+    <div class="phone">
+      <div class="sb"><span>10:38</span><span>5G · 90%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:11px;background:#0A1922;border:1px solid #1D394A">
+    <div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Dia</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;background:#193342;color:#38BDF8;font-family:B6;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Mês</div>
+  </div><div class="card between" style="padding:5px 7px;margin-top:10px;border-radius:13px">
+        <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div style="font-family:B6;font-size:14.5px;letter-spacing:-0.01em">30 nov a 6 dez</div>
+        <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+  <div style="margin-top:10px;border:1px solid #1D394A;border-radius:14px;overflow:hidden;background:#10232E">
+    
+      <div class="row" style="padding:8px 11px;gap:10px;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">30</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">seg</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">A1 · Peito e tríceps</div>
+                <div class="row" style="gap:5px;font-size:11px;color:#38BDF8;margin-top:2px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span class="trunc">não concluído, 32 min</span></div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #38BDF8;color:#38BDF8">A</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">01</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">ter</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">B1 · Costas e bíceps</div>
+                <div class="row" style="gap:10px;font-size:11px;color:#7EA5BA;margin-top:2px">
+    <span class="row" style="gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>48 min</span>
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Academia</span></span>
+  </div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">B</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">02</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">qua</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">C · Pernas</div>
+                <div style="font-size:11px;color:#F87171;margin-top:2px">não fui</div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #F87171;color:#F87171">C</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;background:#193342;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0E3145;border:1px solid #38BDF8;">
+          <div class="num" style="font-size:15px;line-height:1;color:#38BDF8">03</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#38BDF8;margin-top:1px">qui</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">B2 · Costas e bíceps</div>
+                <div class="row" style="gap:10px;font-size:11px;color:#7EA5BA;margin-top:2px">
+    <span class="row" style="gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>42 min</span>
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Casa</span></span>
+  </div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:#0284C7;border:1.5px solid #0284C7;color:#fff">B</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">04</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">sex</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">C · Pernas</div>
+                <div class="row" style="gap:10px;font-size:11px;color:#7EA5BA;margin-top:2px">
+    <span class="row" style="gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>cerca de 44 min</span>
+    
+  </div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">C</span>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">05</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">sáb</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div class="row" style="gap:6px;color:#567B90;font-size:12.5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/><path d="M6 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h1"/><path d="m11 7-3 5h4l-3 5"/><line x1="22" x2="22" y1="11" y2="13"/></svg><span>descanso</span></div>
+        </div>
+      </div>
+      <div class="row" style="padding:8px 11px;gap:10px;border-top:1px solid #1D394A;">
+        <div style="width:38px;height:40px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;background:#0A1922;border:1px solid #1D394A;">
+          <div class="num" style="font-size:15px;line-height:1;color:#F0F9FF">06</div>
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">dom</div>
+        </div>
+        <div class="between" style="flex:1;gap:8px;min-width:0">
+          <div style="min-width:0;flex:1">
+                <div class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">A2 · Peito e tríceps</div>
+                <div class="row" style="gap:10px;font-size:11px;color:#7EA5BA;margin-top:2px">
+    <span class="row" style="gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>cerca de 40 min</span>
+    
+  </div>
+              </div>
+              <span class="num" style="display:inline-flex;align-items:center;justify-content:center;line-height:1;width:30px;height:24px;font-size:12.5px;border-radius:6px;background:transparent;border:1.5px solid #3B647C;color:#C8E3F2">A</span>
+        </div>
+      </div>
+  </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span class="on">Agenda</span><span>Análises</span></div>
+    </div>
+  </div>
+  </div>
+</body></html>

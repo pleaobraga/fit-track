@@ -1,0 +1,381 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>103 · Calendário — Visão Dia (herdando os fluxos aprovados)</title><style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1560px}
+h1{font-family:B6;font-size:18px;margin:0 0 4px}
+.intro{color:#9BB1C2;font-size:13px;margin:0 0 22px;line-height:1.4}
+.grid{display:flex;gap:22px;flex-wrap:nowrap;align-items:flex-start}
+.col{width:360px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.35;min-height:42px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #1D394A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.sb{height:30px;padding:8px 18px 0;display:flex;justify-content:space-between;font-family:B5;font-size:11.5px;color:#7EA5BA;flex-shrink:0}
+.content{flex:1;padding:6px 18px 10px;display:flex;flex-direction:column;overflow:hidden}
+.num{font-family:BC6;font-variant-numeric:tabular-nums;letter-spacing:-0.015em}
+.row{display:flex;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:14px}
+.well{background:#0A1922;border:1px solid #1D394A;border-radius:10px}
+.tag{font-size:10.5px;color:#C8E3F2;background:#0A1922;border:1px solid #1D394A;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.tabs{height:52px;border-top:1px solid #1D394A;background:#0A1922;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-family:B5;font-size:10px;color:#7EA5BA;flex-shrink:0}
+.tabs .on{color:#38BDF8;font-family:B6}
+</style></head><body>
+  <h1>103 · Calendário · Visão Dia — Como herda dos fluxos já aprovados (76, 77, 82 e 83)</h1>
+  <p class="intro">Os quatro estados da visão Dia usando o topo adaptado da 102 e herdando os cartões de treino (82/83), planejado (76/77) e o ícone de bateria carregando no descanso. (Quando o dia planejado é hoje, entra direto o cartão B2 da tela 76.)</p>
+  <div class="grid">
+    
+  <div class="col">
+    <div class="ct">1 · Dia com treino feito</div>
+    <div class="cs">Cartão resumo espelhando a Tela 6 (83) com Local, Horário e "Ver análise deste treino ›" no rodapé + blocos expansíveis da 82.</div>
+    <div class="phone">
+      <div class="sb"><span>10:38</span><span>5G · 90%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:11px;background:#0A1922;border:1px solid #1D394A">
+    <div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;background:#193342;color:#38BDF8;font-family:B6;">Dia</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Mês</div>
+  </div>
+  <div class="card between" style="padding:5px 7px;margin-top:10px;border-radius:13px">
+    <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+    <div style="font-family:B6;font-size:14px;letter-spacing:-0.01em">Quinta, 3 dez</div>
+    <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+      <div class="card" style="margin-top:10px;overflow:hidden">
+        <div style="padding:11px 12px 10px">
+          <div class="between" style="gap:8px">
+            <div class="trunc" style="font-family:B6;font-size:16px">B2 · Costas e bíceps</div>
+            <span class="row" style="gap:4px;padding:3px 7px;border-radius:7px;background:#0F332B;color:#34D399;font-family:B6;font-size:10.5px;flex-shrink:0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Feito</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1.35fr;gap:7px;margin-top:9px">
+            <div class="well" style="padding:7px 9px">
+              <div class="row" style="gap:5px;font-size:10px;color:#7EA5BA"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg> Local</div>
+              <div style="font-family:B6;font-size:12.5px;margin-top:2px">Casa</div>
+            </div>
+            <div class="well" style="padding:7px 9px">
+              <div class="row" style="gap:5px;font-size:10px;color:#7EA5BA"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg> Horário</div>
+              <div style="font-family:B6;font-size:12.5px;margin-top:2px">18:20 – 19:02 · 42 min</div>
+            </div>
+          </div>
+        </div>
+        <div class="between" style="padding:8px 12px;background:#0A1922;border-top:1px solid #1D394A;font-family:B6;font-size:11.5px;color:#38BDF8">
+          <span class="row" style="gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Ver análise deste treino</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+      
+  <div class="card" style="padding:10px 11px;margin-top:8px">
+    <div class="between" style="gap:8px">
+      <div class="trunc" style="font-family:B6;font-size:13px">Puxada frente pegada aberta</div>
+      <span class="tag">Costas</span>
+    </div>
+    <div class="between" style="margin-top:8px;gap:6px">
+      <div class="row" style="gap:7px;min-width:0">
+        <div class="row" style="gap:3px"><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#5EEAD4" stroke="#5EEAD4" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#5EEAD4" stroke="#5EEAD4" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#5EEAD4" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#5EEAD4" stroke="#5EEAD4" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#5EEAD4" stroke="#5EEAD4" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg></div>
+        <span style="font-size:10.5px;color:#7EA5BA;white-space:nowrap">1 aquec. · 3 trab.</span>
+      </div>
+      <div class="row" style="gap:3px;padding:3px 7px;border-radius:7px;background:#0A1922;border:1px solid #1D394A;font-family:B5;font-size:10.5px;color:#C8E3F2;flex-shrink:0">
+        Cargas <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+  </div>
+      
+  <div class="card" style="padding:10px 11px;margin-top:8px">
+    <div class="between" style="gap:8px">
+      <div class="trunc" style="font-family:B6;font-size:13px">Remada curvada com barra</div>
+      <span class="tag">Costas</span>
+    </div>
+    <div class="between" style="margin-top:8px;gap:6px">
+      <div class="row" style="gap:7px;min-width:0">
+        <div class="row" style="gap:3px"><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg></div>
+        <span style="font-size:10.5px;color:#7EA5BA;white-space:nowrap">3 trab.</span>
+      </div>
+      <div class="row" style="gap:3px;padding:3px 7px;border-radius:7px;background:#0A1922;border:1px solid #1D394A;font-family:B5;font-size:10.5px;color:#C8E3F2;flex-shrink:0">
+        Cargas <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+  </div>
+      
+  <div class="card" style="padding:10px 11px;margin-top:8px">
+    <div class="between" style="gap:8px">
+      <div class="trunc" style="font-family:B6;font-size:13px">Rosca direta com barra W</div>
+      <span class="tag">Bíceps</span>
+    </div>
+    <div class="between" style="margin-top:8px;gap:6px">
+      <div class="row" style="gap:7px;min-width:0">
+        <div class="row" style="gap:3px"><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="#38BDF8" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg></div>
+        <span style="font-size:10.5px;color:#7EA5BA;white-space:nowrap">3 trab.</span>
+      </div>
+      <div class="row" style="gap:3px;padding:3px 7px;border-radius:7px;background:#0A1922;border:1px solid #1D394A;font-family:B5;font-size:10.5px;color:#C8E3F2;flex-shrink:0">
+        Cargas <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+  </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span class="on">Agenda</span><span>Análises</span></div>
+    </div>
+  </div>
+
+    
+  <div class="col">
+    <div class="ct">2 · Dia planejado (futuro)</div>
+    <div class="cs">Cartão resumo no estilo da 76/77 (Exercícios + Estimativa + grupos) e cartões de exercícios com os halteres da 77.</div>
+    <div class="phone">
+      <div class="sb"><span>10:38</span><span>5G · 90%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:11px;background:#0A1922;border:1px solid #1D394A">
+    <div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;background:#193342;color:#38BDF8;font-family:B6;">Dia</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Mês</div>
+  </div>
+  <div class="card between" style="padding:5px 7px;margin-top:10px;border-radius:13px">
+    <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+    <div style="font-family:B6;font-size:14px;letter-spacing:-0.01em">Sexta, 4 dez</div>
+    <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+      <div class="card" style="margin-top:10px;padding:11px 12px">
+        <div class="between" style="gap:8px">
+          <div class="trunc" style="font-family:B6;font-size:16px">C · Pernas</div>
+          <span class="row" style="gap:4px;padding:3px 7px;border-radius:7px;background:#0A1922;border:1px solid #2B5066;color:#C8E3F2;font-family:B5;font-size:10.5px;flex-shrink:0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Planejado</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px">
+          <div class="well" style="padding:7px 9px">
+            <div class="row" style="gap:5px;font-size:10px;color:#7EA5BA"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M4 9v6M20 9v6M7 7v10M17 7v10"/></svg> Exercícios</div>
+            <div class="num" style="font-size:18px;line-height:1.1;margin-top:2px">5</div>
+          </div>
+          <div class="well" style="padding:7px 9px">
+            <div class="row" style="gap:5px;font-size:10px;color:#7EA5BA"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg> Estimativa</div>
+            <div class="num" style="font-size:18px;line-height:1.1;margin-top:2px">~44 min</div>
+          </div>
+        </div>
+        <div class="row" style="gap:5px;flex-wrap:wrap;margin-top:9px">
+          <span class="tag">Quadríceps</span><span class="tag">Posterior</span><span class="tag">Panturrilha</span>
+        </div>
+      </div>
+      
+  <div class="card" style="padding:10px 11px;margin-top:8px">
+    <div class="between" style="gap:8px">
+      <div class="trunc" style="font-family:B6;font-size:13px">Agachamento livre</div>
+      <span class="tag">Quadríceps</span>
+    </div>
+    <div class="row" style="gap:7px;margin-top:7px">
+      <div class="row" style="gap:3px"><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#5EEAD4" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#5EEAD4" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#5EEAD4" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#5EEAD4" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#5EEAD4" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg></div>
+      <span style="font-size:11px;color:#7EA5BA">1 aquec. · 3 trab.</span>
+    </div>
+  </div>
+      
+  <div class="card" style="padding:10px 11px;margin-top:8px">
+    <div class="between" style="gap:8px">
+      <div class="trunc" style="font-family:B6;font-size:13px">Leg press 45°</div>
+      <span class="tag">Quadríceps</span>
+    </div>
+    <div class="row" style="gap:7px;margin-top:7px">
+      <div class="row" style="gap:3px"><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg></div>
+      <span style="font-size:11px;color:#7EA5BA">3 trab.</span>
+    </div>
+  </div>
+      
+  <div class="card" style="padding:10px 11px;margin-top:8px">
+    <div class="between" style="gap:8px">
+      <div class="trunc" style="font-family:B6;font-size:13px">Mesa flexora</div>
+      <span class="tag">Posterior</span>
+    </div>
+    <div class="row" style="gap:7px;margin-top:7px">
+      <div class="row" style="gap:3px"><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg><svg width="19" height="12" viewBox="0 0 19 12" fill="none">
+    <rect x="0.8" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="3.5" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <line x1="6.3" y1="6" x2="12.7" y2="6" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="12.9" y="1" width="2.6" height="10" rx="1" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+    <rect x="16" y="2.6" width="2.2" height="6.8" rx="0.9" fill="none" stroke="#38BDF8" stroke-width="1.2"/>
+  </svg></div>
+      <span style="font-size:11px;color:#7EA5BA">3 trab.</span>
+    </div>
+  </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span class="on">Agenda</span><span>Análises</span></div>
+    </div>
+  </div>
+
+    
+  <div class="col">
+    <div class="ct">3 · Dia com falta (passado)</div>
+    <div class="cs">Cartão tátil de falta com selo vermelho, explicação do deslocamento da ficha e ações abaixo (Desfazer falta / Lançar treino).</div>
+    <div class="phone">
+      <div class="sb"><span>10:38</span><span>5G · 90%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:11px;background:#0A1922;border:1px solid #1D394A">
+    <div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;background:#193342;color:#38BDF8;font-family:B6;">Dia</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Mês</div>
+  </div>
+  <div class="card between" style="padding:5px 7px;margin-top:10px;border-radius:13px">
+    <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+    <div style="font-family:B6;font-size:14px;letter-spacing:-0.01em">Quarta, 2 dez</div>
+    <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+      <div class="card" style="margin-top:12px;padding:14px 13px">
+        <div class="between" style="gap:8px">
+          <div class="trunc" style="font-family:B6;font-size:16px">C · Pernas</div>
+          <span class="row" style="gap:4px;padding:3px 8px;border-radius:7px;background:#33151B;border:1px solid #F87171;color:#F87171;font-family:B6;font-size:10.5px;flex-shrink:0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Não fui</span>
+        </div>
+        <div style="font-size:12.5px;color:#C8E3F2;margin-top:8px;line-height:1.4">
+          A ficha passou para o dia seguinte.
+        </div>
+        <div class="well row" style="height:42px;margin-top:14px;justify-content:center;gap:7px;font-family:B6;font-size:12.5px;color:#F0F9FF">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg> Desfazer falta
+        </div>
+      </div>
+      <div class="row" style="height:42px;margin-top:10px;border-radius:12px;border:1px dashed #38BDF8;background:#0A1922;justify-content:center;gap:6px;font-family:B6;font-size:12.5px;color:#38BDF8">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Lançar treino neste dia
+      </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span class="on">Agenda</span><span>Análises</span></div>
+    </div>
+  </div>
+
+    
+  <div class="col">
+    <div class="ct">4 · Dia de descanso (passado)</div>
+    <div class="cs">Preserva o ícone atual da bateria carregando em cartão calmo, com botão para lançar treino avulso quando o dia já passou.</div>
+    <div class="phone">
+      <div class="sb"><span>10:38</span><span>5G · 90%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:11px;background:#0A1922;border:1px solid #1D394A">
+    <div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;background:#193342;color:#38BDF8;font-family:B6;">Dia</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:12px;border-radius:8px;color:#7EA5BA;">Mês</div>
+  </div>
+  <div class="card between" style="padding:5px 7px;margin-top:10px;border-radius:13px">
+    <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+    <div style="font-family:B6;font-size:14px;letter-spacing:-0.01em">Sábado, 28 nov</div>
+    <div class="well" style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+      <div class="card" style="margin-top:12px;padding:28px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px">
+        <div class="well" style="width:62px;height:62px;border-radius:16px;display:flex;align-items:center;justify-content:center">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/><path d="M6 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h1"/><path d="m11 7-3 5h4l-3 5"/><line x1="22" x2="22" y1="11" y2="13"/></svg>
+        </div>
+        <div style="font-family:B6;font-size:16px;margin-top:4px">Descanso</div>
+        <div style="font-size:12.5px;color:#7EA5BA;line-height:1.4">Nada foi registrado neste dia.</div>
+      </div>
+      <div class="row" style="height:42px;margin-top:10px;border-radius:12px;border:1px dashed #38BDF8;background:#0A1922;justify-content:center;gap:6px;font-family:B6;font-size:12.5px;color:#38BDF8">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Lançar treino neste dia
+      </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span class="on">Agenda</span><span>Análises</span></div>
+    </div>
+  </div>
+  </div>
+</body></html>

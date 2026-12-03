@@ -10,6 +10,7 @@ import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { ToastLayer } from '@/ui/toast/ToastProvider';
 
 type Props = {
   visible: boolean;
@@ -100,6 +101,7 @@ export function RoutineSwitchSheet({
           <Button label="Cancelar" variant="tonal" onPress={onClose} />
         </View>
       </View>
+      <ToastLayer />
     </Modal>
   );
 }

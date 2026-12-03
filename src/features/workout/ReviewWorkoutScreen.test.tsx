@@ -6,7 +6,7 @@ import {
 } from 'react-native-gesture-handler';
 
 import { getCalendarDays, registerAbsence } from '@/db/repositories/planning';
-import { createPlace, listPlaces, setWorkoutPlace } from '@/db/repositories/places';
+import { createPlace, deletePlace, listPlaces, setWorkoutPlace } from '@/db/repositories/places';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { listStartOptions } from '@/db/repositories/workoutQueries';
 import { deleteWorkout, finishWorkout } from '@/db/repositories/workoutLifecycle';
@@ -30,6 +30,7 @@ import {
 import { expectWarning } from '@/testing/toastAssertions';
 import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
 
+import { ACTION_CHANGE_GUARD_MS, footClock } from './useFootGuard';
 import * as workoutHook from './useWorkout';
 import ReviewWorkoutScreen from './ReviewWorkoutScreen';
 
@@ -49,6 +50,18 @@ beforeEach(() => {
   mockBack.mockReset();
   mockParams = {};
 });
+
+// The foot buttons ignore presses for a moment after a sheet over them closes. By default the clock
+// they read is well past that at every look, so a test may press at once; the tests of the guard
+// itself take the clock in their own hands.
+let footTime: jest.SpyInstance<number, []>;
+beforeEach(() => {
+  let tick = 0;
+  footTime = jest
+    .spyOn(footClock, 'now')
+    .mockImplementation(() => (tick += 2 * ACTION_CHANGE_GUARD_MS));
+});
+afterEach(() => footTime.mockRestore());
 
 // The set drawing is hidden from screen readers, so the queries must look at hidden elements too.
 const hidden = { includeHiddenElements: true };
@@ -1302,7 +1315,7 @@ describe('ReviewWorkoutScreen place', () => {
     expect(listErrors(db)).toHaveLength(0);
   });
 
-  it('does not change a place the workout leaves from when the sheet is cancelled', async () => {
+  it('keeps the place when the sheet is cancelled', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     const smartFit = createPlace(db, 'Smart Fit Centro');
@@ -1313,5 +1326,178 @@ describe('ReviewWorkoutScreen place', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
 
     expect(screen.getByRole('button', { name: 'Local: Smart Fit Centro' })).toBeOnTheScreen();
+  });
+  it('refuses a place deleted before the start, with its message, and lets the user try again', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    workoutAt(db, routineId, 20, smartFit.id);
+    await renderReview(db, routineId);
+    expect(screen.getByRole('button', { name: 'Local: Smart Fit Centro' })).toBeOnTheScreen();
+    const before = workoutCount(db);
+
+    deletePlace(db, smartFit.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    expect(await screen.findByText('Este local não está disponível.')).toBeOnTheScreen();
+    expectWarning('Este local não está disponível.');
+    expect(workoutCount(db)).toBe(before);
+    expect(getActiveWorkout(db)).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(listErrors(db)).toHaveLength(0);
+
+    // Not stuck: a second press is tried (and refused again), and so is a start at another place.
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+    expect(workoutCount(db)).toBe(before);
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    await choose('Sem local');
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+    expect(getActiveWorkout(db)?.placeId).toBeNull();
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ReviewWorkoutScreen after a sheet over the foot closes', () => {
+  // The bottom button of the sheet ("Cancelar") is drawn where "Iniciar treino" is: the second tap of
+  // a double tap on it lands on the foot.
+  async function openPastTheGuard(db: TestDb, routineId: string, date?: string) {
+    let now = 50_000;
+    footTime.mockImplementation(() => now);
+    await renderReview(db, routineId, date);
+    return {
+      wait: (ms: number) => {
+        now += ms;
+      },
+    };
+  }
+
+  const startPress = () => fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+  const launchPress = () => fireEvent.press(screen.getByRole('button', { name: 'Lançar treino' }));
+  const openPlaces = () => fireEvent.press(screen.getByRole('button', { name: /^Local: / }));
+
+  /** Presses the foot 100 ms after the sheet closed, then once the guard time has passed. */
+  async function expectGuarded(
+    clock: { wait: (ms: number) => void },
+    press: () => Promise<unknown>,
+    started: () => boolean,
+  ) {
+    clock.wait(100);
+    await press();
+    expect(started()).toBe(false);
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    clock.wait(ACTION_CHANGE_GUARD_MS - 100);
+    await press();
+    expect(started()).toBe(true);
+  }
+
+  it('ignores "Iniciar treino" 100 ms after "Cancelar" of the place sheet', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    createPlace(db, 'Bluefit Savassi');
+    const clock = await openPastTheGuard(db, routineId);
+
+    await openPlaces();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+    await expectGuarded(clock, startPress, () => getActiveWorkout(db) !== null);
+  });
+
+  it('ignores "Iniciar treino" 100 ms after the backdrop of the place sheet', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    createPlace(db, 'Bluefit Savassi');
+    const clock = await openPastTheGuard(db, routineId);
+
+    await openPlaces();
+    await fireEvent.press(screen.getByLabelText('Fechar'));
+
+    await expectGuarded(clock, startPress, () => getActiveWorkout(db) !== null);
+  });
+
+  it('ignores "Iniciar treino" 100 ms after a place is chosen', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    const clock = await openPastTheGuard(db, routineId);
+
+    await openPlaces();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+
+    await expectGuarded(clock, startPress, () => getActiveWorkout(db) !== null);
+    expect(getActiveWorkout(db)?.placeId).toBe(bluefit.id);
+  });
+
+  it('ignores "Iniciar treino" 100 ms after a new place is saved', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const clock = await openPastTheGuard(db, routineId);
+
+    await openPlaces();
+    await fireEvent.press(screen.getByRole('button', { name: 'Novo local' }));
+    await fireEvent.changeText(screen.getByLabelText('Nome do local'), 'Bluefit Savassi');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    await expectGuarded(clock, startPress, () => getActiveWorkout(db) !== null);
+  });
+
+  it('ignores "Iniciar treino" 100 ms after "Cancelar" of the routine sheet', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    saveRoutineC(db);
+    const clock = await openPastTheGuard(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+    await expectGuarded(clock, startPress, () => getActiveWorkout(db) !== null);
+  });
+
+  it('ignores "Iniciar treino" 100 ms after a routine is chosen in its sheet', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    saveRoutineC(db);
+    const clock = await openPastTheGuard(db, routineId);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+    await fireEvent.press(screen.getByRole('radio', { name: /Ficha C/ }));
+    expect(screen.getByText('Ficha C')).toBeOnTheScreen();
+
+    await expectGuarded(clock, startPress, () => getActiveWorkout(db) !== null);
+  });
+
+  it('ignores "Lançar treino" 100 ms after "Cancelar" of the place sheet', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    createPlace(db, 'Bluefit Savassi');
+    const clock = await openPastTheGuard(db, routineId, '2026-11-25');
+
+    await openPlaces();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+    await expectGuarded(clock, launchPress, () => workoutCount(db) > 0);
+  });
+
+  it('starts at once when no sheet was opened before', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await openPastTheGuard(db, routineId);
+
+    await startPress();
+
+    expect(getActiveWorkout(db)).not.toBeNull();
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+
+  it('launches at once when no sheet was opened before', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await openPastTheGuard(db, routineId, '2026-11-25');
+
+    await launchPress();
+
+    expect(workoutCount(db)).toBe(1);
   });
 });

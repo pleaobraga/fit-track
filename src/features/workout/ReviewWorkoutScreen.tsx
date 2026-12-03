@@ -29,6 +29,7 @@ import { TopBar } from '@/ui/TopBar';
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { ReviewExerciseRow } from './ReviewExerciseRow';
 import { RoutineSwitchSheet } from './RoutineSwitchSheet';
+import { useFootGuard } from './useFootGuard';
 import { toStartInput, useReviewDraft } from './useReviewDraft';
 import { notifyWorkoutsChanged } from './useWorkout';
 
@@ -70,6 +71,10 @@ export default function ReviewWorkoutScreen() {
   // Set at the first press and kept: the workout starts (or is launched) once, and the screen is
   // then replaced.
   const starting = useRef(false);
+  // A sheet over the foot closing (the place, the routine): its "Cancelar" is drawn where the foot
+  // is, and the second tap of a double tap on it lands on "Iniciar treino". Nothing guards a screen
+  // just opened: the button that opened it is on another screen.
+  const footGuarded = useFootGuard('review', choosingPlace || switching, { atMount: false });
 
   const swapPicker = usePickerResult((ids) => {
     const key = swapping.current;
@@ -118,7 +123,7 @@ export default function ReviewWorkoutScreen() {
   const placeId = review.place?.id ?? null;
 
   const launch = (day: string) => {
-    if (starting.current) return;
+    if (footGuarded() || starting.current) return;
     starting.current = true;
     let id = '';
     const created = attempt('lançar treino', () => {
@@ -141,7 +146,7 @@ export default function ReviewWorkoutScreen() {
   };
 
   const start = () => {
-    if (starting.current) return;
+    if (footGuarded() || starting.current) return;
     starting.current = true;
     let id = '';
     const started = attempt('iniciar treino', () => {

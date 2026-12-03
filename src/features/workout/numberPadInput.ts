@@ -1,9 +1,13 @@
 import { parseLoad } from '@/domain/load';
 import { MAX_SET_SECONDS, MIN_SET_SECONDS } from '@/domain/measure';
+import { formatClock } from '@/domain/workouts/estimate';
 
 export type PadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | 'backspace';
 
-/** What the pad types: a load, whole repetitions, or whole seconds of a timed set. */
+/**
+ * What the pad types: a load, whole repetitions, or the time of a timed set. A time is typed like
+ * a microwave clock: the digits are minutes and two-digit seconds, filled from the right.
+ */
 export type PadMode = 'load' | 'reps' | 'seconds';
 
 const MAX_WHOLE_DIGITS = 3;
@@ -40,16 +44,36 @@ export function pressKey(text: string, key: PadKey, mode: PadMode, fresh: boolea
 }
 
 /**
- * The number typed on the pad: grams for a load, whole repetitions from 1 to 999, whole seconds
- * from 1 to 5999; else null.
+ * The seconds of the digits typed on a time field, read as minutes and two-digit seconds ("102"
+ * is 1:02, "190" is 1:90 and counts 150 s), capped at 99:59; null when under 1 s, empty, or not
+ * up to four digits.
+ */
+export function secondsFromDigits(digits: string): number | null {
+  if (!SECONDS_PATTERN.test(digits)) return null;
+  const typed = Number(digits);
+  const seconds = Math.floor(typed / 100) * 60 + (typed % 100);
+  return seconds >= MIN_SET_SECONDS ? Math.min(seconds, MAX_SET_SECONDS) : null;
+}
+
+/** The digits typed so far on a time field as the clock they read ("102" is "1:02"); "" for none. */
+export function clockFromDigits(digits: string): string {
+  if (digits === '') return '';
+  const typed = Number(digits);
+  return `${Math.floor(typed / 100)}:${String(typed % 100).padStart(2, '0')}`;
+}
+
+/** The digits that type a time of seconds on the pad: 62 s is "102". */
+export function digitsFromSeconds(seconds: number): string {
+  return String(Math.floor(seconds / 60) * 100 + (seconds % 60));
+}
+
+/**
+ * The number typed on the pad: grams for a load, whole repetitions from 1 to 999, seconds (from
+ * the digits, see `secondsFromDigits`) for a time; else null.
  */
 export function parsePadValue(text: string, mode: PadMode): number | null {
   if (mode === 'load') return parseLoad(text);
-  if (mode === 'seconds') {
-    if (!SECONDS_PATTERN.test(text)) return null;
-    const seconds = Number(text);
-    return seconds >= MIN_SET_SECONDS && seconds <= MAX_SET_SECONDS ? seconds : null;
-  }
+  if (mode === 'seconds') return secondsFromDigits(text);
   if (!REPS_PATTERN.test(text)) return null;
   const reps = Number(text);
   return reps >= 1 ? reps : null;

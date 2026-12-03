@@ -30,7 +30,7 @@ export function StopwatchStart({ onType, onPressUnit }: StartProps) {
           0:00
         </AppText>
         <View style={styles.unit}>
-          <UnitSelector unit="s" onPress={onPressUnit} />
+          <UnitSelector unit="min" onPress={onPressUnit} />
         </View>
       </View>
       <Pressable accessibilityRole="button" onPress={onType} hitSlop={8} style={styles.link}>

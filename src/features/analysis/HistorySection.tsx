@@ -66,6 +66,7 @@ export function HistorySection({ filter: given, onFilterChange }: Props) {
         ))}
       </View>
       <SectionList
+        showsVerticalScrollIndicator={false}
         testID="history-list"
         sections={sections}
         keyExtractor={(item) => item.id}

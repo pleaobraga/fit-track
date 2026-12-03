@@ -18,6 +18,7 @@ import type { Workout } from '@/domain/workouts/types';
 import type { Db } from '@/db/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
+import { WorkoutPlaceField } from '@/features/places/WorkoutPlaceField';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -30,6 +31,7 @@ import { TopBar } from '@/ui/TopBar';
 import { positionInProgress } from './exerciseOrder';
 import { Fact } from './Fact';
 import { NotDoneCard } from './NotDoneCard';
+import { useFootGuard } from './useFootGuard';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
 import { WorkoutTimesSheet } from './WorkoutTimesSheet';
@@ -62,6 +64,11 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
   const attempt = useAttempt(SCREEN);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editingTimes, setEditingTimes] = useState(false);
+  const [pickingPlace, setPickingPlace] = useState(false);
+  // "Cancelar" of the sheet of the places, and of the times, is drawn over the ways out and the
+  // exercises: the second tap of a double tap on it, or on a place, must not act on what lies
+  // under it once it closes. Nothing guards a screen just opened.
+  const guarded = useFootGuard('detail', pickingPlace || editingTimes, { atMount: false });
   // Set at the first press of a way out and kept: the screen is on its way out after it.
   const leaving = useRef(false);
   // Set at the first press of "Salvar" in the sheet; the sheet closes and the screen reads again.
@@ -71,8 +78,10 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
   const { exercises } = workout;
   const { done, notDone } = splitDone(exercises);
   // The route opens an exercise by its position in the whole workout, done or not.
-  const openExercise = (position: number) =>
+  const openExercise = (position: number) => {
+    if (guarded()) return;
     router.push(`/workout/${workout.id}/exercise/${position}`);
+  };
 
   // Only one workout runs at a time, so an incomplete one cannot be continued while another does.
   const [activeRead, setActiveRead] = useState(() => readActive(db));
@@ -87,7 +96,7 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
 
   // Runs one way out once; `after` runs when it went through.
   const leave = (action: string, work: () => void, after: () => void) => {
-    if (leaving.current) return;
+    if (guarded() || leaving.current) return;
     leaving.current = true;
     if (!attempt(action, work)) {
       leaving.current = false;
@@ -167,6 +176,9 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
         testID="workout-detail-scroll"
         style={styles.fill}
         contentContainerStyle={styles.content}
+        // The place sheets are Modals inside this ScrollView in the React tree: by default it eats
+        // the first tap on their buttons while the keyboard is open, to close the keyboard.
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <AppText variant="title" numberOfLines={2} style={styles.title}>
@@ -189,6 +201,14 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
               </AppText>
             </Fact>
           ) : null}
+        </View>
+        <View style={styles.place}>
+          <WorkoutPlaceField
+            workout={workout}
+            screen={SCREEN}
+            onOpenChange={setPickingPlace}
+            guarded={guarded}
+          />
         </View>
 
         {done.length === 0 ? (
@@ -230,7 +250,9 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
           )}
           <Pressable
             accessibilityRole="button"
-            onPress={() => setConfirmingDelete(true)}
+            onPress={() => {
+              if (!guarded()) setConfirmingDelete(true);
+            }}
             style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
           >
             <Icon name="trash" size={17} color={colors.danger} />
@@ -272,6 +294,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xxl,
     paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line1,
+  },
+  // Under the facts, with the same bottom border: the four do not fit in a row of 360 dp.
+  place: {
+    paddingVertical: spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: colors.line1,
   },

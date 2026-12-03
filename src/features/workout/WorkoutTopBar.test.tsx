@@ -121,7 +121,7 @@ describe('WorkoutTopBar', () => {
     expect(dim()?.props.collapsable).toBe(false);
   });
 
-  it('ends the workout as incomplete when sets are left, and says "Treino encerrado"', async () => {
+  it('ends the workout as incomplete when sets are left, with no toast', async () => {
     const { db, workoutId } = await renderBar();
     const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
     completeSet(db, first?.id ?? '', { kind: first?.kind ?? 'work', loadGrams: 20_000, reps: 10 });
@@ -130,7 +130,7 @@ describe('WorkoutTopBar', () => {
     await press('Encerrar');
 
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
-    expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
+    expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
   });
 

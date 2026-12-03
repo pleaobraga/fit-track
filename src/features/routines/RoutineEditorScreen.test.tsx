@@ -490,6 +490,24 @@ describe('RoutineEditorScreen: variations and exercises', () => {
       getRoutineDraft(db, id)?.draft.variations[0]?.exercises.map((e) => e.exerciseName)[2],
     ).toBe('Leg press 45°');
   });
+
+  it('takes an exercise out of the list with the accessible action "Tirar da ficha"', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+    expect(exerciseNames()).toContain('Puxada alta pela frente');
+
+    await fireEvent(
+      screen.getByRole('button', { name: /^Puxada alta pela frente/ }),
+      'accessibilityAction',
+      { nativeEvent: { actionName: 'remove' } },
+    );
+
+    expect(exerciseNames()).toEqual([
+      'Leg press 45°',
+      'Remada curvada com barra',
+      'Rosca direta com barra',
+    ]);
+  });
 });
 
 describe('RoutineEditorScreen: saving', () => {

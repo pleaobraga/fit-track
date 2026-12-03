@@ -1,5 +1,7 @@
-import type { ReactElement, RefObject } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, type ReactElement, type RefObject } from 'react';
 import { Pressable, StyleSheet, type FlatList } from 'react-native';
+import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
@@ -17,17 +19,42 @@ type Props = {
   exercises: RoutineExerciseDraft[];
   onOpen: (index: number) => void;
   onMove: (from: number, to: number) => void;
+  /** Takes the exercise at this position out of the variation. */
+  onRemove: (index: number) => void;
   onAdd: () => void;
 };
 
 /**
  * The exercises of the selected variation, which can be dragged into another order. The list is
  * also the scroller of the whole form: the fields are its header and "Adicionar exercício" its
- * footer, because a list may not sit inside a scroll view that scrolls the same way.
+ * footer, because a list may not sit inside a scroll view that scrolls the same way. A row swiped
+ * open closes on the touches the list can tell apart (scrolling, another row, "Adicionar exercício",
+ * the start of a drag, leaving the screen); the library closes it on a swipe back or a tap on it.
  */
-export function EditorExerciseList({ header, listRef, exercises, onOpen, onMove, onAdd }: Props) {
+export function EditorExerciseList({
+  header,
+  listRef,
+  exercises,
+  onOpen,
+  onMove,
+  onRemove,
+  onAdd,
+}: Props) {
+  // The row swiped open, if any: only one is open at a time.
+  const openRow = useRef<SwipeableMethods | null>(null);
+  const closeOpenRow = () => openRow.current?.close();
+  // Leaving the screen (a row opens its planned sets) or the list going away leaves no row open.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        openRow.current?.close();
+      },
+      [],
+    ),
+  );
   return (
     <ReorderableList
+      showsVerticalScrollIndicator={false}
       ref={listRef}
       testID="exercise-list"
       style={styles.list}
@@ -35,15 +62,34 @@ export function EditorExerciseList({ header, listRef, exercises, onOpen, onMove,
       keyboardShouldPersistTaps="handled"
       data={exercises}
       keyExtractor={(exercise) => exercise.exerciseId}
+      onScrollBeginDrag={closeOpenRow}
       onReorder={({ from, to }: ReorderableListReorderEvent) => onMove(from, to)}
       renderItem={({ item, index }) => (
-        <ExerciseRow exercise={item} onPress={() => onOpen(index)} />
+        <ExerciseRow
+          exercise={item}
+          onPress={() => {
+            closeOpenRow();
+            onOpen(index);
+          }}
+          onDragStart={closeOpenRow}
+          onRemove={() => onRemove(index)}
+          onWillOpen={(row) => {
+            if (openRow.current !== null && openRow.current !== row) openRow.current.close();
+            openRow.current = row;
+          }}
+          onClosed={(row) => {
+            if (openRow.current === row) openRow.current = null;
+          }}
+        />
       )}
       ListHeaderComponent={header}
       ListFooterComponent={
         <Pressable
           accessibilityRole="button"
-          onPress={onAdd}
+          onPress={() => {
+            closeOpenRow();
+            onAdd();
+          }}
           style={({ pressed }) => [styles.add, pressed && styles.pressed]}
         >
           <Icon name="plus" size={17} color={colors.accent} />

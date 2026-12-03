@@ -4,6 +4,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { ToastLayer } from './toast/ToastProvider';
 
 type Props = {
   visible: boolean;
@@ -61,6 +62,7 @@ export function ConfirmDialog({
           </View>
         </View>
       </View>
+      <ToastLayer />
     </Modal>
   );
 }

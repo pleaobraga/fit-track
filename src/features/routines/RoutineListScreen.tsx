@@ -24,6 +24,7 @@ export default function RoutineListScreen() {
         <HeaderButton label="Nova ficha" icon="plus" onPress={() => router.push('/routines/new')} />
       </View>
       <FlatList
+        showsVerticalScrollIndicator={false}
         testID="routine-list"
         data={items}
         keyExtractor={(item) => item.id}

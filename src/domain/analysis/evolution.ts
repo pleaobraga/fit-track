@@ -28,6 +28,10 @@ export type ExerciseSession = {
   date: string; // yyyy-mm-dd
   startedAt: number;
   title: string; // workoutTitle: "Ficha A, Foco peito"
+  /** The workout's place; null for "sem local". */
+  placeId: string | null;
+  /** The place's name now; null for "sem local". */
+  placeName: string | null;
   routineName: string;
   variationLabel: string;
   position: number; // 1-based, the order it was done in
@@ -39,6 +43,7 @@ export type EvolutionPoint = {
   workoutId: string;
   date: string;
   title: string;
+  placeName: string | null; // copied from its session
   position: number;
   maxValue: number; // reps: heaviest load in grams; time: longest set in seconds
   companion: number; // reps: reps of that heaviest set; time: load in grams of that longest set
@@ -133,6 +138,7 @@ export function evolutionPoints(
       workoutId: session.workoutId,
       date: session.date,
       title: session.title,
+      placeName: session.placeName,
       position: session.position,
       workSets,
     };

@@ -323,23 +323,6 @@ describe('useRoutineEditor', () => {
     expect(result.current.draft.variations[0]?.exercises).toHaveLength(0);
   });
 
-  it('replaces an exercise and keeps its sets', async () => {
-    const db = seededDb();
-    const { result } = await renderEditor(db, saveTestRoutine(db));
-    const sets = result.current.draft.variations[0]?.exercises[0]?.sets;
-
-    await act(async () => result.current.replaceExercise(0, exerciseId(db, 'Voador')));
-
-    expect(result.current.draft.variations[0]?.exercises[0]).toEqual({
-      exerciseId: exerciseId(db, 'Voador'),
-      exerciseName: 'Voador',
-      groupName: 'Peito',
-      measure: 'reps',
-      loadType: 'total',
-      sets,
-    });
-  });
-
   it('adds an exercise to the routine with the load type of its registration', async () => {
     const db = seededDb();
     setExerciseLoadType(db, exerciseId(db, 'Voador'), 'per_side');
@@ -354,19 +337,55 @@ describe('useRoutineEditor', () => {
     expect(barra?.loadType).toBe('total');
   });
 
-  it('keeps the planned loads when an exercise is replaced by one with another load type', async () => {
-    const db = seededDb();
-    setExerciseLoadType(db, exerciseId(db, 'Voador'), 'per_side');
-    const { result } = await renderEditor(db, saveTestRoutine(db));
-    const sets = result.current.draft.variations[0]?.exercises[0]?.sets;
-    expect(result.current.draft.variations[0]?.exercises[0]?.loadType).toBe('total');
+  describe('setLoadType', () => {
+    it('gives the type to the exercise in every variation, keeping the planned loads and the other exercises', async () => {
+      const db = seededDb();
+      const id = saveTestRoutine(db, {
+        variations: [
+          { exercises: [exerciseDraft(db, 'Voador'), exerciseDraft(db, 'Barra fixa')] },
+          { exercises: [exerciseDraft(db, 'Barra fixa'), exerciseDraft(db, 'Voador')] },
+        ],
+      });
+      const { result } = await renderEditor(db, id);
+      const loads = result.current.draft.variations.map((variation) =>
+        variation.exercises.map((exercise) => exercise.sets.map((set) => set.loadGrams)),
+      );
 
-    await act(async () => result.current.replaceExercise(0, exerciseId(db, 'Voador')));
+      await act(async () => result.current.setLoadType(exerciseId(db, 'Voador'), 'per_side'));
 
-    const replaced = result.current.draft.variations[0]?.exercises[0];
-    expect(replaced?.loadType).toBe('per_side');
-    expect(replaced?.sets).toEqual(sets);
-    expect(replaced?.sets.map((set) => set.loadGrams)).toEqual([20000, 80000, 80000]);
+      const draft = result.current.draft;
+      expect(draft.variations.map((v) => v.exercises.map((e) => e.loadType))).toEqual([
+        ['per_side', 'total'],
+        ['total', 'per_side'],
+      ]);
+      expect(
+        draft.variations.map((v) => v.exercises.map((e) => e.sets.map((set) => set.loadGrams))),
+      ).toEqual(loads);
+    });
+
+    it('does not make the draft dirty, and a type already in use leaves the draft as it was', async () => {
+      const db = seededDb();
+      const { result } = await renderEditor(db, saveTestRoutine(db));
+      const first = result.current.draft.variations[0]?.exercises[0];
+      const before = result.current.draft;
+
+      await act(async () => result.current.setLoadType(first?.exerciseId ?? '', 'total'));
+      expect(result.current.draft).toBe(before);
+
+      await act(async () => result.current.setLoadType(first?.exerciseId ?? '', 'per_side'));
+      expect(result.current.draft.variations[0]?.exercises[0]?.loadType).toBe('per_side');
+      expect(result.current.dirty).toBe(false);
+    });
+
+    it('changes nothing for an exercise the draft does not have', async () => {
+      const db = seededDb();
+      const { result } = await renderEditor(db, saveTestRoutine(db));
+      const before = result.current.draft;
+
+      await act(async () => result.current.setLoadType('missing', 'per_side'));
+
+      expect(result.current.draft).toBe(before);
+    });
   });
 
   it('adds an exercise to the routine with the measure of its registration', async () => {
@@ -379,21 +398,6 @@ describe('useRoutineEditor', () => {
     const [plank, voador] = result.current.draft.variations[0]?.exercises ?? [];
     expect(plank).toMatchObject({ exerciseName: 'Abdominal infra', measure: 'time' });
     expect(voador?.measure).toBe('reps');
-  });
-
-  it('takes the measure of the exercise that replaces another, keeping the planned sets', async () => {
-    const db = seededDb();
-    const timed = makeTimed(db, 'Abdominal infra');
-    const { result } = await renderEditor(db, saveTestRoutine(db));
-    const sets = result.current.draft.variations[0]?.exercises[0]?.sets;
-
-    await act(async () => result.current.replaceExercise(0, timed));
-
-    expect(result.current.draft.variations[0]?.exercises[0]).toMatchObject({
-      exerciseName: 'Abdominal infra',
-      measure: 'time',
-      sets,
-    });
   });
 
   it('plans seconds on a set without touching the rest of the exercise', async () => {

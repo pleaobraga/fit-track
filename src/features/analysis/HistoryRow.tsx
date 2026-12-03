@@ -8,6 +8,8 @@ import { colors, fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
+import { PlaceLine } from '../places/PlaceLine';
+
 const SECOND_MS = 1000;
 
 type Props = { item: HistoryItem; onPress: () => void };
@@ -33,7 +35,7 @@ export function HistoryRow({ item, onPress }: Props) {
         <AppText variant="body" numberOfLines={2} style={styles.title}>
           {item.title}
         </AppText>
-        {item.timesKnown || item.status === 'incomplete' ? (
+        {item.timesKnown || item.status === 'incomplete' || item.placeName !== null ? (
           <View style={styles.meta}>
             {item.timesKnown ? (
               <View style={styles.metaItem}>
@@ -51,6 +53,7 @@ export function HistoryRow({ item, onPress }: Props) {
                 </AppText>
               </View>
             ) : null}
+            {item.placeName === null ? null : <PlaceLine name={item.placeName} variant="caption" />}
           </View>
         ) : null}
       </View>
@@ -82,7 +85,7 @@ const styles = StyleSheet.create({
   weekday: { fontSize: 11, lineHeight: 15 },
   main: { flex: 1 },
   title: { fontFamily: fontFamilies.semiBold },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, marginTop: 2 },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2, marginTop: 2 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   work: { alignItems: 'flex-end' },
   workValue: { fontSize: 17, lineHeight: 19 },

@@ -2,6 +2,9 @@ import { act } from '@testing-library/react-native';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 
 import * as analysisQueries from '@/db/repositories/analysisQueries';
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
+import { ALL_PLACES_KEY } from '@/domain/analysis/placeFilter';
+import { NO_PLACE_KEY } from '@/domain/places';
 import { listErrors } from '@/errors/errorLog';
 import {
   benchWorkouts,
@@ -335,5 +338,156 @@ describe('useEvolution', () => {
     // Choosing does not read again, so it does not report again either.
     await act(async () => latest().setPeriod('1m'));
     expect(listErrors(db)).toHaveLength(1);
+  });
+});
+
+describe('useEvolution by place', () => {
+  /**
+   * Bluefit on 10/08 (out of the three months), Smart Fit on 18/11 and 26/11; `extra` adds workouts:
+   * `[day, place]` with place `smart`, `blue` or `none`.
+   */
+  function placedBench(extra: [Date, 'smart' | 'blue' | 'none'][] = []) {
+    const bench = evolutionDb('reps');
+    const { db, routineId, name } = bench;
+    const smart = createPlace(db, 'Smart Fit Centro');
+    const blue = createPlace(db, 'Bluefit Savassi');
+    const ids = { smart: smart.id, blue: blue.id, none: null };
+    const done = (day: Date, where: 'smart' | 'blue' | 'none') => {
+      const id = doExercise(db, routineId, name, day, repSets([70, 10]));
+      setWorkoutPlace(db, id, ids[where]);
+      return id;
+    };
+    const aug10 = done(new Date(2026, 7, 10, 18), 'blue');
+    const nov18 = done(new Date(2026, 10, 18, 18), 'smart');
+    const nov26 = done(new Date(2026, 10, 26, 18), 'smart');
+    const more = extra.map(([day, where]) => done(day, where));
+    return { ...bench, smart: smart.id, blue: blue.id, aug10, nov18, nov26, more };
+  }
+
+  const labels = () => latest().places.map((choice) => choice.label);
+  const workoutIds = () => latest().sessions.map((session) => session.workoutId);
+
+  it('opens on the place of the newest workout and keeps only its workouts', async () => {
+    const { db, exerciseId, blue, smart, nov18, nov26, more } = placedBench([
+      [new Date(2026, 10, 5, 18), 'blue'],
+    ]);
+    const [nov5] = more;
+
+    await renderWithProviders(<Probe id={exerciseId} />, { db });
+
+    expect(latest().places.map((choice) => choice.key)).toEqual([smart, blue, ALL_PLACES_KEY]);
+    expect(latest().place).toBe(smart);
+    expect(workoutIds()).toEqual([nov18, nov26]);
+    expect(latest().points.map((point) => point.workoutId)).toEqual([nov18, nov26]);
+    expect(latest().selectedId).toBe(nov26);
+    expect(workoutIds()).not.toContain(nov5);
+  });
+
+  it('shows every workout under "Todos", and none of another place under one', async () => {
+    const { db, exerciseId, blue, aug10, nov18, nov26, more } = placedBench([
+      [new Date(2026, 10, 5, 18), 'blue'],
+    ]);
+    const [nov5] = more;
+    await renderWithProviders(<Probe id={exerciseId} />, { db });
+
+    await act(async () => latest().setPlace(ALL_PLACES_KEY));
+    expect(latest().place).toBe(ALL_PLACES_KEY);
+    expect(workoutIds()).toEqual([aug10, nov5, nov18, nov26]);
+    expect(latest().points.map((point) => point.workoutId)).toEqual([nov5, nov18, nov26]);
+
+    await act(async () => latest().setPlace(blue));
+    expect(latest().place).toBe(blue);
+    // The sessions of the place whatever the period, the points only the ones in it.
+    expect(workoutIds()).toEqual([aug10, nov5]);
+    expect(latest().points.map((point) => point.workoutId)).toEqual([nov5]);
+  });
+
+  it('clears the selection when the place changes', async () => {
+    const { db, exerciseId, blue, nov26, more } = placedBench([
+      [new Date(2026, 10, 5, 18), 'blue'],
+    ]);
+    const [nov5] = more;
+    await renderWithProviders(<Probe id={exerciseId} />, { db });
+    await act(async () => latest().select(null));
+    expect(latest().selectedId).toBeNull();
+
+    await act(async () => latest().setPlace(blue));
+
+    expect(latest().selectedId).toBe(nov5);
+    expect(latest().selectedId).not.toBe(nov26);
+  });
+
+  it('offers only the places with a workout in the period', async () => {
+    const { db, exerciseId, smart, blue } = placedBench();
+    await renderWithProviders(<Probe id={exerciseId} />, { db });
+
+    // In the three months only Smart Fit: no row, and the place is "Todos".
+    expect(latest().places).toEqual([]);
+    expect(latest().place).toBe(ALL_PLACES_KEY);
+    expect(workoutIds()).toHaveLength(3);
+
+    await act(async () => latest().setPeriod('all'));
+
+    expect(labels()).toEqual(['Smart Fit Centro', 'Bluefit Savassi', 'Todos']);
+    expect(latest().places.map((choice) => choice.key)).toEqual([smart, blue, ALL_PLACES_KEY]);
+    expect(latest().place).toBe(smart);
+  });
+
+  it('goes back to the first place of the row when the chosen one leaves it, and forgets the choice', async () => {
+    const { db, exerciseId, blue } = placedBench([[new Date(2026, 10, 28, 18), 'none']]);
+    await renderWithProviders(<Probe id={exerciseId} />, { db });
+    await act(async () => latest().setPeriod('all'));
+    expect(labels()).toEqual(['Sem local', 'Smart Fit Centro', 'Bluefit Savassi', 'Todos']);
+    await act(async () => latest().setPlace(blue));
+    expect(latest().place).toBe(blue);
+
+    await act(async () => latest().setPeriod('3m'));
+    expect(labels()).toEqual(['Sem local', 'Smart Fit Centro', 'Todos']);
+    expect(latest().place).toBe(NO_PLACE_KEY);
+
+    await act(async () => latest().setPeriod('all'));
+    expect(latest().place).toBe(NO_PLACE_KEY);
+  });
+
+  it('keeps the place chosen across a period change while it stays in the row', async () => {
+    const { db, exerciseId, smart } = placedBench([[new Date(2026, 10, 28, 18), 'none']]);
+    await renderWithProviders(<Probe id={exerciseId} />, { db });
+    await act(async () => latest().setPeriod('all'));
+
+    await act(async () => latest().setPlace(smart));
+    await act(async () => latest().setPeriod('3m'));
+
+    expect(latest().place).toBe(smart);
+  });
+
+  it('keeps "Todos" while there is a row, and forgets it when the row is gone', async () => {
+    const { db, exerciseId } = placedBench();
+    await renderWithProviders(<Probe id={exerciseId} />, { db });
+    await act(async () => latest().setPeriod('all'));
+    await act(async () => latest().setPlace(ALL_PLACES_KEY));
+
+    // Six months back from 01/12 is 01/06: Bluefit's workout of 10/08 is still in, so the row stays.
+    await act(async () => latest().setPeriod('6m'));
+    expect(latest().places).toHaveLength(3);
+    expect(latest().place).toBe(ALL_PLACES_KEY);
+
+    await act(async () => latest().setPeriod('1m'));
+    expect(latest().places).toEqual([]);
+    expect(latest().place).toBe(ALL_PLACES_KEY);
+
+    await act(async () => latest().setPeriod('all'));
+    expect(latest().place).toBe(latest().places[0]?.key);
+  });
+
+  it('is the same as before for a user who never uses places', async () => {
+    const { db, exerciseId, nov11, nov18, nov26 } = benchWorkouts();
+
+    await renderWithProviders(<Probe id={exerciseId} />, { db });
+    await act(async () => latest().setPeriod('all'));
+
+    expect(latest().places).toEqual([]);
+    expect(latest().place).toBe(ALL_PLACES_KEY);
+    expect(workoutIds()).toEqual([nov11, nov18, nov26]);
+    expect(latest().points.map((point) => point.workoutId)).toEqual([nov11, nov18, nov26]);
   });
 });

@@ -120,7 +120,7 @@ export default function ArchivedRoutineScreen() {
         </View>
         <OutlinedAction label="Reativar" icon="upload" color={colors.accent} onPress={reactivate} />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Fact
           icon={draft.recurrence.type === 'rest_days' ? 'repeat' : 'calendar'}
           testID={`recurrence-icon-${draft.recurrence.type}`}

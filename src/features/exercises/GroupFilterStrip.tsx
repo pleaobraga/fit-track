@@ -1,8 +1,5 @@
-import { ScrollView, StyleSheet } from 'react-native';
-
 import type { MuscleGroup } from '@/db/repositories/muscleGroups';
-import { spacing } from '@/theme/tokens';
-import { Chip } from '@/ui/Chip';
+import { ChipStrip } from '@/ui/ChipStrip';
 
 type Props = {
   groups: MuscleGroup[];
@@ -11,37 +8,21 @@ type Props = {
   onSelect: (id: string | null) => void;
 };
 
+/** The key of "Todos", which stands for `null`; a group's key is its id, a UUID. */
+const ALL_KEY = 'all';
+
 /** The horizontal row of muscle group chips, "Todos" first. */
 export function GroupFilterStrip({ groups, selectedId, onSelect }: Props) {
+  const choices = [
+    { key: ALL_KEY, label: 'Todos' },
+    ...groups.map((group) => ({ key: group.id, label: group.name })),
+  ];
   return (
-    <ScrollView
+    <ChipStrip
       testID="group-filter"
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      style={styles.strip}
-      contentContainerStyle={styles.content}
-    >
-      <Chip label="Todos" selected={selectedId === null} onPress={() => onSelect(null)} />
-      {groups.map((group) => (
-        <Chip
-          key={group.id}
-          label={group.name}
-          selected={selectedId === group.id}
-          onPress={() => onSelect(group.id)}
-        />
-      ))}
-    </ScrollView>
+      choices={choices}
+      value={selectedId ?? ALL_KEY}
+      onChange={(key) => onSelect(key === ALL_KEY ? null : key)}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  // A horizontal ScrollView may shrink by default, which cut the chips; keep its content height.
-  strip: {
-    flexGrow: 0,
-    flexShrink: 0,
-    marginHorizontal: -spacing.xl,
-    marginVertical: spacing.sm,
-  },
-  content: { gap: 6, paddingHorizontal: spacing.xl },
-});

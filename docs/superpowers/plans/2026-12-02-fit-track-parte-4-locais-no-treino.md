@@ -25,7 +25,7 @@ As outras seções do desenho são de outras partes. Consequências para esta, d
 ## Global Constraints
 
 - Plataforma: só Android (Samsung Galaxy S23 e Redmi Note 15 Pro 5G). Tudo local: nenhuma chamada de rede.
-- **Os celulares têm dados reais e esta parte muda o banco.** Nenhuma migração existente (`drizzle/20261130185123_great_puff_adder`, `20261201015513_workouts`, `20261201105230_planning`, `20261201141032_variation_names`, `20261201151152_timed_sets` e a `drizzle/<timestamp>_load_type` (da parte 2, tarefa 1)) é editada ou renomeada. A tarefa 1 gera UMA migração nova com `pnpm exec drizzle-kit generate --name places`, e o SQL gerado só pode ter `CREATE TABLE`, `CREATE INDEX`/`CREATE UNIQUE INDEX` e um `ALTER TABLE ... ADD`, nenhuma recriação de tabela (conferido com o drizzle-kit `1.0.0-rc.6` numa cópia fora do repositório em 02/12/2026: ele gera ``ALTER TABLE `workouts` ADD `place_id` text REFERENCES places(id);``). O APK é assinado com a mesma chave e instalado com `adb install -r`, nunca desinstalando. Os testes de atualização semeiam o banco antigo só com SQL cru (`src/db/testing/legacySeed.ts`): o Drizzle escreve todas as colunas do `schema.ts` em cada INSERT, então `seedDatabase`, `saveTestRoutine` e os repositórios só rodam depois da migração completa. Todo treino que já existe fica com `place_id` nulo ("sem local"); nenhuma outra coluna de nenhuma linha antiga muda. Depois da tarefa 1, nenhuma outra tarefa toca em `drizzle/` nem em `src/db/schema.ts`.
+- **Os celulares têm dados reais e esta parte muda o banco.** Nenhuma migração existente (`drizzle/20261130185123_great_puff_adder`, `20261201015513_workouts`, `20261201105230_planning`, `20261201141032_variation_names`, `20261201151152_timed_sets` e a `drizzle/20261202195218_load_type` (da parte 2, tarefa 1)) é editada ou renomeada. A tarefa 1 gera UMA migração nova com `pnpm exec drizzle-kit generate --name places`, e o SQL gerado só pode ter `CREATE TABLE`, `CREATE INDEX`/`CREATE UNIQUE INDEX` e um `ALTER TABLE ... ADD`, nenhuma recriação de tabela (conferido com o drizzle-kit `1.0.0-rc.6` numa cópia fora do repositório em 02/12/2026: ele gera ``ALTER TABLE `workouts` ADD `place_id` text REFERENCES places(id);``). O APK é assinado com a mesma chave e instalado com `adb install -r`, nunca desinstalando. Os testes de atualização semeiam o banco antigo só com SQL cru (`src/db/testing/legacySeed.ts`): o Drizzle escreve todas as colunas do `schema.ts` em cada INSERT, então `seedDatabase`, `saveTestRoutine` e os repositórios só rodam depois da migração completa. Todo treino que já existe fica com `place_id` nulo ("sem local"); nenhuma outra coluna de nenhuma linha antiga muda. Depois da tarefa 1, nenhuma outra tarefa toca em `drizzle/` nem em `src/db/schema.ts`.
 - Repositório público: nenhum dado pessoal, chave ou dado real de treino no git. `.superpowers/`, `android/` e `dist/` ficam fora. Nos testes, os locais têm nomes inventados ("Smart Fit Centro", "Bluefit Savassi", os do desenho).
 - Interface em português do Brasil, com vírgula decimal; código inteiro em inglês (identificadores, comentários, nomes de testes, mensagens de commit).
 - Tema escuro único; nenhuma cor escrita à mão fora de `src/theme/tokens.ts` (o ponto do botão de menu é `colors.accent`). Os nomes `Plate`, `PlateBar` e `MiniPlates` ficam, embora desenhem halteres deitados.
@@ -37,7 +37,7 @@ As outras seções do desenho são de outras partes. Consequências para esta, d
 - **O que olha o local e o que não olha** (decidido pelo usuário): olham a "última vez" do treino (o número preenchido, as setas e a comparação), a evolução de um exercício e a vez anterior com que a análise de um treino compara o trabalho (a mesma variação no mesmo local; sem local, a anterior sem local). Não olham: o trabalho de cada treino, o histórico, o simulador ("Usar a última sessão", a última em qualquer local) e o volume da semana.
 - **A linha da última vez é sempre "última vez"** (decidido pelo usuário): nunca "última vez aqui", nunca o nome de outro local, nunca "sem local". Quando a referência vem de outro local, a linha não tem setas.
 - **Os ajustes do aparelho têm um lugar só**: as regras de qual lista mostrar e do que gravar são `shownSettings` e `settingsWrites` (`src/domain/machineSettings.ts`); nenhuma tela ou repositório decide isso por conta própria. Um local tem três estados para um aparelho: nunca salvou nada (mostra o padrão, com "Do padrão" se o padrão tiver algo), tem a sua lista, ou foi deixado vazio de propósito (a lista dele é vazia: não mostra nada, nem o padrão).
-- Campos novos nos tipos: obrigatórios onde o repositório preenche (`Workout.placeId`, `Workout.placeName`, `WorkoutListItem.placeName` e com ele `HistoryItem.placeName`, `WorkoutEntry.placeName`, `ExerciseSession.placeId`, `ExerciseSession.placeName`, `EvolutionPoint.placeName`, `WorkoutAnalysis.doneElsewhere`); opcionais onde uma tela ou um teste monta à mão (`StartWorkoutInput.placeId?`, o `placeId?` da consulta de `getLastTimes`, `PrefillInput.lastElsewhere?`, o terceiro parâmetro `lead?` de `lastTimeLine`, o quarto parâmetro `firstWhere?` de `compareWorkText`), com a ausência dita no comentário de cada um.
+- Campos novos nos tipos: obrigatórios onde o repositório preenche (`Workout.placeId`, `Workout.placeName`, `WorkoutListItem.placeName` e com ele `HistoryItem.placeName`, `WorkoutEntry.placeName`, `ExerciseSession.placeId`, `ExerciseSession.placeName`, `EvolutionPoint.placeName`, `WorkoutAnalysis.firstWhere`); opcionais onde uma tela ou um teste monta à mão (`StartWorkoutInput.placeId?`, o `placeId?` da consulta de `getLastTimes`, `PrefillInput.lastElsewhere?`, o terceiro parâmetro `lead?` de `lastTimeLine`, o quarto parâmetro `firstWhere?` de `compareWorkText`), com a ausência dita no comentário de cada um.
 - Componentes novos não escrevem `JSX.Element` no tipo de volta (não há namespace `JSX` global): os do app deixam o tipo de fora; onde este plano escreve um tipo de volta, é `ReactElement`, importado como tipo de `'react'`.
 - TypeScript estrito, sem `any`. `pnpm format:check`, `pnpm lint`, `pnpm typecheck` e `pnpm test` passam antes de cada commit: o gancho `.husky/pre-commit` roda os quatro; nunca `--no-verify`.
 - Escreva o teste primeiro e veja falhar antes de implementar.
@@ -47,13 +47,15 @@ As outras seções do desenho são de outras partes. Consequências para esta, d
 - Os trechos de teste são esboços: cada teste listado precisa de asserções reais que correspondam ao nome (`await render(...)` / `await renderWithProviders(...)` / `await renderHook(...)` no `@testing-library/react-native` 14). Com `noUncheckedIndexedAccess`, `places[1]` é `PlaceListItem | undefined` e precisa de `?.` ou de uma checagem.
 - Fixtures: `seededDb()`, `saveTestRoutine(db, overrides)` (por padrão "Ficha A", descanso 60 s, duas variações, A1 e A2), `exerciseDraft`, `exerciseId`, `warmupSet` (20 kg × 12), `workSet` (80 kg × 10) de `src/testing/routineFixtures.ts`; `startTestWorkout` e `launchTestPastWorkout` de `src/testing/workoutFixtures.ts`; `finishTestWorkout` de `src/testing/analysisFixtures.ts`; `evolutionDb`, `doExercise`, `repSets`, `timeSets` de `src/testing/evolutionFixtures.ts`; `bench`, `repsSet` de `src/domain/analysis/testing/benchSessions.ts`; `legacySeed` de `src/db/testing/legacySeed.ts` e `rowCounts`, `tableNames` de `src/db/testing/tables.ts`; `completeSet`, `getWorkout`, `startWorkout` de `src/db/repositories/workouts.ts`; `finishWorkout` de `src/db/repositories/workoutLifecycle.ts`; `createPastWorkout` de `src/db/repositories/pastWorkouts.ts`; `renderWithProviders` de `src/testing/renderWithProviders.tsx`; `expectWarning` de `src/testing/toastAssertions.ts`; `listErrors` de `src/errors/errorLog.ts`. Um treino ganha local num teste por `startTestWorkout(db, { …, placeId })` (tarefa 3) ou, depois de feito, por `setWorkoutPlace(db, workoutId, placeId)` (tarefa 3), que vale também para um treino encerrado: é assim que os testes põem local nos treinos de `doExercise` e `finishTestWorkout`, que não mudam.
 - Nenhuma dependência nova.
-- **Leia cada arquivo no HEAD antes de mudar** e não confie nos números de linha: `useLogSet.ts`, `LogSetScreen.tsx`, `SetCard.tsx`, `LogSetFoot.tsx`, `OptionSheet.tsx`, `prefill.ts`, `lastTimeLine.ts`, `evolution.ts`, `csv.ts`, `analysisQueries.ts` e `ExerciseEvolutionScreen.tsx` foram mudados pelas partes 1, 2 e 3.
-- **Uma folha aberta sobre o pé da tela de registrar série entra no `overFoot`** de `LogSetScreen` (hoje `menuOpen || measureOpen || skipAsked || endAsked`, mais o `loadTypeOpen` (da parte 2, tarefa 9)), que vai para o `covered` do `LogSetFoot`: o botão de baixo da folha fica onde está o pé, e o segundo toque de um toque duplo nele não pode cair em "Concluir série". Cada folha nova ganha o seu teste em `describe('after a sheet or a question over the foot closes')` de `LogSetScreen.test.tsx`.
-- **Esta parte parte da `main` com a 1.2.0** (as partes 1 e 3 na 1.1.0, a parte 2 na 1.2.0). Onde uma linha deste plano diz "(da parte N, tarefa M)", o nome vem do plano daquela parte (`2026-12-02-fit-track-parte-1-tela-de-execucao.md`, `2026-12-02-fit-track-parte-2-tipo-de-carga.md`, este último revisado depois das respostas do usuário); confira no código antes de usar.
+- **Leia cada arquivo no HEAD antes de mudar** e não confie nos números de linha: `useLogSet.ts`, `LogSetScreen.tsx`, `SetCard.tsx`, `LogSetFoot.tsx`, `OptionSheet.tsx`, `prefill.ts`, `lastTimeLine.ts`, `evolution.ts`, `csv.ts`, `analysisQueries.ts` e `ExerciseEvolutionScreen.tsx` foram mudados pelas partes 1, 2 e 3; `LogSetFoot.tsx`, `SetCard.tsx` e `src/ui/Segmented.tsx`, também pela 1.2.1.
+- **O que a 1.2.1 mudou na tela de registrar série e no cartão da série** (nenhuma tarefa escreve os números de antes): o botão do pé (`LogSetFoot.tsx`) tem 56 de altura, o texto em 18 pt e o ícone em 20 pt; o controle do tipo da série no cartão (`SetCard.tsx`) usa a prop nova `low` do `Segmented` (34 de altura, 44 de toque pela folga). O título do exercício pode ter mudado de tamanho na 1.2.1: não fixe o tamanho dele em teste novo.
+- **Uma folha aberta sobre o pé da tela de registrar série entra no `overFoot`** de `LogSetScreen` (hoje `menuOpen || measureOpen || loadTypeOpen || skipAsked || endAsked`), que vai para o `covered` do `LogSetFoot`: o botão de baixo da folha fica onde está o pé, e o segundo toque de um toque duplo nele não pode cair em "Concluir série". Cada folha nova ganha o seu teste em `describe('after a sheet or a question over the foot closes')` de `LogSetScreen.test.tsx`.
+- **Nenhuma área que rola mostra a barra de rolagem** (decidido pelo usuário em 02/12/2026, tarefa 0): todo `ScrollView`, `FlatList`, `SectionList` ou `ReorderableList` que esta parte acrescenta (a lista da `MachineSettingsSheet`, a `ChipStrip` das fileiras de chips, a lista da `OptionSheet` e qualquer outro) leva `showsVerticalScrollIndicator={false}`, ou `showsHorizontalScrollIndicator={false}` se for `horizontal`, escrito na própria tag (nunca por um objeto espalhado); o teste `src/ui/scrollIndicators.test.ts` falha sem isso.
+- **Esta parte parte da `main` com a 1.2.1** (as partes 1 e 3 na 1.1.0, a parte 2 na 1.2.0; a 1.2.1 mudou só o pé e o cartão da tela de registrar série, sem mexer no banco, e pode ganhar mais uma mudança pequena com o mesmo número). Leia `LogSetFoot.tsx`, `SetCard.tsx` e `Segmented.tsx` no HEAD. Onde uma linha deste plano diz "(da parte N, tarefa M)", o nome vem do plano daquela parte (`2026-12-02-fit-track-parte-1-tela-de-execucao.md`, `2026-12-02-fit-track-parte-2-tipo-de-carga.md`, este último revisado depois das respostas do usuário); confira no código antes de usar.
 
 ## Review Focus
 
-1. **A atualização por cima dos dados reais.** Um banco da 0.4.0 / 1.0.0 / 1.1.0 / 1.2.0 abre com todo treino "sem local", as mesmas contagens em toda tabela antiga, as duas tabelas novas vazias, nenhum ajuste, e o histórico, a análise de cada treino e a evolução com os mesmos números de antes; a "última vez" do primeiro treino depois da atualização, sem local, é a mesma de antes, e a do primeiro treino num local parte dos treinos antigos, com a linha "última vez …" sem seta; a análise de um treino antigo compara com o mesmo treino anterior de antes (todos sem local). Testes na tarefa 1 (`placesSchema.test.ts`), na tarefa 5 (a vez anterior entre treinos sem local) e na tarefa 6 (`getLastTimes` sobre treinos sem local); prova no emulador na tarefa 16.
+1. **A atualização por cima dos dados reais.** Um banco da 0.4.0 / 1.0.0 / 1.1.0 / 1.2.0 / 1.2.1 abre com todo treino "sem local", as mesmas contagens em toda tabela antiga, as duas tabelas novas vazias, nenhum ajuste, e o histórico, a análise de cada treino e a evolução com os mesmos números de antes; a "última vez" do primeiro treino depois da atualização, sem local, é a mesma de antes, e a do primeiro treino num local parte dos treinos antigos, com a linha "última vez …" sem seta; a análise de um treino antigo compara com o mesmo treino anterior de antes (todos sem local). Testes na tarefa 1 (`placesSchema.test.ts`), na tarefa 5 (a vez anterior entre treinos sem local) e na tarefa 6 (`getLastTimes` sobre treinos sem local); prova no emulador na tarefa 16.
 2. **Um local que vira outro sem querer.** Um treino sem local nunca toma a última vez de um local, nem o contrário; o primeiro treino num local parte da última vez em outro lugar, sem seta, mas, havendo um treino ali, mesmo sem aquela série, a última vez de outro lugar não entra; a análise de um treino compara com a vez anterior no mesmo local; trocar o local de um treino (em andamento ou encerrado) muda na hora a última vez dele e a dos treinos seguintes, e a comparação da análise. Testes nas tarefas 5, 6, 10 e 12.
 3. **Nomes de local em branco ou repetidos.** "  " não salva; "smart fit  centro " é o mesmo que "Smart Fit Centro" e é recusado na folha, com a frase na tela (a folha é um `Modal`, e um toast poderia ficar atrás dela), e no repositório; renomear um local para o próprio nome com outra caixa passa. Testes nas tarefas 2, 3 e 7.
 4. **Os ajustes que somem ou que vazam.** Um valor ou um nome em branco não é guardado; os primeiros ajustes de um exercício num local viram o padrão e ficam também daquele local; depois disso, salvar num local não mexe no padrão nem nos outros locais, e salvar num treino sem local muda o padrão sem mexer nos locais que já têm os seus; tirar todos os ajustes num local deixa o local vazio para aquele aparelho, mesmo com padrão (sem aviso, sem ponto, a folha vazia com "Editar"), enquanto um local que nunca salvou nada mostra o padrão com o aviso; salvar nada num local que não mostrava nada não grava nada; apagar um local leva só os ajustes dele. Testes nas tarefas 2, 3, 4, 13 e 14.
@@ -64,6 +66,7 @@ As outras seções do desenho são de outras partes. Consequências para esta, d
 ## File Structure
 
 ```text
+src/ui/scrollIndicators.test.ts              nenhuma área que rola mostra a barra de rolagem (tarefa 0, novo)
 drizzle/<timestamp>_places/                  migração gerada: places, machine_settings, workouts.place_id (tarefa 1)
 drizzle/migrations.js                        regenerado (tarefa 1)
 src/db/schema.ts                             + places, machineSettings, workouts.placeId (tarefa 1)
@@ -78,7 +81,7 @@ src/testing/workoutFixtures.ts               startTestWorkout aceita placeId (ta
 src/db/repositories/machineSettings.ts       getMachineSettings, saveMachineSettings (tarefa 4, novo)
 src/db/repositories/workoutQueries.ts        WorkoutListItem.placeName (tarefa 5); getLastTimes no local, com elsewhere (tarefa 6)
 src/db/repositories/planning.ts              WorkoutEntry.placeName (tarefa 5)
-src/db/repositories/analysisQueries.ts       listExerciseSessions com o local; a vez anterior da análise no mesmo local, doneElsewhere (tarefa 5)
+src/db/repositories/analysisQueries.ts       listExerciseSessions com o local; a vez anterior da análise no mesmo local, firstWhere (tarefa 5)
 src/domain/analysis/work.ts                  compareWorkText: "primeira vez neste local" / "primeira vez sem local" (tarefa 5)
 src/domain/analysis/evolution.ts             ExerciseSession.placeId/placeName, EvolutionPoint.placeName (tarefa 5)
 src/domain/analysis/testing/benchSessions.ts as sessões de teste sem local (tarefa 5)
@@ -104,7 +107,9 @@ src/features/workout/WorkoutSummaryScreen.tsx o local do treino em andamento, tr
 src/domain/analysis/placeFilter.ts           ALL_PLACES_KEY, placeChoices, newestPlaceKey, sessionsAt (tarefa 11, novo, puro)
 src/domain/analysis/csv.ts                   a coluna local (tarefa 11)
 src/features/analysis/useEvolution.ts        places, place, setPlace; as sessões do local (tarefa 11)
-src/features/analysis/PlaceFilterStrip.tsx   a fileira de locais (tarefa 11, novo)
+src/ui/ChipStrip.tsx                         a fileira de chips que rola de lado, das duas fileiras (tarefa 11, novo)
+src/features/exercises/GroupFilterStrip.tsx  desenha por ChipStrip, sem mudar para quem usa (tarefa 11)
+src/features/analysis/PlaceFilterStrip.tsx   a fileira de locais, por ChipStrip (tarefa 11, novo)
 src/features/analysis/ExerciseEvolutionScreen.tsx  a fileira sob o período (tarefa 11)
 src/features/analysis/ChartsView.tsx         o local ao lado do título na lista (tarefa 11)
 src/features/workout/useLogSet.ts            a última vez no mesmo local, a de outro lugar como ponto de partida sem setas (tarefa 12)
@@ -115,19 +120,204 @@ src/features/workout/LogSetScreen.tsx        o item, a folha (no overFoot), o po
 docs/superpowers/specs/2026-12-02-ajustes-depois-da-1.0-design.md  o que o plano decidiu (tarefa 15)
 ```
 
-Ordem e grupos. Cada grupo roda em sequência, na ordem numérica, cada tarefa partindo do commit da anterior; grupos diferentes não tocam os mesmos arquivos e podem rodar em cópias de trabalho paralelas (fora da pasta do repositório, como em 02/12/2026), juntadas no ramo antes da tarefa 15.
+Ordem e grupos. Nunca mais de três frentes ao mesmo tempo; cada frente roda as suas tarefas em sequência, na ordem dada, cada tarefa partindo do commit da anterior, numa cópia de trabalho própria (fora da pasta do repositório, como em 02/12/2026). Frentes da mesma rodada não tocam os mesmos arquivos.
 
-- **Grupo A, o banco, as regras e os repositórios:** tarefas 1, 3, 4, 5 e 6, em sequência. A **tarefa 2** (puras, só arquivos novos) pode rodar em paralelo com a 1; a 3 consome `placeNameError` dela, e a 4 consome `shownSettings` e `settingsWrites`. A 5 e a 6 mexem as duas em `workoutQueries.ts` e no seu teste. Todos os outros grupos começam depois da 6.
-- **Tarefa 7** (a folha do local e os dois ícones) logo depois do grupo A, sozinha: os grupos B, D e G usam o que ela produz.
-- **Grupo B, a "Conferir o treino":** tarefa 8, depois da 7.
-- **Grupo C, o local nas listas:** tarefa 9, depois da 7 (usa o ícone `map-pin`).
-- **Grupo D, trocar o local de um treino:** tarefa 10, depois da 7.
-- **Grupo E, a evolução por local:** tarefa 11, depois da 6.
-- **Grupo F, a última vez no mesmo local, na tela de registrar série:** tarefa 12, depois da 6. Só `useLogSet.ts` e o seu teste.
-- **Grupo G, os ajustes do aparelho na tela de registrar série:** tarefas 13 e 14, em sequência, depois da 7. A 13 só cria arquivos em `src/features/places/`; a 14 mexe em `exerciseMenu.ts`, `LogSetScreen.tsx` e nos testes deles.
-- **Tarefa 15** (o desenho registra o que o plano decidiu) depois de todos os grupos juntos; **tarefa 16** (a versão nos celulares) por último, feita pelo orquestrador.
+O que cada tarefa precisa das anteriores: 0, 1 e 2, nada; 3, da 1 e da 2; 4, da 1 à 3; 5, da 1 e da 3; 6, da 1, da 3 e da 5 (e mexe nos mesmos arquivos que a 5); 7, da 2 e da 3; 8, da 2, da 3 e da 7; 9, da 3, da 5 e da 7; 10, da 2, da 3 e da 7; 11, da 2, da 3 e da 5 (e mexe em `csv.test.ts` depois da 5); 12, da 3 e da 6; 13, da 2, da 3 e da 4; 14, da 2, da 4, da 7 e da 13; 15 e 16, de todas.
+
+1. **Tronco, uma cópia, em sequência: tarefas 0, 1, 2 e 3.** Juntadas no ramo antes de tudo. A tarefa 0 vai primeiro e sozinha: ela mexe em `ReviewWorkoutScreen.tsx` (tarefa 8), `IncompleteWorkoutsScreen.tsx` (tarefa 9) e `ExerciseEvolutionScreen.tsx` (tarefa 11), e o teste dela passa a vigiar toda área que rola criada depois.
+2. **Três frentes, partindo do tronco:**
+   - **Frente A, as leituras: tarefas 5, 6, 12 e 11**, nessa ordem. Arquivos: `workoutQueries.ts`, `planning.ts`, `analysisQueries.ts`, `work.ts`, `evolution.ts`, `benchSessions.ts`, `csv.ts`, `prefill.ts`, `lastTimeLine.ts`, `useLogSet.ts`, `placeFilter.ts`, `useEvolution.ts`, `src/ui/ChipStrip.tsx`, `GroupFilterStrip.tsx`, `PlaceFilterStrip.tsx`, `ExerciseEvolutionScreen.tsx`, `ChartsView.tsx` e os testes deles, mais `comparison.test.ts`, `WeekView.test.tsx`, `MonthView.test.tsx` e `IncompleteBanner.test.tsx`.
+   - **Frente B, a folha do local e onde ele se escolhe: tarefas 7, 8 e 10**, nessa ordem. Arquivos: `Icon.tsx`, `OptionSheet.tsx`, `usePlaces.ts`, `NewPlaceSheet.tsx`, `PlacePicker.tsx`, `WorkoutPlaceField.tsx`, `useReviewDraft.ts`, `ReviewWorkoutScreen.tsx`, `WorkoutDetailScreen.tsx`, `WorkoutSummaryScreen.tsx` e os testes deles.
+   - **Frente C, os ajustes do aparelho: tarefas 4 e 13**, nessa ordem. Arquivos: `src/db/repositories/machineSettings.ts`, `useMachineSettings.ts`, `MachineSettingsSheet.tsx` e os testes deles.
+   - Nenhum arquivo é de duas frentes (B e C criam arquivos em `src/features/places/`, com nomes diferentes). Juntar no ramo nesta ordem: A, B, C.
+3. **Duas frentes, partindo do ramo com A, B e C: a tarefa 9** (`PlaceLine`, as cinco telas de lista e `WorkoutAnalysisScreen`) **e a tarefa 14** (`exerciseMenu.ts`, `LogSetScreen.tsx` e os testes deles). Nenhum arquivo em comum. Juntar a 9, depois a 14.
+4. **Tarefa 15** (o desenho registra o que o plano decidiu) no ramo; **tarefa 16** (a versão nos celulares) por último, feita pelo orquestrador.
 
 ---
+
+### Task 0: Nenhuma tela mostra a barra de rolagem
+
+Pedido do usuário em 02/12/2026 (noite): "não mostrar barra de rolagem ao rolar a tela, a tela ser possível rolar mas a barra de rolagem não precisa aparecer"; ele decidiu que entra na 1.3.0. Vale para toda área que rola, vertical ou horizontal, nas telas de hoje e em toda tela nova (as desta parte e as da parte 5). Nada mais muda: as telas continuam rolando como hoje, com os mesmos estilos, o mesmo `keyboardShouldPersistTaps` e as mesmas referências (`ref`).
+
+**Roda primeiro, sozinha, e é juntada no ramo antes de qualquer outra tarefa.** Ela muda uma linha de `ReviewWorkoutScreen.tsx` (que a tarefa 8 também muda), de `IncompleteWorkoutsScreen.tsx` (tarefa 9) e de `ExerciseEvolutionScreen.tsx` (tarefa 11); e o teste que ela cria passa a barrar, já durante as outras tarefas, a lista da `MachineSettingsSheet` (tarefa 13), a `ChipStrip` da fileira de locais (tarefa 11) e a lista da `OptionSheet` (tarefa 7) se nascerem mostrando a barra.
+
+**O caminho escolhido: a propriedade escrita em cada área que rola, e um teste que lê o código-fonte e falha quando uma área que rola não a tem.** Um componente compartilhado foi considerado e deixado de lado: o app usa cinco formas de área que rola (o `ScrollView` do React Native, o `ScrollView` do `react-native-gesture-handler` dentro da lista que se arrasta, a `FlatList` com tipo genérico, a `SectionList` e a `ReorderableList`), várias com `ref` tipada (`ScrollViewInstance` em `PlateBar.tsx` e `SimulatorSection.tsx`, `FlatList<RoutineExerciseDraft>` em `RoutineEditorScreen.tsx` e `EditorExerciseList.tsx`); um invólucro para cada uma mudaria os imports de uns vinte arquivos e ainda precisaria de uma trava para quem importasse a original. A trava (o teste) é necessária de qualquer jeito, e com ela a propriedade na tag é a mudança menor. O invólucro de tela que já existe, `Screen` (`src/ui/Screen.tsx`), ganha a propriedade no seu `ScrollView`, e com isso as quatro telas que rolam por `<Screen scroll>` (`SettingsScreen.tsx:106`, `CalendarScreen.tsx:49`, `ExerciseForm.tsx:160`, `TodayScreen.tsx:117`) ficam cobertas sem mudar.
+
+As áreas que rolam hoje em `src/` (nenhuma em `app/`, que só reexporta), conferidas no `entrega-7` (6f179cd, e de novo depois da 1.2.1, b66c981, que não mexeu em nenhuma):
+
+| Arquivo:linha | Componente | Direção | Hoje |
+| --- | --- | --- | --- |
+| `src/ui/Screen.tsx:40` | `ScrollView` (de `<Screen scroll>`) | vertical | mostra a barra |
+| `src/features/analysis/ExercisesSection.tsx:47` | `FlatList` | vertical | mostra a barra |
+| `src/features/analysis/HistorySection.tsx:68` | `SectionList` | vertical | mostra a barra |
+| `src/features/analysis/SimulatorSection.tsx:165` | `ScrollView` | vertical | mostra a barra |
+| `src/features/exercises/ArchivedExercisesScreen.tsx:33` | `FlatList` | vertical | mostra a barra |
+| `src/features/exercises/ExerciseListScreen.tsx:36` | `FlatList` | vertical | mostra a barra |
+| `src/features/exercises/ExercisePickerScreen.tsx:108` | `FlatList` | vertical | mostra a barra |
+| `src/features/routines/ArchivedRoutineScreen.tsx:123` | `ScrollView` | vertical | mostra a barra |
+| `src/features/routines/ArchivedRoutinesScreen.tsx:36` | `FlatList` | vertical | mostra a barra |
+| `src/features/routines/EditorExerciseList.tsx:30` | `ReorderableList` | vertical | mostra a barra |
+| `src/features/routines/PlannedSetsScreen.tsx:100` | `ScrollView` | vertical | mostra a barra |
+| `src/features/routines/RoutineHistoryScreen.tsx:87` | `ScrollView` | vertical | mostra a barra |
+| `src/features/routines/RoutineListScreen.tsx:26` | `FlatList` | vertical | mostra a barra |
+| `src/features/workout/IncompleteWorkoutsScreen.tsx:62` | `FlatList` | vertical | mostra a barra |
+| `src/features/workout/ReviewWorkoutScreen.tsx:158` | `ReorderableList` | vertical | mostra a barra |
+| `src/features/analysis/ExerciseEvolutionScreen.tsx:188` | `FlatList<NumberRow>` | vertical | esconde, mas por `{...listProps}` (linha 167), que o teste não lê |
+| `src/features/analysis/ExerciseEvolutionScreen.tsx:200` | `FlatList<WorkoutRowData>` | vertical | idem |
+| `src/features/analysis/WeekSection.tsx:123` | `ScrollView` | vertical | esconde |
+| `src/features/analysis/WorkoutAnalysisScreen.tsx:58` | `ScrollView` | vertical | esconde |
+| `src/features/exercises/GroupFilterStrip.tsx:17` | `ScrollView` | horizontal | esconde |
+| `src/features/routines/VariationTabs.tsx:37` | `ScrollView` | horizontal | esconde |
+| `src/features/workout/LogSetScreen.tsx:368` | `ScrollView` | vertical | esconde |
+| `src/features/workout/PlateBar.tsx:441` | `ScrollView` | horizontal | esconde |
+| `src/features/workout/ReviewWorkoutScreen.tsx:196` | `ScrollView` (do `react-native-gesture-handler`) | horizontal | esconde |
+| `src/features/workout/WorkoutDetailScreen.tsx:166` | `ScrollView` | vertical | esconde |
+| `src/features/workout/WorkoutSummaryScreen.tsx:230` | `ReorderableList` | vertical | esconde |
+| `src/features/workout/WorkoutSummaryScreen.tsx:272` | `ScrollView` | vertical | esconde |
+
+**Files:**
+
+- Create: `src/ui/scrollIndicators.test.ts`
+- Modify: `src/ui/Screen.tsx`, `src/features/analysis/ExercisesSection.tsx`, `src/features/analysis/HistorySection.tsx`, `src/features/analysis/SimulatorSection.tsx`, `src/features/analysis/ExerciseEvolutionScreen.tsx`, `src/features/exercises/ArchivedExercisesScreen.tsx`, `src/features/exercises/ExerciseListScreen.tsx`, `src/features/exercises/ExercisePickerScreen.tsx`, `src/features/routines/ArchivedRoutineScreen.tsx`, `src/features/routines/ArchivedRoutinesScreen.tsx`, `src/features/routines/EditorExerciseList.tsx`, `src/features/routines/PlannedSetsScreen.tsx`, `src/features/routines/RoutineHistoryScreen.tsx`, `src/features/routines/RoutineListScreen.tsx`, `src/features/workout/IncompleteWorkoutsScreen.tsx`, `src/features/workout/ReviewWorkoutScreen.tsx`
+- Test: `src/ui/scrollIndicators.test.ts`
+
+**Interfaces:**
+
+- Consumes: nada.
+- Produces: a regra, guardada pelo teste: toda área que rola em `src/` e `app/` tem, na própria tag, `showsVerticalScrollIndicator={false}` (ou `showsHorizontalScrollIndicator={false}` numa `horizontal`).
+
+Regras:
+
+- A propriedade vai escrita na própria tag, nunca por um objeto espalhado: o teste lê só a tag. Em `ExerciseEvolutionScreen.tsx`, `showsVerticalScrollIndicator: false` sai de `listProps` (linha 167) e é escrito nas duas `FlatList` (linhas 188 e 200).
+- Uma área vertical leva `showsVerticalScrollIndicator={false}`; uma `horizontal`, `showsHorizontalScrollIndicator={false}` (a barra que ela teria). As que já escondem ficam como estão.
+- A `ReorderableList` aceita as propriedades da `FlatList` (`WorkoutSummaryScreen.tsx:230` já passa `showsVerticalScrollIndicator={false}`).
+- Nenhum outro valor de nenhuma tag muda.
+- Uma área que rola nunca é importada com outro nome (`import { ScrollView as … }`): o teste recusa, porque não a veria. Uma biblioteca nova que rola entra com o nome dela em `SCROLLERS`, no mesmo commit.
+
+- [ ] **Step 1: Escrever o teste que falha**
+
+```ts
+// src/ui/scrollIndicators.test.ts
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** The root of the repository: the scan reads its `src/` and `app/`. */
+const ROOT = path.resolve(__dirname, '../..');
+
+/** Every component that scrolls, by the name it is written with in JSX (`Animated.` ones too). */
+const SCROLLERS = [
+  'ScrollView',
+  'FlatList',
+  'SectionList',
+  'VirtualizedList',
+  'ReorderableList',
+  'FlashList',
+  'KeyboardAwareScrollView',
+];
+/** `<FlatList`, `<FlatList<Row>`, `<Animated.ScrollView`; not `useRef<FlatList<Row>>`, which is a type. */
+const OPENING = new RegExp(
+  `(?<![\\w.$])<((?:Animated\\.)?(?:${SCROLLERS.join('|')}))\\b(?:<[^<>]*>)?`,
+  'g',
+);
+const RENAMED = new RegExp(`\\b(?:${SCROLLERS.join('|')})\\s+as\\s+\\w+`);
+
+function sourceFiles(folder: string): string[] {
+  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(folder, entry.name);
+    if (entry.isDirectory()) return sourceFiles(full);
+    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
+  });
+}
+
+const SOURCES = ['src', 'app'].flatMap((folder) => sourceFiles(path.join(ROOT, folder)));
+
+/**
+ * The attributes of the opening tag that starts at `from`, as written, leaving out the values that
+ * hold JSX (a list header with a scrolling row of its own), so theirs are not taken for the tag's.
+ */
+function ownAttributes(text: string, from: number): string {
+  let depth = 0;
+  let own = '';
+  let group = '';
+  for (const char of text.slice(from)) {
+    if (depth === 0) {
+      if (char === '>') return own;
+      if (char === '{') {
+        depth = 1;
+        group = char;
+      } else {
+        own += char;
+      }
+    } else {
+      group += char;
+      if (char === '{') depth += 1;
+      else if (char === '}') {
+        depth -= 1;
+        if (depth === 0 && !group.includes('<')) own += group;
+      }
+    }
+  }
+  return own;
+}
+
+/** Each scrolling area of the app, where it is, and whether its tag hides the bar of its axis. */
+function scrollers(): { where: string; hidden: boolean }[] {
+  return SOURCES.flatMap((file) => {
+    const text = fs.readFileSync(file, 'utf8');
+    return [...text.matchAll(OPENING)].map((match) => {
+      const own = ownAttributes(text, match.index + match[0].length);
+      const horizontal = /(^|\s)horizontal(\s|$|=\{true\})/.test(own);
+      const prop = horizontal ? 'showsHorizontalScrollIndicator' : 'showsVerticalScrollIndicator';
+      const line = text.slice(0, match.index).split('\n').length;
+      return {
+        where: `${path.relative(ROOT, file)}:${line}`,
+        hidden: own.includes(`${prop}={false}`),
+      };
+    });
+  });
+}
+
+describe('scroll bars', () => {
+  it('finds the scrolling areas: plain, horizontal, typed lists and the screen wrapper', () => {
+    const files = scrollers().map((item) => item.where.replace(/:\d+$/, ''));
+    expect(files).toEqual(
+      expect.arrayContaining([
+        'src/ui/Screen.tsx',
+        'src/features/workout/PlateBar.tsx',
+        'src/features/analysis/ExerciseEvolutionScreen.tsx',
+        'src/features/workout/ReviewWorkoutScreen.tsx',
+      ]),
+    );
+  });
+
+  it('hides the scroll bar of every scrolling area', () => {
+    expect(
+      scrollers()
+        .filter((item) => !item.hidden)
+        .map((item) => item.where),
+    ).toEqual([]);
+  });
+
+  it('refuses a scrolling component imported under another name, which the scan would not see', () => {
+    expect(SOURCES.filter((file) => RENAMED.test(fs.readFileSync(file, 'utf8')))).toEqual([]);
+  });
+});
+```
+
+O primeiro teste prova que a leitura acha os quatro jeitos que o app escreve (um `ScrollView` simples, um horizontal, uma `FlatList` com tipo e uma área dentro do cabeçalho de outra), para o segundo não passar por não achar nada.
+
+- [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/ui/scrollIndicators.test.ts`. Expected: FAIL em 'hides the scroll bar of every scrolling area', com as 17 linhas da tabela que não dizem "esconde" (as 15 que mostram a barra e as duas de `ExerciseEvolutionScreen.tsx`, por `listProps`); os outros dois testes passam.
+
+- [ ] **Step 3: Implementar** — `showsVerticalScrollIndicator={false}` em cada uma das 17 tags (em `ExerciseEvolutionScreen.tsx`, tirado de `listProps`); nada mais.
+
+- [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck && pnpm format:check`. Expected: PASS, e nenhum outro teste mudou.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/ui/scrollIndicators.test.ts src/ui/Screen.tsx src/features/analysis/ExercisesSection.tsx src/features/analysis/HistorySection.tsx src/features/analysis/SimulatorSection.tsx src/features/analysis/ExerciseEvolutionScreen.tsx src/features/exercises/ArchivedExercisesScreen.tsx src/features/exercises/ExerciseListScreen.tsx src/features/exercises/ExercisePickerScreen.tsx src/features/routines/ArchivedRoutineScreen.tsx src/features/routines/ArchivedRoutinesScreen.tsx src/features/routines/EditorExerciseList.tsx src/features/routines/PlannedSetsScreen.tsx src/features/routines/RoutineHistoryScreen.tsx src/features/routines/RoutineListScreen.tsx src/features/workout/IncompleteWorkoutsScreen.tsx src/features/workout/ReviewWorkoutScreen.tsx
+git commit -m "feat: hide the scroll bar of every scrolling screen and list"
+```
 
 ### Task 1: As tabelas dos locais e dos ajustes, e o local do treino
 
@@ -196,9 +386,8 @@ Regras:
 
 ```ts
 // src/db/placesSchema.test.ts — same pattern as src/db/timedSetsSchema.test.ts:
-// OLD_MIGRATIONS = the six folders before this one: the five of timedSetsSchema.test.ts plus the
-// '<timestamp>_load_type' folder of part 2 (read its exact name in drizzle/ and write it out), copied to a temp
-// folder with fs.mkdtempSync + cpSync, applied with migrateWithForeignKeysOff; then the whole drizzle/ folder.
+// OLD_MIGRATIONS = the six folders before this one: the five of loadTypeSchema.test.ts plus
+// '20261202195218_load_type' (part 2), copied to a temp folder with fs.mkdtempSync + cpSync, applied with migrateWithForeignKeysOff; then the whole drizzle/ folder.
 it('leaves every existing workout without place and adds the two empty tables, changing nothing else'); // Review Focus 1
 // old migrations → columnsOf('workouts') has no 'place_id'; tableNames(db) has neither 'places' nor
 // 'machine_settings'; legacySeed(db); with raw SQL in the old columns, one more workout 'workout-2' in progress on
@@ -218,7 +407,7 @@ O banco antigo é semeado só por `legacySeed` e por SQL cru. A contagem "uma mi
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/db/placesSchema.test.ts`. Expected: FAIL (`place_id` e as tabelas não existem depois de migrar tudo).
 
-- [ ] **Step 3: Declarar e gerar** — as duas tabelas e a coluna em `schema.ts`; `pnpm exec drizzle-kit generate --name places`. Conferir que o SQL gerado tem só ``CREATE TABLE `machine_settings` ``, ``CREATE TABLE `places` ``, ``ALTER TABLE `workouts` ADD `place_id` text REFERENCES places(id);`` e os quatro índices (`places_name_normalized_unique`, `workouts_place_id_idx`, `machine_settings_exercise_id_place_id_unique`, `machine_settings_place_id_idx`), nenhuma recriação de tabela, e que `drizzle/migrations.js` importa a pasta nova depois da `_load_type`. Acertar as contagens dos outros testes de atualização e a linha inteira de `workouts` em `workoutsSchema.test.ts`.
+- [ ] **Step 3: Declarar e gerar** — as duas tabelas e a coluna em `schema.ts`; `pnpm exec drizzle-kit generate --name places`. Conferir que o SQL gerado tem só ``CREATE TABLE `machine_settings` ``, ``CREATE TABLE `places` ``, ``ALTER TABLE `workouts` ADD `place_id` text REFERENCES places(id);`` e os quatro índices (`places_name_normalized_unique`, `workouts_place_id_idx`, `machine_settings_exercise_id_place_id_unique`, `machine_settings_place_id_idx`), nenhuma recriação de tabela, e que `drizzle/migrations.js` importa a pasta nova depois da `20261202195218_load_type`. Acertar as contagens dos outros testes de atualização e a linha inteira de `workouts` em `workoutsSchema.test.ts`.
 
 - [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm typecheck && pnpm lint && pnpm format:check`, e `git status --short drizzle src/db`. Expected: PASS; o `git status` mostra só a pasta nova (não rastreada), `drizzle/migrations.js`, `src/db/schema.ts` e os testes de `src/db/`, e nenhuma pasta antiga de `drizzle/` alterada.
 
@@ -455,7 +644,15 @@ export function lastUsedPlace(db: Db): Place | null;
  * 'Este local não está disponível.') for an unknown place; Error for an unknown workout.
  */
 export function setWorkoutPlace(db: Db, workoutId: string, placeId: string | null): void;
-/** The names of the places among `placeIds` (nulls ignored), in one query, by id. */
+/**
+ * Throws ValidationError('place', 'Este local não está disponível.') for a place id that does not exist;
+ * nothing for null. The only place that sentence is written.
+ */
+export function assertPlaceExists(tx: Db, placeId: string | null): void;
+/**
+ * The names of the places among `placeIds`: the distinct ids that are not null, in one query bound by
+ * place (never by workout); no query at all when no id is left.
+ */
 export function placeNames(db: Db, placeIds: readonly (string | null)[]): Map<string, string>;
 // workouts.ts
 export type StartWorkoutInput = {
@@ -476,7 +673,9 @@ export function startTestWorkout(db: Db, opts: { routineId?: string; variationIn
 
 Regras:
 
-- `insertWorkoutCopy` confere o local (o mesmo `ValidationError('place', 'Este local não está disponível.')` de `setWorkoutPlace`) antes de escrever e grava `placeId: input.placeId ?? null`; `startWorkout` e `createPastWorkout` passam o input como hoje, então o lançamento de um dia passado leva o local também.
+- `places.ts` exporta `assertPlaceExists(tx, placeId)`, que lança `ValidationError('place', 'Este local não está disponível.')` para um id que não existe (nada para `null`); `setWorkoutPlace` e `insertWorkoutCopy` a chamam, e a frase existe uma vez só.
+- `placeNames` lê os ids distintos e não nulos, e não faz consulta nenhuma quando não sobra nenhum: os testes de `analysisQueries.test.ts` que contam as consultas de `listExerciseSessions` ('reads in three statements, however many workouts there are' e o outro que espera três) e 'binds no id per workout, so the limit of bound parameters cannot be reached', e 'reads the sets of all listed workouts in one query, however many there are' de `workoutQueries.test.ts`, continuam passando na tarefa 5, porque os treinos deles são sem local; com locais, é uma consulta a mais, com um parâmetro por local, não por treino.
+- `insertWorkoutCopy` confere o local por `assertPlaceExists` antes de escrever e grava `placeId: input.placeId ?? null`; `startWorkout` e `createPastWorkout` passam o input como hoje, então o lançamento de um dia passado leva o local também.
 - `readWorkout` lê `placeId` da linha e o nome por `placeNames`.
 - `setWorkoutPlace` muda só `place_id` e `updated_at`: a situação, os horários e as séries ficam.
 
@@ -507,7 +706,9 @@ it('deletes a place leaving its workouts without place and taking its settings o
 // deletePlace(first) → its workouts' placeId null and still there; only the first place's rows gone; places has
 // the second only
 it('throws when deleting or renaming an unknown place');
-it('reads the names of the places of a list of ids in one query, ignoring nulls');
+it('reads the names of the places of a list of ids in one query, ignoring nulls and repeated ids');
+it('makes no query for a list with no place id'); // a spy on the client's prepare, as statementsOf of analysisQueries.test.ts → 0 calls
+it('says "Este local não está disponível." for an unknown place, and nothing for none'); // assertPlaceExists
 
 // workouts.start.test.ts
 it('starts a workout at the chosen place, and without place when none is given');
@@ -618,7 +819,7 @@ Desenho, seção 5: "O local aparece junto do treino onde ele é listado"; "A ev
 
 **Files:**
 
-- Modify: `src/db/repositories/workoutQueries.ts` (`WorkoutListItem`, `toListItems`, `atPlace`), `src/db/repositories/planning.ts` (`WorkoutEntry`, `getCalendarDays`), `src/db/repositories/analysisQueries.ts` (`listExerciseSessions`, `previousWorkoutId`, `WorkoutAnalysis`, `getWorkoutAnalysis`; `listWorkSetsBetween` não muda), `src/domain/analysis/work.ts` (`compareWorkText`), `src/domain/analysis/evolution.ts` (`ExerciseSession`, `EvolutionPoint`, `evolutionPoints`), `src/domain/analysis/testing/benchSessions.ts` (`benchSession` dá `placeId: null, placeName: null`); os testes que montam `ExerciseSession`, `EvolutionPoint`, `WorkoutListItem` ou `WorkoutEntry` à mão ganham os campos nulos (os que `pnpm typecheck` apontar, entre eles `evolution.test.ts`, `csv.test.ts`, `comparison.test.ts`); os `toEqual` de um item inteiro (`workoutQueries.test.ts`, `incomplete[0]`; `planning.test.ts`, os `day?.entries` com um treino) ganham `placeName: null`
+- Modify: `src/db/repositories/workoutQueries.ts` (`WorkoutListItem`, `toListItems`, `atPlace`), `src/db/repositories/planning.ts` (`WorkoutEntry`, `getCalendarDays`), `src/db/repositories/analysisQueries.ts` (`listExerciseSessions`, `previousWorkoutId`, `WorkoutAnalysis`, `getWorkoutAnalysis`; `listWorkSetsBetween` não muda), `src/domain/analysis/work.ts` (`compareWorkText`), `src/domain/analysis/evolution.ts` (`ExerciseSession`, `EvolutionPoint`, `evolutionPoints`), `src/domain/analysis/testing/benchSessions.ts` (`benchSession` dá `placeId: null, placeName: null`); os testes que montam `ExerciseSession`, `EvolutionPoint`, `WorkoutListItem` ou `WorkoutEntry` à mão ganham os campos nulos (os que `pnpm typecheck` apontar, entre eles `evolution.test.ts`, `csv.test.ts`, `comparison.test.ts`, `src/features/calendar/WeekView.test.tsx` e `src/features/calendar/MonthView.test.tsx` (`WorkoutEntry`) e `src/features/today/IncompleteBanner.test.tsx` (`WorkoutListItem`)); os `toEqual` de um item inteiro (`workoutQueries.test.ts`, `incomplete[0]`; `planning.test.ts`, os `day?.entries` com um treino) ganham `placeName: null`
 - Test: `src/db/repositories/workoutQueries.test.ts`, `src/db/repositories/planning.test.ts`, `src/db/repositories/analysisQueries.test.ts`, `src/domain/analysis/evolution.test.ts`, `src/domain/analysis/work.test.ts`
 
 **Interfaces:**
@@ -634,14 +835,18 @@ export function atPlace(placeId: string | null): SQL;
 /** The place's name now; null for "sem local". */
 placeName: string | null;
 // analysisQueries.ts — WorkoutAnalysis
-/** `previousWork` is the previous time of the variation AT THE SAME PLACE; this says, when there is none, that the variation was ended before at another place. */
-doneElsewhere: boolean;
+/**
+ * `previousWork` is the previous time of the variation AT THE SAME PLACE. When there is none but the
+ * variation was ended before at another place: 'place' (this workout has a place) or 'none' (it has
+ * none); null otherwise (there is a previous time here, or none anywhere). Passed as is to compareWorkText.
+ */
+firstWhere: 'place' | 'none' | null;
 // work.ts
 /**
  * As today; with `previous` null and `firstWhere` given (the variation was done before, only elsewhere),
- * 'primeira vez neste local' ('place': the workout has a place) or 'primeira vez sem local' ('none').
+ * 'primeira vez neste local' ('place') or 'primeira vez sem local' ('none'). Absent or null: today's sentences.
  */
-export function compareWorkText(current: number, previous: number | null, source: TitleSource, firstWhere?: 'place' | 'none'): string;
+export function compareWorkText(current: number, previous: number | null, source: TitleSource, firstWhere?: 'place' | 'none' | null): string;
 // planning.ts — WorkoutEntry
 placeName: string | null;
 // evolution.ts — ExerciseSession
@@ -653,9 +858,9 @@ placeName: string | null; // copied from its session
 
 Regras:
 
-- `toListItems`, `getCalendarDays` e `listExerciseSessions` leem os nomes por `placeNames` sobre os treinos que já leram; nenhuma dessas consultas filtra por local, e a ordem e os filtros de hoje não mudam. `getLastRepsSession` (o simulador), `workOfWorkouts`, `listWorkSetsBetween` (o volume da semana) e o trabalho não mudam.
-- `previousWorkoutId` ganha `atPlace(workout.placeId)` no seu `where`: a vez anterior é a da mesma ficha e variação no mesmo local, e, para um treino sem local, a anterior sem local. `doneElsewhere` é verdadeiro quando não há essa vez anterior e há uma vez anterior da mesma variação em qualquer local (a consulta de hoje, sem o filtro). Sem vez anterior em lugar nenhum, `doneElsewhere` é falso e a frase é a de hoje.
-- `compareWorkText` com `previous` nulo: com `firstWhere`, `'primeira vez neste local'` ou `'primeira vez sem local'`; sem ele, as frases de hoje ("primeira vez desta variação", "primeira vez da A2", "primeira vez desta ficha"), que diriam uma coisa falsa quando a variação já foi feita em outro local. Com `previous`, nada muda. A tela passa `firstWhere` (tarefa 9).
+- `toListItems`, `getCalendarDays` e `listExerciseSessions` leem os nomes por `placeNames` sobre os treinos que já leram (sem consulta quando nenhum tem local: tarefa 3); nenhuma dessas consultas filtra por local, e a ordem e os filtros de hoje não mudam. `getLastRepsSession` (o simulador), `workOfWorkouts`, `listWorkSetsBetween` (o volume da semana) e o trabalho não mudam.
+- `previousWorkoutId` ganha `atPlace(workout.placeId)` no seu `where`: a vez anterior é a da mesma ficha e variação no mesmo local, e, para um treino sem local, a anterior sem local. `firstWhere` é dado quando não há essa vez anterior e há uma vez anterior da mesma variação em qualquer local (a consulta de hoje, sem o filtro): `'place'` para um treino com local, `'none'` para um sem local. Com a vez anterior no mesmo local, ou sem vez anterior em lugar nenhum, `firstWhere` é `null` e a frase é a de hoje.
+- `compareWorkText` com `previous` nulo: com `firstWhere` `'place'` ou `'none'`, `'primeira vez neste local'` ou `'primeira vez sem local'`; sem ele (ausente ou `null`), as frases de hoje ("primeira vez desta variação", "primeira vez da A2", "primeira vez desta ficha"), que diriam uma coisa falsa quando a variação já foi feita em outro local. Com `previous`, nada muda. A tela passa `analysis.firstWhere` como está (tarefa 9): a escolha da frase não fica na tela.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -670,29 +875,34 @@ it('gives the place of the workouts of a calendar day');
 it('gives the place of each session of an exercise, null for one without');
 it('compares the work with the previous time of the variation at the same place'); // Review Focus 2: A1 at
 // Smart Fit on 20/11 (1.000 kg), at Bluefit on 22/11 (800 kg), at Smart Fit on 24/11 → previousWork of the 24/11
-// one is 1_000_000, doneElsewhere false
+// one is 1_000_000, firstWhere null
 it('compares a workout without place with the previous one without place'); // Review Focus 1
 it('gives no previous work, and says the variation was done elsewhere, at a place where it never was');
-// the 22/11 one at Bluefit → previousWork null, doneElsewhere true; the very first workout → null, false
+// the 22/11 one at Bluefit → previousWork null, firstWhere 'place'; one without place whose variation was only
+// done at a place → null, 'none'; the very first workout → null, null
 it('follows a change of the place of the previous workout'); // setWorkoutPlace on the 20/11 one → the comparison changes
-// work.test.ts
-expect(compareWorkText(900_000, null, source, 'place')).toBe('primeira vez neste local');
-expect(compareWorkText(900_000, null, source, 'none')).toBe('primeira vez sem local');
-it('keeps today\'s sentences without firstWhere, and with a previous time'); // the existing tests pass unchanged
+// work.test.ts — with the file's a1 and b2
+expect(compareWorkText(900_000, null, a1, 'place')).toBe('primeira vez neste local');
+expect(compareWorkText(900_000, null, a1, 'none')).toBe('primeira vez sem local');
+it("keeps today's sentences without firstWhere, and with a previous time", () => {
+  expect(compareWorkText(1960000, null, b2)).toBe('primeira vez da B2');
+  expect(compareWorkText(1960000, null, b2, null)).toBe('primeira vez da B2');
+  expect(compareWorkText(5634000, 5420000, a1, 'place')).toBe('214 kg a mais que na A1 anterior');
+});
 // evolution.test.ts
 it('carries the place of each session into its point'); // bench with one session at placeName 'Smart Fit Centro'
 ```
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/db/repositories src/domain/analysis`. Expected: FAIL.
 
-- [ ] **Step 3: Implementar** os campos, as leituras dos nomes, `atPlace`, a vez anterior no mesmo local com `doneElsewhere`, e `firstWhere` em `compareWorkText`.
+- [ ] **Step 3: Implementar** os campos, as leituras dos nomes, `atPlace`, a vez anterior no mesmo local com `firstWhere` na análise, e `firstWhere` em `compareWorkText`.
 
 - [ ] **Step 4: Rodar e ver passar** — Run: `pnpm test && pnpm lint && pnpm typecheck && pnpm format:check`. Expected: PASS, com os testes do volume da semana (parte 3) passando sem mudar.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/db/repositories/workoutQueries.ts src/db/repositories/workoutQueries.test.ts src/db/repositories/planning.ts src/db/repositories/planning.test.ts src/db/repositories/analysisQueries.ts src/db/repositories/analysisQueries.test.ts src/domain/analysis/work.ts src/domain/analysis/work.test.ts src/domain/analysis/evolution.ts src/domain/analysis/evolution.test.ts src/domain/analysis/testing/benchSessions.ts src/domain/analysis/csv.test.ts src/domain/analysis/comparison.test.ts
+git add src/db/repositories/workoutQueries.ts src/db/repositories/workoutQueries.test.ts src/db/repositories/planning.ts src/db/repositories/planning.test.ts src/db/repositories/analysisQueries.ts src/db/repositories/analysisQueries.test.ts src/domain/analysis/work.ts src/domain/analysis/work.test.ts src/domain/analysis/evolution.ts src/domain/analysis/evolution.test.ts src/domain/analysis/testing/benchSessions.ts src/domain/analysis/csv.test.ts src/domain/analysis/comparison.test.ts src/features/calendar/WeekView.test.tsx src/features/calendar/MonthView.test.tsx src/features/today/IncompleteBanner.test.tsx
 git commit -m "feat: read the place of listed workouts and compare a workout's work at the same place"
 ```
 
@@ -795,7 +1005,9 @@ it('takes nothing from elsewhere once the exercise was done here, even without t
 it('keeps the last time here before the last time elsewhere');
 it('applies today\'s difference to a load that came from elsewhere');
 it('opens the time pad of a first workout at a place on the time done elsewhere'); // prefillSeconds
-it('reads an input without lastElsewhere as before'); // the existing tests pass unchanged
+it('reads an input without lastElsewhere as before'); // lastSameVariation and lastAnywhere null, planned
+// 80_000 × 10 (and a timed one, 45 s): prefillSet and prefillSeconds give the planned values with lastElsewhere
+// absent and with lastElsewhere null, the same in both; the existing tests pass unchanged
 
 // lastTimeLine.test.ts
 expect(lastTimeLine(
@@ -883,9 +1095,10 @@ export function PlacePicker(props: {
 Regras:
 
 - `PlacePicker` é uma `OptionSheet` com `title="Local do treino"`, `subtitle="Vem marcado o último local em que você treinou."`, `value={placeKey(value)}`, uma opção por local (`label` o nome, `description` `` `último treino: ${formatIsoDayMonth(lastWorkoutDate)}` `` quando há data), depois `{ value: NO_PLACE_KEY, label: NO_PLACE_LABEL }`, `action={{ label: 'Novo local', icon: 'plus', onPress }}` e o "Cancelar" de sempre. Escolher fecha e chama `onChoose` com o local (ou `null`, por `placeIdOf`). "Novo local" troca a folha pela `NewPlaceSheet`; salvar cria por `usePlaces.create` e, se deu, fecha as duas e chama `onChoose` com o local novo; "Cancelar" da `NewPlaceSheet` volta à lista.
-- `NewPlaceSheet`: um `Modal` como a `OptionSheet` (fundo que fecha, folha embaixo), título "Novo local", a linha "Só o nome. As fichas, as cargas e os ajustes começam pelo padrão." (`caption`, `colors.textMuted`), `TextField` `label="Nome do local"`, `autoFocus`, `maxLength={PLACE_NAME_MAX}`, com `error` = `PLACE_NAME_TAKEN` quando `placeNameError` diz isso (nada para o campo vazio); "Cancelar" (`tonal`) e "Salvar" (`primary`) lado a lado, cada um em `flex: 1`; "Salvar" apagado enquanto `placeNameError(name, takenNames) !== null`. O fundo da folha sobe com o teclado: `paddingBottom` soma `useKeyboardHeight()`. O campo começa vazio a cada vez que a folha abre.
+- `NewPlaceSheet`: um `Modal` como a `OptionSheet` (fundo que fecha, folha embaixo), título "Novo local", a linha "Só o nome. As fichas, as cargas e os ajustes começam pelo padrão." (`caption`, `colors.textMuted`), `TextField` `label="Nome do local"`, `autoFocus`, `maxLength={PLACE_NAME_MAX}`, com `error` = `PLACE_NAME_TAKEN` quando `placeNameError` diz isso (nada para o campo vazio); "Cancelar" (`tonal`) e "Salvar" (`primary`) lado a lado, cada um em `flex: 1`; "Salvar" apagado enquanto `placeNameError(name, takenNames) !== null`. O fundo da folha sobe com o teclado: `paddingBottom` = `spacing.xl` + o recuo de baixo da área segura (`useContext(SafeAreaInsetsContext)?.bottom ?? 0`, como a `OptionSheet`) + `useKeyboardHeight()`. O campo começa vazio a cada vez que a folha abre. É o primeiro `Modal` do app com um campo de texto: a conferência à mão da tarefa 16 olha o teclado nele.
 - A frase do nome repetido fica na folha, e não num toast: a folha é um `Modal` por cima de tudo. O `ValidationError` de `createPlace` (dois toques, ou um local criado em outra tela) ainda passa por `useAttempt`.
 - `OptionSheet`: `action` é uma linha `accessibilityRole="button"`, embaixo das opções e antes do botão de fechar, com o ícone e o texto em `colors.accent`; tocar chama `onPress` (a folha não fecha sozinha). As folhas que não passam `action` não mudam.
+- `OptionSheet`: as opções (e a linha de `action`) ficam num `ScrollView` com `maxHeight` de 60% da altura da tela (`useWindowDimensions`) e `showsVerticalScrollIndicator={false}`, para uma lista de muitos locais (uns oito já passam numa tela de 360 dp) não empurrar o título para fora; o título, o subtítulo e o botão de fechar ficam fora dele. Uma folha curta fica como hoje.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -895,6 +1108,8 @@ it('has the map-pin of the place and the sliders of the machine settings'); // '
 // 'lucide lucide-sliders-horizontal'
 // OptionSheet.test.tsx
 it('draws an action row under the options, not a choice, and reports its press without closing');
+it('keeps the title and the close button out of the scrolling options'); // a sheet of ten options: the
+// ScrollView holds the options and the action, not the title nor 'Cancelar'
 // PlacePicker.test.tsx — renderWithProviders(<PlacePicker visible value=… screen="Teste" onChoose onClose />, { db })
 it('lists the places with their last workout, then "Sem local" and "Novo local", the current one checked');
 // 'Smart Fit Centro' with a workout on 30/11 → 'último treino: 30/11'; a place never trained has no such line
@@ -959,7 +1174,7 @@ export function toStartInput(
 
 Regras:
 
-- A primeira leitura de `useReviewDraft` (a de `useState`, junto com `openRoutine`) lê `lastUsedPlace(db)`; `selectVariation` e `selectRoutine` mantêm o local.
+- O local fica num estado próprio do gancho (`useState<Place | null>`, lido com `lastUsedPlace(db)` na primeira leitura, junto com `openRoutine`), e `review` o junta ao resto: `selectRoutine` e `selectVariation`, que refazem o `Review` inteiro por `openRoutine` (que não sabe do local), não o perdem.
 - `ReviewWorkoutScreen`: no `ListHeaderComponent`, depois da linha dos fatos, o rótulo "Local" (`caption`, `colors.textMuted`) e o campo: `Pressable` de altura 52, borda 1 `colors.line2`, raio `radius.md`, `paddingHorizontal: spacing.md`, o ícone `map-pin` 16 `colors.textSecondary`, o nome (`body`, uma linha) ou `NO_PLACE_LABEL`, e `chevron-down` 16 `colors.textMuted` à direita; `accessibilityRole="button"`, `accessibilityLabel` `` `Local: ${placeLabel(review.place?.name ?? null)}` ``. Tocar abre o `PlacePicker` (`value={review.place?.id ?? null}`, `screen={SCREEN}`); escolher chama `draft.selectPlace`. Vale também no modo de lançar um dia passado.
 - `start` e `launch` passam `review.place?.id ?? null` a `toStartInput`. Trocar o local não muda a lista, a ordem nem os exercícios trocados (parte 5).
 
@@ -970,7 +1185,8 @@ Regras:
 it('opens on the place of the most recent workout, and without place when that one had none');
 // at Smart Fit on 20/11 then without place on 22/11 → place null; then at Bluefit on 23/11 → Bluefit
 it('changes the place, keeping the list as changed'); // a removed exercise stays removed after selectPlace
-it('keeps the place when another variation or routine is chosen');
+it('keeps the place when another variation or routine is chosen'); // selectPlace(Bluefit), then
+// selectRoutine(another routine) → review.place is still Bluefit; the same after selectVariation(1)
 it('puts the place in the input that starts the workout'); // toStartInput(…, 'p1').placeId === 'p1'
 
 // ReviewWorkoutScreen.test.tsx
@@ -1010,7 +1226,7 @@ O que cada tela mostra. Nas listas, só um local que existe: um treino "sem loca
 | Treinos não concluídos (`IncompleteWorkoutsScreen`) | a linha do dia | `` `${whenText(item)} · ${item.placeName}` `` |
 | Análise de um treino (`WorkoutAnalysisScreen`) | abaixo da linha da situação e do dia | `PlaceLine` com o nome; e a nota do "Trabalho total" comparando com a vez anterior no mesmo local |
 
-A nota do "Trabalho total" passa a chamar `compareWorkText(work, previousWork, workout, analysis.doneElsewhere ? (workout.placeId === null ? 'none' : 'place') : undefined)` (tarefa 5): com a vez anterior no mesmo local, as frases de hoje ("50 kg a mais que na vez anterior"); sem ela, mas com a variação feita antes em outro local, "primeira vez neste local" (ou "primeira vez sem local", num treino sem local); sem nenhuma vez anterior, a frase de hoje ("primeira vez desta variação").
+A nota do "Trabalho total" passa a chamar `compareWorkText(work, previousWork, workout, analysis.firstWhere)` (tarefa 5; a escolha da frase vem pronta da leitura): com a vez anterior no mesmo local, as frases de hoje ("50 kg a mais que na vez anterior"); sem ela, mas com a variação feita antes em outro local, "primeira vez neste local" (ou "primeira vez sem local", num treino sem local); sem nenhuma vez anterior, a frase de hoje ("primeira vez desta variação").
 
 **Files:**
 
@@ -1020,7 +1236,7 @@ A nota do "Trabalho total" passa a chamar `compareWorkText(work, previousWork, w
 
 **Interfaces:**
 
-- Consumes: `Workout.placeName`, `Workout.placeId` (tarefa 3); `WorkoutListItem.placeName`, `HistoryItem.placeName`, `WorkoutEntry.placeName`, `WorkoutAnalysis.doneElsewhere`, `compareWorkText` com `firstWhere` (tarefa 5); `createPlace`, `setWorkoutPlace` (tarefa 3); `Icon` `map-pin` (tarefa 7).
+- Consumes: `Workout.placeName`, `Workout.placeId` (tarefa 3); `WorkoutListItem.placeName`, `HistoryItem.placeName`, `WorkoutEntry.placeName`, `WorkoutAnalysis.firstWhere`, `compareWorkText` com `firstWhere` (tarefa 5); `createPlace`, `setWorkoutPlace` (tarefa 3); `Icon` `map-pin` (tarefa 7).
 - Produces:
 
 ```ts
@@ -1140,9 +1356,9 @@ Desenho, seção 5, "A evolução por local": "uma fileira deixa escolher o loca
 
 **Files:**
 
-- Create: `src/domain/analysis/placeFilter.ts`, `src/features/analysis/PlaceFilterStrip.tsx`
-- Modify: `src/domain/analysis/csv.ts`, `src/features/analysis/useEvolution.ts`, `src/features/analysis/ExerciseEvolutionScreen.tsx`, `src/features/analysis/ChartsView.tsx`
-- Test: `src/domain/analysis/placeFilter.test.ts`, `src/domain/analysis/csv.test.ts`, `src/features/analysis/useEvolution.test.tsx`, `src/features/analysis/ExerciseEvolutionScreen.test.tsx`
+- Create: `src/domain/analysis/placeFilter.ts`, `src/ui/ChipStrip.tsx`, `src/features/analysis/PlaceFilterStrip.tsx`
+- Modify: `src/domain/analysis/csv.ts`, `src/features/analysis/useEvolution.ts`, `src/features/analysis/ExerciseEvolutionScreen.tsx`, `src/features/analysis/ChartsView.tsx`, `src/features/exercises/GroupFilterStrip.tsx`
+- Test: `src/domain/analysis/placeFilter.test.ts`, `src/ui/ChipStrip.test.tsx`, `src/domain/analysis/csv.test.ts`, `src/features/analysis/useEvolution.test.tsx`, `src/features/analysis/ExerciseEvolutionScreen.test.tsx`
 
 **Interfaces:**
 
@@ -1173,7 +1389,15 @@ place: string;
 setPlace(key: string): void;
 /** Now: every ended workout with the exercise AT THE PLACE SHOWN, oldest first, whatever the period. */
 sessions: ExerciseSession[];
-// PlaceFilterStrip.tsx
+// src/ui/ChipStrip.tsx
+/** A horizontal row of chips, one chosen, in the order given; the bar of the scroll hidden. */
+export function ChipStrip(props: {
+  testID: string;
+  choices: readonly { key: string; label: string }[];
+  value: string;
+  onChange: (key: string) => void;
+}): ReactElement;
+// PlaceFilterStrip.tsx — draws through ChipStrip
 export function PlaceFilterStrip(props: { choices: PlaceChoice[]; value: string; onChange: (key: string) => void }): ReactElement;
 // csv.ts — CSV_HEADER gains 'local' right after 'variacao'; each row writes the place's name, or 'sem local'
 ```
@@ -1182,13 +1406,16 @@ Regras:
 
 - `useEvolution`: `noPeríodo` = as sessões lidas dentro do período; `places = placeChoices(noPeríodo)`; `place` como no comentário acima; `sessions` (o que a tela recebe) = `sessionsAt(lidas, place)` e as do período = `sessionsAt(noPeríodo, place)`. As medidas, os pontos, a posição de sempre e a seleção saem das do período, então os gráficos, os números, as setas, os avisos de posição, a lista e o CSV (do período e de tudo, que já usam `sessions`) seguem o local sem mudar. `setPlace` limpa a seleção, como `setPeriod`. `neverDone` continua `sessions.length === 0` (com local escolhido, ele tem treino no período; com `ALL_PLACES_KEY`, são todas).
 - **Um local escolhido que sai da fileira ao trocar o período** (decidido aqui, consequência da resposta 9): o que aparece é o primeiro da fileira do período novo, o local do treino mais recente nele, como quando a tela abre (tela 39, quadro 9: a fileira abre no local do treino mais recente, "Todos" por último); e a escolha é esquecida: `setPeriod` limpa a escolha guardada quando ela não está em `placeChoices` das sessões do período novo, então voltar ao período antigo não a traz de volta sozinha. Escolhido "Todos", ele fica enquanto houver fileira. Sem fileira no período novo (um local só), `ALL_PLACES_KEY`, que mostra os treinos daquele único local; nesse caso o CSV de "tudo" sai com todos os locais.
-- A fileira (`PlaceFilterStrip`, como `GroupFilterStrip`: `ScrollView` horizontal com `testID="place-filter"`, um `Chip` por escolha, "Todos" por último) fica logo abaixo do período (e da medida, quando ela aparece), só quando `places.length > 0`.
+- **Uma fileira de chips só.** O `ScrollView` horizontal de `GroupFilterStrip` (com os estilos dele, `keyboardShouldPersistTaps="handled"` e `showsHorizontalScrollIndicator={false}`) passa para `ChipStrip` (`src/ui/ChipStrip.tsx`), um `Chip` por escolha, na ordem dada. `GroupFilterStrip` desenha por ela ("Todos" primeiro, com uma chave própria para `null`), sem mudar as suas props nem o `testID="group-filter"`: as três telas que a usam e os testes delas não mudam.
+- A fileira (`PlaceFilterStrip`, por `ChipStrip` com `testID="place-filter"`, "Todos" por último) fica logo abaixo do período (e da medida, quando ela aparece), só quando `places.length > 0`.
 - `WorkoutRow` (`ChartsView.tsx`): a legenda vira `` `${point.title} · ${point.placeName}` `` quando há local; sem local, o título como hoje.
 - CSV: `textCell(session.placeName ?? 'sem local')` na coluna `local`; nenhuma outra coluna muda.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
+// ChipStrip.test.tsx
+it('draws a chip per choice in the order given, the chosen one selected, and reports a press');
 // placeFilter.test.ts — sessions built from `bench` with placeId/placeName set
 it('offers the places by their newest session, "Sem local" among them, and "Todos" last'); // Review Focus 5
 it('offers nothing when every session was at one place, or every one without place');
@@ -1226,7 +1453,7 @@ it('exports only the workouts of the place chosen, with the column "local"'); //
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/domain/analysis/placeFilter.ts src/domain/analysis/placeFilter.test.ts src/domain/analysis/csv.ts src/domain/analysis/csv.test.ts src/features/analysis/useEvolution.ts src/features/analysis/useEvolution.test.tsx src/features/analysis/PlaceFilterStrip.tsx src/features/analysis/ExerciseEvolutionScreen.tsx src/features/analysis/ExerciseEvolutionScreen.test.tsx src/features/analysis/ChartsView.tsx
+git add src/domain/analysis/placeFilter.ts src/domain/analysis/placeFilter.test.ts src/domain/analysis/csv.ts src/domain/analysis/csv.test.ts src/features/analysis/useEvolution.ts src/features/analysis/useEvolution.test.tsx src/ui/ChipStrip.tsx src/ui/ChipStrip.test.tsx src/features/exercises/GroupFilterStrip.tsx src/features/analysis/PlaceFilterStrip.tsx src/features/analysis/ExerciseEvolutionScreen.tsx src/features/analysis/ExerciseEvolutionScreen.test.tsx src/features/analysis/ChartsView.tsx
 git commit -m "feat: show the evolution of an exercise by place"
 ```
 
@@ -1249,13 +1476,16 @@ Regras:
 - `lastRead` passa `placeId: workout?.placeId ?? null` a `getLastTimes` e guarda `elsewhere`; `workout?.placeId` entra nas dependências, então trocar o local de um treino (tarefa 10) troca a última vez na hora.
 - `last` (a mesma variação aqui, senão qualquer ficha aqui) continua sendo o da tabela de comparação, de `lastLabel` e de `canToggleLast`: "Comparar com a última vez" compara só com a última vez no mesmo local, e o item some no primeiro treino de um local (decidido pelo usuário).
 - O número preenchido: o `PrefillInput` ganha `lastElsewhere: lastTimeIn(lastRead.elsewhere, loadType)`, ao lado das duas que a parte 2 já converte.
+- Os ajudantes do teste: `finishEarlierWorkout(db, routineId)` usa hoje um dia fixo (26/11) e cargas fixas, e `startWorkout(db, { afterEarlier? })` não recebe local; os dois ganham opções (no Step 1), e os testes que já existem não mudam.
 - A linha: a referência é `last ?? lastRead.elsewhere ?? null`, com `lead` = `'here'` quando `last` existe ou não há `elsewhere`, senão `'elsewhere'`; `currentLast` (o que `lastTimeFor` compara) sai de `lastTimeValues(slots, referência)`. Os itens da fileira continuam com `lastValues` de `last`. O texto é sempre "última vez …" (tarefa 6).
 
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
-// useLogSet.test.tsx — the file's startWorkout / finishEarlierWorkout / renderLogSet; places by createPlace,
-// workouts placed by setWorkoutPlace (the earlier one) and startTestWorkout's placeId (the current one)
+// useLogSet.test.tsx — the file's startWorkout / finishEarlierWorkout / renderLogSet; places by createPlace.
+// finishEarlierWorkout gains the options { day?: Date; workLoad?: number; placeId?: string | null } (without them,
+// today's: 26/11, the same loads, no place) and startWorkout the option placeId; the existing tests do not change.
+// Earlier workouts on different days (one workout per day); setWorkoutPlace moves one after it is done.
 it('fills and compares from the last time at the place of the workout'); // Review Focus 2
 // an earlier workout at Smart Fit (70 kg on work 1), a later one without place (50 kg); the current at Smart Fit
 // → loadGrams 70_000, lastTime.lastText 'última vez 70 kg × 8'; setLoad(72_500) → a load diff 'up'
@@ -1330,7 +1560,7 @@ Regras:
 - Para ver: uma linha por ajuste, o nome à esquerda (`body`, `colors.textSecondary`) e o valor à direita (`body`, `fontFamilies.semiBold`), borda de baixo `colors.line1`, sem etiquetas. Com `shown.fromDefault`, embaixo da lista, "**Do padrão.**" (`caption`, `fontFamilies.semiBold`, `colors.text`) seguido de `` ` Você ainda não mudou os ajustes deste aparelho neste local. O que mudar aqui vale só para ${placeName}.` `` (`caption`, `colors.textMuted`). Embaixo, "Fechar" (`tonal`) e "Editar" (`outline`, ícone `edit`), lado a lado, cada um em `flex: 1`.
 - Editando: por linha, uma grade como `.v39-adj`: o nome (texto, se `fixedName`; senão um `TextInput` com `placeholder="Nome do ajuste"`, `maxLength={SETTING_NAME_MAX}`, `accessibilityLabel="Nome do ajuste"`), o valor (um `TextInput` de 86 de largura, centrado, `maxLength={SETTING_VALUE_MAX}`, `placeholder="–"`, `accessibilityLabel` `` `Valor de ${name}` `` ou "Valor do ajuste" para um nome em branco) e, se `removable`, o X (`close` 16, `accessibilityLabel` `` `Tirar ${name || 'ajuste'}` ``; sem ele, um espaço do mesmo tamanho). Os campos têm a borda e o fundo dos campos do app (`TextField`) e ficam amarelos com o cursor. Embaixo, "Adicionar ajuste" (ícone `plus`, `colors.accent`), que acrescenta `newDraft(drafts)`; depois um espaço de `spacing.xl` (maior que o `spacing.sm` entre as linhas) e "Cancelar" (`tonal`) e "Salvar" (`primary`) lado a lado.
 - "Salvar" chama `onSave(draftsToSettings(drafts))`; deu: volta ao modo de ver (com o `shown` lido de novo: num local onde tudo foi tirado, a frase do local vazio), ou fecha a folha quando não sobrou nada para mostrar e o local não ficou vazio de propósito (sem local, ao tirar todo o padrão; ou salvando nada num aparelho sem nada). Não deu: fica nos campos, com o que foi digitado. "Cancelar" volta ao modo de ver sem gravar, ou fecha quando a folha abriu direto nos campos.
-- A lista rola dentro da folha (`ScrollView` com `keyboardShouldPersistTaps="handled"`) e a folha sobe com o teclado (`paddingBottom` soma `useKeyboardHeight()`).
+- A lista rola dentro da folha (`ScrollView` com `keyboardShouldPersistTaps="handled"` e `showsVerticalScrollIndicator={false}`) e a folha sobe com o teclado: `paddingBottom` = `spacing.xl` + o recuo de baixo da área segura (`useContext(SafeAreaInsetsContext)?.bottom ?? 0`, como a `OptionSheet`) + `useKeyboardHeight()`.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1402,15 +1632,16 @@ export function exerciseMenuOptions(input: {
 Regras:
 
 - `exerciseMenuOptions` põe primeiro, sempre (também num treino encerrado aberto para correção), `{ value: 'settings', label: 'Ajustes do aparelho', icon: 'adjust', description: settingsLine }`; o resto como a parte 1 deixou. O menu nunca fica vazio, então o botão de menu aparece sempre que a parte 1 o deixava aparecer pelo teclado (escondido com o teclado aberto, como hoje).
-- `LogSetScreen`: `useMachineSettings(exercise.exerciseId, workout.placeId, SCREEN)`; `settingsLine = settingsSummary(shown, workout.placeId !== null)`. A folha do menu ganha `subtitle={workout.placeName ?? undefined}` (sem local, nenhum). Escolher `settings` fecha o menu e abre a `MachineSettingsSheet` (`exerciseName`, `placeName={workout.placeName}`, `shown`, `onSave={save}`), com o estado `settingsOpen`.
-- **A folha dos ajustes entra no `overFoot`**: `overFoot` passa a ser `menuOpen || settingsOpen || measureOpen || skipAsked || endAsked` (mais o `loadTypeOpen` da parte 2): os botões de baixo da folha ("Fechar" / "Editar", "Cancelar" / "Salvar") ficam onde está o pé, e o segundo toque de um toque duplo neles não pode cair em "Concluir série".
-- O ponto: com `shown.settings.length > 0` (nunca num local deixado vazio, que tem `settings` vazio), um círculo de 8 × 8, `colors.accent`, raio 4, no canto de cima à direita do botão (`position: 'absolute'`, `top: 7`, `right: 7`), `testID="exercise-menu-dot"`, e o botão diz ao leitor de tela `accessibilityValue={{ text: 'com ajustes do aparelho' }}` (o nome "Menu do exercício" não muda). Assim o ponto aparece com a lista do local, com o padrão mostrado num local sem a sua ("Do padrão", tela 40, quadro 9) e, sem local, com o padrão; e não aparece num aparelho sem nada anotado (tela 39, quadro 7).
+- `LogSetScreen`: `useMachineSettings(exercise?.exerciseId ?? null, workout?.placeId ?? null, SCREEN)` e o `useState` de `settingsOpen` vão com os outros ganchos, antes do `return` cedo da tela (o que sai enquanto `exercise` ou `workout` é nulo); `settingsLine = settingsSummary(shown, workout.placeId !== null)`. A folha do menu ganha `subtitle={workout.placeName ?? undefined}` (sem local, nenhum). Escolher `settings` fecha o menu e abre a `MachineSettingsSheet` (`exerciseName`, `placeName={workout.placeName}`, `shown`, `onSave={save}`), com o estado `settingsOpen`.
+- **A folha dos ajustes entra no `overFoot`**: `overFoot` passa a ser `menuOpen || settingsOpen || measureOpen || loadTypeOpen || skipAsked || endAsked`: os botões de baixo da folha ("Fechar" / "Editar", "Cancelar" / "Salvar") ficam onde está o pé, e o segundo toque de um toque duplo neles não pode cair em "Concluir série".
+- O ponto: com `shown.settings.length > 0` (nunca num local deixado vazio, que tem `settings` vazio), um círculo de 8 × 8, `colors.accent`, raio 4, no canto de cima à direita do botão (`position: 'absolute'`, `top: 7`, `right: 7`), `testID="exercise-menu-dot"`, e o botão diz ao leitor de tela `accessibilityValue={{ text: 'com ajustes do aparelho' }}` (o nome "Menu do exercício" não muda). O botão, o pé e o cartão da série são os da 1.2.1 (Global Constraints: o pé de 56, o tipo da série `low`, de 34; o título do exercício pode ter mudado de tamanho): nenhum teste novo fixa o tamanho deles. Assim o ponto aparece com a lista do local, com o padrão mostrado num local sem a sua ("Do padrão", tela 40, quadro 9) e, sem local, com o padrão; e não aparece num aparelho sem nada anotado (tela 39, quadro 7).
 
 - [ ] **Step 1: Escrever os testes que falham**
 
 ```ts
 // exerciseMenu.test.ts — every existing call gains settingsLine: 'nenhum ajuste anotado'; the expectations gain
-// 'settings' first ('Ajustes do aparelho', icon 'adjust'); 'is empty in an ended workout with nothing to compare'
+// 'settings' first ('Ajustes do aparelho', icon 'adjust'); 'carries the state of the comparison on its switch
+// only' finds the options by `value`, not by position; 'is empty in an ended workout with nothing to compare'
 // becomes:
 it('keeps only the machine settings in an ended workout with nothing to compare'); // values ['settings']
 it('writes the summary of the settings under their item'); // description '3 ajustes neste local'
@@ -1431,10 +1662,13 @@ it('marks the menu button with the yellow dot when the sheet has settings to sho
 // even with a default
 it('says under "Ajustes do aparelho" how many settings there are and from where'); // '2 ajustes do padrão';
 // a place left empty → 'nenhum ajuste neste local'
-// inside describe 'after a sheet or a question over the foot closes', same shape as the test of the exercise menu
-// there (openPastTheGuard, press, wait 100 ms → not written; wait the rest of ACTION_CHANGE_GUARD_MS → written):
+// inside describe 'after a sheet or a question over the foot closes', with openPastTheGuard, written and
+// ACTION_CHANGE_GUARD_MS:
 it('ignores a tap on "Concluir série" 100 ms after "Fechar" of the machine settings sheet'); // a seeded default
-// so the sheet opens to read; it fails without `settingsOpen` in `overFoot`
+// so the sheet opens to read: open the menu, choose 'Ajustes do aparelho', clock.wait(ACTION_CHANGE_GUARD_MS)
+// (the sheet is read), press 'Fechar', clock.wait(100), press 'Concluir série' → not written; wait the rest of
+// ACTION_CHANGE_GUARD_MS → written. Without the first wait, the guard started when the menu closed would cover
+// the tap, and the test would pass without `settingsOpen` in `overFoot`; with it, it fails without.
 ```
 
 - [ ] **Step 2: Rodar e ver falhar** — Run: `pnpm test src/features/workout/exerciseMenu.test.ts src/features/workout/LogSetScreen.test.tsx`. Expected: FAIL.
@@ -1458,7 +1692,7 @@ Só texto. Leia o desenho no HEAD (ele pode ter mudado desde este plano) e só a
 
 - Modify: `docs/superpowers/specs/2026-12-02-ajustes-depois-da-1.0-design.md`
 
-- [ ] **Step 1: Atualizar o texto** — na seção 5: o campo "Local" vale também ao lançar um treino de um dia passado; a folha lista os locais pelo último treino, o mais recente primeiro, com "último treino: 30/11", e os nunca usados depois, pelo nome; "Novo local" diz na própria folha um nome repetido (sem diferença de maiúsculas, acentos ou espaços) e não salva um nome em branco; o local de um treino se troca num fato "Local", com o lápis, e "sem local" aparece nesse fato; a lista da evolução põe o local depois do título; um local escolhido na evolução que sai da fileira ao trocar o período volta ao primeiro da fileira (o do treino mais recente do período) e a escolha é esquecida; sem a vez anterior no mesmo local, a análise do treino diz "primeira vez neste local" (ou "primeira vez sem local") quando a variação já foi feita em outro local, e a frase de sempre quando nunca foi. Na seção 6: um nome ou um valor em branco não é guardado, e dois ajustes com o mesmo nome ficam como escritos; nome do local até 40 letras, nome do ajuste até 30, valor até 20; a folha sem nada para mostrar abre com "Altura do banco", "Encosto" e uma linha para um nome próprio; a folha de um local deixado vazio diz "Nenhum ajuste anotado neste local." e, com "Editar", oferece os mesmos campos; salvar a folha sem nada escrito num aparelho que não mostrava nada não deixa o local vazio de propósito (um padrão anotado depois ainda chega a ele); tirar todo o padrão num treino sem local deixa sem nada os locais que nunca salvaram os seus; o menu diz sob "Ajustes do aparelho" quantos são e de onde ("3 ajustes neste local", "2 ajustes do padrão", "nenhum ajuste anotado", "nenhum ajuste neste local"), e o alto do menu leva o nome do local; o item aparece também num treino encerrado aberto para correção, então o botão de menu está sempre ali. Em "O que muda no banco": as tabelas `places` (nome único sem diferença de maiúsculas e acentos) e `machine_settings` (uma linha por exercício e local, ou local nulo para o padrão, com a lista de nome e valor num texto JSON; a lista vazia de um local é o local deixado vazio, e o padrão nunca fica vazio) e a coluna `workouts.place_id`; apagar um local deixa os treinos dele sem local e leva os ajustes dele (a parte 5 acrescenta a ficha).
+- [ ] **Step 1: Atualizar o texto** — na seção 2, depois das linhas do ponto amarelo e do botão do menu que some sem itens (que ficam como estão), acrescentar: "Com 'Ajustes do aparelho' sempre no menu (parte 4), o botão do menu aparece sempre, também num treino encerrado sem vez anterior; o ponto amarelo segue a seção 6. (proposta, do plano)". Na seção 5: o campo "Local" vale também ao lançar um treino de um dia passado; a folha lista os locais pelo último treino, o mais recente primeiro, com "último treino: 30/11", e os nunca usados depois, pelo nome; "Novo local" diz na própria folha um nome repetido (sem diferença de maiúsculas, acentos ou espaços) e não salva um nome em branco; o local de um treino se troca num fato "Local", com o lápis, e "sem local" aparece nesse fato; a lista da evolução põe o local depois do título; um local escolhido na evolução que sai da fileira ao trocar o período volta ao primeiro da fileira (o do treino mais recente do período) e a escolha é esquecida; sem a vez anterior no mesmo local, a análise do treino diz "primeira vez neste local" (ou "primeira vez sem local") quando a variação já foi feita em outro local, e a frase de sempre quando nunca foi. Na seção 6: um nome ou um valor em branco não é guardado, e dois ajustes com o mesmo nome ficam como escritos; nome do local até 40 letras, nome do ajuste até 30, valor até 20; a folha sem nada para mostrar abre com "Altura do banco", "Encosto" e uma linha para um nome próprio; a folha de um local deixado vazio diz "Nenhum ajuste anotado neste local." e, com "Editar", oferece os mesmos campos; salvar a folha sem nada escrito num aparelho que não mostrava nada não deixa o local vazio de propósito (um padrão anotado depois ainda chega a ele); tirar todo o padrão num treino sem local deixa sem nada os locais que nunca salvaram os seus; o menu diz sob "Ajustes do aparelho" quantos são e de onde ("3 ajustes neste local", "2 ajustes do padrão", "nenhum ajuste anotado", "nenhum ajuste neste local"), e o alto do menu leva o nome do local; o item aparece também num treino encerrado aberto para correção, então o botão de menu está sempre ali. Em "O que muda no banco": as tabelas `places` (nome único sem diferença de maiúsculas e acentos) e `machine_settings` (uma linha por exercício e local, ou local nulo para o padrão, com a lista de nome e valor num texto JSON; a lista vazia de um local é o local deixado vazio, e o padrão nunca fica vazio) e a coluna `workouts.place_id`; apagar um local deixa os treinos dele sem local e leva os ajustes dele (a parte 5 acrescenta a ficha).
 
 - [ ] **Step 2: Conferir** — Run: `pnpm format:check`. Expected: PASS.
 
@@ -1471,15 +1705,15 @@ git commit -m "docs: record what the plan of part 4 settled in the design after 
 
 ### Task 16: A versão nova nos celulares (feita pelo orquestrador)
 
-Ver a seção seguinte. A versão anterior é a 1.2.0 da parte 2 (`android.versionCode` 7, por cima da 1.1.0, que levou as partes 1 e 3) (da parte 2, tarefa 11); esta sai sozinha como **1.3.0** (`versionCode` 8). Os celulares ainda estão na 0.4.0: o usuário diz quando instala cada versão.
+Ver a seção seguinte. A versão anterior é a última 1.2.x, a 1.2.1 (`android.versionCode` 8, b66c981: só o pé e o cartão da tela de registrar série, sem mudar o banco; ela pode ganhar mais uma mudança pequena com o mesmo número), por cima da 1.2.0 da parte 2 (`versionCode` 7) e da 1.1.0, que levou as partes 1 e 3; esta sai sozinha como **1.3.0** (`versionCode` 9). O S23 está na 1.2.1 (instalada em 02/12/2026) e o Redmi na 0.4.0: o usuário diz quando instala cada versão.
 
 **Files:**
 
-- Modify: `app.json` (`version` `1.3.0`, `android.versionCode` `8`), `package.json` (`version` `1.3.0`), `README.md`
+- Modify: `app.json` (`version` `1.3.0`, `android.versionCode` `9`), `package.json` (`version` `1.3.0`), `README.md`
 
-- [ ] **Step 1: Subir a versão e rodar todas as verificações** — `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, e `git diff --stat v1.2.0 -- drizzle src/db/schema.ts` (o último esquema publicado). Expected: PASS, e o `diff` só com a pasta `drizzle/<timestamp>_places/`, `drizzle/migrations.js` e `src/db/schema.ts`.
+- [ ] **Step 1: Subir a versão e rodar todas as verificações** — `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, e `git diff --stat v1.2.0 -- drizzle src/db/schema.ts` (o último esquema publicado: a 1.2.1 não mudou o banco; se a etiqueta `v1.2.1` existir, use ela). Expected: PASS, e o `diff` só com a pasta `drizzle/<timestamp>_places/`, `drizzle/migrations.js` e `src/db/schema.ts`.
 
-- [ ] **Step 2: Provar a atualização no emulador (o passo que mais importa)** — o emulador (`bash scripts/emulator.sh`, AVD `fit-track-s23`) com a 1.2.0 e os dados de teste (sem ela, a versão anterior que houver, compilada da etiqueta numa cópia de trabalho fora do repositório em x86_64 e instalada com `adb install -r`), com pelo menos dois treinos encerrados de um mesmo exercício, um não concluído e um lançado para um dia passado. Antes de instalar: capturas do Hoje, do dia de um treino no calendário, do histórico das Análises, da análise de um treino e da evolução de um exercício; `bash .superpowers/tools/dbsnap.sh antes-1.3.0`. `FITTRACK_ARCHS=x86_64 bash scripts/build-apk.sh` e copiar `dist/fit-track-1.3.0.apk` para `.superpowers/tools/out/fit-track-1.3.0-x86_64.apk` (o passo 4 grava o arm64 no mesmo nome); `adb -s emulator-5554 install -r` dessa cópia, que tem de dizer `Success` (falhou por assinatura ou versão: parar, nunca desinstalar); abrir o app; `bash .superpowers/tools/dbsnap.sh depois-1.3.0` e `diff` dos dois arquivos. Expected: as únicas linhas diferentes são `count __drizzle_migrations` (uma a mais) e as das duas tabelas novas (`count places` e `count machine_settings`, 0) se o `dbsnap.sh` listar toda tabela; `bash .superpowers/tools/adbx.sh logs` sem queda nem erro de JS. Depois, com o mesmo acesso de root e o mesmo caminho do banco que o `dbsnap.sh` usa (`/data/data/io.github.pleaobraga.fittrack/files/SQLite/`), `select count(*) from workouts where place_id is not null;` e `select count(*) from machine_settings;`. Expected: `0` e `0`: todo treino antigo é "sem local". As mesmas capturas de antes, com os mesmos números e nenhuma linha de local nas listas. Abrir um treino encerrado: o fato "Local" diz "sem local". Repetir a prova partindo da 0.4.0 (`.superpowers/tools/fit-track-0.4.0-x86_64.apk`, num emulador limpo com dados de teste), que é o que um celular ainda na 0.4.0 vai fazer: as duas migrações (tipo de carga e locais) seguidas.
+- [ ] **Step 2: Provar a atualização no emulador (o passo que mais importa)** — o emulador (`bash scripts/emulator.sh`, AVD `fit-track-s23`) com a última 1.2.x (1.2.1), que é o caminho do S23, e os dados de teste (sem ela, a versão anterior que houver, compilada da etiqueta numa cópia de trabalho fora do repositório em x86_64 e instalada com `adb install -r`), com pelo menos dois treinos encerrados de um mesmo exercício, um não concluído e um lançado para um dia passado. Antes de instalar: capturas do Hoje, do dia de um treino no calendário, do histórico das Análises, da análise de um treino e da evolução de um exercício; `bash .superpowers/tools/dbsnap.sh antes-1.3.0`. `FITTRACK_ARCHS=x86_64 bash scripts/build-apk.sh` e copiar `dist/fit-track-1.3.0.apk` para `.superpowers/tools/out/fit-track-1.3.0-x86_64.apk` (o passo 4 grava o arm64 no mesmo nome); `adb -s emulator-5554 install -r` dessa cópia, que tem de dizer `Success` (falhou por assinatura ou versão: parar, nunca desinstalar); abrir o app; `bash .superpowers/tools/dbsnap.sh depois-1.3.0` e `diff` dos dois arquivos. Expected: a única linha diferente é `count __drizzle_migrations`, de 6 para 7 (o `dbsnap.sh` lista um conjunto fixo de tabelas, sem `places` e `machine_settings`: só as consultas à mão abaixo as conferem); `bash .superpowers/tools/adbx.sh logs` sem queda nem erro de JS. Depois, com o mesmo acesso de root e o mesmo caminho do banco que o `dbsnap.sh` usa (`/data/data/io.github.pleaobraga.fittrack/files/SQLite/`), `select count(*) from workouts where place_id is not null;`, `select count(*) from places;` e `select count(*) from machine_settings;`. Expected: `0`, `0` e `0`: todo treino antigo é "sem local". As mesmas capturas de antes, com os mesmos números e nenhuma linha de local nas listas. Abrir um treino encerrado: o fato "Local" diz "sem local". Repetir a prova partindo da 1.1.0, com os dados de `.superpowers/tools/seed-emulator/rebuild.sh` (que monta os dados nela), e partindo da 0.4.0 (`.superpowers/tools/fit-track-0.4.0-x86_64.apk`, num emulador limpo com dados de teste), que é o que o Redmi, ainda na 0.4.0, vai fazer: nas duas, as duas migrações (tipo de carga e locais) seguidas, `count __drizzle_migrations` de 5 para 7, e, além das três consultas acima, `select count(*) from exercises where load_type <> 'total';` e `select count(*) from workout_sets where load_type <> 'total';`, as duas `0`.
 
 - [ ] **Step 3: Percorrer à mão no emulador** — a lista da seção seguinte, com capturas, numa tela de 360 dp e na do S23.
 
@@ -1506,6 +1740,13 @@ No emulador (passo 3) e depois no aparelho (passo 5), cada linha OK / PROBLEMA /
 - Trocar o local: o fato "Local" com o lápis no treino encerrado e no resumo do treino em andamento; trocar no resumo muda a "última vez" da série seguinte; trocar no encerrado leva o treino para a outra lista da evolução e muda a comparação da análise.
 - Evolução de um exercício feito em dois locais: a fileira sob o período, só com os locais que têm treino no período, o local mais recente escolhido e "Todos" por último (quadro 9); trocar para um período sem treino no local escolhido volta ao primeiro da fileira; os dois gráficos, os números e a lista mudam com a escolha; a lista com "Ficha A · Smart Fit Centro"; o CSV com a coluna `local` e só os treinos do local; um exercício feito num só local no período não tem fileira.
 - O volume da semana (parte 3) e o simulador com os mesmos números, de todos os locais.
+- Tipo de carga e local: num exercício "Cada lado" feito antes só em outro local, o primeiro treino no local novo vem com o número por lado e a linha "última vez 17,5 kg × 12" (de 35 kg no total), sem seta; trocar o tipo ali continua sem seta.
+- Evolução por local de um exercício "Cada lado": a linha "carga de cada lado; o trabalho conta os dois lados" sob o nome, a fileira de locais sob o período, a lista convertida com "· Smart Fit Centro"; o CSV com `local` depois de `variacao` e `tipo_carga` depois de `carga_kg`.
+- Pé da tela (56 de altura, da 1.2.1): um toque duplo em "Salvar", "Cancelar" ou "Fechar" da folha "Ajustes do aparelho" não conclui a série.
+- Teclado nas duas folhas novas ("Novo local" e "Ajustes do aparelho" em edição): a folha sobe uma vez só, sem espaço vazio sobrando entre ela e o teclado, e o fundo dela não fica atrás da barra de navegação.
+- Resumo do treino: o fato "Local" numa fileira própria, com o alfinete e o lápis, abaixo dos três fatos (Início, Tempo, Descanso), que não têm ícone.
+- "Local do treino" com muitos locais (uns oito, numa tela de 360 dp): o título fica na tela e a lista rola, sem barra.
+- Rolagem (tarefa 0): nenhuma tela mostra a barra de rolagem ao rolar, vertical ou horizontal (Hoje, calendário, Ajustes, fichas e a ficha arquivada, o histórico da ficha, as séries previstas, exercícios e o seletor de exercícios, as três seções das Análises, a evolução, a análise de um treino, os não concluídos, "Conferir o treino", o resumo, o treino encerrado, a tela de registrar série com a fileira de halteres, a folha "Ajustes do aparelho" e a fileira de locais da evolução), e todas continuam rolando até o fim.
 
 ---
 

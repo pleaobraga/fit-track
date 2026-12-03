@@ -1,0 +1,32 @@
+import type { ReactElement } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { colors } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Icon } from '@/ui/Icon';
+
+const PIN_SIZE = { label: 16, caption: 14 } as const;
+
+/** The pin and the name of a workout's place, on one line (cut with an ellipsis). */
+export function PlaceLine({
+  name,
+  variant = 'label',
+}: {
+  name: string;
+  variant?: 'label' | 'caption';
+}): ReactElement {
+  return (
+    <View style={styles.row} accessibilityLabel={`Local: ${name}`}>
+      <Icon name="map-pin" size={PIN_SIZE[variant]} color={colors.textSecondary} />
+      <AppText variant={variant} color={colors.textSecondary} numberOfLines={1} style={styles.name}>
+        {name}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // `maxWidth` keeps the row inside a parent that wraps its children; the name takes what is left.
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
+  name: { flexShrink: 1 },
+});

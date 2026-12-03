@@ -29,6 +29,7 @@ import {
   workoutSets,
 } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { assertPlaceExists, placeNames } from './places';
 import { getSettings } from './settings';
 
 export type StartExercise = {
@@ -41,6 +42,8 @@ export type StartWorkoutInput = {
   routineId: string;
   variationIndex: number;
   exercises: StartExercise[];
+  /** Where the workout is done. Absent or null: "sem local". */
+  placeId?: string | null;
 };
 
 /**
@@ -136,8 +139,8 @@ export type WorkoutCopyOptions = {
 /**
  * Writes a workout, its exercises and its sets, copying the routine data so later edits to the
  * routine do not change it. Every set starts pending. Meant to run inside a transaction, after
- * the caller's own checks; throws `ValidationError` for a missing or archived routine. Gives
- * the new workout's id.
+ * the caller's own checks; throws `ValidationError` for a missing or archived routine and for a
+ * place that does not exist. Gives the new workout's id.
  */
 export function insertWorkoutCopy(
   tx: Db,
@@ -149,6 +152,7 @@ export function insertWorkoutCopy(
   if (!routine || routine.archivedAt !== null) {
     throw new ValidationError('routine', 'Esta ficha não está disponível.');
   }
+  assertPlaceExists(tx, input.placeId ?? null);
   const variationCount =
     tx
       .select({ total: count() })
@@ -196,6 +200,7 @@ export function insertWorkoutCopy(
       date,
       currentPosition: 0,
       timesKnown,
+      placeId: input.placeId ?? null,
       ...timing,
     })
     .run();
@@ -324,6 +329,8 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
     date: row.date,
     currentPosition: row.currentPosition,
     timesKnown: row.timesKnown,
+    placeId: row.placeId,
+    placeName: placeNames(db, [row.placeId]).get(row.placeId ?? '') ?? null,
     pastEntry: isPastEntry(row),
     startedAt: row.startedAt,
     endedAt: row.endedAt,

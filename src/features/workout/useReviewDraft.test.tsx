@@ -1,4 +1,11 @@
-import { exerciseId, routineDraft, seededDb } from '@/testing/routineFixtures';
+import { act, renderHook } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { DbProvider } from '@/db/DbProvider';
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
+import type { Db } from '@/db/types';
+import { finishTestWorkout } from '@/testing/analysisFixtures';
+import { exerciseId, routineDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import {
   addToReview,
@@ -7,6 +14,7 @@ import {
   replaceInReview,
   reviewExercises,
   toStartInput,
+  useReviewDraft,
 } from './useReviewDraft';
 
 function setup() {
@@ -93,8 +101,10 @@ describe('replaceInReview', () => {
       originalExerciseId: null,
     });
     // Neither the swapped nor the added exercise names an original in what is started.
-    expect(toStartInput('r', 0, replaced).exercises.at(-1)?.originalExerciseId).toBeNull();
-    expect(toStartInput('r', 0, twice).exercises[0]?.originalExerciseId).toBe(first?.exerciseId);
+    expect(toStartInput('r', 0, replaced, null).exercises.at(-1)?.originalExerciseId).toBeNull();
+    expect(toStartInput('r', 0, twice, null).exercises[0]?.originalExerciseId).toBe(
+      first?.exerciseId,
+    );
   });
 });
 
@@ -156,7 +166,7 @@ describe('toStartInput', () => {
       [{ id: 'x', name: 'X', groupName: 'Peito' }],
     );
 
-    const input = toStartInput('routine-1', 0, list);
+    const input = toStartInput('routine-1', 0, list, null);
 
     expect(input.routineId).toBe('routine-1');
     expect(input.variationIndex).toBe(0);
@@ -181,6 +191,14 @@ describe('toStartInput', () => {
       { kind: 'work', loadGrams: null, reps: null },
     ]);
     expect(input.exercises[0]?.sets).toEqual(list[0]?.sets);
+  });
+
+  it('puts the place in the input that starts the workout', () => {
+    const { draft } = setup();
+    const list = reviewExercises(draft, 0);
+
+    expect(toStartInput('routine-1', 0, list, 'p1').placeId).toBe('p1');
+    expect(toStartInput('routine-1', 0, list, null).placeId).toBeNull();
   });
 });
 
@@ -214,5 +232,93 @@ describe('moveInReview', () => {
     const list = reviewExercises(draft, 0);
 
     expect(moveInReview(list, 0, 9)).toEqual(list);
+  });
+});
+
+/** Ended workouts of the routine, one per day: at Smart Fit on 20/11, without place on 22/11. */
+function workoutsAt(db: Db, routineId: string, days: { day: number; placeId: string | null }[]) {
+  for (const { day, placeId } of days) {
+    const id = finishTestWorkout(db, {
+      routineId,
+      start: new Date(2026, 10, day, 18, 20),
+      done: [{ exercise: 'Leg press 45°', sets: [{ kind: 'work', loadGrams: 80000, reps: 10 }] }],
+    });
+    setWorkoutPlace(db, id, placeId);
+  }
+}
+
+async function renderDraft(db: Db, routineId: string) {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <DbProvider db={db}>{children}</DbProvider>
+  );
+  return renderHook(() => useReviewDraft(routineId), { wrapper });
+}
+
+describe('useReviewDraft place', () => {
+  it('opens on the place of the most recent workout, and without place when that one had none', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    workoutsAt(db, routineId, [
+      { day: 20, placeId: smartFit.id },
+      { day: 22, placeId: null },
+    ]);
+
+    const { result } = await renderDraft(db, routineId);
+    expect(result.current.review?.place).toBeNull();
+
+    workoutsAt(db, routineId, [{ day: 23, placeId: bluefit.id }]);
+    const again = await renderDraft(db, routineId);
+    expect(again.result.current.review?.place).toEqual(bluefit);
+  });
+
+  it('opens without place when there is no workout', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    createPlace(db, 'Smart Fit Centro');
+
+    const { result } = await renderDraft(db, routineId);
+
+    expect(result.current.review?.place).toBeNull();
+  });
+
+  it('changes the place, keeping the list as changed', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    const { result } = await renderDraft(db, routineId);
+    const removed = result.current.review?.list[1];
+    await act(async () => result.current.remove(removed?.key ?? ''));
+    const before = result.current.review?.list;
+
+    await act(async () => result.current.selectPlace(bluefit));
+
+    expect(result.current.review?.place).toEqual(bluefit);
+    expect(result.current.review?.list).toEqual(before);
+    expect(result.current.review?.list.map((item) => item.key)).not.toContain(removed?.key);
+
+    await act(async () => result.current.selectPlace(null));
+    expect(result.current.review?.place).toBeNull();
+  });
+
+  it('keeps the place when another variation or routine is chosen', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const otherId = saveTestRoutine(db, { name: 'Ficha B' });
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    workoutsAt(db, routineId, [{ day: 20, placeId: smartFit.id }]);
+    const { result } = await renderDraft(db, routineId);
+    await act(async () => result.current.selectPlace(bluefit));
+
+    await act(async () => result.current.selectRoutine(otherId));
+    expect(result.current.review?.routineId).toBe(otherId);
+    expect(result.current.review?.place).toEqual(bluefit);
+
+    await act(async () => result.current.selectRoutine(routineId));
+    await act(async () => result.current.selectVariation(1));
+    expect(result.current.review?.variationIndex).toBe(1);
+    expect(result.current.review?.place).toEqual(bluefit);
   });
 });

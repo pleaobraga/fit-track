@@ -13,6 +13,13 @@ import {
   type ExerciseSession,
 } from '@/domain/analysis/evolution';
 import { inPeriod, type Period } from '@/domain/analysis/period';
+import {
+  ALL_PLACES_KEY,
+  newestPlaceKey,
+  placeChoices,
+  sessionsAt,
+  type PlaceChoice,
+} from '@/domain/analysis/placeFilter';
 import { usualPosition } from '@/domain/analysis/position';
 import { todayIsoDate } from '@/domain/dates';
 import type { LoadType } from '@/domain/loadType';
@@ -33,12 +40,20 @@ export type Evolution = {
   } | null;
   /** The read failed and was reported: the screen has nothing to show. */
   failed: boolean;
-  /** Every ended workout with the exercise, oldest first, whatever the period. */
+  /** Every ended workout with the exercise at the place shown, oldest first, whatever the period. */
   sessions: ExerciseSession[];
   /** The yyyy-mm-dd the period counts back from. */
   today: string;
   period: Period;
   setPeriod(period: Period): void;
+  /** The row of places; empty: no row. Built from the sessions in the period. */
+  places: PlaceChoice[];
+  /**
+   * The key shown: the one chosen while it is in `places`; else the row's first (the place of the
+   * newest session of the period); ALL_PLACES_KEY with no row.
+   */
+  place: string;
+  setPlace(key: string): void;
   /** The measures with work sets in the period; two of them show the measure choice. */
   measures: Measure[];
   measure: Measure;
@@ -68,6 +83,9 @@ const NONE: ExerciseSession[] = [];
  * `notifyWorkoutsChanged` (while focused) and when the app comes back to the front (so `today`
  * follows midnight), but not right after the first render, which has just read it. A failed read
  * is reported once and leaves nothing to show.
+ *
+ * The sessions are seen at one place (`place`, see `placeFilter`): the sessions, the period's, the
+ * measures, the points and the selection all follow it, so every view of the screen does.
  *
  * `today` is the day the period counts back from; without it, the day the exercise was read on.
  */
@@ -146,10 +164,27 @@ export function useEvolution(exerciseId: string, today?: string): Evolution {
   const [measureChoice, setMeasureChoice] = useState<Measure | null>(null);
   const [selection, setSelection] = useState<string | null | undefined>(undefined);
 
-  const inside = useMemo(
-    () => read.sessions.filter((session) => inPeriod(session.date, period, read.today)),
-    [read.sessions, period, read.today],
+  // What the person chose in the row of places; null until they choose.
+  const [placeChoice, setPlaceChoice] = useState<string | null>(null);
+
+  const inPeriodSessions = useCallback(
+    (from: readonly ExerciseSession[], within: Period) =>
+      from.filter((session) => inPeriod(session.date, within, read.today)),
+    [read.today],
   );
+  const everyPlaceInside = useMemo(
+    () => inPeriodSessions(read.sessions, period),
+    [inPeriodSessions, read.sessions, period],
+  );
+  const places = useMemo(() => placeChoices(everyPlaceInside), [everyPlaceInside]);
+  const place =
+    placeChoice !== null && places.some((choice) => choice.key === placeChoice)
+      ? placeChoice
+      : places.length > 0
+        ? newestPlaceKey(everyPlaceInside)
+        : ALL_PLACES_KEY;
+  const placeSessions = useMemo(() => sessionsAt(read.sessions, place), [read.sessions, place]);
+  const inside = useMemo(() => sessionsAt(everyPlaceInside, place), [everyPlaceInside, place]);
   const measures = useMemo(() => measuresIn(inside), [inside]);
   const registered = read.exercise?.measure ?? 'reps';
   const measure: Measure =
@@ -174,8 +209,22 @@ export function useEvolution(exerciseId: string, today?: string): Evolution {
         ? selection
         : latestId;
 
-  const setPeriod = useCallback((next: Period) => {
-    setPeriodState(next);
+  const setPeriod = useCallback(
+    (next: Period) => {
+      setPeriodState(next);
+      setSelection(undefined);
+      // A place that is not in the row of the new period is forgotten, not kept for a way back.
+      setPlaceChoice((current) =>
+        current !== null &&
+        placeChoices(inPeriodSessions(read.sessions, next)).some((choice) => choice.key === current)
+          ? current
+          : null,
+      );
+    },
+    [inPeriodSessions, read.sessions],
+  );
+  const setPlace = useCallback((next: string) => {
+    setPlaceChoice(next);
     setSelection(undefined);
   }, []);
   const setMeasure = useCallback((next: Measure) => {
@@ -186,10 +235,13 @@ export function useEvolution(exerciseId: string, today?: string): Evolution {
   return {
     exercise: read.exercise,
     failed: read.failed,
-    sessions: read.sessions,
+    sessions: placeSessions,
     today: read.today,
     period,
     setPeriod,
+    places,
+    place,
+    setPlace,
     measures,
     measure,
     setMeasure,

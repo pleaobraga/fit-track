@@ -14,7 +14,12 @@ import { saveTestRoutine } from './routineFixtures';
  */
 export function startTestWorkout(
   db: Db,
-  opts: { routineId?: string; variationIndex?: number; now?: number } = {},
+  opts: {
+    routineId?: string;
+    variationIndex?: number;
+    now?: number;
+    placeId?: string | null;
+  } = {},
 ): string {
   const routineId = opts.routineId ?? saveTestRoutine(db);
   const variationIndex = opts.variationIndex ?? 0;
@@ -26,6 +31,7 @@ export function startTestWorkout(
     {
       routineId,
       variationIndex,
+      placeId: opts.placeId,
       exercises: variation.exercises.map((exercise) => ({
         exerciseId: exercise.exerciseId,
         originalExerciseId: null,

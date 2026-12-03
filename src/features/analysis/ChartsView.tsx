@@ -28,6 +28,7 @@ import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
 import type { LoadType } from '@/domain/loadType';
 import { formatTableTime, type Measure } from '@/domain/measure';
+import { placeLabel } from '@/domain/places';
 import { colors, fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
@@ -217,6 +218,12 @@ type RowProps = {
   measure: Measure;
   /** The type the sets are written in: the exercise's now. */
   loadType: LoadType;
+  /**
+   * The place goes on its own line under the title: true under "Todos" of the place strip. With
+   * one place chosen the rows are all of it and do not repeat it (mockup 48, B), and with no strip
+   * (one place in the period, or none) there is nothing to tell apart.
+   */
+  showPlace: boolean;
   onPress: () => void;
 };
 
@@ -225,7 +232,7 @@ type RowProps = {
  * and, if the position changed, how; at the right the work sets and the work. A row whose position
  * changed has its own tinted background, and the list leaves a gap between one block and the next.
  */
-export function WorkoutRow({ row, measure, loadType, onPress }: RowProps) {
+export function WorkoutRow({ row, measure, loadType, showPlace, onPress }: RowProps) {
   const { point, changedFrom } = row;
   const changed = changedFrom !== null;
   return (
@@ -243,6 +250,11 @@ export function WorkoutRow({ row, measure, loadType, onPress }: RowProps) {
         <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
           {point.title}
         </AppText>
+        {showPlace ? (
+          <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+            {placeLabel(point.placeName)}
+          </AppText>
+        ) : null}
         {changed ? (
           <AppText variant="caption" color={colors.accent}>
             {positionChangeText(changedFrom, point.position)}

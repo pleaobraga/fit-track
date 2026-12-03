@@ -45,6 +45,7 @@ export function ExercisesSection() {
       </View>
       <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
+        showsVerticalScrollIndicator={false}
         testID="analysis-exercise-list"
         data={visible}
         keyExtractor={(item) => item.id}

@@ -175,6 +175,17 @@ export const appliedSeeds = sqliteTable('applied_seeds', {
   ...timestampColumns,
 });
 
+/** A gym the user trains in: only a name. */
+export const places = sqliteTable(
+  'places',
+  {
+    ...entityColumns,
+    name: text('name').notNull(),
+    nameNormalized: text('name_normalized').notNull(),
+  },
+  (table) => [uniqueIndex('places_name_normalized_unique').on(table.nameNormalized)],
+);
+
 /** One performed (or in-progress) workout. Routine data is copied in, so history survives edits. */
 export const workouts = sqliteTable(
   'workouts',
@@ -209,11 +220,14 @@ export const workouts = sqliteTable(
     currentPosition: integer('current_position').notNull().default(0),
     /** False only for a workout logged afterwards, on a past day, without its times. */
     timesKnown: integer('times_known', { mode: 'boolean' }).notNull().default(true),
+    /** Where the workout was done; null for "sem local" (every workout from before this column, too). */
+    placeId: text('place_id').references(() => places.id),
   },
   (table) => [
     index('workouts_routine_id_idx').on(table.routineId),
     index('workouts_status_idx').on(table.status),
     index('workouts_date_idx').on(table.date),
+    index('workouts_place_id_idx').on(table.placeId),
     check(
       'workouts_status_check',
       sql`${table.status} in ('in_progress', 'completed', 'incomplete')`,
@@ -299,5 +313,30 @@ export const absences = sqliteTable(
   (table) => [
     uniqueIndex('absences_date_unique').on(table.date),
     index('absences_routine_id_idx').on(table.routineId),
+  ],
+);
+
+/**
+ * The whole list of adjustments of the machine of an exercise at a place, or the exercise's default
+ * when `placeId` is null: one row per list. A place with no row never saved anything (it shows the
+ * default); a place whose list is empty was left empty on purpose (it shows nothing).
+ */
+export const machineSettings = sqliteTable(
+  'machine_settings',
+  {
+    ...entityColumns,
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => exercises.id),
+    /** Null: the default of the exercise, the base of every place that has no list of its own. */
+    placeId: text('place_id').references(() => places.id),
+    /** JSON array of { name, value }, in order: '[{"name":"Altura do banco","value":"4"}]'; '[]' at a place left empty. */
+    settings: text('settings').notNull(),
+  },
+  (table) => [
+    // One list per exercise and place. SQLite lets NULLs repeat, so the one default per exercise is
+    // kept by the repository (it replaces the row in a transaction).
+    uniqueIndex('machine_settings_exercise_id_place_id_unique').on(table.exerciseId, table.placeId),
+    index('machine_settings_place_id_idx').on(table.placeId),
   ],
 );

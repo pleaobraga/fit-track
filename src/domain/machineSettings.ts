@@ -1,4 +1,4 @@
-import { cleanName } from './text';
+import { cleanName, normalizeText } from './text';
 
 export type MachineSetting = { name: string; value: string };
 
@@ -14,6 +14,16 @@ export type ShownSettings = {
 
 /** The two adjustments a machine with nothing noted is offered (mockup 39, frame 8). */
 export const OFFERED_SETTING_NAMES: readonly string[] = ['Altura do banco', 'Encosto'];
+/**
+ * Whether the value of a setting with this name is typed on the numeric keyboard: the two offered
+ * names, whatever their case, accents or spaces at the ends (a row the person named "encosto" too).
+ * The value is still stored as typed.
+ */
+export function usesNumericKeyboard(name: string): boolean {
+  const key = normalizeText(name);
+  return OFFERED_SETTING_NAMES.some((offered) => normalizeText(offered) === key);
+}
+
 export const SETTING_NAME_MAX = 30;
 export const SETTING_VALUE_MAX = 20;
 

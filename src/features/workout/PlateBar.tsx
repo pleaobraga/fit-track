@@ -99,7 +99,7 @@ const loadText = (values: PlateValues) =>
   values.loadGrams === null
     ? null
     : formatLoad(workLoadGrams(values.loadGrams, values.loadType ?? 'total'));
-/** The second value of a set: its repetitions, or its time with the unit ("50 s", "1:10"). */
+/** The second value of a set: its repetitions, or its time as the clock ("0:50", "1:10"; no unit). */
 function measureText(values: PlateValues, measure: Measure): string | null {
   if (measure === 'time') return values.seconds === null ? null : formatSetTime(values.seconds);
   return values.reps === null ? null : String(values.reps);

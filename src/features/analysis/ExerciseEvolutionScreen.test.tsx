@@ -516,6 +516,22 @@ describe('ExerciseEvolutionScreen', () => {
     expect(row.getByText('total 1:50')).toBeOnTheScreen();
   });
 
+  it('gives the times of a plank to a screen reader in words, not as a clock', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb('time');
+    doExercise(db, routineId, name, new Date(2026, 10, 11, 18), timeSets(45));
+    doExercise(db, routineId, name, new Date(2026, 10, 18, 18), timeSets(40, 40));
+    const last = doExercise(db, routineId, name, new Date(2026, 10, 26, 18), timeSets(60, 50));
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByLabelText('1 min')).toBeOnTheScreen();
+    expect(screen.getByLabelText('15 s a mais em 3 meses')).toBeOnTheScreen();
+    expect(screen.getByLabelText('1 min 50 s')).toBeOnTheScreen();
+    const row = within(screen.getByTestId(`evolution-row-${last}`));
+    expect(row.getByLabelText('1 min, 50 s')).toBeOnTheScreen();
+    expect(row.getByLabelText('total 1 min 50 s')).toBeOnTheScreen();
+  });
+
   it('offers the measure only for an exercise with sets of both, and shows the one chosen', async () => {
     const { db, routineId, exerciseId, name } = evolutionDb();
     doExercise(db, routineId, name, new Date(2026, 10, 11, 18), repSets([70, 10]));

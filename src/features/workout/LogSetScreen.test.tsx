@@ -3067,8 +3067,8 @@ describe('LogSetScreen: sets measured by time', () => {
 
     // The number pad of seconds, the header of today's pad, only the time field and a plain "s".
     expect(screen.getByText('Abdominal infra, 1ª série de trabalho')).toBeOnTheScreen();
-    expect(screen.getByText('50')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('seconds-unit')).getByText('s')).toBeOnTheScreen();
+    expect(screen.getByText('0:50')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('seconds-unit')).getByText('min')).toBeOnTheScreen();
     expect(unitSelector('tempo')).not.toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Carga,/)).not.toBeOnTheScreen();
     expect(screen.queryByText('Carga')).not.toBeOnTheScreen();
@@ -3080,9 +3080,9 @@ describe('LogSetScreen: sets measured by time', () => {
 
     // The first digit replaces the number; the buttons of the field act on the typed number.
     await type('4', '0');
-    expect(screen.getByText('40')).toBeOnTheScreen();
+    expect(screen.getByText('0:40')).toBeOnTheScreen();
     await press('Aumentar tempo');
-    expect(screen.getByText('45')).toBeOnTheScreen();
+    expect(screen.getByText('0:45')).toBeOnTheScreen();
     await press('Diminuir tempo');
     await press('OK');
 
@@ -3098,7 +3098,7 @@ describe('LogSetScreen: sets measured by time', () => {
   it('opens "digitar o tempo" with the planned time, or empty when there is none', async () => {
     await renderLogSet(timedFixture());
     await fireEvent.press(screen.getByRole('button', { name: 'digitar o tempo' }));
-    expect(screen.getByText('45')).toBeOnTheScreen();
+    expect(screen.getByText('0:45')).toBeOnTheScreen();
     await press('Apagar');
     await press('Apagar');
     expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
@@ -3109,7 +3109,50 @@ describe('LogSetScreen: sets measured by time', () => {
     await renderLogSet(timedFixture({ sets: [none] }));
     await fireEvent.press(screen.getByRole('button', { name: 'digitar o tempo' }));
     expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
-    expect(screen.queryByText('45')).not.toBeOnTheScreen();
+    expect(screen.queryByText('0:45')).not.toBeOnTheScreen();
+  });
+
+  it('types the time like a clock, filling from the right, and folds seconds above 59 in on OK', async () => {
+    const setup = timedFixture();
+    await renderLogSet(setup);
+    await fireEvent.press(screen.getByRole('button', { name: 'digitar o tempo' }));
+
+    await type('1');
+    expect(screen.getByText('0:01')).toBeOnTheScreen();
+    await type('0', '2');
+    expect(screen.getByText('1:02')).toBeOnTheScreen();
+    await type('3', '4');
+    expect(screen.getByText('10:23')).toBeOnTheScreen();
+    await type('5');
+    expect(screen.getByText('10:23')).toBeOnTheScreen();
+    await press('Apagar');
+    await press('Apagar');
+    await press('Apagar');
+    await press('Apagar');
+    await type('1', '9', '0');
+    expect(screen.getByText('1:90')).toBeOnTheScreen();
+    await press('OK');
+
+    expect(screen.getByLabelText('Tempo, 2 min 30 s, toque para digitar')).toBeOnTheScreen();
+    expect(screen.getByText('2:30')).toBeOnTheScreen();
+    await conclude();
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ measure: 'time', seconds: 150 });
+  });
+
+  it('shows the time marked by the stopwatch as a clock on the card, and types it from there', async () => {
+    await renderLogSet(timedFixture());
+    await startStopwatch();
+    await elapse(62_000);
+    await stopStopwatch();
+    expect(screen.getByText('1:02')).toBeOnTheScreen();
+    expect(screen.queryByText('62')).not.toBeOnTheScreen();
+    expect(within(screen.getByTestId('seconds-unit')).getByText('min')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByLabelText('Tempo, 1 min 2 s, toque para digitar'));
+    // The pad opens on the digits of the time on the card; the first key starts over.
+    expect(screen.getByText('1:02')).toBeOnTheScreen();
+    await type('9');
+    expect(screen.getByText('0:09')).toBeOnTheScreen();
   });
 
   it('hides the measure selector while the stopwatch runs and while the time is typed', async () => {

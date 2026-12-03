@@ -9,6 +9,7 @@ import {
   settingsSummary,
   settingsWrites,
   shownSettings,
+  usesNumericKeyboard,
   type MachineSetting,
   type SettingDraft,
   type ShownSettings,
@@ -212,5 +213,19 @@ describe('settingsSummary', () => {
     [shown([], false, true), true, 'nenhum ajuste neste local'],
   ] as const)('sums up %j (at a place: %s) as %s', (value, atPlace, text) => {
     expect(settingsSummary(value, atPlace)).toBe(text);
+  });
+});
+
+describe('usesNumericKeyboard', () => {
+  it('is true for the two offered names, however they are written', () => {
+    for (const name of OFFERED_SETTING_NAMES) expect(usesNumericKeyboard(name)).toBe(true);
+    expect(usesNumericKeyboard('  ENCOSTO ')).toBe(true);
+    expect(usesNumericKeyboard('altura   do banco')).toBe(true);
+  });
+
+  it('is false for any other name, and for none', () => {
+    expect(usesNumericKeyboard('Pino')).toBe(false);
+    expect(usesNumericKeyboard('')).toBe(false);
+    expect(usesNumericKeyboard('Encosto alto')).toBe(false);
   });
 });

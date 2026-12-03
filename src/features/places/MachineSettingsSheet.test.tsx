@@ -459,6 +459,55 @@ describe('MachineSettingsSheet', () => {
     for (const cell of cells) expect(StyleSheet.flatten(cell.props.style).flex).toBe(1);
   });
 
+  describe('the keyboard of a value field', () => {
+    it('is numeric for "Altura do banco" and "Encosto", and the text one for any other setting', async () => {
+      await renderSheet({ shown: shownOf([seat, back, { name: 'Pino', value: '3' }]) });
+      await fireEvent.press(screen.getByText('Editar'));
+
+      expect(screen.getByLabelText('Valor de Altura do banco').props.keyboardType).toBe(
+        'decimal-pad',
+      );
+      expect(screen.getByLabelText('Valor de Encosto').props.keyboardType).toBe('decimal-pad');
+      expect(screen.getByLabelText('Valor de Pino').props.keyboardType).toBeUndefined();
+    });
+
+    it('is numeric on the offered rows when a machine with nothing noted opens on the fields', async () => {
+      await renderSheet({ shown: NOTHING });
+
+      expect(screen.getByLabelText('Valor de Altura do banco').props.keyboardType).toBe(
+        'decimal-pad',
+      );
+      expect(screen.getByLabelText('Valor de Encosto').props.keyboardType).toBe('decimal-pad');
+      expect(screen.getByLabelText('Valor do ajuste').props.keyboardType).toBeUndefined();
+    });
+
+    it('ignores case, accents and spaces at the ends in a name the person typed, and follows a rename', async () => {
+      await renderSheet({ shown: NOTHING });
+      const name = screen.getByLabelText('Nome do ajuste');
+
+      await fireEvent.changeText(name, '  ENCOSTO ');
+      expect(screen.getByLabelText('Valor de ENCOSTO').props.keyboardType).toBe('decimal-pad');
+
+      await fireEvent.changeText(name, 'Pino');
+      expect(screen.getByLabelText('Valor de Pino').props.keyboardType).toBeUndefined();
+
+      await fireEvent.changeText(name, 'altura do banco');
+      expect(screen.getByLabelText('Valor de altura do banco').props.keyboardType).toBe(
+        'decimal-pad',
+      );
+    });
+
+    it('leaves the name fields on the text keyboard and stores what was typed as typed', async () => {
+      const { onSave } = await renderSheet({ shown: NOTHING });
+
+      expect(screen.getByLabelText('Nome do ajuste').props.keyboardType).toBeUndefined();
+      await fireEvent.changeText(screen.getByLabelText('Valor de Encosto'), '3,5');
+      await fireEvent.press(screen.getByText('Salvar'));
+
+      expect(onSave).toHaveBeenCalledWith([{ name: 'Encosto', value: '3,5' }]);
+    });
+  });
+
   it('draws the value fields 86 wide and centred, and "Adicionar ajuste" in the accent', async () => {
     await renderSheet({ shown: NOTHING });
 

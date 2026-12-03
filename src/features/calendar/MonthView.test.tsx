@@ -19,6 +19,7 @@ function workout(overrides: Partial<WorkoutEntry> = {}): WorkoutEntry {
     endedAt: 0,
     durationMs: 42 * 60_000,
     estimatedSeconds: 44 * 60,
+    placeName: null,
     ...overrides,
   };
 }

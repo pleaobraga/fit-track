@@ -17,6 +17,7 @@ const workout = {
   endedAt: 0,
   durationMs: 0,
   estimatedSeconds: 0,
+  placeName: null,
 } as const;
 
 const planned: DayEntry = {

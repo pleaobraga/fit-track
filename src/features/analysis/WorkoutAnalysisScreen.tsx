@@ -14,6 +14,7 @@ import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
 
+import { PlaceLine } from '../places/PlaceLine';
 import { StatusMark } from '../workout/StatusMark';
 import { FactTile } from './FactTile';
 import { useWorkoutAnalysis } from './useWorkoutAnalysis';
@@ -48,7 +49,7 @@ function WorkList({
 }
 
 function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenSets: () => void }) {
-  const { workout, work, previousWork, byExercise, byGroup, hasTimedSets } = analysis;
+  const { workout, work, previousWork, firstWhere, byExercise, byGroup, hasTimedSets } = analysis;
   const estimate = formatMinutes(workout.estimatedSeconds);
   const durationNote = workout.timesKnown
     ? `${formatTime(workout.startedAt)} a ${formatTime(workout.endedAt ?? workout.startedAt)}, previsto ${estimate}`
@@ -73,6 +74,11 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
           {formatDayTitle(workout.date)}
         </AppText>
       </View>
+      {workout.placeName === null ? null : (
+        <View style={styles.place}>
+          <PlaceLine name={workout.placeName} />
+        </View>
+      )}
 
       <View style={styles.tiles}>
         <FactTile
@@ -83,7 +89,7 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
         <FactTile
           label="Trabalho total"
           value={formatWork(work)}
-          note={compareWorkText(work, previousWork, workout)}
+          note={compareWorkText(work, previousWork, workout, firstWhere)}
         />
       </View>
 
@@ -176,6 +182,7 @@ const styles = StyleSheet.create({
   // Mockup 09: the name at 28 px, the status and the date 6 px under it.
   title: { marginTop: spacing.md, fontSize: 28, lineHeight: 30 },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
+  place: { marginTop: 6 },
   tiles: { flexDirection: 'row', gap: 10, marginTop: spacing.md },
   section: { marginTop: spacing.lg },
   list: { marginTop: spacing.xs },

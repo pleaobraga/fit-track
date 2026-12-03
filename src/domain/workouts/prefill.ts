@@ -29,6 +29,12 @@ export type PrefillInput = {
   planned: { loadGrams: number | null; reps: number | null; seconds: number | null }; // nulls for a tentative set
   lastSameVariation: LastTime | null;
   lastAnywhere: LastTime | null;
+  /**
+   * The last time of the exercise in another place. It counts only while `lastAnywhere` is null (the first
+   * workout of the exercise at this place), after the last times here and before the planned load.
+   * Absent: null.
+   */
+  lastElsewhere?: LastTime | null;
 };
 
 export type Prefill = { loadGrams: number | null; reps: number | null };
@@ -78,6 +84,7 @@ function resolve(
   previousToday: WorkoutSet | null,
 ): Source | null {
   const { kind, ordinal, planned, lastSameVariation, lastAnywhere } = input;
+  const lastElsewhere = input.lastElsewhere ?? null;
   const plannedNow = field === 'load' ? planned.loadGrams : planned.reps;
   const sameVariation = equivalentSet(lastSameVariation, kind, ordinal);
   const anywhere = equivalentSet(lastAnywhere, kind, ordinal);
@@ -92,6 +99,11 @@ function resolve(
   const fromAnywhere = doneValue(anywhere, field);
   if (fromAnywhere !== null && lastAnywhere) {
     return { value: fromAnywhere, from: 'last', last: lastAnywhere };
+  }
+  // Part 5: the planned load of the place's own routine comes here, before the last time elsewhere.
+  if (lastAnywhere === null && lastElsewhere) {
+    const fromElsewhere = doneValue(equivalentSet(lastElsewhere, kind, ordinal), field);
+    if (fromElsewhere !== null) return { value: fromElsewhere, from: 'last', last: lastElsewhere };
   }
   if (plannedNow !== null) return { value: plannedNow, from: 'plan' };
   const today = previousToday && (field === 'load' ? previousToday.loadGrams : previousToday.reps);
@@ -136,16 +148,23 @@ export function prefillSet(input: PrefillInput): Prefill {
 
 /**
  * The seconds the keypad of "digitar o tempo" opens with: those of the equivalent set when it was
- * done by time, first in the same variation, then in any routine; else the planned time; else null.
+ * done by time, first in the same variation, then in any routine, then (only for a first workout at
+ * a place) in another place; else the planned time; else null.
  * The card itself never comes with a time filled in.
  */
 export function prefillSeconds(input: PrefillInput): number | null {
   const { kind, ordinal, lastSameVariation, lastAnywhere, planned } = input;
+  const lastElsewhere = input.lastElsewhere ?? null;
   const timedSeconds = (last: LastTime | null): number | null => {
     const set = equivalentSet(last, kind, ordinal);
     return set && set.done && set.measure === 'time' ? set.seconds : null;
   };
-  return timedSeconds(lastSameVariation) ?? timedSeconds(lastAnywhere) ?? planned.seconds;
+  return (
+    timedSeconds(lastSameVariation) ??
+    timedSeconds(lastAnywhere) ??
+    (lastAnywhere === null ? timedSeconds(lastElsewhere) : null) ??
+    planned.seconds
+  );
 }
 
 /** The done load of a set written in `to`; a null load stays null. */

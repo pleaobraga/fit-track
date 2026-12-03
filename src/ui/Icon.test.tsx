@@ -74,4 +74,18 @@ describe('Icon', () => {
     if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
     expect(svg.props.className).toBe('lucide lucide-ellipsis lucide-more-horizontal');
   });
+
+  it('has the map-pin of the place and the sliders of the machine settings', async () => {
+    const classes = {
+      'map-pin': 'lucide lucide-map-pin',
+      adjust: 'lucide lucide-sliders-horizontal',
+    };
+    for (const [name, className] of Object.entries(classes)) {
+      const { toJSON, unmount } = await render(<Icon name={name as IconName} />);
+      const svg = toJSON();
+      if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+      expect(svg.props.className).toContain(className);
+      await unmount();
+    }
+  });
 });

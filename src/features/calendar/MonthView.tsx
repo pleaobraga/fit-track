@@ -31,6 +31,7 @@ const WORKOUT_SAMPLE = {
   endedAt: null,
   durationMs: 0,
   estimatedSeconds: 0,
+  placeName: null,
 } as const;
 
 const LEGEND: { label: string; entry: DayEntry }[] = [

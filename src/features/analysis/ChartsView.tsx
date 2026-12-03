@@ -241,7 +241,7 @@ export function WorkoutRow({ row, measure, loadType, onPress }: RowProps) {
           {formatIsoDayMonth(point.date)}
         </AppText>
         <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
-          {point.title}
+          {point.placeName === null ? point.title : `${point.title} · ${point.placeName}`}
         </AppText>
         {changed ? (
           <AppText variant="caption" color={colors.accent}>

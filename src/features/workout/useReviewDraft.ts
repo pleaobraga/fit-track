@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getExercise } from '@/db/repositories/exercises';
+import { lastUsedPlace, type Place } from '@/db/repositories/places';
 import { getNextPlannedDates } from '@/db/repositories/planning';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { getSettings } from '@/db/repositories/settings';
@@ -109,10 +110,12 @@ export function toStartInput(
   routineId: string,
   variationIndex: number,
   list: ReviewExercise[],
+  placeId: string | null,
 ): StartWorkoutInput {
   return {
     routineId,
     variationIndex,
+    placeId,
     exercises: list.map((item) => ({
       exerciseId: item.exerciseId,
       originalExerciseId:
@@ -135,10 +138,15 @@ export type Review = {
   restSeconds: number;
   secondsPerSet: number;
   list: ReviewExercise[];
+  /** Where the workout is going to be done; null for "Sem local". Kept when the routine or variation changes. */
+  place: Place | null;
 };
 
-/** The routine as stored, to start a variation over, and what is on the screen from it. */
-type Opened = { draft: RoutineDraft; review: Review };
+/**
+ * The routine as stored, to start a variation over, and what is on the screen from it. The place is
+ * kept apart: it outlives a change of routine or variation.
+ */
+type Opened = { draft: RoutineDraft; review: Omit<Review, 'place'> };
 
 /**
  * The routine opened on its next variation, or on the one due on `date` (a past day a workout is
@@ -154,7 +162,7 @@ function openRoutine(db: Db, routineId: string, date: string | null): Opened | n
     date === null
       ? nextVariationIndex(db, routineId, variationCount)
       : variationDueOn(db, routineId, variationCount, date);
-  const review: Review = {
+  const review: Opened['review'] = {
     routineId,
     routineName: draft.name,
     variationCount,
@@ -184,6 +192,11 @@ export type ReviewDraftApi = {
   /** Drags the exercise at position `from` to position `to`. */
   move(from: number, to: number): void;
   add(exerciseIds: string[]): void;
+  /**
+   * Changes the place. In this part the list stays as it is; part 5 puts here the switch to the place's
+   * own routine (and the list back to its start), when the place has one.
+   */
+  selectPlace(place: Place | null): void;
 };
 
 function lookUp(db: Db, id: string): ExerciseInfo {
@@ -203,6 +216,7 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
   // be reported by the effect below: reporting shows a toast, which does not belong in a render.
   const [first] = useState<{
     opened: Opened | null;
+    place: Place | null;
     options: StartOption[];
     nextDates: Record<string, string>;
     failure: unknown;
@@ -211,19 +225,21 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
       const opened = openRoutine(db, routineId, date);
       if (opened === null) {
         const failure = new Error(`Routine not found: ${routineId}`);
-        return { opened, options: [], nextDates: {}, failure };
+        return { opened, place: null, options: [], nextDates: {}, failure };
       }
       return {
         opened,
+        place: lastUsedPlace(db),
         options: listStartOptions(db),
         nextDates: getNextPlannedDates(db, todayIsoDate()),
         failure: null,
       };
     } catch (failure) {
-      return { opened: null, options: [], nextDates: {}, failure };
+      return { opened: null, place: null, options: [], nextDates: {}, failure };
     }
   });
   const [opened, setOpened] = useState(first.opened);
+  const [place, selectPlace] = useState<Place | null>(first.place);
   const { options, nextDates } = first;
 
   useEffect(() => {
@@ -232,7 +248,7 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     }
   }, [first]);
 
-  const review = opened?.review ?? null;
+  const review = opened ? { ...opened.review, place } : null;
 
   const selectVariation = useCallback(
     (index: number) =>
@@ -320,5 +336,6 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     remove,
     move,
     add,
+    selectPlace,
   };
 }

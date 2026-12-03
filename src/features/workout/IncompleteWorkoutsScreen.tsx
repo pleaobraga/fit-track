@@ -15,12 +15,17 @@ import { TopBar } from '@/ui/TopBar';
 import { useReloadOnWorkoutsChanged } from './useWorkout';
 
 /** "sexta, 27/11, 18:05 a 18:41"; "quarta, 25/11, horário não informado" when the times were never set. */
-function whenText(item: WorkoutListItem): string {
+function dayText(item: WorkoutListItem): string {
   const [, month, day] = item.date.split('-');
   const weekday = weekdayName(parseIsoDate(item.date));
   if (!item.timesKnown) return `${weekday}, ${day}/${month}, horário não informado`;
   const end = formatTime(item.endedAt ?? item.startedAt);
   return `${weekday}, ${day}/${month}, ${formatTime(item.startedAt)} a ${end}`;
+}
+
+/** The day line, with " · " and the place's name after it when the workout had a place. */
+function whenText(item: WorkoutListItem): string {
+  return item.placeName === null ? dayText(item) : `${dayText(item)} · ${item.placeName}`;
 }
 
 export default function IncompleteWorkoutsScreen() {
@@ -74,7 +79,12 @@ export default function IncompleteWorkoutsScreen() {
               <AppText variant="title" numberOfLines={1} style={styles.title}>
                 {item.shortTitle}
               </AppText>
-              <AppText variant="caption" color={colors.textMuted}>
+              <AppText
+                variant="caption"
+                color={colors.textMuted}
+                // One line only with a place, whose name may be long; without one the line wraps as before.
+                numberOfLines={item.placeName === null ? undefined : 1}
+              >
                 {whenText(item)}
               </AppText>
             </View>

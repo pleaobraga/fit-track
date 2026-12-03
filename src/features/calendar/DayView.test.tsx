@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
 
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import { getCalendarDays, registerAbsence, type CalendarDay } from '@/db/repositories/planning';
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
 import { archiveRoutine, getRoutineDraft } from '@/db/repositories/routines';
@@ -130,6 +131,41 @@ describe('DayView', () => {
     expect(screen.queryByText(/séries:/)).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Desfazer falta' })).not.toBeOnTheScreen();
+  });
+
+  it('shows the place of an ended workout, under the title and before the times', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const ended = endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
+    setWorkoutPlace(db, ended, createPlace(db, 'Smart Fit Centro').id);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+
+    const block = within(screen.getByTestId(`day-workout-${ended}`));
+    expect(block.getByLabelText('Local: Smart Fit Centro')).toBeOnTheScreen();
+    expect(block.getByText('Smart Fit Centro')).toBeOnTheScreen();
+    expect(block.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+  });
+
+  it('shows the place of a workout in progress', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const place = createPlace(db, 'Bluefit Savassi');
+    startTestWorkout(db, { routineId, now: at(11, 30, 18, 0), placeId: place.id });
+    await renderDay(db, dayOf(db, TODAY));
+    expect(screen.getByLabelText('Local: Bluefit Savassi')).toBeOnTheScreen();
+  });
+
+  it('shows no place line for workouts without a place', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
+    await renderDay(db, dayOf(db, '2026-11-26'));
+    expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
+
+    await screen.unmount();
+    startTestWorkout(db, { routineId, now: at(11, 30, 18, 0) });
+    await renderDay(db, dayOf(db, TODAY));
+    expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
   });
 
   it('shows a workout that was not concluded with the warning mark', async () => {

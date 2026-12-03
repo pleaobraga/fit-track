@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import * as analysisQueries from '@/db/repositories/analysisQueries';
 import { saveExercise } from '@/db/repositories/exercises';
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import { setWorkoutTimes } from '@/db/repositories/pastWorkouts';
 import { deleteWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
@@ -107,6 +108,87 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByText('4.200 kg')).toBeOnTheScreen();
     expect(screen.getByText('420 kg a mais que na A1 anterior')).toBeOnTheScreen();
     expect(screen.queryByText(TIMED_LINE)).toBeNull();
+  });
+
+  it('shows the place under the status line, and nothing for a workout without place', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const placed = wholeA1(db, routineId, new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
+    const plain = wholeA1(db, routineId, new Date(2026, 10, 27, 18, 20), [100, 50, 40, 20]);
+    setWorkoutPlace(db, placed, createPlace(db, 'Smart Fit Centro').id);
+
+    const first = await renderAnalysis(db, placed);
+    expect(screen.getByLabelText('Local: Smart Fit Centro')).toBeOnTheScreen();
+    expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
+    // The title stays the workout's, without the place.
+    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    await first.unmount();
+
+    await renderAnalysis(db, plain);
+    expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
+  });
+
+  it('compares the work with the previous time at the same place', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smart = createPlace(db, 'Smart Fit Centro');
+    const blue = createPlace(db, 'Bluefit Savassi');
+    // Work: 1.000 kg at Smart Fit, 800 kg at Bluefit, then 1.200 kg at Smart Fit.
+    const first = wholeA1(db, routineId, new Date(2026, 10, 20, 18, 20), [25, 10, 10, 5]);
+    const second = wholeA1(db, routineId, new Date(2026, 10, 22, 18, 20), [20, 10, 5, 5]);
+    const third = wholeA1(db, routineId, new Date(2026, 10, 24, 18, 20), [30, 15, 10, 5]);
+    setWorkoutPlace(db, first, smart.id);
+    setWorkoutPlace(db, second, blue.id);
+    setWorkoutPlace(db, third, smart.id);
+
+    await renderAnalysis(db, third);
+
+    expect(screen.getByText('1.200 kg')).toBeOnTheScreen();
+    expect(screen.getByText('200 kg a mais que na A1 anterior')).toBeOnTheScreen();
+    expect(screen.queryByText('400 kg a mais que na A1 anterior')).not.toBeOnTheScreen();
+  });
+
+  it('says "primeira vez neste local" when the variation was only done elsewhere, and "primeira vez sem local" for a workout without place', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smart = createPlace(db, 'Smart Fit Centro');
+    const blue = createPlace(db, 'Bluefit Savassi');
+    const elsewhere = wholeA1(db, routineId, new Date(2026, 10, 20, 18, 20), [25, 10, 10, 5]);
+    const here = wholeA1(db, routineId, new Date(2026, 10, 22, 18, 20), [25, 10, 10, 5]);
+    const none = wholeA1(db, routineId, new Date(2026, 10, 24, 18, 20), [25, 10, 10, 5]);
+    setWorkoutPlace(db, elsewhere, blue.id);
+    setWorkoutPlace(db, here, smart.id);
+
+    const view = await renderAnalysis(db, here);
+    expect(screen.getByText('primeira vez neste local')).toBeOnTheScreen();
+    await view.unmount();
+
+    // The workout without place only has places before it: no previous time without place.
+    const other = await renderAnalysis(db, none);
+    expect(screen.getByText('primeira vez sem local')).toBeOnTheScreen();
+    await other.unmount();
+  });
+
+  it('keeps the sentences of today for a user who never uses places', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    wholeA1(db, routineId, new Date(2026, 10, 19, 18, 20), [90, 45, 36, 18]);
+    const id = wholeA1(db, routineId, new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
+    const lonely = finishTestWorkout(db, {
+      routineId,
+      variationIndex: 1,
+      start: new Date(2026, 10, 27, 18, 5),
+      done: [{ exercise: 'Agachamento livre', sets: threeSets(80) }],
+    });
+
+    const view = await renderAnalysis(db, id);
+    expect(screen.getByText('420 kg a mais que na A1 anterior')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
+    await view.unmount();
+
+    await renderAnalysis(db, lonely);
+    expect(screen.getByText('primeira vez da A2')).toBeOnTheScreen();
+    expect(screen.queryByText(/neste local|sem local/)).not.toBeOnTheScreen();
   });
 
   it('says "primeira vez da B2" with no earlier workout of the variation', async () => {

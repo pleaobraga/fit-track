@@ -18,6 +18,7 @@ import {
   registerAbsence,
   undoAbsence,
 } from './planning';
+import { createPlace, setWorkoutPlace } from './places';
 import { archiveRoutine } from './routines';
 import { nextVariationIndex } from './workouts';
 
@@ -282,6 +283,24 @@ describe('getCalendarDays', () => {
     ]);
   });
 
+  it('gives the place of the workouts of a calendar day', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const place = createPlace(db, 'Smart Fit Centro');
+    const placed = workoutOn(db, routineId, '2026-11-24');
+    const unplaced = workoutOn(db, routineId, '2026-11-25');
+    setWorkoutPlace(db, placed, place.id);
+
+    const days = getCalendarDays(db, '2026-11-24', '2026-11-25', '2026-12-01');
+
+    const placeOf = (index: number) => {
+      const entry = days[index]?.entries[0];
+      return entry?.kind === 'workout' ? [entry.workoutId, entry.placeName] : null;
+    };
+    expect(placeOf(0)).toEqual([placed, 'Smart Fit Centro']);
+    expect(placeOf(1)).toEqual([unplaced, null]);
+  });
+
   it('shows the workout, not the absence, on a day that has both', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
@@ -334,6 +353,7 @@ describe('getCalendarDays', () => {
         endedAt: atDay('2026-11-30') + HOUR,
         durationMs: 1_800_000,
         estimatedSeconds: 12 * 60 + 11 * 60,
+        placeName: null,
       },
     ]);
   });

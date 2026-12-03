@@ -123,6 +123,19 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.queryByLabelText('Pausar treino')).not.toBeOnTheScreen();
   });
 
+  it('lets a tap on a button of a sheet with a field go through while the keyboard is open', async () => {
+    // The place sheets are Modals inside this ScrollView in the React tree, and the responder
+    // system walks that tree: with the default keyboardShouldPersistTaps ('never') the ScrollView
+    // captures the first tap on anything that is not a text input, only to close the keyboard,
+    // so "Salvar" of "Novo local" needs a second tap. Jest mocks the ScrollView and cannot show
+    // the capture, so this checks the prop that turns it off.
+    await renderDetail(completedWorkout);
+
+    expect(screen.getByTestId('workout-detail-scroll').props.keyboardShouldPersistTaps).toBe(
+      'handled',
+    );
+  });
+
   it('shows "Nenhum exercício feito." and every exercise in the card when only a warm-up was done', async () => {
     await renderDetail(incompleteWorkout);
 

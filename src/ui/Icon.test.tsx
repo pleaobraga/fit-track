@@ -1,4 +1,6 @@
-import { render } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
+
+import { paint } from '@/features/analysis/charts/chartTestHelpers';
 
 import { Icon, type IconName } from './Icon';
 
@@ -87,5 +89,34 @@ describe('Icon', () => {
       expect(svg.props.className).toContain(className);
       await unmount();
     }
+  });
+});
+
+describe('Icon: pause', () => {
+  it('draws "pause" as two solid bars, each 6 wide with 4 between them, 18 high at size 18', async () => {
+    await render(<Icon name="pause" size={18} color="#F2F0EA" />);
+    const left = screen.getByTestId('pause-bar-left').props as Record<string, unknown>;
+    const right = screen.getByTestId('pause-bar-right').props as Record<string, unknown>;
+    // The drawing is 16 x 18 units at size 18: one unit is one dp.
+    expect(screen.getByTestId('pause-icon').props.width).toBe(16);
+    expect(screen.getByTestId('pause-icon').props.height).toBe(18);
+    expect([left.x, left.width, left.height]).toEqual([0, 6, 18]);
+    expect([right.x, right.width, right.height]).toEqual([10, 6, 18]);
+    // Solid, in the colour given: filled and with no outline.
+    expect(left.fill).toEqual(paint('#F2F0EA'));
+    expect(right.fill).toEqual(paint('#F2F0EA'));
+    expect(left.stroke).toBeUndefined();
+  });
+
+  it('scales with the size: the paused notice draws it at 16', async () => {
+    await render(<Icon name="pause" size={16} />);
+    const svg = screen.getByTestId('pause-icon').props;
+    expect(svg.height).toBe(16);
+    expect(svg.width).toBeCloseTo((16 * 16) / 18, 5);
+  });
+
+  it('is not the outlined lucide pause', async () => {
+    const { toJSON } = await render(<Icon name="pause" />);
+    expect(JSON.stringify(toJSON())).not.toContain('lucide-pause');
   });
 });

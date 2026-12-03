@@ -6,6 +6,7 @@ import { getRoutineDraft, saveRoutine } from '@/db/repositories/routines';
 import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
 import { showsVariations } from '@/domain/routines/recurrence';
+import type { LoadType } from '@/domain/loadType';
 import type { Recurrence, RoutineDraft } from '@/domain/routines/types';
 
 import {
@@ -20,7 +21,6 @@ import {
   removeExerciseAt,
   removeSetAt,
   removeVariationAt,
-  replaceExerciseAt,
   setVariationNameAt,
   updateSetAt,
   type SetKind,
@@ -63,7 +63,12 @@ export type RoutineEditor = {
   duplicateVariation(): void;
   removeVariation(index: number): void;
   addExercises(ids: string[]): void;
-  replaceExercise(index: number, id: string): void;
+  /**
+   * The draft's exercise with this id is now written with this load type, in every variation. The
+   * planned numbers stay; the draft does not count as changed (the type belongs to the exercise, not
+   * to the routine) and nothing is saved: the caller has already stored it on the exercise.
+   */
+  setLoadType(exerciseId: string, loadType: LoadType): void;
   removeExercise(index: number): void;
   moveExercise(from: number, to: number): void;
   addSet(exerciseIndex: number, kind: SetKind): void;
@@ -160,20 +165,23 @@ export function useRoutineEditor(id?: string): RoutineEditor {
     [db, changeDraft],
   );
 
-  const replaceExercise = useCallback(
-    (index: number, exerciseId: string) => {
-      const exercise = getExercise(db, exerciseId);
-      if (!exercise) throw new Error(`Exercise not found: ${exerciseId}`);
-      const replacement = newRoutineExercise({
-        id: exercise.id,
-        name: exercise.name,
-        groupName: exercise.group.name,
-        measure: exercise.measure,
-        loadType: exercise.loadType,
-      });
-      changeDraft((draft, selected) => replaceExerciseAt(draft, selected, index, replacement));
-    },
-    [db, changeDraft],
+  const setLoadType = useCallback(
+    (exerciseId: string, loadType: LoadType) =>
+      changeDraft((draft) => {
+        const uses = (exercise: { exerciseId: string; loadType?: LoadType }) =>
+          exercise.exerciseId === exerciseId && exercise.loadType !== loadType;
+        if (!draft.variations.some((variation) => variation.exercises.some(uses))) return draft;
+        return {
+          ...draft,
+          variations: draft.variations.map((variation) => ({
+            ...variation,
+            exercises: variation.exercises.map((exercise) =>
+              uses(exercise) ? { ...exercise, loadType } : exercise,
+            ),
+          })),
+        };
+      }),
+    [changeDraft],
   );
 
   const changeRecurrenceType = useCallback(
@@ -278,7 +286,7 @@ export function useRoutineEditor(id?: string): RoutineEditor {
         ...removeVariationAt(current.draft, index, current.selected),
       })),
     addExercises,
-    replaceExercise,
+    setLoadType,
     removeExercise: (index) =>
       changeDraft((draft, selected) => removeExerciseAt(draft, selected, index)),
     moveExercise: (from, to) =>

@@ -1,5 +1,6 @@
-import type { ReactElement, RefObject } from 'react';
+import { useRef, type ReactElement, type RefObject } from 'react';
 import { Pressable, StyleSheet, type FlatList } from 'react-native';
+import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
@@ -17,6 +18,8 @@ type Props = {
   exercises: RoutineExerciseDraft[];
   onOpen: (index: number) => void;
   onMove: (from: number, to: number) => void;
+  /** Takes the exercise at this position out of the variation. */
+  onRemove: (index: number) => void;
   onAdd: () => void;
 };
 
@@ -25,7 +28,18 @@ type Props = {
  * also the scroller of the whole form: the fields are its header and "Adicionar exercício" its
  * footer, because a list may not sit inside a scroll view that scrolls the same way.
  */
-export function EditorExerciseList({ header, listRef, exercises, onOpen, onMove, onAdd }: Props) {
+export function EditorExerciseList({
+  header,
+  listRef,
+  exercises,
+  onOpen,
+  onMove,
+  onRemove,
+  onAdd,
+}: Props) {
+  // The row swiped open, if any: only one is open at a time.
+  const openRow = useRef<SwipeableMethods | null>(null);
+  const closeOpenRow = () => openRow.current?.close();
   return (
     <ReorderableList
       showsVerticalScrollIndicator={false}
@@ -36,9 +50,21 @@ export function EditorExerciseList({ header, listRef, exercises, onOpen, onMove,
       keyboardShouldPersistTaps="handled"
       data={exercises}
       keyExtractor={(exercise) => exercise.exerciseId}
+      onScrollBeginDrag={closeOpenRow}
       onReorder={({ from, to }: ReorderableListReorderEvent) => onMove(from, to)}
       renderItem={({ item, index }) => (
-        <ExerciseRow exercise={item} onPress={() => onOpen(index)} />
+        <ExerciseRow
+          exercise={item}
+          onPress={() => onOpen(index)}
+          onRemove={() => onRemove(index)}
+          onWillOpen={(row) => {
+            if (openRow.current !== null && openRow.current !== row) openRow.current.close();
+            openRow.current = row;
+          }}
+          onClosed={(row) => {
+            if (openRow.current === row) openRow.current = null;
+          }}
+        />
       )}
       ListHeaderComponent={header}
       ListFooterComponent={

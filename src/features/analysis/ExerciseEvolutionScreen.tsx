@@ -8,7 +8,7 @@ import { ALL_PLACES_KEY } from '@/domain/analysis/placeFilter';
 import { inPeriod, PERIOD_OPTIONS } from '@/domain/analysis/period';
 import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
-import { colors, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
@@ -138,11 +138,6 @@ export default function ExerciseEvolutionScreen() {
       <View style={styles.tag}>
         <Tag label={exercise.groupName} />
       </View>
-      {exercise.loadType === 'per_side' ? (
-        <AppText variant="caption" color={colors.textMuted} style={styles.loadNote}>
-          carga de cada lado; o trabalho conta os dois lados
-        </AppText>
-      ) : null}
       <View
         style={[styles.period, neverDone && styles.off]}
         pointerEvents={neverDone ? 'none' : 'auto'}
@@ -217,7 +212,6 @@ export default function ExerciseEvolutionScreen() {
             <WorkoutRow
               row={item}
               measure={measure}
-              loadType={exercise.loadType}
               showPlace={evolution.places.length > 0 && evolution.place === ALL_PLACES_KEY}
               onPress={() => router.push(`/analysis/workout/${item.point.workoutId}`)}
             />
@@ -245,7 +239,6 @@ const styles = StyleSheet.create({
   // Mockup 32: the name at 34 px, 12 under the bar; the group 8 under the name.
   name: { marginTop: spacing.md, lineHeight: 36 },
   tag: { marginTop: spacing.sm },
-  loadNote: { marginTop: spacing.sm },
   period: { marginTop: spacing.md },
   // Mockup 15, ".seg4.off".
   off: { opacity: 0.4 },

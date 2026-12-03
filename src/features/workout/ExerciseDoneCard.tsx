@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { exerciseDoneLine } from '@/domain/workouts/progress';
+import { exerciseDoneLine, spokenExerciseDoneLine } from '@/domain/workouts/progress';
 import type { WorkoutSet } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -21,7 +21,12 @@ export function ExerciseDoneCard({ sets, onAddSet }: Props) {
       <AppText variant="body" color={colors.text} style={styles.title}>
         Séries deste exercício feitas
       </AppText>
-      <AppText variant="caption" color={colors.textMuted} style={styles.line}>
+      <AppText
+        variant="caption"
+        color={colors.textMuted}
+        style={styles.line}
+        accessibilityLabel={spokenExerciseDoneLine(sets)}
+      >
         {exerciseDoneLine(sets)}
       </AppText>
       <View style={styles.action}>

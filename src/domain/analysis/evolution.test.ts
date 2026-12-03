@@ -2,6 +2,10 @@ import {
   CHART_TITLES,
   chartMarks,
   describeChange,
+  spokenChange,
+  spokenMax,
+  spokenSetsLine,
+  spokenTotal,
   evolutionPoints,
   formatMax,
   formatTotal,
@@ -9,7 +13,7 @@ import {
   longestSet,
   measuresIn,
   positionChanges,
-  setInType,
+  inTotal,
   setLine,
   setsLine,
   setsSeparator,
@@ -55,7 +59,7 @@ function pointAt(index: number, points: readonly EvolutionPoint[]): EvolutionPoi
 }
 
 describe('evolutionPoints by reps', () => {
-  const points = evolutionPoints(bench, 'reps', 'total');
+  const points = evolutionPoints(bench, 'reps');
 
   it('gives one point per session, oldest first, with the work of each', () => {
     expect(points.map((p) => p.total / 1000)).toEqual([
@@ -98,7 +102,6 @@ describe('evolutionPoints by reps', () => {
         { ...second, placeId: null, placeName: null },
       ],
       'reps',
-      'total',
     );
 
     expect(points.map((point) => point.placeName)).toEqual(['Smart Fit Centro', null]);
@@ -106,21 +109,19 @@ describe('evolutionPoints by reps', () => {
 
   it('orders the points by date even when the sessions come in another order', () => {
     const shuffled = [...bench].reverse();
-    expect(evolutionPoints(shuffled, 'reps', 'total').map((p) => p.date)).toEqual(
-      points.map((p) => p.date),
-    );
+    expect(evolutionPoints(shuffled, 'reps').map((p) => p.date)).toEqual(points.map((p) => p.date));
   });
 
   it('leaves a warm-up-only session out of the points', () => {
     const warmupOnly = session(2, [repsSet(0, 0, 'warmup', 40, 12)]);
-    const result = evolutionPoints([warmupOnly, ...bench], 'reps', 'total');
+    const result = evolutionPoints([warmupOnly, ...bench], 'reps');
     expect(result).toHaveLength(8);
     expect(result.some((p) => p.workoutId === 'w-2')).toBe(false);
   });
 
   it('keeps a bodyweight session at 0 kg and 0 work', () => {
     const bodyweight = session(5, [repsSet(0, 1, 'work', 0, 12), repsSet(0, 2, 'work', 0, 10)]);
-    const [only] = evolutionPoints([bodyweight], 'reps', 'total');
+    const [only] = evolutionPoints([bodyweight], 'reps');
     expect(only).toMatchObject({ maxValue: 0, companion: 12, total: 0 });
   });
 });
@@ -128,14 +129,14 @@ describe('evolutionPoints by reps', () => {
 describe('evolutionPoints by time', () => {
   it('gives the longest set, its load and the total time of a plank', () => {
     const plank = session(10, [timeSet(1, 50), timeSet(2, 45), timeSet(3, 40, 10000)]);
-    const [point] = evolutionPoints([plank], 'time', 'total');
+    const [point] = evolutionPoints([plank], 'time');
     expect(point).toMatchObject({ maxValue: 50, companion: 0, total: 135 });
     expect(point?.workSets).toHaveLength(3);
   });
 
   it('uses the load of the longest set as the companion', () => {
     const plank = session(10, [timeSet(1, 45), timeSet(2, 50, 5000)]);
-    expect(evolutionPoints([plank], 'time', 'total')[0]).toMatchObject({
+    expect(evolutionPoints([plank], 'time')[0]).toMatchObject({
       maxValue: 50,
       companion: 5000,
     });
@@ -147,8 +148,8 @@ describe('evolutionPoints by time', () => {
       timeSet(5, 30, 0),
       timeSet(6, 40, 0),
     ]);
-    const byReps = evolutionPoints([mixed], 'reps', 'total');
-    const byTime = evolutionPoints([mixed], 'time', 'total');
+    const byReps = evolutionPoints([mixed], 'reps');
+    const byTime = evolutionPoints([mixed], 'time');
     expect(byReps[0]).toMatchObject({ maxValue: 20000, total: 200000 });
     expect(byReps[0]?.workSets).toHaveLength(1);
     expect(byTime[0]).toMatchObject({ maxValue: 40, total: 70 });
@@ -157,7 +158,7 @@ describe('evolutionPoints by time', () => {
 
   it('leaves a timed warm-up out of the time points', () => {
     const only = session(12, [timeSet(1, 20, 0, 'warmup')]);
-    expect(evolutionPoints([only], 'time', 'total')).toEqual([]);
+    expect(evolutionPoints([only], 'time')).toEqual([]);
   });
 });
 
@@ -203,7 +204,7 @@ describe('heaviestSet and longestSet', () => {
 
 describe('positionChanges', () => {
   it('gives the previous position where it changed, within the points given', () => {
-    const points = evolutionPoints(bench, 'reps', 'total');
+    const points = evolutionPoints(bench, 'reps');
     expect(positionChanges(points)).toEqual([null, null, null, 1, 3, null, 1, 3]);
     expect(positionChanges(points.slice(3))).toEqual([null, 3, null, 1, 3]);
     expect(positionChanges([])).toEqual([]);
@@ -211,7 +212,7 @@ describe('positionChanges', () => {
 });
 
 describe('describeChange', () => {
-  const points = evolutionPoints(bench, 'reps', 'total');
+  const points = evolutionPoints(bench, 'reps');
 
   it('says more, with the period', () => {
     expect(describeChange(points, '3m', 'reps')).toBe('5 kg a mais em 3 meses');
@@ -232,13 +233,13 @@ describe('describeChange', () => {
   });
 
   it('compares the longest set of a timed exercise', () => {
-    const earlier = evolutionPoints([session(3, [timeSet(1, 45)])], 'time', 'total');
-    const later = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 45)])], 'time', 'total');
+    const earlier = evolutionPoints([session(3, [timeSet(1, 45)])], 'time');
+    const later = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 45)])], 'time');
     const both = [...earlier, ...later];
-    expect(describeChange(both, '3m', 'time')).toBe('5 s a mais em 3 meses');
-    expect(describeChange([...later, ...earlier], '3m', 'time')).toBe('5 s a menos em 3 meses');
+    expect(describeChange(both, '3m', 'time')).toBe('0:05 a mais em 3 meses');
+    expect(describeChange([...later, ...earlier], '3m', 'time')).toBe('0:05 a menos em 3 meses');
     expect(describeChange([...earlier, ...earlier], '3m', 'time')).toBe('mesmo tempo em 3 meses');
-    expect(describeChange(both, 'all', 'time')).toBe('5 s a mais desde o início');
+    expect(describeChange(both, 'all', 'time')).toBe('0:05 a mais desde o início');
   });
 });
 
@@ -246,24 +247,20 @@ describe('formatting', () => {
   it('writes the maximum by measure', () => {
     expect(formatMax(75000, 'reps')).toBe('75 kg');
     expect(formatMax(72500, 'reps')).toBe('72,5 kg');
-    expect(formatMax(50, 'time')).toBe('50 s');
+    expect(formatMax(50, 'time')).toBe('0:50');
   });
 
   it('writes the total by measure', () => {
     expect(formatTotal(1300000, 'reps')).toBe('1.300 kg');
-    expect(formatTotal(95, 'time')).toBe('1 min 35 s');
+    expect(formatTotal(95, 'time')).toBe('1:35');
   });
 
   it('writes the sets of a session', () => {
-    const points = evolutionPoints(bench, 'reps', 'total');
-    expect(setsLine(pointAt(7, points).workSets, 'total')).toBe('70 × 10, 75 × 8');
-    const plank = evolutionPoints(
-      [session(10, [timeSet(1, 50), timeSet(2, 45, 10000)])],
-      'time',
-      'total',
-    );
-    expect(setsLine(pointAt(0, plank).workSets, 'total')).toBe('0:50 · 10 kg × 0:45');
-    expect(setsLine([], 'total')).toBe('');
+    const points = evolutionPoints(bench, 'reps');
+    expect(setsLine(pointAt(7, points).workSets)).toBe('70 × 10, 75 × 8');
+    const plank = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 45, 10000)])], 'time');
+    expect(setsLine(pointAt(0, plank).workSets)).toBe('0:50 · 10 kg × 0:45');
+    expect(setsLine([])).toBe('');
   });
 
   it('writes one set and the separator of a line by measure', () => {
@@ -290,7 +287,7 @@ describe('formatting', () => {
 });
 
 describe('chartMarks', () => {
-  const points = evolutionPoints(bench, 'reps', 'total');
+  const points = evolutionPoints(bench, 'reps');
 
   it('hollows the workouts done outside the usual position', () => {
     expect(chartMarks(points, 'reps', 'max', 1)[6]).toEqual({
@@ -321,21 +318,29 @@ describe('chartMarks', () => {
   });
 
   it('writes time marks', () => {
-    const plank = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 45)])], 'time', 'total');
+    const plank = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 45)])], 'time');
     expect(chartMarks(plank, 'time', 'max', 2)[0]).toEqual({
       value: 50,
       hollow: false,
-      label: '10/11: 50 s',
+      label: '10/11: 0:50',
       spoken: '10/11: 50 s',
     });
     expect(chartMarks(plank, 'time', 'total', 2)[0]).toMatchObject({
       value: 95,
-      label: '10/11: 1 min 35 s',
+      label: '10/11: 1:35',
+      spoken: '10/11: 1 min 35 s',
     });
+  });
+
+  it('says a hollow time mark in words too, not as a clock', () => {
+    const plank = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 45)])], 'time');
+    expect(chartMarks(plank, 'time', 'max', 1)[0]?.spoken).toBe(
+      '10/11: 50 s, feito em 2º, fora da posição de sempre',
+    );
   });
 });
 
-describe('the evolution in a load type', () => {
+describe('the evolution always in the total load', () => {
   const total = (kg: number, reps: number) => repsSet(0, 1, 'work', kg, reps, 'total');
   const side = (kg: number, reps: number) => repsSet(0, 1, 'work', kg, reps, 'per_side');
   const plank = (seconds: number, loadType: SessionSet['loadType']): SessionSet => ({
@@ -344,80 +349,124 @@ describe('the evolution in a load type', () => {
   });
   const mixed = session(10, [total(40, 12), side(22.5, 10)]);
 
-  it('chooses the heaviest load in the type asked, converting the sets recorded the other way', () => {
-    expect(evolutionPoints([mixed], 'reps', 'per_side')[0]).toMatchObject({
-      maxValue: 22_500,
-      companion: 10,
-    });
-    expect(evolutionPoints([mixed], 'reps', 'total')[0]).toMatchObject({
+  it('chooses the heaviest load on the totals: a set recorded per side counts double', () => {
+    expect(evolutionPoints([mixed], 'reps')[0]).toMatchObject({
       maxValue: 45_000,
       companion: 10,
     });
   });
 
-  it('counts the work of each set by its own type in the total', () => {
-    expect(evolutionPoints([mixed], 'reps', 'total')[0]?.total).toBe(930_000);
+  it('shows a per-side exercise as the totals: the max, the companion and the change', () => {
+    const earlier = session(3, [side(20, 10)]);
+    const later = session(10, [side(25, 8), side(22.5, 10)]);
+    const points = evolutionPoints([earlier, later], 'reps');
+    expect(points.map((point) => point.maxValue)).toEqual([40_000, 50_000]);
+    expect(points[1]?.companion).toBe(8);
+    expect(describeChange(points, '3m', 'reps')).toBe('10 kg a mais em 3 meses');
+    expect(chartMarks(points, 'reps', 'max', null).map((mark) => mark.label)).toEqual([
+      '03/11: 40 kg',
+      '10/11: 50 kg',
+    ]);
   });
 
-  it('doubles the work of a session done per side', () => {
+  it('keeps a total set and a per-side set of the same exercise comparable as totals', () => {
+    const [point] = evolutionPoints([session(10, [total(60, 10), side(25, 10)])], 'reps');
+    expect(point?.maxValue).toBe(60_000);
+    const [other] = evolutionPoints([session(10, [total(40, 10), side(25, 8)])], 'reps');
+    expect(other).toMatchObject({ maxValue: 50_000, companion: 8 });
+  });
+
+  it('shows a total exercise with a set recorded per side as that set doubled', () => {
+    const [point] = evolutionPoints([session(10, [side(20, 12)])], 'reps');
+    expect(point?.maxValue).toBe(40_000);
+  });
+
+  it('does not cap the double at 999,9 kg: a side of 600 kg is 1.200 kg', () => {
+    const [point] = evolutionPoints([session(10, [side(600, 1)])], 'reps');
+    expect(point?.maxValue).toBe(1_200_000);
+    expect(setsLine([side(600, 1)])).toBe('1200 × 1');
+  });
+
+  it('shows the double of an odd side exactly', () => {
+    expect(setsLine([side(8.8, 10)])).toBe('17,6 × 10');
+    expect(evolutionPoints([session(10, [side(8.8, 10)])], 'reps')[0]?.maxValue).toBe(17_600);
+  });
+
+  it('counts the work of each set by its own type in the total, as before', () => {
+    expect(evolutionPoints([mixed], 'reps')[0]?.total).toBe(930_000);
     const perSide = session(10, [repsSet(0, 0, 'warmup', 10, 12, 'per_side'), side(20, 10)]);
-    const point = evolutionPoints([perSide], 'reps', 'per_side')[0];
-    expect(point?.total).toBe(400_000);
-    expect(point?.maxValue).toBe(20_000);
+    expect(evolutionPoints([perSide], 'reps')[0]?.total).toBe(400_000);
   });
 
-  it('does not change the work of a point when the sets are shown in another type', () => {
-    for (const loadType of ['total', 'per_side'] as const) {
-      const point = evolutionPoints([mixed], 'reps', loadType)[0];
-      expect(point?.total).toBe(930_000);
-      expect(point?.workSets).toEqual(mixed.sets);
-    }
+  it('keeps the work sets of a point as recorded', () => {
+    expect(evolutionPoints([mixed], 'reps')[0]?.workSets).toEqual(mixed.sets);
   });
 
-  it('counts the work on the sets as recorded, not on the converted ones', () => {
-    // 17,5 kg total converts to 8,8 per side, whose double is 17,6: the work must stay 17,5 x 10.
-    const odd = session(10, [total(17.5, 10)]);
-    const point = evolutionPoints([odd], 'reps', 'per_side')[0];
-    expect(point?.total).toBe(175_000);
-    expect(point?.maxValue).toBe(8_800);
-  });
-
-  it('converts the load of a timed set before choosing the longest, with the same tie-break', () => {
+  it('chooses the longest timed set by its total load in a tie', () => {
     const timed = session(10, [
       { ...plank(45, 'total'), loadGrams: 40_000 },
       { ...plank(45, 'per_side'), loadGrams: 25_000 },
     ]);
-    expect(evolutionPoints([timed], 'time', 'per_side')[0]).toMatchObject({
+    expect(evolutionPoints([timed], 'time')[0]).toMatchObject({
       maxValue: 45,
-      companion: 25_000,
+      companion: 50_000,
     });
   });
 
-  it('writes the sets of a workout in the type asked, with no mark', () => {
-    expect(setsLine([total(40, 12), total(40, 10)], 'total')).toBe('40 × 12, 40 × 10');
-    expect(setsLine([side(20, 12), side(20, 10)], 'per_side')).toBe('20 × 12, 20 × 10');
-    expect(setsLine([total(40, 12), total(40, 10)], 'per_side')).toBe('20 × 12, 20 × 10');
-    expect(setsLine([side(20, 12)], 'total')).toBe('40 × 12');
-    expect(setsLine([side(20, 12), total(40, 10)], 'per_side')).toBe('20 × 12, 20 × 10');
-    // 35 kg is 17,5 a side; 17,5 as a total would be 8,8.
-    expect(setsLine([total(35, 12)], 'per_side')).toBe('17,5 × 12');
-    expect(setsLine([plank(45, 'total'), plank(40, 'total')], 'per_side')).toBe('0:45 · 0:40');
+  it('writes the sets of a workout as totals, with no mark', () => {
+    expect(setsLine([total(40, 12), total(40, 10)])).toBe('40 × 12, 40 × 10');
+    expect(setsLine([side(14, 10), side(14, 10)])).toBe('28 × 10, 28 × 10');
+    expect(setsLine([side(20, 12), total(40, 10)])).toBe('40 × 12, 40 × 10');
+    expect(setsLine([total(35, 12)])).toBe('35 × 12');
+    expect(setsLine([plank(45, 'total'), plank(40, 'total')])).toBe('0:45 · 0:40');
+    expect(setsLine([{ ...plank(45, 'per_side'), loadGrams: 10_000 }])).toBe('20 kg × 0:45');
   });
 
-  it('keeps reps, time and kind when a set is shown in another type', () => {
-    expect(setLine(setInType(side(20, 12), 'total'))).toBe('40 × 12');
-    expect(setInType(side(20, 12), 'total')).toMatchObject({
+  it('writes a timed set per side as the total load in the spoken line too', () => {
+    expect(spokenSetsLine([{ ...plank(75, 'per_side'), loadGrams: 10_000 }])).toBe(
+      '20 kg por 1 min 15 s',
+    );
+    expect(spokenSetsLine([side(14, 10), total(28, 8)])).toBe('28 × 10, 28 × 8');
+  });
+
+  it('shows a set as its total with `inTotal`, keeping reps, time and kind', () => {
+    expect(setLine(inTotal(side(20, 12)))).toBe('40 × 12');
+    expect(inTotal(side(20, 12))).toMatchObject({
       kind: 'work',
       reps: 12,
       loadType: 'total',
       loadGrams: 40_000,
     });
-    const timed = { ...plank(45, 'total'), loadGrams: 40_000 };
-    expect(setInType(timed, 'per_side')).toMatchObject({
-      seconds: 45,
-      measure: 'time',
-      loadType: 'per_side',
-      loadGrams: 20_000,
-    });
+    const total40 = total(40, 12);
+    expect(inTotal(total40)).toEqual(total40);
+  });
+});
+
+describe('the same texts in words for a screen reader', () => {
+  it('says a maximum and a total by measure, a time in words', () => {
+    expect(spokenMax(72500, 'reps')).toBe('72,5 kg');
+    expect(spokenMax(50, 'time')).toBe('50 s');
+    expect(spokenTotal(1300000, 'reps')).toBe('1.300 kg');
+    expect(spokenTotal(95, 'time')).toBe('1 min 35 s');
+  });
+
+  it('says the change of the maximum with the amount in words', () => {
+    const earlier = evolutionPoints([session(10, [timeSet(1, 45)])], 'time');
+    const later = evolutionPoints(
+      [session(10, [timeSet(1, 45)]), session(20, [timeSet(1, 60)])],
+      'time',
+    );
+    expect(spokenChange(later, '3m', 'time')).toBe('15 s a mais em 3 meses');
+    expect(spokenChange([...earlier, ...earlier], '3m', 'time')).toBe('mesmo tempo em 3 meses');
+    expect(spokenChange(earlier, '3m', 'time')).toBe('primeiro registro');
+    const reps = evolutionPoints(bench, 'reps');
+    expect(spokenChange(reps, '3m', 'reps')).toBe(describeChange(reps, '3m', 'reps'));
+  });
+
+  it('says the sets of a line, the times in words', () => {
+    const plank = evolutionPoints([session(10, [timeSet(1, 50), timeSet(2, 75, 10000)])], 'time');
+    expect(spokenSetsLine(pointAt(0, plank).workSets)).toBe('50 s, 10 kg por 1 min 15 s');
+    const points = evolutionPoints(bench, 'reps');
+    expect(spokenSetsLine(pointAt(7, points).workSets)).toBe('70 × 10, 75 × 8');
   });
 });

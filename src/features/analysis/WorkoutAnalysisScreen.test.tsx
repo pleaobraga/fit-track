@@ -306,7 +306,7 @@ describe('WorkoutAnalysisScreen', () => {
 
       await renderAnalysis(db, id);
 
-      expect(screen.getByText('1 min 10 s')).toBeOnTheScreen();
+      expect(screen.getByText('1:10')).toBeOnTheScreen();
       expect(screen.getByLabelText('Prancha, 1 minuto e 10 segundos')).toBeOnTheScreen();
       // The plank has no work and no group of its own in the work by group.
       expect(screen.queryByLabelText(/^Abdômen/)).toBeNull();

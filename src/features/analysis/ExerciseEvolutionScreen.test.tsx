@@ -122,51 +122,65 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.queryByRole('radio', { name: 'Repetições' })).not.toBeOnTheScreen();
   });
 
-  it('says the loads are per side under the name of a per-side exercise', async () => {
+  it('has no line about the load type under the name, whatever the type of the exercise', async () => {
     const { db, exerciseId } = totalThenPerSide();
     await renderEvolution(db, exerciseId);
 
-    expect(
-      screen.getByText('carga de cada lado; o trabalho conta os dois lados'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('carga de cada lado; o trabalho conta os dois lados')).toHaveStyle({
-      color: colors.textMuted,
-    });
+    expect(screen.queryByText(/carga de cada lado/u)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/o trabalho conta os dois lados/u)).not.toBeOnTheScreen();
+    expect(screen.getByText('Peito')).toBeOnTheScreen();
   });
 
-  it('does not say it for a total exercise', async () => {
-    const { db, exerciseId } = benchWorkouts();
+  it('shows the totals of a per-side exercise: the max, the change and the chart point', async () => {
+    const { db, exerciseId } = totalThenPerSide();
     await renderEvolution(db, exerciseId);
 
-    expect(screen.queryByText(/carga de cada lado/u)).not.toBeOnTheScreen();
+    // 11/11: 40 kg total; 18/11: 22,5 kg a side, 45 kg in total.
+    expect(screen.getByText('45 kg')).toBeOnTheScreen();
+    expect(screen.getByText('5 kg a mais em 3 meses')).toBeOnTheScreen();
+    expect(svgText('line-label')).toBe('18/11: 45 kg');
   });
 
-  it('halves the heaviest load of the workouts recorded as total in a per-side exercise', async () => {
+  it('shows the numbers of a per-side exercise as totals', async () => {
     const { db, exerciseId, nov11, nov18 } = totalThenPerSide();
     await renderEvolution(db, exerciseId);
-
-    expect(screen.getByText('2,5 kg a mais em 3 meses')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
 
     const newest = within(screen.getByTestId(`number-block-${nov18}`));
-    expect(newest.getByText('22,5')).toBeOnTheScreen();
-    expect(newest.getByText('2,5 kg')).toBeOnTheScreen();
-    expect(newest.getByLabelText(/2,5 kg a mais/u)).toBeOnTheScreen();
+    expect(newest.getByText('45')).toBeOnTheScreen();
+    expect(newest.getByText('5 kg')).toBeOnTheScreen();
+    expect(newest.getByLabelText(/5 kg a mais/u)).toBeOnTheScreen();
     const older = within(screen.getByTestId(`number-block-${nov11}`));
-    expect(older.getByText('20')).toBeOnTheScreen();
+    expect(older.getByText('40')).toBeOnTheScreen();
   });
 
-  it('lists the sets of each workout in the current type of the exercise, with no mark', async () => {
+  it('lists the sets of each workout as totals, a per-side set doubled, with no mark', async () => {
     const { db, exerciseId, nov11, nov18 } = totalThenPerSide();
     await renderEvolution(db, exerciseId);
 
     const older = within(screen.getByTestId(`evolution-row-${nov11}`));
-    expect(older.getByText('20 × 12')).toBeOnTheScreen();
+    expect(older.getByText('40 × 12')).toBeOnTheScreen();
     expect(older.getByText('trabalho 480 kg')).toBeOnTheScreen();
     const newest = within(screen.getByTestId(`evolution-row-${nov18}`));
-    expect(newest.getByText('22,5 × 10')).toBeOnTheScreen();
+    expect(newest.getByText('45 × 10')).toBeOnTheScreen();
+    expect(newest.getByLabelText('45 × 10')).toBeOnTheScreen();
     expect(newest.getByText('trabalho 450 kg')).toBeOnTheScreen();
     expect(screen.queryByText(/peso total/u)).not.toBeOnTheScreen();
+  });
+
+  it('shows a total exercise with a set recorded per side as that set doubled', async () => {
+    const bench = evolutionDb('reps');
+    const { db, routineId, name } = bench;
+    // The exercise is "each side" while this one is done, then goes back to the total.
+    setExerciseLoadType(db, bench.exerciseId, 'per_side');
+    const day = doExercise(db, routineId, name, new Date(2026, 10, 11, 18), repSets([14, 10]));
+    setExerciseLoadType(db, bench.exerciseId, 'total');
+    await renderEvolution(db, bench.exerciseId);
+
+    expect(screen.getByText('28 kg')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId(`evolution-row-${day}`)).getByText('28 × 10'),
+    ).toBeOnTheScreen();
   });
 
   it('keeps a long name to two lines', async () => {
@@ -495,10 +509,10 @@ describe('ExerciseEvolutionScreen', () => {
 
     expect(screen.getByText('Prancha')).toBeOnTheScreen();
     expect(screen.getByText('Maior tempo por treino')).toBeOnTheScreen();
-    expect(screen.getByText('1 min')).toBeOnTheScreen();
-    expect(screen.getByText('15 s a mais em 3 meses')).toBeOnTheScreen();
+    expect(screen.getByText('1:00')).toBeOnTheScreen();
+    expect(screen.getByText('0:15 a mais em 3 meses')).toBeOnTheScreen();
     expect(screen.getByText('Tempo total por treino')).toBeOnTheScreen();
-    expect(screen.getByText('1 min 50 s')).toBeOnTheScreen();
+    expect(screen.getByText('1:50')).toBeOnTheScreen();
     expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
     // The scales are clocks, without the unit.
     expect([0, 1, 2].map((index) => svgText(`line-tick-${index}`))).toEqual([
@@ -513,7 +527,23 @@ describe('ExerciseEvolutionScreen', () => {
     ]);
     const row = within(screen.getByTestId(`evolution-row-${last}`));
     expect(row.getByText('1:00 · 0:50')).toBeOnTheScreen();
-    expect(row.getByText('total 1 min 50 s')).toBeOnTheScreen();
+    expect(row.getByText('total 1:50')).toBeOnTheScreen();
+  });
+
+  it('gives the times of a plank to a screen reader in words, not as a clock', async () => {
+    const { db, routineId, exerciseId, name } = evolutionDb('time');
+    doExercise(db, routineId, name, new Date(2026, 10, 11, 18), timeSets(45));
+    doExercise(db, routineId, name, new Date(2026, 10, 18, 18), timeSets(40, 40));
+    const last = doExercise(db, routineId, name, new Date(2026, 10, 26, 18), timeSets(60, 50));
+
+    await renderEvolution(db, exerciseId);
+
+    expect(screen.getByLabelText('1 min')).toBeOnTheScreen();
+    expect(screen.getByLabelText('15 s a mais em 3 meses')).toBeOnTheScreen();
+    expect(screen.getByLabelText('1 min 50 s')).toBeOnTheScreen();
+    const row = within(screen.getByTestId(`evolution-row-${last}`));
+    expect(row.getByLabelText('1 min, 50 s')).toBeOnTheScreen();
+    expect(row.getByLabelText('total 1 min 50 s')).toBeOnTheScreen();
   });
 
   it('offers the measure only for an exercise with sets of both, and shows the one chosen', async () => {
@@ -530,9 +560,8 @@ describe('ExerciseEvolutionScreen', () => {
 
     expect(screen.getByRole('radio', { name: 'Tempo' })).toBeChecked();
     expect(screen.getByText('Maior tempo por treino')).toBeOnTheScreen();
-    // The latest value of each chart, written out; the set in the list, as a clock.
-    expect(screen.getAllByText('45 s')).toHaveLength(2);
-    expect(screen.getByText('0:45')).toBeOnTheScreen();
+    // The latest value of each chart and the set in the list, all as a clock.
+    expect(screen.getAllByText('0:45')).toHaveLength(3);
     expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
     expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(1);
   });
@@ -696,7 +725,7 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getByText('maior tempo')).toBeOnTheScreen();
     expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
     // The longest set and the total of the one workout: 1 min each.
-    expect(screen.getAllByText('1 min')).toHaveLength(2);
+    expect(screen.getAllByText('1:00')).toHaveLength(2);
   });
 
   it('renders only the first blocks of a long numbers view, in the same list', async () => {
@@ -730,7 +759,7 @@ describe('ExerciseEvolutionScreen', () => {
     expect(blocks.length).toBeGreaterThan(0);
     expect(blocks.length).toBeLessThan(40);
     // Each block draws the longest set and the total (1 min each): no "0 kg" of a third column.
-    expect(screen.getAllByText('1 min')).toHaveLength(2 * blocks.length);
+    expect(screen.getAllByText('1:00')).toHaveLength(2 * blocks.length);
     expect(screen.queryByText('0')).not.toBeOnTheScreen();
     expect(screen.queryByText('kg')).not.toBeOnTheScreen();
   });

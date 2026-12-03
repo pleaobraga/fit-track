@@ -512,3 +512,71 @@ describe('removing', () => {
     expect(onRemoveItem).toHaveBeenCalledWith('k2');
   });
 });
+
+describe('the load row is always the total load', () => {
+  const perSideDone: PlateBarItem = {
+    ...workDone,
+    today: { loadType: 'per_side', loadGrams: 20_000, reps: 10, seconds: null },
+    last: 'none',
+  };
+  const totalDone: PlateBarItem = {
+    ...workDone,
+    key: 'k9',
+    today: { loadType: 'total', loadGrams: 62_500, reps: 9, seconds: null },
+    last: 'none',
+  };
+
+  it('doubles a set recorded per side in the plain table, and leaves a total set as stored', async () => {
+    await render(<PlateBar items={[perSideDone, totalDone]} size="large" />);
+    expect(column('k1').getByText('40')).toBeOnTheScreen();
+    expect(column('k1').queryByText('20')).not.toBeOnTheScreen();
+    expect(column('k9').getByText('62,5')).toBeOnTheScreen();
+  });
+
+  it('keeps the label "carga" over a per-side set', async () => {
+    await render(<PlateBar items={[perSideDone]} size="large" />);
+    expect(column('k1').getByText('carga')).toBeOnTheScreen();
+  });
+
+  it('treats a set with no recorded type as a total', async () => {
+    const untyped: PlateBarItem = {
+      ...perSideDone,
+      today: { loadGrams: 20_000, reps: 10, seconds: null },
+    };
+    await render(<PlateBar items={[untyped]} size="large" />);
+    expect(column('k1').getByText('20')).toBeOnTheScreen();
+  });
+
+  it('doubles exactly, with no cap and with a decimal', async () => {
+    const heavy: PlateBarItem = {
+      ...perSideDone,
+      today: { loadType: 'per_side', loadGrams: 999_900, reps: 1, seconds: null },
+    };
+    const half: PlateBarItem = {
+      ...perSideDone,
+      key: 'k8',
+      today: { loadType: 'per_side', loadGrams: 31_250, reps: 1, seconds: null },
+    };
+    await render(<PlateBar items={[heavy, half]} size="large" />);
+    expect(column('k1').getByText('1999,8')).toBeOnTheScreen();
+    expect(column('k8').getByText('62,5')).toBeOnTheScreen();
+  });
+
+  it('shows the total in both columns of the comparison table, whatever the type of each side', async () => {
+    const mixed: PlateBarItem = {
+      ...perSideDone,
+      last: { measure: 'reps', loadType: 'total', loadGrams: 40_000, reps: 8, seconds: null },
+    };
+    const bothPerSide: PlateBarItem = {
+      ...perSideDone,
+      key: 'k7',
+      last: { measure: 'reps', loadType: 'per_side', loadGrams: 15_000, reps: 8, seconds: null },
+    };
+    await render(<PlateBar items={[mixed, bothPerSide]} size="large" lastLabel="26/11" />);
+    // A per-side today (20 per side) against a total last time (40): both read 40.
+    expect(column('k1').getAllByText('40')).toHaveLength(2);
+    // Both per side: last time 15 per side is 30, today 20 per side is 40.
+    expect(column('k7').getByText('30')).toBeOnTheScreen();
+    expect(column('k7').getByText('40')).toBeOnTheScreen();
+  });
+});

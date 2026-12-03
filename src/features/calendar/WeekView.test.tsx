@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { StyleSheet } from 'react-native';
 
 import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
-import { colors } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 import { WeekView } from './WeekView';
 
@@ -172,6 +172,111 @@ describe('WeekView', () => {
     expect(within(day).getByTestId('day-mark-incomplete')).toHaveTextContent('B');
     // One row for the day, not two.
     expect(screen.getAllByTestId(/^week-day-/)).toHaveLength(7);
+  });
+
+  describe('the place of a workout', () => {
+    it('shows the place after the time, on the same line', async () => {
+      await renderWeek(week({ '2026-11-30': [workout({ placeName: 'Smart Fit Centro' })] }));
+
+      const day = screen.getByTestId('week-day-2026-11-30');
+      const line = within(day).getByTestId('week-detail-w1');
+      expect(StyleSheet.flatten(line.props.style).flexDirection).toBe('row');
+      expect(within(line).getByText('42 min')).toBeOnTheScreen();
+      expect(within(line).getByText('Smart Fit Centro')).toBeOnTheScreen();
+      expect(within(line).getByLabelText('Local: Smart Fit Centro')).toBeOnTheScreen();
+      const time = within(line).getByText('42 min');
+      expect(time.props.numberOfLines).toBeUndefined();
+    });
+
+    it('cuts a long name on one line and never cuts or shrinks the time', async () => {
+      const name = 'Academia do Bairro Alto da Boa Vista 24h';
+      await renderWeek(week({ '2026-11-30': [workout({ placeName: name })] }));
+
+      const place = screen.getByText(name);
+      expect(place.props.numberOfLines).toBe(1);
+      expect(StyleSheet.flatten(place.props.style)).toEqual(
+        expect.objectContaining({ flexShrink: 1 }),
+      );
+      const timeGroup = screen.getByText('42 min').parent;
+      expect(StyleSheet.flatten(timeGroup?.props.style)).toEqual(
+        expect.objectContaining({ flexShrink: 0 }),
+      );
+    });
+
+    it('puts a gap between the time and the pin', async () => {
+      await renderWeek(week({ '2026-11-30': [workout({ placeName: 'Smart Fit Centro' })] }));
+
+      const line = screen.getByTestId('week-detail-w1');
+      expect(StyleSheet.flatten(line.props.style).gap).toBe(spacing.lg);
+    });
+
+    it('keeps the place muted, not yellow, on a not-concluded workout', async () => {
+      await renderWeek(
+        week({
+          '2026-12-03': [
+            workout({
+              status: 'incomplete',
+              durationMs: 31 * 60_000,
+              placeName: 'Smart Fit Centro',
+            }),
+          ],
+        }),
+      );
+
+      const day = screen.getByTestId('week-day-2026-12-03');
+      const warning = within(day).getByText('não concluído, 31 min');
+      expect(StyleSheet.flatten(warning.props.style).color).toBe(colors.accent);
+      const place = within(day).getByText('Smart Fit Centro');
+      expect(StyleSheet.flatten(place.props.style).color).toBe(colors.textMuted);
+      expect(within(day).getByTestId('week-detail-w1')).toContainElement(place);
+    });
+
+    it('shows the place of a workout in progress', async () => {
+      await renderWeek(
+        week({
+          '2026-12-03': [workout({ status: 'in_progress', placeName: 'Bluefit Savassi' })],
+        }),
+      );
+
+      const line = screen.getByTestId('week-detail-w1');
+      expect(within(line).getByText('em andamento')).toBeOnTheScreen();
+      expect(within(line).getByText('Bluefit Savassi')).toBeOnTheScreen();
+    });
+
+    it('shows the place alone when a done workout has no times', async () => {
+      await renderWeek(
+        week({ '2026-12-01': [workout({ timesKnown: false, placeName: 'Smart Fit Centro' })] }),
+      );
+
+      const line = screen.getByTestId('week-detail-w1');
+      expect(within(line).getByText('Smart Fit Centro')).toBeOnTheScreen();
+      expect(within(line).queryByText(/min/)).not.toBeOnTheScreen();
+    });
+
+    it('shows nothing more for a workout without a place', async () => {
+      await renderWeek(
+        week({
+          '2026-11-30': [workout()],
+          '2026-12-02': [workout({ workoutId: 'w2', status: 'incomplete' })],
+          '2026-12-03': [workout({ workoutId: 'w3', status: 'in_progress' })],
+        }),
+      );
+
+      expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
+    });
+
+    it('leaves a planned entry and an absence as they were', async () => {
+      await renderWeek(
+        week({
+          '2026-12-01': [{ kind: 'absence', routineId: 'r1', title: 'Ficha B', letter: 'B' }],
+          '2026-12-04': [planned],
+        }),
+      );
+
+      expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
+      expect(screen.getByText('não fui')).toBeOnTheScreen();
+      expect(screen.getByText('cerca de 50 min')).toBeOnTheScreen();
+    });
   });
 
   it('highlights today', async () => {

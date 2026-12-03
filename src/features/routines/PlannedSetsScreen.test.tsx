@@ -616,15 +616,116 @@ describe('PlannedSetsScreen', () => {
       expect(screen.queryByText('Repetições')).not.toBeOnTheScreen();
       expect(screen.queryByLabelText('Repetições do Trabalho 1')).not.toBeOnTheScreen();
       const field = screen.getByLabelText('Tempo do Trabalho 1');
-      expect(field).toHaveDisplayValue('45');
-      expect(field).toHaveProp('maxLength', 4);
-      expect(screen.getByLabelText('Tempo do Aquecimento 1')).toHaveDisplayValue('30');
-      expect(screen.getAllByText('s')).toHaveLength(2);
+      expect(field).toHaveDisplayValue('0:45');
+      expect(screen.getByLabelText('Tempo do Aquecimento 1')).toHaveDisplayValue('0:30');
+      expect(screen.getAllByText('min')).toHaveLength(2);
+      expect(screen.queryByText('s')).not.toBeOnTheScreen();
     });
 
-    it('stores whole seconds, digits only, and null for an empty field', async () => {
+    it('shows a planned time of a minute or more as a clock, minutes past 59 included', async () => {
+      await renderTimed([
+        { kind: 'warmup', loadGrams: null, reps: null, seconds: 62 },
+        { kind: 'work', loadGrams: 10000, reps: null, seconds: 5999 },
+      ]);
+
+      expect(screen.getByLabelText('Tempo do Aquecimento 1')).toHaveDisplayValue('1:02');
+      expect(screen.getByLabelText('Tempo do Trabalho 1')).toHaveDisplayValue('99:59');
+    });
+
+    it('lets the field hold the digits of the clock, four at most, while it is edited', async () => {
+      await renderTimed();
+      const field = screen.getByLabelText('Tempo do Trabalho 1');
+
+      await fireEvent(field, 'focus');
+
+      expect(field).toHaveDisplayValue('45');
+      expect(field).toHaveProp('maxLength', 4);
+    });
+
+    it('keeps the cursor at the end of the digits while the time is edited, so typing goes on from the right', async () => {
       await renderTimed();
       const field = () => screen.getByLabelText('Tempo do Trabalho 1');
+      expect(field().props.selection).toBeUndefined();
+
+      // The tap has put the cursor anywhere in "0:45"; the swap to the digits sends it to the end.
+      await fireEvent(field(), 'focus');
+      expect(field()).toHaveProp('selection', { start: 2, end: 2 });
+
+      await fireEvent.changeText(field(), '451');
+      expect(field()).toHaveProp('selection', { start: 3, end: 3 });
+      await fireEvent.changeText(field(), '4');
+      expect(field()).toHaveProp('selection', { start: 1, end: 1 });
+
+      await fireEvent(field(), 'blur');
+      expect(field().props.selection).toBeUndefined();
+    });
+
+    it('does not let a larger font scale grow the planned time past its field', async () => {
+      await renderTimed();
+
+      expect(screen.getByLabelText('Tempo do Trabalho 1')).toHaveProp('maxFontSizeMultiplier', 1);
+      expect(screen.getAllByText('min')[0]).toHaveProp('maxFontSizeMultiplier', 1);
+      expect(
+        screen.getByLabelText('Carga do Trabalho 1').props.maxFontSizeMultiplier,
+      ).toBeUndefined();
+    });
+
+    it('reads the digits typed as a clock filled from the right', async () => {
+      await renderTimed();
+      const field = () => screen.getByLabelText('Tempo do Trabalho 1');
+      await fireEvent(field(), 'focus');
+
+      await fireEvent.changeText(field(), '1');
+      expect(setsOf(0)[1]?.seconds).toBe(1);
+      await fireEvent.changeText(field(), '102');
+      expect(setsOf(0)[1]?.seconds).toBe(62);
+      expect(field()).toHaveDisplayValue('102');
+      await fireEvent.changeText(field(), '1230');
+      expect(setsOf(0)[1]?.seconds).toBe(750);
+    });
+
+    it('writes the clock when the field is left, "190" becoming 2:30', async () => {
+      await renderTimed();
+      const field = () => screen.getByLabelText('Tempo do Trabalho 1');
+      await fireEvent(field(), 'focus');
+
+      await fireEvent.changeText(field(), '190');
+      expect(field()).toHaveDisplayValue('190');
+      await fireEvent(field(), 'blur');
+
+      expect(setsOf(0)[1]?.seconds).toBe(150);
+      expect(field()).toHaveDisplayValue('2:30');
+      expect(field()).toHaveProp('maxLength', 5);
+    });
+
+    it('caps a typed time at 99:59', async () => {
+      await renderTimed();
+      const field = () => screen.getByLabelText('Tempo do Trabalho 1');
+      await fireEvent(field(), 'focus');
+
+      await fireEvent.changeText(field(), '9999');
+      await fireEvent(field(), 'blur');
+
+      expect(setsOf(0)[1]?.seconds).toBe(5999);
+      expect(field()).toHaveDisplayValue('99:59');
+    });
+
+    it('starts from what the field held when it is touched again', async () => {
+      await renderTimed([
+        { kind: 'warmup', loadGrams: null, reps: null, seconds: 30 },
+        { kind: 'work', loadGrams: 10000, reps: null, seconds: 62 },
+      ]);
+      const field = () => screen.getByLabelText('Tempo do Trabalho 1');
+
+      await fireEvent(field(), 'focus');
+
+      expect(field()).toHaveDisplayValue('102');
+    });
+
+    it('stores whole seconds, digits only, and null for an empty or zero field', async () => {
+      await renderTimed();
+      const field = () => screen.getByLabelText('Tempo do Trabalho 1');
+      await fireEvent(field(), 'focus');
 
       await fireEvent.changeText(field(), '9x0');
       expect(setsOf(0)[1]?.seconds).toBe(90);
@@ -632,6 +733,11 @@ describe('PlannedSetsScreen', () => {
 
       await fireEvent.changeText(field(), '');
       expect(setsOf(0)[1]?.seconds).toBeNull();
+      expect(field()).toHaveDisplayValue('');
+
+      await fireEvent.changeText(field(), '00');
+      expect(setsOf(0)[1]?.seconds).toBeNull();
+      await fireEvent(field(), 'blur');
       expect(field()).toHaveDisplayValue('');
     });
 
@@ -648,6 +754,7 @@ describe('PlannedSetsScreen', () => {
       const field = () => screen.getByLabelText('Tempo do Trabalho 1');
       expect(field()).toHaveDisplayValue('');
 
+      await fireEvent(field(), 'focus');
       await fireEvent.changeText(field(), '50');
 
       // Only the time is edited: the repetitions of the other measure are not wiped from the draft.
@@ -672,7 +779,7 @@ describe('PlannedSetsScreen', () => {
     it('saves the planned seconds with the routine', async () => {
       const { db, id } = await renderTimed();
 
-      await fireEvent.changeText(screen.getByLabelText('Tempo do Trabalho 1'), '75');
+      await fireEvent.changeText(screen.getByLabelText('Tempo do Trabalho 1'), '115');
       await fireEvent.changeText(screen.getByLabelText('Tempo do Aquecimento 1'), '');
       await act(async () => {
         editor.save();

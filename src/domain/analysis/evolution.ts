@@ -1,7 +1,7 @@
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
-import { convertLoad, type LoadType } from '@/domain/loadType';
-import { formatSetTime, formatTableTime, type Measure } from '@/domain/measure';
+import { workLoadGrams, type LoadType } from '@/domain/loadType';
+import { formatSetTime, spokenSetTime, type Measure } from '@/domain/measure';
 import { formatWork, setWork } from '@/domain/analysis/work';
 import type { SetKind } from '@/domain/workouts/types';
 
@@ -101,15 +101,16 @@ export function measuresIn(sessions: readonly ExerciseSession[]): Measure[] {
 }
 
 /**
- * The set with its load written in `loadType` (`convertLoad(set.loadGrams, set.loadType, loadType)`)
- * and `loadType` as its type: what the charts, the numbers and the lists show. Display only: the
+ * The set with its load as the total: a set recorded per side shows double, exact and never capped
+ * (`workLoadGrams`, not `convertLoad`), and the set takes the 'total' type. What every analysis
+ * shows, whatever the exercise's type now and the type the set was recorded with. Display only: the
  * work of a point is counted on the sets as recorded.
  */
-export function setInType(set: SessionSet, loadType: LoadType): SessionSet {
+export function inTotal(set: SessionSet): SessionSet {
   return {
     ...set,
-    loadGrams: convertLoad(set.loadGrams, set.loadType, loadType),
-    loadType,
+    loadGrams: workLoadGrams(set.loadGrams, set.loadType),
+    loadType: 'total',
   };
 }
 
@@ -117,14 +118,13 @@ export function setInType(set: SessionSet, loadType: LoadType): SessionSet {
  * One point per session that has a done work set of the measure, oldest first. A session with only
  * warm-up sets of that measure, or whose work sets are of the other measure, gives no point. A bodyweight session is a point at 0 kg and 0 work.
  *
- * The loads of `maxValue` (reps) and `companion` (time) are written in `loadType`, the exercise's
- * type now: a set recorded the other way is converted (`setInType`) before the heaviest is chosen.
- * `workSets` stay as recorded; `total` is the work, each set by its own type.
+ * The loads of `maxValue` (reps) and `companion` (time) are totals: a set recorded per side is
+ * doubled (`inTotal`) before the heaviest is chosen. `workSets` stay as recorded; `total` is the
+ * work, each set by its own type.
  */
 export function evolutionPoints(
   sessions: readonly ExerciseSession[],
   measure: Measure,
-  loadType: LoadType,
 ): EvolutionPoint[] {
   const ordered = [...sessions].sort(
     (a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt,
@@ -133,7 +133,7 @@ export function evolutionPoints(
   for (const session of ordered) {
     const workSets = workSetsOf(session, measure);
     if (workSets.length === 0) continue;
-    const shown = workSets.map((set) => setInType(set, loadType));
+    const shown = workSets.map(inTotal);
     const common = {
       workoutId: session.workoutId,
       date: session.date,
@@ -183,11 +183,12 @@ const PERIOD_PHRASES: Record<Period, string> = {
   all: 'desde o início',
 };
 
-/** The last point against the first: "5 kg a mais em 3 meses", "mesma carga em 6 meses", "primeiro registro". */
-export function describeChange(
+/** The last point against the first, the amount written by `amountOf`. */
+function changeText(
   points: readonly EvolutionPoint[],
   period: Period,
   measure: Measure,
+  amountOf: (value: number, measure: Measure) => string,
 ): string {
   const first = points[0];
   const last = points[points.length - 1];
@@ -196,24 +197,52 @@ export function describeChange(
   const phrase = PERIOD_PHRASES[period];
   const difference = last.maxValue - first.maxValue;
   if (difference === 0) return `${measure === 'reps' ? 'mesma carga' : 'mesmo tempo'} ${phrase}`;
-  const amount = formatMax(Math.abs(difference), measure);
+  const amount = amountOf(Math.abs(difference), measure);
   return `${amount} a ${difference > 0 ? 'mais' : 'menos'} ${phrase}`;
 }
 
-/** "75 kg" for a load in grams, "50 s" for seconds. */
+/** The last point against the first: "5 kg a mais em 3 meses", "mesma carga em 6 meses", "primeiro registro". */
+export function describeChange(
+  points: readonly EvolutionPoint[],
+  period: Period,
+  measure: Measure,
+): string {
+  return changeText(points, period, measure, formatMax);
+}
+
+/** The same sentence with a time in words ("15 s a mais em 3 meses"), for a screen reader. */
+export function spokenChange(
+  points: readonly EvolutionPoint[],
+  period: Period,
+  measure: Measure,
+): string {
+  return changeText(points, period, measure, spokenMax);
+}
+
+/** "75 kg" for a load in grams, "0:50" for seconds. */
 export function formatMax(value: number, measure: Measure): string {
   return measure === 'reps' ? `${formatLoad(value)} kg` : formatSetTime(value);
 }
 
-/** "1.300 kg" for work in gram-reps, "1 min 35 s" for seconds. */
+/** "1.300 kg" for work in gram-reps, "1:35" for seconds. */
 export function formatTotal(value: number, measure: Measure): string {
   return measure === 'reps' ? formatWork(value) : formatSetTime(value);
+}
+
+/** The same as `formatMax` with a time in words ("50 s"), for a screen reader. */
+export function spokenMax(value: number, measure: Measure): string {
+  return measure === 'reps' ? formatMax(value, measure) : spokenSetTime(value);
+}
+
+/** The same as `formatTotal` with a time in words ("1 min 35 s"), for a screen reader. */
+export function spokenTotal(value: number, measure: Measure): string {
+  return measure === 'reps' ? formatTotal(value, measure) : spokenSetTime(value);
 }
 
 /** One set as the list writes it: "70 × 10" by reps, "0:50" or "10 kg × 0:45" by time. */
 export function setLine(set: SessionSet): string {
   if (set.measure === 'reps') return `${formatLoad(set.loadGrams)} × ${set.reps ?? 0}`;
-  const time = formatTableTime(set.seconds ?? 0);
+  const time = formatSetTime(set.seconds ?? 0);
   return set.loadGrams > 0 ? `${formatLoad(set.loadGrams)} kg × ${time}` : time;
 }
 
@@ -224,10 +253,25 @@ export function setsSeparator(sets: readonly SessionSet[]): string {
 
 /**
  * "70 × 10, 75 × 8" by reps (load without unit, as the screens do); "0:50 · 10 kg × 0:45" by time.
- * Every load is written in `loadType`, converted when it was recorded the other way; no mark.
+ * Every load is the total, a set recorded per side doubled; no mark.
  */
-export function setsLine(sets: readonly SessionSet[], loadType: LoadType): string {
-  return sets.map((set) => setLine(setInType(set, loadType))).join(setsSeparator(sets));
+export function setsLine(sets: readonly SessionSet[]): string {
+  return sets.map((set) => setLine(inTotal(set))).join(setsSeparator(sets));
+}
+
+/**
+ * The sets of a line for a screen reader: a timed set is read in words ("50 s, 10 kg por 1 min
+ * 15 s"), which the clock of `setsLine` would not be; sets by repetitions read as the line does.
+ */
+export function spokenSetsLine(sets: readonly SessionSet[]): string {
+  if (sets[0]?.measure !== 'time') return setsLine(sets);
+  return sets
+    .map((set) => {
+      const { loadGrams, seconds } = inTotal(set);
+      const time = spokenSetTime(seconds ?? 0);
+      return loadGrams > 0 ? `${formatLoad(loadGrams)} kg por ${time}` : time;
+    })
+    .join(', ');
 }
 
 export const CHART_TITLES: Record<Measure, { max: string; total: string; totalPrefix: string }> = {
@@ -247,15 +291,17 @@ export function chartMarks(
   return points.map((point) => {
     const value = chart === 'max' ? point.maxValue : point.total;
     const text = chart === 'max' ? formatMax(value, measure) : formatTotal(value, measure);
-    const label = `${formatIsoDayMonth(point.date)}: ${text}`;
+    const day = formatIsoDayMonth(point.date);
+    // A time is read in words ("1 min 35 s"): a screen reader reads "1:35" badly.
+    const said = measure === 'time' ? spokenSetTime(value) : text;
     const hollow = usual !== null && point.position !== usual;
     return {
       value,
       hollow,
-      label,
+      label: `${day}: ${text}`,
       spoken: hollow
-        ? `${label}, feito em ${ordinal(point.position)}, fora da posição de sempre`
-        : label,
+        ? `${day}: ${said}, feito em ${ordinal(point.position)}, fora da posição de sempre`
+        : `${day}: ${said}`,
     };
   });
 }

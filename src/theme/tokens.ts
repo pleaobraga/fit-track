@@ -16,6 +16,8 @@ export const colors = {
   accentDim: '#8C7A3A',
   // The tint of a row whose position changed: rgba(242,184,36,.07) over black (mockup 29).
   accentSurface: '#110D03',
+  // The tile behind the icon of a highlighted option of a sheet: a dark yellow (mockup 73, frame 2).
+  accentTile: '#3A2E0A',
   warmup: '#5B9BF0',
   // The same blue under its semantic name: the aviso toast and its tinted surface (mockup 23).
   info: '#5B9BF0',

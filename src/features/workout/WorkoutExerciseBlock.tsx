@@ -32,7 +32,7 @@ function plateItems(exercise: WorkoutExercise, currentSetId: string | null): Pla
       current,
       measure: set.measure,
       today: isDone(set)
-        ? { loadGrams: set.loadGrams, reps: set.reps, seconds: set.seconds }
+        ? { loadType: set.loadType, loadGrams: set.loadGrams, reps: set.reps, seconds: set.seconds }
         : current
           ? 'now'
           : null,

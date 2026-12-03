@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { colors } from '@/theme/tokens';
+
 import { PlaceLine } from './PlaceLine';
 
 describe('PlaceLine', () => {
@@ -21,6 +23,22 @@ describe('PlaceLine', () => {
     expect(text.props.numberOfLines).toBe(1);
     expect(StyleSheet.flatten(text.props.style)).toEqual(
       expect.objectContaining({ flexShrink: 1 }),
+    );
+  });
+
+  it('uses the secondary text colour unless the caller gives another', async () => {
+    await render(
+      <>
+        <PlaceLine name="Smart Fit Centro" />
+        <PlaceLine name="Bluefit Savassi" color={colors.textMuted} />
+      </>,
+    );
+
+    expect(StyleSheet.flatten(screen.getByText('Smart Fit Centro').props.style).color).toBe(
+      colors.textSecondary,
+    );
+    expect(StyleSheet.flatten(screen.getByText('Bluefit Savassi').props.style).color).toBe(
+      colors.textMuted,
     );
   });
 });

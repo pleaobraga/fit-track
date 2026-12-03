@@ -1,4 +1,10 @@
-import { parsePadValue, pressKey } from './numberPadInput';
+import {
+  clockFromDigits,
+  digitsFromSeconds,
+  parsePadValue,
+  pressKey,
+  secondsFromDigits,
+} from './numberPadInput';
 
 describe('pressKey', () => {
   it('replaces the text with the first key when fresh', () => {
@@ -76,14 +82,79 @@ describe('seconds mode', () => {
     expect(pressKey('45', ',', 'seconds', true)).toBe('45');
   });
 
-  it('reads whole seconds from 1 to 5999', () => {
-    expect(parsePadValue('45', 'seconds')).toBe(45);
+  it('reads the digits as minutes and two-digit seconds, from the right', () => {
     expect(parsePadValue('1', 'seconds')).toBe(1);
-    expect(parsePadValue('5999', 'seconds')).toBe(5999);
-    expect(parsePadValue('6000', 'seconds')).toBeNull();
-    expect(parsePadValue('9999', 'seconds')).toBeNull();
+    expect(parsePadValue('45', 'seconds')).toBe(45);
+    expect(parsePadValue('102', 'seconds')).toBe(62);
+    expect(parsePadValue('1234', 'seconds')).toBe(754);
     expect(parsePadValue('0', 'seconds')).toBeNull();
     expect(parsePadValue('', 'seconds')).toBeNull();
     expect(parsePadValue('4,5', 'seconds')).toBeNull();
+  });
+});
+
+describe('secondsFromDigits', () => {
+  it('is minutes times 60 plus the last two digits', () => {
+    expect(secondsFromDigits('1')).toBe(1);
+    expect(secondsFromDigits('10')).toBe(10);
+    expect(secondsFromDigits('59')).toBe(59);
+    expect(secondsFromDigits('100')).toBe(60);
+    expect(secondsFromDigits('102')).toBe(62);
+    expect(secondsFromDigits('1234')).toBe(754);
+    expect(secondsFromDigits('5959')).toBe(3599);
+  });
+
+  it('accepts seconds above 59 and counts them in', () => {
+    expect(secondsFromDigits('90')).toBe(90);
+    expect(secondsFromDigits('190')).toBe(150);
+  });
+
+  it('caps at 99:59', () => {
+    expect(secondsFromDigits('9959')).toBe(5999);
+    expect(secondsFromDigits('9960')).toBe(5999);
+    expect(secondsFromDigits('9999')).toBe(5999);
+  });
+
+  it('is null at zero, empty, or when it is not up to four digits', () => {
+    expect(secondsFromDigits('0')).toBeNull();
+    expect(secondsFromDigits('000')).toBeNull();
+    expect(secondsFromDigits('')).toBeNull();
+    expect(secondsFromDigits('12345')).toBeNull();
+    expect(secondsFromDigits('1,5')).toBeNull();
+  });
+});
+
+describe('clockFromDigits', () => {
+  it('shows the digits typed so far as a clock', () => {
+    expect(clockFromDigits('1')).toBe('0:01');
+    expect(clockFromDigits('10')).toBe('0:10');
+    expect(clockFromDigits('102')).toBe('1:02');
+    expect(clockFromDigits('1234')).toBe('12:34');
+    expect(clockFromDigits('0')).toBe('0:00');
+  });
+
+  it('shows seconds above 59 as typed, before OK folds them in', () => {
+    expect(clockFromDigits('190')).toBe('1:90');
+  });
+
+  it('shows nothing for nothing typed', () => {
+    expect(clockFromDigits('')).toBe('');
+  });
+});
+
+describe('digitsFromSeconds', () => {
+  it('writes a time as the digits that type it', () => {
+    expect(digitsFromSeconds(5)).toBe('5');
+    expect(digitsFromSeconds(45)).toBe('45');
+    expect(digitsFromSeconds(62)).toBe('102');
+    expect(digitsFromSeconds(150)).toBe('230');
+    expect(digitsFromSeconds(5999)).toBe('9959');
+  });
+
+  it('round-trips through secondsFromDigits and clockFromDigits', () => {
+    for (const seconds of [1, 59, 60, 62, 754, 3599, 5999]) {
+      expect(secondsFromDigits(digitsFromSeconds(seconds))).toBe(seconds);
+    }
+    expect(clockFromDigits(digitsFromSeconds(62))).toBe('1:02');
   });
 });

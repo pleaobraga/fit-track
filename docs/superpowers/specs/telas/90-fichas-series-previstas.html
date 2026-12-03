@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>90 · Fluxo de Fichas — Tela 4: Séries previstas</title><style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1175px}
+h1{font-family:B6;font-size:18px;margin:0 0 4px}
+.intro{color:#9BB1C2;font-size:13px;margin:0 0 22px;line-height:1.4}
+.grid{display:flex;gap:22px;flex-wrap:nowrap;align-items:flex-start}
+.col{width:360px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.35;min-height:42px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #1D394A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.sb{height:30px;padding:8px 18px 0;display:flex;justify-content:space-between;font-family:B5;font-size:11.5px;color:#7EA5BA;flex-shrink:0}
+.content{flex:1;padding:6px 18px 14px;display:flex;flex-direction:column;overflow:hidden}
+.num{font-family:BC6;font-variant-numeric:tabular-nums;letter-spacing:-0.015em}
+.row{display:flex;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:15px}
+.well{background:#0A1922;border:1px solid #1D394A;border-radius:10px}
+.tag{background:#193342;color:#C8E3F2;font-family:B5;font-size:10.5px;padding:2.5px 8px;border-radius:7px;white-space:nowrap}
+.btn-box{background:#10232E;border:1px solid #1D394A;border-radius:11px;height:38px;display:inline-flex;align-items:center;justify-content:center}
+.btn-sq{width:38px}
+.btn-primary{height:48px;border-radius:14px;background:#0284C7;color:#FFFFFF;font-family:B6;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px}
+.foot{margin-top:auto;padding-top:12px}
+</style></head><body>
+  <h1>90 · Fluxo de cadastrar ficha — Tela 4: Séries previstas (PlannedSetsScreen)</h1>
+  <p class="intro">Antes (v1.3.2, pílulas sólidas chamativas e seletor "Peso total" espremido na coluna) lado a lado com 2 opções integradas ao novo visual tátil.</p>
+  <div class="grid">
+    <div class="col"><div class="ct">Antes · Atual (v1.3.2)</div><div class="cs">Pílulas cheias brigam com o CTA, linhas soltas no fundo e "Peso total ⌄" apertado em cima da coluna de carga.</div><div class="phone"><div class="sb"><span>10:20</span><span>5G · 92%</span></div><div class="content"><div class="row" style="gap:9px;padding:4px 0 8px">
+        <div class="btn-box btn-sq" style="background:transparent;border-color:#2B5066"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div class="num trunc" style="font-size:21px;line-height:1">Ficha B · Pernas (B1)</div>
+      </div>
+      <div class="between" style="gap:8px;margin-top:4px">
+        <div class="num" style="font-size:27px;line-height:1.1">Agachamento livre</div>
+        <span class="tag">Quadríceps</span>
+      </div>
+      <div style="font-size:11.5px;color:#7EA5BA;margin-top:6px;line-height:1.35">Carga e repetições previstas são opcionais: servem de ponto de partida no primeiro treino.</div>
+      <div style="display:grid;grid-template-columns:96px 1fr 1fr 34px;gap:7px;margin-top:14px;padding-bottom:4px;font-size:11px;color:#7EA5BA;align-items:center">
+        <span>Tipo</span>
+        <span class="row" style="justify-content:center;gap:2px;color:#38BDF8;font-family:B6">Peso total <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+        <span style="text-align:center">Repetições</span>
+        <span></span>
+      </div>
+      <div>
+        
+          <div style="display:grid;grid-template-columns:96px 1fr 1fr 34px;gap:7px;padding:7px 0;border-bottom:1px solid #1D394A;align-items:center">
+            <div style="height:34px;border-radius:8px;background:#0F766E;color:#fff;font-family:B6;font-size:11.5px;display:flex;align-items:center;justify-content:center">Aquecimento 1</div>
+            <div style="height:36px;border-radius:8px;background:#10232E;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">40<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div style="height:36px;border-radius:8px;background:#10232E;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">12</div>
+            <div style="height:34px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div>
+          <div style="display:grid;grid-template-columns:96px 1fr 1fr 34px;gap:7px;padding:7px 0;border-bottom:1px solid #1D394A;align-items:center">
+            <div style="height:34px;border-radius:8px;background:#0284C7;color:#fff;font-family:B6;font-size:11.5px;display:flex;align-items:center;justify-content:center">Trabalho 1</div>
+            <div style="height:36px;border-radius:8px;background:#10232E;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">85<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div style="height:36px;border-radius:8px;background:#10232E;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">10</div>
+            <div style="height:34px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div>
+          <div style="display:grid;grid-template-columns:96px 1fr 1fr 34px;gap:7px;padding:7px 0;border-bottom:1px solid #1D394A;align-items:center">
+            <div style="height:34px;border-radius:8px;background:#0284C7;color:#fff;font-family:B6;font-size:11.5px;display:flex;align-items:center;justify-content:center">Trabalho 2</div>
+            <div style="height:36px;border-radius:8px;background:#10232E;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">85<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div style="height:36px;border-radius:8px;background:#10232E;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">10</div>
+            <div style="height:34px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div>
+          <div style="display:grid;grid-template-columns:96px 1fr 1fr 34px;gap:7px;padding:7px 0;border-bottom:1px solid #1D394A;align-items:center">
+            <div style="height:34px;border-radius:8px;background:#0284C7;color:#fff;font-family:B6;font-size:11.5px;display:flex;align-items:center;justify-content:center">Trabalho 3</div>
+            <div style="height:36px;border-radius:8px;background:#10232E;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">85<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div style="height:36px;border-radius:8px;background:#10232E;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">8</div>
+            <div style="height:34px;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px">
+        <div class="row" style="height:40px;border-radius:11px;border:1px solid #5EEAD4;justify-content:center;gap:5px;font-family:B6;font-size:12.5px;color:#5EEAD4"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Aquecimento</div>
+        <div class="row" style="height:40px;border-radius:11px;border:1px solid #38BDF8;justify-content:center;gap:5px;font-family:B6;font-size:12.5px;color:#38BDF8"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Trabalho</div>
+      </div>
+      <div class="foot"><div class="btn-primary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Pronto</div></div></div></div></div>
+
+    <div class="col"><div class="ct">1 · Cartões por série + Tipo de carga em barra (Recomendada)</div><div class="cs">Tira "Peso total ⌄" do aperto da coluna para uma barra clara acima; cada série vira um cartão tátil com tags suaves (estilo D2+).</div><div class="phone"><div class="sb"><span>10:20</span><span>5G · 92%</span></div><div class="content"><div class="row" style="gap:9px;padding:4px 0 8px">
+        <div class="btn-box btn-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div class="num trunc" style="font-size:21px;line-height:1">Ficha B · Pernas (B1)</div>
+      </div>
+      <div class="between" style="gap:8px;margin-top:2px">
+        <div class="num trunc" style="font-size:27px;line-height:1.1">Agachamento livre</div>
+        <span class="tag">Quadríceps</span>
+      </div>
+      <div style="font-size:11px;color:#7EA5BA;margin-top:4px;line-height:1.35">Carga e reps previstas são opcionais — ponto de partida no 1º treino.</div>
+
+      <!-- Clear full-width LoadType selector -->
+      <div class="card between" style="padding:8px 11px;margin-top:10px;border-radius:12px">
+        <div class="row" style="gap:7px">
+          <div style="width:26px;height:26px;border-radius:7px;background:#0E3145;display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M4 9v6M20 9v6M7 7v10M17 7v10"/></svg></div>
+          <span style="font-size:12px;color:#7EA5BA">Tipo de carga</span>
+        </div>
+        <div class="row" style="gap:5px;font-family:B6;font-size:12.5px;color:#38BDF8"><span>Peso total</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:82px 1fr 1fr 32px;gap:7px;margin-top:12px;padding:0 10px 4px;font-family:B6;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:#7EA5BA">
+        <span>Série</span><span style="text-align:center">Carga</span><span style="text-align:center">Reps</span><span></span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <div class="card" style="padding:7px 8px 7px 10px;border-radius:13px;display:grid;grid-template-columns:76px 1fr 1fr 30px;gap:7px;align-items:center;position:relative;overflow:hidden">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:#5EEAD4"></div>
+            <span style="font-family:B6;font-size:11px;padding:4px 6px;border-radius:7px;text-align:center;background:#0D3033;color:#5EEAD4">Aquec. 1</span>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">40<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">12</div>
+            <div class="well" style="width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div><div class="card" style="padding:7px 8px 7px 10px;border-radius:13px;display:grid;grid-template-columns:76px 1fr 1fr 30px;gap:7px;align-items:center;position:relative;overflow:hidden">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:#38BDF8"></div>
+            <span style="font-family:B6;font-size:11px;padding:4px 6px;border-radius:7px;text-align:center;background:#0E3145;color:#38BDF8">Trab. 1</span>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">85<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">10</div>
+            <div class="well" style="width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div><div class="card" style="padding:7px 8px 7px 10px;border-radius:13px;display:grid;grid-template-columns:76px 1fr 1fr 30px;gap:7px;align-items:center;position:relative;overflow:hidden">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:#38BDF8"></div>
+            <span style="font-family:B6;font-size:11px;padding:4px 6px;border-radius:7px;text-align:center;background:#0E3145;color:#38BDF8">Trab. 2</span>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">85<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">10</div>
+            <div class="well" style="width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div><div class="card" style="padding:7px 8px 7px 10px;border-radius:13px;display:grid;grid-template-columns:76px 1fr 1fr 30px;gap:7px;align-items:center;position:relative;overflow:hidden">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:#38BDF8"></div>
+            <span style="font-family:B6;font-size:11px;padding:4px 6px;border-radius:7px;text-align:center;background:#0E3145;color:#38BDF8">Trab. 3</span>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">85<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">8</div>
+            <div class="well" style="width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px">
+        <div class="row" style="height:40px;border-radius:11px;background:#0D3033;border:1px solid #5EEAD4;justify-content:center;gap:5px;font-family:B6;font-size:12.5px;color:#5EEAD4"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Aquecimento</div>
+        <div class="row" style="height:40px;border-radius:11px;background:#0E3145;border:1px solid #38BDF8;justify-content:center;gap:5px;font-family:B6;font-size:12.5px;color:#38BDF8"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Trabalho</div>
+      </div>
+      <div class="foot"><div class="btn-primary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Pronto</div></div></div></div></div>
+
+    <div class="col"><div class="ct">2 · Tabela em painel único (Mais compacta)</div><div class="cs">Reúne cabeçalho, séries e botões "+ Aquecimento / + Trabalho" dentro de um único cartão surface1 — cabem 6+ séries sem rolar.</div><div class="phone"><div class="sb"><span>10:20</span><span>5G · 92%</span></div><div class="content"><div class="row" style="gap:9px;padding:4px 0 8px">
+        <div class="btn-box btn-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div class="num trunc" style="font-size:21px;line-height:1">Ficha B · Pernas (B1)</div>
+      </div>
+      <div class="between" style="gap:8px;margin-top:2px">
+        <div class="num trunc" style="font-size:27px;line-height:1.1">Agachamento livre</div>
+        <span class="tag">Quadríceps</span>
+      </div>
+      <div style="font-size:11px;color:#7EA5BA;margin-top:4px;line-height:1.35">Carga e reps previstas são opcionais — ponto de partida no 1º treino.</div>
+
+      <div class="card" style="overflow:hidden;margin-top:11px">
+        <!-- Table header inside card -->
+        <div style="padding:9px 10px;background:#0A1922;border-bottom:1px solid #1D394A;display:grid;grid-template-columns:78px 1fr 1fr 28px;gap:7px;align-items:center;font-family:B6;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:#7EA5BA">
+          <span>Série</span>
+          <span class="row" style="justify-content:center;gap:2px;color:#38BDF8;text-transform:none;font-size:11px">Peso total <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+          <span style="text-align:center">Reps</span>
+          <span></span>
+        </div>
+        <!-- Rows -->
+        <div style="padding:8px 10px;display:grid;grid-template-columns:78px 1fr 1fr 28px;gap:7px;align-items:center;border-bottom:1px solid #1D394A;">
+            <span style="font-family:B6;font-size:11px;padding:4px 6px;border-radius:7px;text-align:center;background:#0D3033;color:#5EEAD4">Aquec. 1</span>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">40<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">12</div>
+            <div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div><div style="padding:8px 10px;display:grid;grid-template-columns:78px 1fr 1fr 28px;gap:7px;align-items:center;border-bottom:1px solid #1D394A;">
+            <span style="font-family:B6;font-size:11px;padding:4px 6px;border-radius:7px;text-align:center;background:#0E3145;color:#38BDF8">Trab. 1</span>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">85<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">10</div>
+            <div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div><div style="padding:8px 10px;display:grid;grid-template-columns:78px 1fr 1fr 28px;gap:7px;align-items:center;border-bottom:1px solid #1D394A;">
+            <span style="font-family:B6;font-size:11px;padding:4px 6px;border-radius:7px;text-align:center;background:#0E3145;color:#38BDF8">Trab. 2</span>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">85<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">10</div>
+            <div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div><div style="padding:8px 10px;display:grid;grid-template-columns:78px 1fr 1fr 28px;gap:7px;align-items:center;">
+            <span style="font-family:B6;font-size:11px;padding:4px 6px;border-radius:7px;text-align:center;background:#0E3145;color:#38BDF8">Trab. 3</span>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;gap:3px;font-family:B6;font-size:14px">85<span style="font-size:11px;color:#7EA5BA;font-family:B4">kg</span></div>
+            <div class="well" style="height:36px;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:14px;color:#E2F2FC">8</div>
+            <div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#567B90" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          </div>
+        <!-- Integrated add footer -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 10px;background:#0A1922;border-top:1px solid #1D394A">
+          <div class="row" style="height:36px;border-radius:9px;background:#0D3033;border:1px solid rgba(94,234,212,0.45);justify-content:center;gap:5px;font-family:B6;font-size:12px;color:#5EEAD4"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Aquecimento</div>
+          <div class="row" style="height:36px;border-radius:9px;background:#0E3145;border:1px solid rgba(56,189,248,0.45);justify-content:center;gap:5px;font-family:B6;font-size:12px;color:#38BDF8"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Trabalho</div>
+        </div>
+      </div>
+
+      <div class="foot"><div class="btn-primary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Pronto</div></div></div></div></div>
+  </div>
+</body></html>

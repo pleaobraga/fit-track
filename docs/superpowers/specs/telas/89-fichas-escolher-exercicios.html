@@ -1,0 +1,267 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>89 · Fluxo de Fichas — Tela 3: Escolher exercícios</title><style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1175px}
+h1{font-family:B6;font-size:18px;margin:0 0 4px}
+.intro{color:#9BB1C2;font-size:13px;margin:0 0 22px;line-height:1.4}
+.grid{display:flex;gap:22px;flex-wrap:nowrap;align-items:flex-start}
+.col{width:360px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.35;min-height:42px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #1D394A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.sb{height:30px;padding:8px 18px 0;display:flex;justify-content:space-between;font-family:B5;font-size:11.5px;color:#7EA5BA;flex-shrink:0}
+.content{flex:1;padding:6px 18px 14px;display:flex;flex-direction:column;overflow:hidden}
+.num{font-family:BC6;font-variant-numeric:tabular-nums;letter-spacing:-0.015em}
+.row{display:flex;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:13px}
+.well{background:#0A1922;border:1px solid #1D394A;border-radius:11px}
+.tag{background:#193342;color:#C8E3F2;font-family:B5;font-size:10.5px;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.btn-box{background:#10232E;border:1px solid #1D394A;border-radius:11px;height:38px;display:inline-flex;align-items:center;justify-content:center}
+.btn-sq{width:38px}
+.btn-primary{height:48px;border-radius:14px;background:#0284C7;color:#FFFFFF;font-family:B6;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px}
+.foot{margin:auto -18px -14px;padding:12px 18px 14px;border-top:1px solid #1D394A;background:#07131A}
+</style></head><body>
+  <h1>89 · Fluxo de cadastrar ficha — Tela 3: Escolher exercícios (ExercisePickerScreen)</h1>
+  <p class="intro">Usada ao adicionar exercícios na ficha e também ao adicionar/trocar no treino. Antes (v1.3.2) lado a lado com 2 opções integradas ao novo visual tátil.</p>
+  <div class="grid">
+    <div class="col"><div class="ct">Antes · Atual (v1.3.2)</div><div class="cs">Lista plana só com divisórias finas, chip de filtro azul cheio competindo com o botão do rodapé e itens selecionados pouco destacados.</div><div class="phone"><div class="sb"><span>10:19</span><span>5G · 92%</span></div><div class="content"><div class="row" style="gap:9px;padding:4px 0 8px">
+        <div class="btn-box btn-sq" style="background:transparent;border-color:#2B5066"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div class="num" style="font-size:23px;line-height:1">Adicionar exercício</div>
+      </div>
+      <div class="row" style="height:40px;padding:0 11px;gap:8px;border-radius:11px;background:#10232E;color:#7EA5BA;font-size:13px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Buscar exercício</span></div>
+      
+  <div class="row" style="gap:6px;margin:10px 0;overflow:hidden">
+    <span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#10232E;color:#C8E3F2;">Todos</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0284C7;color:#FFFFFF;font-family:B6;">Costas</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#10232E;color:#C8E3F2;">Bíceps</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#10232E;color:#C8E3F2;">Peito</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#10232E;color:#C8E3F2;">Quadríceps</span>
+  </div>
+      <div style="flex:1">
+        
+          <div class="between" style="padding:11px 0;gap:10px;border-bottom:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#7EA5BA">Puxada frontal</span>
+                <span class="tag" style="opacity:.5">Costas</span>
+              </div>
+              <div style="font-size:11px;color:#7EA5BA;margin-top:2px">já está nesta ficha</div>
+            </div>
+            
+          </div>
+          <div class="between" style="padding:11px 0;gap:10px;border-bottom:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Remada baixa</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;background:#0284C7;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div>
+          <div class="between" style="padding:11px 0;gap:10px;border-bottom:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Remada unilateral</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;background:#0284C7;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div>
+          <div class="between" style="padding:11px 0;gap:10px;border-bottom:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Pulldown na polia</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div>
+          <div class="between" style="padding:11px 0;gap:10px;border-bottom:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Barra fixa</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div>
+          <div class="between" style="padding:11px 0;gap:10px;border-bottom:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Crucifixo inverso</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div>
+          <div class="between" style="padding:11px 0;gap:10px;border-bottom:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Encolhimento</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div>
+      </div>
+      <div class="foot"><div class="btn-primary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Adicionar 2 exercícios</div></div></div></div></div>
+
+    <div class="col"><div class="ct">1 · Cartões táteis com destaque na seleção (Recomendada)</div><div class="cs">Itens selecionados ganham borda e leve brilho azul; itens já na ficha ficam numa pílula "Na ficha" discreta; filtro não briga com o CTA.</div><div class="phone"><div class="sb"><span>10:19</span><span>5G · 92%</span></div><div class="content"><div class="between" style="padding:4px 0 8px">
+        <div class="row" style="gap:9px">
+          <div class="btn-box btn-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+          <div class="num" style="font-size:23px;line-height:1">Adicionar exercício</div>
+        </div>
+        <span style="font-family:B6;font-size:11px;padding:3px 9px;border-radius:99px;background:#0E3145;color:#38BDF8">2 selec.</span>
+      </div>
+      <div class="well row" style="height:40px;padding:0 11px;gap:8px;font-size:13px;color:#7EA5BA"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Buscar exercício</span></div>
+      
+  <div class="row" style="gap:6px;margin:10px 0;overflow:hidden">
+    <span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Todos</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0E3145;border:1px solid #38BDF8;color:#38BDF8;font-family:B6;">Costas</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Bíceps</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Peito</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Quadríceps</span>
+  </div>
+      <div style="display:flex;flex-direction:column;gap:7px;flex:1">
+        <div class="between" style="padding:10px 12px;gap:10px;border-radius:13px;background:#0A1922;border:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#7EA5BA">Puxada frontal</span>
+                <span class="tag" style="opacity:.5">Costas</span>
+              </div>
+              <div style="font-size:11px;color:#567B90;margin-top:2px">já está nesta ficha</div>
+            </div>
+            <span style="font-family:B5;font-size:10.5px;padding:2px 7px;border-radius:6px;background:#10232E;border:1px solid #1D394A;color:#567B90">Na ficha</span>
+          </div><div class="between" style="padding:10px 12px;gap:10px;border-radius:13px;background:#0E3145;border:1px solid #38BDF8">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Remada baixa</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;background:#0284C7;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div><div class="between" style="padding:10px 12px;gap:10px;border-radius:13px;background:#0E3145;border:1px solid #38BDF8">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Remada unilateral</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;background:#0284C7;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div><div class="between" style="padding:10px 12px;gap:10px;border-radius:13px;background:#10232E;border:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Pulldown na polia</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div><div class="between" style="padding:10px 12px;gap:10px;border-radius:13px;background:#10232E;border:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Barra fixa</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div><div class="between" style="padding:10px 12px;gap:10px;border-radius:13px;background:#10232E;border:1px solid #1D394A">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13.5px;color:#F0F9FF">Crucifixo inverso</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div>
+      </div>
+      <div class="foot"><div class="btn-primary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Adicionar 2 exercícios</div></div></div></div></div>
+
+    <div class="col"><div class="ct">2 · Painel contínuo compacto (Cabem mais itens)</div><div class="cs">Agrupa os exercícios num cartão surface1 contínuo — destaca os selecionados em azul suave e exibe 7+ itens de uma vez.</div><div class="phone"><div class="sb"><span>10:19</span><span>5G · 92%</span></div><div class="content"><div class="between" style="padding:4px 0 8px">
+        <div class="row" style="gap:9px">
+          <div class="btn-box btn-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+          <div class="num" style="font-size:23px;line-height:1">Adicionar exercício</div>
+        </div>
+        <span style="font-family:B6;font-size:11px;padding:3px 9px;border-radius:99px;background:#0E3145;color:#38BDF8">2 selec.</span>
+      </div>
+      <div class="well row" style="height:40px;padding:0 11px;gap:8px;font-size:13px;color:#7EA5BA"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Buscar exercício</span></div>
+      
+  <div class="row" style="gap:6px;margin:10px 0;overflow:hidden">
+    <span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Todos</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0E3145;border:1px solid #38BDF8;color:#38BDF8;font-family:B6;">Costas</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Bíceps</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Peito</span><span style="padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Quadríceps</span>
+  </div>
+      <div class="card" style="overflow:hidden;border-radius:14px">
+        <div class="between" style="padding:10px 12px;gap:10px;background:#0A1922;border-bottom:1px solid #1D394A;">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13px;color:#7EA5BA">Puxada frontal</span>
+                <span class="tag" style="opacity:.5">Costas</span>
+              </div>
+              <div style="font-size:10.5px;color:#567B90;margin-top:1px">já está nesta ficha</div>
+            </div>
+            
+          </div><div class="between" style="padding:10px 12px;gap:10px;background:#0E3145;border-bottom:1px solid #1D394A;">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">Remada baixa</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;background:#0284C7;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div><div class="between" style="padding:10px 12px;gap:10px;background:#0E3145;border-bottom:1px solid #1D394A;">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">Remada unilateral</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;background:#0284C7;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div><div class="between" style="padding:10px 12px;gap:10px;background:#10232E;border-bottom:1px solid #1D394A;">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">Pulldown na polia</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div><div class="between" style="padding:10px 12px;gap:10px;background:#10232E;border-bottom:1px solid #1D394A;">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">Barra fixa</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div><div class="between" style="padding:10px 12px;gap:10px;background:#10232E;border-bottom:1px solid #1D394A;">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">Crucifixo inverso</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div><div class="between" style="padding:10px 12px;gap:10px;background:#10232E;">
+            <div style="min-width:0;flex:1">
+              <div class="row" style="gap:7px">
+                <span class="trunc" style="font-family:B6;font-size:13px;color:#F0F9FF">Encolhimento</span>
+                <span class="tag" style="">Costas</span>
+              </div>
+              
+            </div>
+            <div style="width:23px;height:23px;border-radius:12px;border:2px solid #3C6982;flex-shrink:0"></div>
+          </div>
+      </div>
+      <div class="foot"><div class="btn-primary"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Adicionar 2 exercícios</div></div></div></div></div>
+  </div>
+</body></html>

@@ -580,7 +580,7 @@ describe('LogSetScreen', () => {
     const load = within(screen.getByTestId('load-column'));
     const reps = within(screen.getByTestId('reps-column'));
     // The load: the difference, the number with "kg", then the load type, centred under them.
-    expect(load.getByTestId('load-diff')).toBeOnTheScreen();
+    expect(load.getByTestId('load-diff', hidden)).toBeOnTheScreen();
     expect(load.getByText('kg')).toBeOnTheScreen();
     expect(load.getByRole('button', { name: 'Tipo de carga: peso total' })).toBeOnTheScreen();
     // The reps: the number with the selector of the measure; no load type.
@@ -596,19 +596,19 @@ describe('LogSetScreen', () => {
     await renderLogSet(setup);
 
     // The first set is the same as last time: no difference anywhere.
-    expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('diff-down')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-up', hidden)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-down', hidden)).not.toBeOnTheScreen();
     expect(screen.getByLabelText('Carga, 25 kg, toque para digitar')).toBeOnTheScreen();
 
     await stepValue('Aumentar carga');
     await stepValue('Diminuir repetições');
 
-    const load = within(screen.getByTestId('load-diff'));
-    expect(load.getByTestId('diff-up')).toHaveStyle({ borderBottomColor: colors.up });
-    expect(load.getByText('2,5 kg')).toHaveStyle({ color: colors.up });
-    const reps = within(screen.getByTestId('reps-diff'));
-    expect(reps.getByTestId('diff-down')).toHaveStyle({ borderTopColor: colors.danger });
-    expect(reps.getByText('1 rep')).toHaveStyle({ color: colors.danger });
+    const load = within(screen.getByTestId('load-diff', hidden));
+    expect(load.getByTestId('diff-up', hidden)).toHaveStyle({ borderBottomColor: colors.up });
+    expect(load.getByText('2,5 kg', hidden)).toHaveStyle({ color: colors.up });
+    const reps = within(screen.getByTestId('reps-diff', hidden));
+    expect(reps.getByTestId('diff-down', hidden)).toHaveStyle({ borderTopColor: colors.danger });
+    expect(reps.getByText('1 rep', hidden)).toHaveStyle({ color: colors.danger });
     expect(
       screen.getByLabelText('Carga, 27,5 kg, 2,5 kg a mais que na última vez, toque para digitar'),
     ).toBeOnTheScreen();
@@ -628,13 +628,13 @@ describe('LogSetScreen', () => {
 
     await stepValue('Aumentar repetições');
     await stepValue('Aumentar repetições');
-    expect(screen.getByText('2 reps')).toBeOnTheScreen();
-    expect(screen.getByTestId('diff-up')).toBeOnTheScreen();
+    expect(screen.getByText('2 reps', hidden)).toBeOnTheScreen();
+    expect(screen.getByTestId('diff-up', hidden)).toBeOnTheScreen();
 
     await stepValue('Diminuir repetições');
     await stepValue('Diminuir repetições');
-    expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('reps-diff')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-up', hidden)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('reps-diff', hidden)).not.toBeOnTheScreen();
   });
 
   it('shows the difference to the last time only once OK has put the number on the card', async () => {
@@ -644,12 +644,14 @@ describe('LogSetScreen', () => {
     await press('Carga, 25 kg, toque para digitar');
     for (const key of ['3', '0']) await press(key);
     // The edit screen has no difference on it, and the card is behind it, not drawn.
-    expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
-    expect(screen.queryByText('5 kg')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-up', hidden)).not.toBeOnTheScreen();
+    expect(screen.queryByText('5 kg', hidden)).not.toBeOnTheScreen();
 
     await press('OK');
-    expect(within(screen.getByTestId('load-diff')).getByText('5 kg')).toBeOnTheScreen();
-    expect(screen.getByTestId('diff-up')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('load-diff', hidden)).getByText('5 kg', hidden),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('diff-up', hidden)).toBeOnTheScreen();
   });
 
   it('shows no difference on the first time of an exercise, whatever the numbers', async () => {
@@ -658,9 +660,9 @@ describe('LogSetScreen', () => {
 
     expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
     await stepValue('Aumentar carga');
-    expect(screen.queryByTestId('diff-up')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('diff-down')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('load-diff')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-up', hidden)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('diff-down', hidden)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('load-diff', hidden)).not.toBeOnTheScreen();
   });
 
   it('types a load on the number pad and confirms it with OK', async () => {
@@ -709,6 +711,101 @@ describe('LogSetScreen', () => {
     expect(typed()).toHaveTextContent('9');
   });
 
+  describe('a double tap across the switch of screens', () => {
+    // The screen switch ignores touches for ACTION_CHANGE_GUARD_MS: the second tap of a double tap
+    // lands on whatever the other screen has under the finger.
+    let now = 50_000;
+    beforeEach(() => {
+      now = 50_000;
+      footTime.mockImplementation(() => now);
+    });
+
+    it('ignores the pad, the step buttons and the back button for 500 ms after the edit screen opens', async () => {
+      await renderLogSet(fixture());
+      now += 10_000;
+      await press('Repetições, 12, toque para digitar');
+
+      now += 100;
+      await press('3');
+      await press('Aumentar repetições');
+      await press('Voltar sem guardar');
+      await press('OK');
+      // Still on the edit screen, with the number as it was.
+      expect(typed()).toHaveTextContent('12');
+      expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
+
+      now += ACTION_CHANGE_GUARD_MS - 100 - 1;
+      await press('3');
+      expect(typed()).toHaveTextContent('12');
+
+      now += 1;
+      await press('3');
+      expect(typed()).toHaveTextContent('3');
+    });
+
+    it('ignores the set screen for 500 ms after OK closes the edit screen', async () => {
+      await renderLogSet(fixture());
+      now += 10_000;
+      await press('Repetições, 12, toque para digitar');
+      now += 10_000;
+      await press('OK');
+
+      now += 100;
+      await press('Menu do exercício');
+      await press('Repetições, 12, toque para digitar');
+      await press('Medida desta série: repetições');
+      await press('Resumo do treino');
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(screen.queryByText('Ajustes do aparelho')).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'OK' })).not.toBeOnTheScreen();
+      expect(screen.queryByText('Como medir esta série')).not.toBeOnTheScreen();
+
+      now += ACTION_CHANGE_GUARD_MS;
+      await press('Resumo do treino');
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores "Resumo do treino" for 500 ms after the back button closes the edit screen, so the second tap does not leave', async () => {
+      await renderLogSet(fixture());
+      now += 10_000;
+      await press('Repetições, 12, toque para digitar');
+      now += 10_000;
+      await press('Voltar sem guardar');
+
+      now += 100;
+      await press('Resumo do treino');
+      expect(mockBack).not.toHaveBeenCalled();
+
+      now += ACTION_CHANGE_GUARD_MS - 100 - 1;
+      await press('Resumo do treino');
+      expect(mockBack).not.toHaveBeenCalled();
+
+      now += 1;
+      await press('Resumo do treino');
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores "Resumo do treino" for 500 ms after the hardware back closes the edit screen', async () => {
+      const addListener = jest.spyOn(BackHandler, 'addEventListener');
+      await renderLogSet(fixture());
+      now += 10_000;
+      await press('Repetições, 12, toque para digitar');
+      now += 10_000;
+      const handlers = addListener.mock.calls.map(([, handler]) => handler);
+      await act(async () => {
+        handlers[handlers.length - 1]?.({ type: 'hardwareBackPress', timeStamp: 0 });
+      });
+
+      now += 100;
+      await press('Resumo do treino');
+      expect(mockBack).not.toHaveBeenCalled();
+      now += ACTION_CHANGE_GUARD_MS;
+      await press('Resumo do treino');
+      expect(mockBack).toHaveBeenCalledTimes(1);
+      addListener.mockRestore();
+    });
+  });
+
   describe('leaving the edit screen without keeping the number', () => {
     it('does it on the hardware back button, which the screen takes only while the edit screen is open', async () => {
       const addListener = jest.spyOn(BackHandler, 'addEventListener');
@@ -729,6 +826,29 @@ describe('LogSetScreen', () => {
       expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Resumo do treino' })).toBeOnTheScreen();
       expect(mockBack).not.toHaveBeenCalled();
+      addListener.mockRestore();
+    });
+
+    it('takes the hardware back listener off when the edit screen closes, and when the screen goes away', async () => {
+      const addListener = jest.spyOn(BackHandler, 'addEventListener');
+      const first = await renderLogSet(fixture());
+      await press('Repetições, 12, toque para digitar');
+      const subscription = addListener.mock.results[0]?.value as { remove: () => void };
+      const remove = jest.spyOn(subscription, 'remove');
+      await press('OK');
+      expect(remove).toHaveBeenCalledTimes(1);
+
+      await press('Repetições, 12, toque para digitar');
+      const second = addListener.mock.results[1]?.value as { remove: () => void };
+      const removeSecond = jest.spyOn(second, 'remove');
+      await press('Voltar sem guardar');
+      expect(removeSecond).toHaveBeenCalledTimes(1);
+
+      await press('Repetições, 12, toque para digitar');
+      const third = addListener.mock.results[2]?.value as { remove: () => void };
+      const removeThird = jest.spyOn(third, 'remove');
+      await first.unmount();
+      expect(removeThird).toHaveBeenCalledTimes(1);
       addListener.mockRestore();
     });
 
@@ -3471,8 +3591,12 @@ describe('LogSetScreen: sets measured by time', () => {
     await markByTyping('5', '5');
 
     expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
-    expect(within(screen.getByTestId('seconds-diff')).getByTestId('diff-up')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('seconds-diff')).getByText('0:05')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('seconds-diff', hidden)).getByTestId('diff-up', hidden),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('seconds-diff', hidden)).getByText('0:05', hidden),
+    ).toBeOnTheScreen();
     expect(
       screen.getByLabelText('Tempo, 55 s, 5 segundos a mais que na última vez, toque para digitar'),
     ).toBeOnTheScreen();
@@ -3482,7 +3606,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await renderLogSet(timedFixture());
     await markByTyping('3', '0');
     expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('seconds-diff')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('seconds-diff', hidden)).not.toBeOnTheScreen();
   });
 
   it('drops the running stopwatch when leaving for the summary or another exercise', async () => {

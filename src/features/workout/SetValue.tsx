@@ -32,8 +32,10 @@ const DIFF_MAX_FONT_SCALE = 1;
 const DIFF_ROOM = 20;
 /**
  * How far the number may shrink to fit its half. At 360 dp the half is 140 wide: "44:44" is 96,0 at
- * 46 pt and its "min ⌄" selector is about 53 with the 6 before it, so the number gets 81 and shrinks to
- * 0,84. At a system font of 1,3x the number is 125 wide and needs 0,65, so 0,6 keeps it on one line.
+ * 46 pt and its "min ⌄" selector is about 52 with the 6 before it, so the number gets 82 and shrinks
+ * to 0,85. At a system font of 1,3x the number is 124,8 wide and the selector, capped at 1,15x
+ * (`UnitSelector`), is about 56 with the 6 before it: the number gets 78 and needs 0,63, so 0,6
+ * keeps it on one line.
  */
 const MIN_NUMBER_SCALE = 0.6;
 
@@ -70,7 +72,13 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
 
   return (
     <View testID={`${mode}-column`} style={styles.column}>
-      <View testID={`${mode}-diff-room`} style={styles.diffRoom}>
+      <View
+        testID={`${mode}-diff-room`}
+        // It is in the label of the number: read apart, it would be said twice, and without "a mais".
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        style={styles.diffRoom}
+      >
         {diff ? (
           <View testID={`${mode}-diff`} style={styles.diff}>
             <DiffTriangle direction={diff.direction} />
@@ -130,7 +138,8 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
 
 const styles = StyleSheet.create({
   // Half of the card, its contents centred in it; `minWidth: 0` lets the half be narrower than what it holds.
-  column: { flex: 1, minWidth: 0, alignItems: 'center' },
+  // Both halves have the same width whatever they hold: a wide number shrinks instead of pushing.
+  column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignItems: 'center' },
   diffRoom: { minHeight: DIFF_ROOM, justifyContent: 'center', alignItems: 'center' },
   diff: {
     flexDirection: 'row',

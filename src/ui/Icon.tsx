@@ -117,7 +117,7 @@ type Props = {
 };
 
 export function Icon({ name, size = 22, color = colors.text, testID }: Props) {
-  if (name === 'pause') return <PauseIcon size={size} color={color} />;
+  if (name === 'pause') return <PauseIcon size={size} color={color} testID={testID} />;
   const Glyph = icons[name];
   return <Glyph size={size} color={color} strokeWidth={1.8} testID={testID} />;
 }

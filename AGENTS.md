@@ -46,6 +46,8 @@ The current release is `v1.3.2` (versionCode 12). See "Project status" in `READM
   - **Exercises flow UI/UX redesign (`telas/93`–`94`)** is **fully decided**:
     - Tela 1 · Lista de exercícios (`93`): **decided** (**Option 1** — `surface0` search, global `89` tinted filter chips, `surface1` + `line1` exercise cards without chevron, group tag on right, calendar icon + last-done date, polished `Exercícios arquivados` row).
     - Tela 2 · Novo / Editar exercício (`94`): **decided** (**Option 2** — Card 1 groups `Nome` + `Grupo muscular` with `89` tinted chips and dashed `+ Outro`; Card 2 groups `Como se mede` + `Tipo de carga` in recessed `Segmented` controls; `UsedInNote` in `surface0` + `line1` with info icon when editing).
+  - **Settings UI/UX redesign (`telas/95`)** is **fully decided**:
+    - Configurações (`95`): **decided** (**Option 1** — grouped `surface1` + `line1` cards with colored icon tiles for `Treino`, `Aparência` (Theme opening sheet as today), and `Sobre` (`Copiar` on error log), plus `surface0` + `line1` local-data notice).
 
 ## How the user works (keep to it)
 

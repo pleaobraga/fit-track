@@ -107,6 +107,7 @@ Atualizado em 30/11/2026.
 | [92-fichas-series-opcao2-fixos](92-fichas-series-opcao2-fixos.html) | Tela 4 (Séries previstas) em painel único com "✓ Pronto" no topo e "+ Aquecimento" / "+ Trabalho" fixos no rodapé do cartão | Decidido: 2C (próxima entrega) |
 | [93-exercicios-lista](93-exercicios-lista.html) | Fluxo de exercícios · Tela 1 (Lista de exercícios): cartões táteis limpos sem seta, chips de filtro tingidos (padrão 89), ícone de calendário na última data e linha de arquivados polida | Decidido: opção 1 (próxima entrega) |
 | [94-exercicios-form](94-exercicios-form.html) | Fluxo de exercícios · Tela 2 (Novo / Editar exercício): cartão 1 com Nome + Grupo muscular (chips da 89 + "+ Outro" tracejado), cartão 2 com Como se mede + Tipo de carga em Segmented rebaixado, e caixa de uso | Decidido: opção 2 (próxima entrega) |
+| [95-configuracoes](95-configuracoes.html) | Configurações: seções Treino, Aparência e Sobre agrupadas em cartões `surface1` + `line1` com tiles de ícone coloridos, Tema abrindo folha como hoje e aviso inferior em `surface0` | Decidido: opção 1 (próxima entrega) |
 
 Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
 

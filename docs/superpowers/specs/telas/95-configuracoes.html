@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>95 · Configurações</title><style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1175px}
+h1{font-family:B6;font-size:18px;margin:0 0 4px}
+.intro{color:#9BB1C2;font-size:13px;margin:0 0 22px;line-height:1.4}
+.grid{display:flex;gap:22px;flex-wrap:nowrap;align-items:flex-start}
+.col{width:360px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.35;min-height:42px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #1D394A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.sb{height:30px;padding:8px 18px 0;display:flex;justify-content:space-between;font-family:B5;font-size:11.5px;color:#7EA5BA;flex-shrink:0}
+.content{flex:1;padding:6px 18px 14px;display:flex;flex-direction:column;overflow:hidden}
+.num{font-family:BC6;font-variant-numeric:tabular-nums;letter-spacing:-0.015em}
+.row{display:flex;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:15px}
+.well{background:#0A1922;border:1px solid #1D394A;border-radius:11px}
+.btn-box{background:#10232E;border:1px solid #1D394A;border-radius:11px;height:38px;display:inline-flex;align-items:center;justify-content:center}
+.btn-sq{width:38px}
+.sec-lbl{font-family:B6;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#7EA5BA;margin:11px 2px 5px}
+</style></head><body>
+  <h1>95 · Configurações (SettingsScreen)</h1>
+  <p class="intro">Antes (v1.3.2, linhas soltas sem agrupamento nem ícones) lado a lado com 2 propostas em cartões táteis com ícones: (1) Tema em folha como hoje, ou (2) Seletor visual de Tema direto na tela.</p>
+  <div class="grid">
+    <div class="col"><div class="ct">Antes · Atual (v1.3.2)</div><div class="cs">Linhas planas separadas só por divisórias finas, sem ícones e sem agrupamento em cartões.</div><div class="phone"><div class="sb"><span>10:30</span><span>5G · 91%</span></div><div class="content"><div class="row" style="gap:9px;padding:4px 0 6px">
+        <div class="btn-box btn-sq" style="background:transparent;border-color:#2B5066"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div class="num" style="font-size:24px;line-height:1">Configurações</div>
+      </div>
+      <div style="font-size:11px;color:#7EA5BA;margin:10px 0 4px">Estimativa de duração</div>
+      <div class="between" style="padding:9px 0;border-bottom:1px solid #1D394A"><div><div style="font-size:13.5px">Tempo por série</div><div style="font-size:11px;color:#7EA5BA">duração média de uma série</div></div><div class="row" style="gap:5px"><span class="num" style="font-size:17px">1 min</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+      <div class="between" style="padding:9px 0;border-bottom:1px solid #1D394A"><div><div style="font-size:13.5px">Descanso padrão</div><div style="font-size:11px;color:#7EA5BA">quando a ficha não define</div></div><div class="row" style="gap:5px"><span class="num" style="font-size:17px">02:00</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+      <div style="font-size:11px;color:#7EA5BA;margin:12px 0 4px">Registro de séries</div>
+      <div class="between" style="padding:9px 0;border-bottom:1px solid #1D394A"><div><div style="font-size:13.5px">Passo da carga</div><div style="font-size:11px;color:#7EA5BA">dos botões de mais e menos</div></div><div class="row" style="gap:5px"><span class="num" style="font-size:17px">2,5 kg</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+      <div style="font-size:11px;color:#7EA5BA;margin:12px 0 4px">Aparência</div>
+      <div class="between" style="padding:9px 0;border-bottom:1px solid #1D394A"><div><div style="font-size:13.5px">Tema</div><div style="font-size:11px;color:#7EA5BA">cores do aplicativo</div></div><div class="row" style="gap:5px"><span style="width:9px;height:9px;border-radius:5px;background:#0284C7"></span><span style="width:9px;height:9px;border-radius:5px;background:#0F766E"></span><span style="font-family:B6;font-size:14px">Oceano</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+      <div style="font-size:11px;color:#7EA5BA;margin:12px 0 4px">Sobre</div>
+      <div class="between" style="padding:9px 0;border-bottom:1px solid #1D394A"><div style="font-size:13.5px">Versão do app</div><span class="num" style="font-size:16px;color:#7EA5BA">1.3.2</span></div>
+      <div class="between" style="padding:9px 0;border-bottom:1px solid #1D394A"><div><div style="font-size:13.5px">Registro de erros</div><div style="font-size:11px;color:#7EA5BA">os últimos erros que o app encontrou</div></div><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
+      <div style="background:#10232E;border-radius:11px;padding:10px 12px;margin-top:12px;display:flex;gap:8px;font-size:11px;color:#C8E3F2;line-height:1.35"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>Seus dados ficam só neste aparelho. Ainda não há backup: se o celular for perdido ou restaurado, o histórico vai junto.</span></div></div></div></div>
+
+    <div class="col"><div class="ct">1 · Cartões agrupados com ícones (Tema em folha)</div><div class="cs">Agrupa Treino, Aparência e Sobre em cartões surface1 + line1 com tiles de ícone coloridos; tudo cabe sem rolar.</div><div class="phone"><div class="sb"><span>10:30</span><span>5G · 91%</span></div><div class="content"><div class="row" style="gap:9px;padding:4px 0 4px">
+        <div class="btn-box btn-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div class="num" style="font-size:24px;line-height:1">Configurações</div>
+      </div>
+      <div class="sec-lbl">Treino</div>
+      <div class="card" style="overflow:hidden">
+        
+  <div class="between" style="padding:10px 12px;gap:10px;border-bottom:1px solid #1D394A;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#0E3145;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Tempo por série</div>
+        <div class="trunc" style="font-size:11px;color:#7EA5BA;margin-top:1px">duração média de uma série</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span class="num" style="font-size:16px;color:#F0F9FF">1 min</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+        
+  <div class="between" style="padding:10px 12px;gap:10px;border-bottom:1px solid #1D394A;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#0D3033;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Descanso padrão</div>
+        <div class="trunc" style="font-size:11px;color:#7EA5BA;margin-top:1px">quando a ficha não define</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span class="num" style="font-size:16px;color:#F0F9FF">02:00</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+        
+  <div class="between" style="padding:10px 12px;gap:10px;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#0E3145;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M4 9v6M20 9v6M7 7v10M17 7v10"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Passo da carga</div>
+        <div class="trunc" style="font-size:11px;color:#7EA5BA;margin-top:1px">dos botões de mais e menos</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span class="num" style="font-size:16px;color:#F0F9FF">2,5 kg</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+      </div>
+      <div class="sec-lbl">Aparência</div>
+      <div class="card" style="overflow:hidden">
+        
+  <div class="between" style="padding:10px 12px;gap:10px;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#0D3033;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Tema</div>
+        <div class="trunc" style="font-size:11px;color:#7EA5BA;margin-top:1px">cores do aplicativo</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span style="width:10px;height:10px;border-radius:5px;background:#0284C7"></span><span style="width:10px;height:10px;border-radius:5px;background:#0F766E"></span><span style="font-family:B6;font-size:13.5px">Oceano</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+      </div>
+      <div class="sec-lbl">Sobre</div>
+      <div class="card" style="overflow:hidden">
+        
+  <div class="between" style="padding:10px 12px;gap:10px;border-bottom:1px solid #1D394A;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#193342;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Versão do app</div>
+        
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span class="num" style="font-size:15px;color:#7EA5BA">1.3.2</span></div>
+  </div>
+        
+  <div class="between" style="padding:10px 12px;gap:10px;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#193342;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Registro de erros</div>
+        <div class="trunc" style="font-size:11px;color:#7EA5BA;margin-top:1px">copiar últimos erros encontrados</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span style="font-family:B6;font-size:11.5px;color:#38BDF8">Copiar</span></div>
+  </div>
+      </div>
+      
+  <div class="well row" style="padding:10px 12px;gap:10px;margin-top:11px;align-items:flex-start;border-radius:12px">
+    <div style="width:26px;height:26px;border-radius:7px;background:#0E3145;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+    <div style="font-size:11px;color:#C8E3F2;line-height:1.4">Seus dados ficam só neste aparelho. Ainda não há backup: se o celular for perdido ou restaurado, o histórico vai junto.</div>
+  </div></div></div></div>
+
+    <div class="col"><div class="ct">2 · Cartões com ícones + Tema direto na tela (Recomendada)</div><div class="cs">Troca o tema em 1 toque direto na tela (cartões visuais Oceano vs Clássico com prévia real das cores), sem precisar abrir outra folha.</div><div class="phone"><div class="sb"><span>10:30</span><span>5G · 91%</span></div><div class="content"><div class="row" style="gap:9px;padding:4px 0 4px">
+        <div class="btn-box btn-sq"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F0F9FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></div>
+        <div class="num" style="font-size:24px;line-height:1">Configurações</div>
+      </div>
+      <div class="sec-lbl">Treino</div>
+      <div class="card" style="overflow:hidden">
+        
+  <div class="between" style="padding:10px 12px;gap:10px;border-bottom:1px solid #1D394A;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#0E3145;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Tempo por série</div>
+        <div class="trunc" style="font-size:11px;color:#7EA5BA;margin-top:1px">duração média de uma série</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span class="num" style="font-size:16px;color:#F0F9FF">1 min</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+        
+  <div class="between" style="padding:10px 12px;gap:10px;border-bottom:1px solid #1D394A;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#0D3033;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Descanso padrão</div>
+        <div class="trunc" style="font-size:11px;color:#7EA5BA;margin-top:1px">quando a ficha não define</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span class="num" style="font-size:16px;color:#F0F9FF">02:00</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+        
+  <div class="between" style="padding:10px 12px;gap:10px;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#0E3145;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M4 9v6M20 9v6M7 7v10M17 7v10"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Passo da carga</div>
+        <div class="trunc" style="font-size:11px;color:#7EA5BA;margin-top:1px">dos botões de mais e menos</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span class="num" style="font-size:16px;color:#F0F9FF">2,5 kg</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+  </div>
+      </div>
+      <div class="sec-lbl">Aparência · Tema</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div style="padding:10px 11px;border-radius:14px;background:#0E3145;border:1.5px solid #38BDF8">
+          <div class="between">
+            <div class="row" style="gap:5px"><span style="width:14px;height:14px;border-radius:7px;background:#07131A;border:1px solid #2B5066"></span><span style="width:14px;height:14px;border-radius:7px;background:#0284C7"></span><span style="width:14px;height:14px;border-radius:7px;background:#5EEAD4"></span></div>
+            <span style="width:18px;height:18px;border-radius:9px;background:#0A1922;display:flex;align-items:center;justify-content:center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+          </div>
+          <div style="font-family:B6;font-size:13.5px;color:#38BDF8;margin-top:7px">Oceano</div>
+          <div style="font-size:10.5px;color:#C8E3F2">Azul-marinho e turquesa</div>
+        </div>
+        <div class="card" style="padding:10px 11px;border-radius:14px">
+          <div class="row" style="gap:5px"><span style="width:14px;height:14px;border-radius:7px;background:#000;border:1px solid #3A3B40"></span><span style="width:14px;height:14px;border-radius:7px;background:#F2B824"></span><span style="width:14px;height:14px;border-radius:7px;background:#5B9BF0"></span></div>
+          <div style="font-family:B6;font-size:13.5px;color:#F0F9FF;margin-top:7px">Clássico</div>
+          <div style="font-size:10.5px;color:#7EA5BA">Preto, amarelo e azul</div>
+        </div>
+      </div>
+      <div class="sec-lbl">Sobre</div>
+      <div class="card" style="overflow:hidden">
+        
+  <div class="between" style="padding:10px 12px;gap:10px;border-bottom:1px solid #1D394A;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#193342;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Versão do app</div>
+        
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span class="num" style="font-size:15px;color:#7EA5BA">1.3.2</span></div>
+  </div>
+        
+  <div class="between" style="padding:10px 12px;gap:10px;">
+    <div class="row" style="gap:10px;min-width:0;flex:1">
+      <div style="width:30px;height:30px;border-radius:8px;background:#193342;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C8E3F2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div>
+      <div style="min-width:0;flex:1">
+        <div class="trunc" style="font-family:B5;font-size:13px">Registro de erros</div>
+        <div class="trunc" style="font-size:11px;color:#7EA5BA;margin-top:1px">copiar últimos erros encontrados</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;flex-shrink:0"><span style="font-family:B6;font-size:11.5px;color:#38BDF8">Copiar</span></div>
+  </div>
+      </div>
+      
+  <div class="well row" style="padding:10px 12px;gap:10px;margin-top:11px;align-items:flex-start;border-radius:12px">
+    <div style="width:26px;height:26px;border-radius:7px;background:#0E3145;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+    <div style="font-size:11px;color:#C8E3F2;line-height:1.4">Seus dados ficam só neste aparelho. Ainda não há backup: se o celular for perdido ou restaurado, o histórico vai junto.</div>
+  </div></div></div></div>
+  </div>
+</body></html>

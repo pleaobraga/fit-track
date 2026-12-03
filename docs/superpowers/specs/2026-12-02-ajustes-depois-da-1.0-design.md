@@ -119,6 +119,10 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 - **Tela 1 · Lista de exercícios** (telas/93): adota **Opção 1** (alinhada ao padrão da tela 89) — cabeçalho `Exercícios` + `+ Novo`, busca em `surface0` + `line1`, filtros por grupo muscular no padrão global tingido (`89`), cada exercício em cartão tátil `surface1` + `line1` sem seta repetida (nome à esquerda, tag de grupo à direita, e `📅 Última vez em DD/MM` quando já feito), e linha `Exercícios arquivados` no mesmo estilo `surface0` + `line1` com ícone de arquivo e contador da tela 86. (decidido pelo usuário em 03/12/2026: "vamos de 1 o que ja foi definido antes vamos fazer igual")
 - **Tela 2 · Novo / Editar exercício** (telas/94): adota **Opção 2** — cabeçalho tátil com `‹`, `•••` (`Arquivar`, ao editar) e `✓ Salvar`; **Cartão 1 (Identificação)** reunindo `Nome do exercício` + `Grupo muscular` com os chips tingidos da `89` e `+ Outro` tracejado; **Cartão 2 (Registro)** reunindo `Como se mede` (`Repetições` | `Tempo`) e `Tipo de carga` (`Peso total` | `Cada lado`) em controles `Segmented` rebaixados (`surface0`/`surface2`, sem brigar com o `✓ Salvar`); e, ao editar, caixa `UsedInNote` em `surface0` + `line1` com ícone informativo (e a nota de arquivar abaixo). (decidido pelo usuário em 03/12/2026: "prefiro a 2")
 
+### Redesenho visual de Configurações (tela 95 — decidido antes de implementar)
+
+- **Configurações** (telas/95): adota **Opção 1** — agrupa as opções em 3 cartões `surface1` + `line1` com divisórias finas internas e tiles de ícones coloridos: **Treino** (`Tempo por série`, `Descanso padrão`, `Passo da carga`), **Aparência** (`Tema` com prévia das duas cores e abrindo a folha de seleção como hoje) e **Sobre** (`Versão do app` e `Registro de erros` com ação `Copiar`), seguidos do aviso de dados locais em `surface0` + `line1`. (decidido pelo usuário em 03/12/2026: "95 opcao 1")
+
 ### Remover uma série
 
 - O ⋮ sai do cartão da série. (decidido)

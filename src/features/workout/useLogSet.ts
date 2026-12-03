@@ -27,9 +27,7 @@ import {
   prefillSeconds,
   prefillSet,
   setsIn,
-  valuesIn,
   type LastTime,
-  type LastValues,
   type PrefillInput,
 } from '@/domain/workouts/prefill';
 import { isDone } from '@/domain/workouts/progress';
@@ -441,12 +439,6 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // nothing to do. The provisional set that `initialSelection` puts at the end is no plate then.
   const exerciseComplete =
     view.selection === null && sets.length > 0 && sets.every((set) => isDone(set));
-  const doneLoadIn = (grams: number | null, from: LoadType): number | null =>
-    grams === null ? null : convertLoad(grams, from, exerciseLoadType);
-  const lastItem = (values: LastValues | null): LastValues | 'none' => {
-    if (values === null) return 'none';
-    return showLast ? valuesIn(values, exerciseLoadType) : values;
-  };
   const items: PlateBarItem[] = slots.map((slot, index) => {
     const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
     const doneSet = set !== null && isDone(set) ? set : null;
@@ -463,18 +455,16 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       removable: slot.setId !== null && canRemove,
       today: doneSet
         ? {
-            // The comparison puts every load in the type of the exercise: a side is never
-            // compared with a total.
-            loadGrams: showLast
-              ? doneLoadIn(doneSet.loadGrams, doneSet.loadType)
-              : doneSet.loadGrams,
+            // As recorded: the table turns every load into the total by its type.
+            loadType: doneSet.loadType,
+            loadGrams: doneSet.loadGrams,
             reps: doneSet.reps,
             seconds: doneSet.seconds,
           }
         : slot.current
           ? 'now'
           : null,
-      last: lastItem(lastValues[index] ?? null),
+      last: lastValues[index] ?? 'none',
     };
   });
   if (exerciseComplete) {

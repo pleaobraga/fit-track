@@ -2216,6 +2216,18 @@ describe('LogSetScreen', () => {
       expect(screen.queryByText('40 kg')).not.toBeOnTheScreen();
     });
 
+    it('writes the total in the table under the dumbbells for a set recorded per side', async () => {
+      const setup = perSideFixture();
+      await renderLogSet(setup);
+      await conclude();
+
+      // The warm-up was recorded as 20 kg on each side: the table says 40, the card keeps 20.
+      const warmup = setsOf(setup.db, setup.workoutId)[0];
+      expect(warmup).toMatchObject({ loadType: 'per_side', loadGrams: 20_000 });
+      expect(column(warmup?.id ?? '').getByText('40')).toBeOnTheScreen();
+      expect(column(warmup?.id ?? '').queryByText('20')).not.toBeOnTheScreen();
+    });
+
     it('opens "Tipo de carga" from the phrase, with both choices, their lines and the current one checked', async () => {
       await renderLogSet(perSideFixture());
 

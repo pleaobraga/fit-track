@@ -226,4 +226,21 @@ describe('WorkoutExerciseBlock', () => {
     await fireEvent.press(screen.getByText('pulado'));
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  it('writes the total load of a set recorded per side, and a total set as stored', async () => {
+    const mixed: WorkoutExercise = {
+      ...exercise,
+      defaultLoadType: 'per_side',
+      sets: [
+        { ...set('s1', 'work', [20_000, 10]), loadType: 'per_side' },
+        { ...set('s2', 'work', [62_500, 8]), loadType: 'total' },
+        set('s3', 'work', null),
+      ],
+    };
+    await render(<WorkoutExerciseBlock exercise={mixed} highlighted={false} onPress={jest.fn()} />);
+
+    expect(column('s1').getByText('40')).toBeOnTheScreen();
+    expect(column('s1').queryByText('20')).not.toBeOnTheScreen();
+    expect(column('s2').getByText('62,5')).toBeOnTheScreen();
+  });
 });

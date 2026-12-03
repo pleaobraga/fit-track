@@ -1,0 +1,64 @@
+import { useState, type ReactElement } from 'react';
+
+import { setWorkoutPlace, type Place } from '@/db/repositories/places';
+import { useDb } from '@/db/DbProvider';
+import { placeLabel } from '@/domain/places';
+import type { Workout } from '@/domain/workouts/types';
+import { useAttempt } from '@/errors/useAttempt';
+import { Fact } from '@/features/workout/Fact';
+import { notifyWorkoutsChanged } from '@/features/workout/useWorkout';
+import { useToast } from '@/ui/toast/useToast';
+
+import { PlacePicker } from './PlacePicker';
+
+type Props = {
+  workout: Pick<Workout, 'id' | 'placeId' | 'placeName'>;
+  /** For the errors and the toasts: the screen the field is on. */
+  screen: string;
+  /**
+   * Told whenever the sheet of the places opens or closes (also when it closes by a choice), so the
+   * screen can ignore the second tap of a double tap on what its "Cancelar" was drawn over.
+   */
+  onOpenChange?: (open: boolean) => void;
+};
+
+/**
+ * The fact "Local" of a workout (its place, or "sem local"), with the pencil: pressing it opens the
+ * PlacePicker, and the place picked is saved at once (setWorkoutPlace), with the toast "Local salvo".
+ */
+export function WorkoutPlaceField({ workout, screen, onOpenChange }: Props): ReactElement {
+  const db = useDb();
+  const toast = useToast();
+  const attempt = useAttempt(screen);
+  const [picking, setPicking] = useState(false);
+
+  const setOpen = (open: boolean) => {
+    setPicking(open);
+    onOpenChange?.(open);
+  };
+
+  // The picker closes itself (onClose) right before reporting the choice.
+  const choose = (place: Place | null) => {
+    const placeId = place?.id ?? null;
+    if (placeId === workout.placeId) return;
+    if (attempt('salvar local', () => setWorkoutPlace(db, workout.id, placeId))) {
+      notifyWorkoutsChanged();
+      toast.show({ message: 'Local salvo' });
+    }
+  };
+
+  return (
+    <>
+      <Fact label="Local" icon="map-pin" onPress={() => setOpen(true)}>
+        {placeLabel(workout.placeName)}
+      </Fact>
+      <PlacePicker
+        visible={picking}
+        value={workout.placeId}
+        screen={screen}
+        onChoose={choose}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  );
+}

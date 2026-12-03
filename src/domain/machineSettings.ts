@@ -66,7 +66,8 @@ export function settingsWrites(input: {
   const cleaned = cleanSettings(edited);
   if (placeId === null) return { place: null, default: cleaned };
   if (cleaned.length > 0) {
-    // The first settings ever noted for the exercise become the default and the place's list.
+    // With no default yet (never noted, or cleared without a place), the list also becomes the default,
+    // even when the place already had its own (ruling).
     return { place: cleaned, default: hasDefault ? null : cleaned };
   }
   // Nothing left: a place that showed something is left empty on purpose, even with a default; a

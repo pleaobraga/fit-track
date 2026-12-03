@@ -73,6 +73,7 @@ describe('settingsWrites', () => {
     ['p1', false, false, [a], { place: [a], default: [a] }],
     ['p1', true, false, [a], { place: [a], default: null }],
     ['p1', true, true, [a, b], { place: [a, b], default: null }],
+    // With no default yet, the list also becomes the default, even when the place already had its own (ruling).
     ['p1', false, true, [a], { place: [a], default: [a] }],
     ['p1', true, false, [], { place: [], default: null }],
     ['p1', false, true, [], { place: [], default: null }],

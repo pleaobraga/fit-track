@@ -5,7 +5,7 @@
 @font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
 body{margin:0;background:#2a2b2e;font-family:B4,Arial,sans-serif;color:#F2F0EA;padding:24px 24px 32px;width:1180px}
 .grid{display:flex;gap:22px;flex-wrap:wrap}
-.t{font-family:B6;font-size:17px}.s{color:#aaa;font-size:13px;margin:4px 0 12px;width:360px;height:100px}
+.t{font-family:B6;font-size:17px;width:360px}.s{color:#aaa;font-size:13px;margin:4px 0 12px;width:360px;height:100px}
 /* the phone: the S23's 360 x 699 dp, measured on the emulator (status bar on top, three buttons below) */
 .phone{position:relative;width:360px;height:699px;background:#000;border-radius:18px;overflow:hidden}
 .sb{position:absolute;top:0;left:0;right:0;height:46px;font-family:B5;font-size:15px;padding:13px 0 0 18px;box-sizing:border-box}
@@ -13,7 +13,7 @@ body{margin:0;background:#2a2b2e;font-family:B4,Arial,sans-serif;color:#F2F0EA;p
 .hdr{position:absolute;top:52.7px;left:20px;right:20px;height:44px;display:flex;align-items:center;justify-content:space-between;z-index:2}
 .ob{height:44px;border:1.5px solid #3a3b40;border-radius:16px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:16px;padding:0 16px;gap:10px}
 .sq{width:44px;padding:0}
-.pause{display:flex;gap:4px}.pause i{width:5px;height:15px;border:2px solid #F2F0EA;border-radius:2px}
+.pause{display:flex;gap:4px}.fill i{background:#F2F0EA}.pause i{width:5px;height:15px;border:2px solid #F2F0EA;border-radius:2px}
 .scroll{position:absolute;top:96.7px;left:20px;right:20px;bottom:132.3px;overflow:hidden}
 .navr{height:30px;display:flex;align-items:center;gap:8px;margin-top:12px}
 .ar{width:30px;height:30px;border:1.5px solid #3a3b40;border-radius:10px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#F2F0EA;font-size:15px}
@@ -77,10 +77,10 @@ body{margin:0;background:#2a2b2e;font-family:B4,Arial,sans-serif;color:#F2F0EA;p
 </div></div>
 
 <!-- 2: navigation in the header -->
-<div><div class="t">2 · navegação no cabeçalho</div><div class="s">"‹ 4 de 5 ›" sobe para o cabeçalho, entre "‹ Resumo" e a pausa; o menu fica ao lado do nome; "3 séries" e o grupo muscular numa linha curta; o cartão fica mais justo (12 em cima e embaixo, 8 entre as partes) e os halteres ficam mais baixos (30 em vez de 42). Tabela, botões e números não mudam de tamanho.</div>
+<div><div class="t">2 · navegação no cabeçalho (escolhida, com a pausa preenchida)</div><div class="s">"‹ 4 de 5 ›" sobe para o cabeçalho, entre "‹ Resumo" e a pausa; o menu fica ao lado do nome; "3 séries" e o grupo muscular numa linha curta; o cartão fica mais justo (12 em cima e embaixo, 8 entre as partes) e os halteres ficam mais baixos (30 em vez de 42). Tabela, botões e números não mudam de tamanho.</div>
 <div class="phone tight small">
  <div class="sb">10:14</div>
- <div class="hdr"><span class="ob">‹ <span>Resumo</span></span><span style="display:flex;align-items:center;gap:8px"><span class="ar">‹</span><span class="navt">4 de 5</span><span class="ar">›</span></span><span class="ob sq"><span class="pause"><i></i><i></i></span></span></div>
+ <div class="hdr"><span class="ob">‹ <span>Resumo</span></span><span style="display:flex;align-items:center;gap:8px"><span class="ar">‹</span><span class="navt">4 de 5</span><span class="ar">›</span></span><span class="ob sq"><span class="pause fill"><i></i><i></i></span></span></div>
  <div class="scroll">
   <div class="ser" style="margin-top:8px"><span class="title">Mesa flexora</span><span class="ob sq"><span class="dots">•••</span></span></div>
   <div style="display:flex;align-items:center;gap:10px;height:22px"><span class="sert">3 séries: <b>3 trab.</b></span><span class="chip">Posterior de coxa</span></div>

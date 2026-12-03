@@ -161,14 +161,14 @@ describe('numberRows', () => {
     }));
     const rows = numberRows(evolutionPoints(sessions, 'time', 'total'), 'time', 'previous');
     expect(rows[0]?.values).toEqual([
-      { text: '50 s', unit: null },
+      { text: '0:50', unit: null, spoken: '50 s' },
       { text: '0', unit: 'kg' },
-      { text: '2 min 15 s', unit: null },
+      { text: '2:15', unit: null, spoken: '2 min 15 s' },
     ]);
     expect(rows[0]?.diffs?.map((d) => [d.direction, d.text])).toEqual([
-      ['up', '5 s'],
+      ['up', '0:05'],
       ['same', '='],
-      ['up', '15 s'],
+      ['up', '0:15'],
     ]);
     expect(rows[0]?.diffs?.[0]?.spoken).toBe('5 segundos a mais');
     expect(rows[0]?.diffs?.[2]?.spoken).toBe('15 segundos a mais');
@@ -185,7 +185,7 @@ describe('numberRows', () => {
       '2,5 kg a mais',
       '1 minuto e 10 segundos a mais',
     ]);
-    expect(rows[0]?.diffs?.[2]?.text).toBe('1 min 10 s');
+    expect(rows[0]?.diffs?.[2]?.text).toBe('1:10');
   });
 });
 
@@ -302,8 +302,8 @@ describe('positionSummary', () => {
       ],
       'time',
     );
-    expect(summary?.cards.map((c) => c.values[0]?.text)).toEqual(['11 s', '5 s']);
-    expect(summary?.cards[1]?.diffs?.[0]).toMatchObject({ direction: 'down', text: '6 s' });
+    expect(summary?.cards.map((c) => c.values[0]?.text)).toEqual(['0:11', '0:05']);
+    expect(summary?.cards[1]?.diffs?.[0]).toMatchObject({ direction: 'down', text: '0:06' });
     expect(summary?.cards[1]?.diffs?.[0]?.spoken).toBe('6 segundos a menos');
   });
 
@@ -343,20 +343,20 @@ describe('positionSummary', () => {
     );
     expect(summary?.cards.map((c) => c.values.map((v) => [v.text, v.unit]))).toEqual([
       [
-        ['48 s', null],
+        ['0:48', null],
         ['2,5', 'kg'],
-        ['1 min 58 s', null],
+        ['1:58', null],
       ],
       [
-        ['1 min', null],
+        ['1:00', null],
         ['0', 'kg'],
-        ['2 min 30 s', null],
+        ['2:30', null],
       ],
     ]);
     expect(summary?.cards[1]?.diffs?.map((d) => [d.direction, d.text])).toEqual([
-      ['up', '12 s'],
+      ['up', '0:12'],
       ['down', '2,5 kg'],
-      ['up', '32 s'],
+      ['up', '0:32'],
     ]);
   });
 });

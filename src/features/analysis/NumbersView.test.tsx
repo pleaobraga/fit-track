@@ -317,12 +317,12 @@ describe('NumbersView', () => {
       screen.getByText('Séries por tempo não entram no trabalho (carga × repetições).'),
     ).toBeOnTheScreen();
     const latest = block(newer);
-    expect(latest.getByText('1 min 10 s')).toBeOnTheScreen();
-    expect(latest.getByText('1 min 55 s')).toBeOnTheScreen();
+    expect(latest.getByText('1:10')).toBeOnTheScreen();
+    expect(latest.getByText('1:55')).toBeOnTheScreen();
     expect(latest.queryByText('0')).not.toBeOnTheScreen();
     // 70 s against 45 s of the longest set, 115 s against 85 s in all.
-    expect(latest.getByText('25 s')).toBeOnTheScreen();
-    expect(latest.getByText('30 s')).toBeOnTheScreen();
+    expect(latest.getByText('0:25')).toBeOnTheScreen();
+    expect(latest.getByText('0:30')).toBeOnTheScreen();
     expect(latest.queryByText('=')).not.toBeOnTheScreen();
     expect(block(older).getByText('primeiro treino do período')).toBeOnTheScreen();
   });

@@ -6,9 +6,9 @@ import {
   formatSetTime,
   MAX_SET_SECONDS,
   MIN_SET_SECONDS,
+  spokenSetTime,
   TIME_STEP_SECONDS,
 } from '@/domain/measure';
-import { formatClock } from '@/domain/workouts/estimate';
 import { colors, fontFamilies, radius, typography } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
@@ -66,7 +66,7 @@ const WORDS: Record<PadMode, Words> = {
 
 function shownOf(mode: PadMode, value: number | null): string {
   if (value === null) return '–';
-  if (mode === 'seconds') return formatClock(value);
+  if (mode === 'seconds') return formatSetTime(value);
   return mode === 'load' ? formatLoad(value) : String(value);
 }
 
@@ -78,7 +78,7 @@ function typedOf(mode: PadMode, text: string): string {
 function spokenOf(mode: PadMode, value: number | null): string {
   if (value === null) return 'sem valor';
   if (mode === 'load') return `${formatLoad(value)} kg`;
-  return mode === 'seconds' ? formatSetTime(value) : String(value);
+  return mode === 'seconds' ? spokenSetTime(value) : String(value);
 }
 
 type UnitSelectorProps = { unit: 'reps' | 'min'; onPress: () => void };

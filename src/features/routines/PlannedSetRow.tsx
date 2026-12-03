@@ -3,8 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatLoad, parseLoad } from '@/domain/load';
 import { LOAD_TYPE_WORDS, type LoadType } from '@/domain/loadType';
-import type { Measure } from '@/domain/measure';
+import { formatSetTime, type Measure } from '@/domain/measure';
 import type { SetDraft } from '@/domain/routines/types';
+import { digitsFromSeconds, secondsFromDigits } from '@/features/workout/numberPadInput';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
@@ -28,7 +29,9 @@ type Props = {
 
 const MAX_LOAD_LENGTH = 5;
 const MAX_REPS_LENGTH = 3;
-const MAX_SECONDS_LENGTH = 4;
+/** Digits of a time as it is typed (minutes and two-digit seconds) and characters of "99:59". */
+const MAX_TIME_DIGITS = 4;
+const MAX_CLOCK_LENGTH = 5;
 
 /**
  * One planned set: the blue or yellow marker, the load, the repetitions (or the seconds, for an
@@ -54,13 +57,23 @@ export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemov
     if (grams !== null) onChange({ loadGrams: grams });
   };
 
-  const changeCount = (text: string) => {
+  // The digits of the time while its field is edited; null when it is not, and it shows the clock.
+  const [timeDigits, setTimeDigits] = useState<string | null>(null);
+
+  const changeReps = (text: string) => {
     const digits = text.replace(/\D/g, '');
-    const value = digits === '' ? null : Number(digits);
-    onChange(measure === 'time' ? { seconds: value } : { reps: value });
+    onChange({ reps: digits === '' ? null : Number(digits) });
   };
 
-  const count = measure === 'time' ? (set.seconds ?? null) : set.reps;
+  // The digits are read as a clock filled from the right, as on the number pad: "102" is 1:02.
+  const changeTime = (text: string) => {
+    const digits = text.replace(/\D/g, '').slice(0, MAX_TIME_DIGITS);
+    setTimeDigits(digits);
+    onChange({ seconds: secondsFromDigits(digits) });
+  };
+
+  const seconds = set.seconds ?? null;
+  const timeText = timeDigits ?? (seconds === null ? '' : formatSetTime(seconds));
 
   const markerColor = set.kind === 'warmup' ? colors.warmup : colors.accent;
   return (
@@ -80,15 +93,28 @@ export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemov
         suffix="kg"
         invalid={loadInvalid}
       />
-      <SetNumberField
-        label={`${measure === 'time' ? 'Tempo' : 'Repetições'} do ${label}`}
-        value={count === null ? '' : String(count)}
-        onChangeText={changeCount}
-        keyboardType="number-pad"
-        maxLength={measure === 'time' ? MAX_SECONDS_LENGTH : MAX_REPS_LENGTH}
-        color={colors.reps}
-        suffix={measure === 'time' ? 's' : undefined}
-      />
+      {measure === 'time' ? (
+        <SetNumberField
+          label={`Tempo do ${label}`}
+          value={timeText}
+          onChangeText={changeTime}
+          onFocus={() => setTimeDigits(seconds === null ? '' : digitsFromSeconds(seconds))}
+          onBlur={() => setTimeDigits(null)}
+          keyboardType="number-pad"
+          maxLength={timeDigits === null ? MAX_CLOCK_LENGTH : MAX_TIME_DIGITS}
+          color={colors.reps}
+          suffix="min"
+        />
+      ) : (
+        <SetNumberField
+          label={`Repetições do ${label}`}
+          value={set.reps === null ? '' : String(set.reps)}
+          onChangeText={changeReps}
+          keyboardType="number-pad"
+          maxLength={MAX_REPS_LENGTH}
+          color={colors.reps}
+        />
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Remover ${label}`}

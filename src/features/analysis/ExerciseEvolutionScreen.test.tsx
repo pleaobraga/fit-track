@@ -495,10 +495,10 @@ describe('ExerciseEvolutionScreen', () => {
 
     expect(screen.getByText('Prancha')).toBeOnTheScreen();
     expect(screen.getByText('Maior tempo por treino')).toBeOnTheScreen();
-    expect(screen.getByText('1 min')).toBeOnTheScreen();
-    expect(screen.getByText('15 s a mais em 3 meses')).toBeOnTheScreen();
+    expect(screen.getByText('1:00')).toBeOnTheScreen();
+    expect(screen.getByText('0:15 a mais em 3 meses')).toBeOnTheScreen();
     expect(screen.getByText('Tempo total por treino')).toBeOnTheScreen();
-    expect(screen.getByText('1 min 50 s')).toBeOnTheScreen();
+    expect(screen.getByText('1:50')).toBeOnTheScreen();
     expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
     // The scales are clocks, without the unit.
     expect([0, 1, 2].map((index) => svgText(`line-tick-${index}`))).toEqual([
@@ -513,7 +513,7 @@ describe('ExerciseEvolutionScreen', () => {
     ]);
     const row = within(screen.getByTestId(`evolution-row-${last}`));
     expect(row.getByText('1:00 · 0:50')).toBeOnTheScreen();
-    expect(row.getByText('total 1 min 50 s')).toBeOnTheScreen();
+    expect(row.getByText('total 1:50')).toBeOnTheScreen();
   });
 
   it('offers the measure only for an exercise with sets of both, and shows the one chosen', async () => {
@@ -530,9 +530,8 @@ describe('ExerciseEvolutionScreen', () => {
 
     expect(screen.getByRole('radio', { name: 'Tempo' })).toBeChecked();
     expect(screen.getByText('Maior tempo por treino')).toBeOnTheScreen();
-    // The latest value of each chart, written out; the set in the list, as a clock.
-    expect(screen.getAllByText('45 s')).toHaveLength(2);
-    expect(screen.getByText('0:45')).toBeOnTheScreen();
+    // The latest value of each chart and the set in the list, all as a clock.
+    expect(screen.getAllByText('0:45')).toHaveLength(3);
     expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
     expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(1);
   });
@@ -696,7 +695,7 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getByText('maior tempo')).toBeOnTheScreen();
     expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
     // The longest set and the total of the one workout: 1 min each.
-    expect(screen.getAllByText('1 min')).toHaveLength(2);
+    expect(screen.getAllByText('1:00')).toHaveLength(2);
   });
 
   it('renders only the first blocks of a long numbers view, in the same list', async () => {
@@ -730,7 +729,7 @@ describe('ExerciseEvolutionScreen', () => {
     expect(blocks.length).toBeGreaterThan(0);
     expect(blocks.length).toBeLessThan(40);
     // Each block draws the longest set and the total (1 min each): no "0 kg" of a third column.
-    expect(screen.getAllByText('1 min')).toHaveLength(2 * blocks.length);
+    expect(screen.getAllByText('1:00')).toHaveLength(2 * blocks.length);
     expect(screen.queryByText('0')).not.toBeOnTheScreen();
     expect(screen.queryByText('kg')).not.toBeOnTheScreen();
   });

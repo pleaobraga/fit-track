@@ -1385,7 +1385,7 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
 
     // The load comes from the last time (6 kg). Before a time is marked only it is compared.
     expect(result.current.loadGrams).toBe(6_000);
-    expect(result.current.lastTime.lastText).toBe('última vez 6 kg × 50 s');
+    expect(result.current.lastTime.lastText).toBe('última vez 6 kg × 0:50');
     expect(result.current.lastTime.diffs).toEqual([]);
     await act(async () => result.current.setLoad(7_000));
     expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual(['load']);
@@ -1393,10 +1393,10 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     await act(async () => result.current.setLoad(6_000));
     await act(async () => result.current.setSeconds(55));
     expect(result.current.lastTime.diffs).toEqual([
-      { field: 'seconds', direction: 'up', text: '5 s', spoken: '5 segundos a mais' },
+      { field: 'seconds', direction: 'up', text: '0:05', spoken: '5 segundos a mais' },
     ]);
     expect(result.current.lastTimeWith({ seconds: 45 }).diffs).toEqual([
-      { field: 'seconds', direction: 'down', text: '5 s', spoken: '5 segundos a menos' },
+      { field: 'seconds', direction: 'down', text: '0:05', spoken: '5 segundos a menos' },
     ]);
   });
 

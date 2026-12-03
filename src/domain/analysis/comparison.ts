@@ -1,5 +1,5 @@
 import { formatLoad } from '@/domain/load';
-import { formatSetTime, type Measure } from '@/domain/measure';
+import { formatSetTime, spokenSetTime, type Measure } from '@/domain/measure';
 import { formatWork, formatWorkNumber } from '@/domain/analysis/work';
 
 import { positionChanges, type EvolutionPoint } from './evolution';
@@ -7,7 +7,12 @@ import { ordinal, usualPosition } from './position';
 
 export type CompareMode = 'previous' | 'samePosition';
 export type Diff = { direction: 'up' | 'down' | 'same'; text: string; spoken: string };
-export type Value = { text: string; unit: string | null };
+export type Value = {
+  text: string;
+  unit: string | null;
+  /** What a screen reader says in place of "text unit" ("1 min 10 s" for the time "1:10"). Absent: text and unit. */
+  spoken?: string;
+};
 type Triple<T> = [T, T, T];
 
 export type NumberRow = {
@@ -155,12 +160,17 @@ function differences(current: Numbers, reference: Numbers, measure: Measure): Tr
   ];
 }
 
+function timeValue(seconds: number): Value {
+  const whole = Math.round(seconds);
+  return { text: formatSetTime(whole), unit: null, spoken: spokenSetTime(whole) };
+}
+
 function valuesOf(numbers: Numbers, measure: Measure): Triple<Value> {
   if (measure === 'time') {
     return [
-      { text: formatSetTime(Math.round(numbers.maxValue)), unit: null },
+      timeValue(numbers.maxValue),
       { text: formatLoad(numbers.companion), unit: 'kg' },
-      { text: formatSetTime(Math.round(numbers.total)), unit: null },
+      timeValue(numbers.total),
     ];
   }
   return [

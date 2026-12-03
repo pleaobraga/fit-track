@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
@@ -9,11 +10,14 @@ import {
   spokenSetTime,
   TIME_STEP_SECONDS,
 } from '@/domain/measure';
-import { colors, fontFamilies, radius, typography } from '@/theme/tokens';
+import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
+import { colors, fontFamilies, radius, spacing, typography } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { DIFF_COLOR, DiffTriangle } from '@/ui/DiffTriangle';
 import { Icon } from '@/ui/Icon';
 
 import { clockFromDigits, type PadMode } from './numberPadInput';
+import { useLoadLine } from './useLoadLine';
 
 type Props = {
   mode: PadMode;
@@ -24,11 +28,23 @@ type Props = {
   onPressValue: () => void;
   /** Makes the unit of 'reps' and 'seconds' a selector that opens the choice of measure. */
   onPressUnit?: () => void;
+  /** How this value differs from the same one last time; absent or null: nothing is shown. */
+  diff?: ValueDiff | null;
+  /** The line under the load number (the load type): placed under the number, never past "kg". */
+  under?: ReactNode;
 };
 
 const MIN_LOAD = 0;
 const MIN_REPS = 1;
 const MAX_REPS = 999;
+/**
+ * The difference keeps its drawn size at any system font scale: it cannot shrink, and the number
+ * beside it can (`adjustsFontSizeToFit`, down to 0,8). With the difference fixed, the number's 0,8
+ * is enough at 1,3x: "44:44" is 96,0 x 1,3 x 0,8 = 99,8 plus the 55,3 of "▲ 0:05" with its margin,
+ * 155,1 of the 156 dp column. Letting the difference grow too would push the number past it.
+ */
+const DIFF_MAX_FONT_SCALE = 1;
+const PLUS = '+';
 const MINUS = '−';
 /** The selector is 30 × 56 dp, under the touch size: this much more is touchable on every side. */
 const UNIT_HIT_SLOP = 8;
@@ -101,9 +117,10 @@ export function UnitSelector({ unit, onPress }: UnitSelectorProps) {
   );
 }
 
-type StepButtonProps = { text: string; label: string; disabled: boolean; onPress: () => void };
+type StepHalfProps = { sign: string; label: string; disabled: boolean; onPress: () => void };
 
-function StepButton({ text, label, disabled, onPress }: StepButtonProps) {
+/** One half of the step block: 56 wide and 48 high, the Android minimum for a touch. */
+function StepHalf({ sign, label, disabled, onPress }: StepHalfProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -111,14 +128,10 @@ function StepButton({ text, label, disabled, onPress }: StepButtonProps) {
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}
+      style={({ pressed }) => [styles.half, pressed && styles.pressed, disabled && styles.disabled]}
     >
-      <AppText variant="body" style={styles.buttonText}>
-        {text}
+      <AppText variant="body" color={colors.accent} style={styles.sign}>
+        {sign}
       </AppText>
     </Pressable>
   );
@@ -133,10 +146,11 @@ export function ValueStepper({
   onChange,
   onPressValue,
   onPressUnit,
+  diff = null,
+  under,
 }: Props) {
   const { min, max, step } = limitsOf(mode, stepGrams);
   const { noun, title, unit, color } = WORDS[mode];
-  const stepText = mode === 'load' ? formatLoad(step) : String(step);
   const shown = shownOf(mode, value);
   const editing = editingText !== null;
   // A load is always "kg": only the unit of reps and seconds can be a selector, and not while the
@@ -148,93 +162,157 @@ export function ValueStepper({
     onChange(value === null ? Math.max(min, step) : Math.min(max, value + step));
   const decrease = () => onChange(value === null ? min : Math.max(min, value - step));
 
+  // The difference is spoken with the value: the screen reader reads the number as one button.
+  const spoken = [
+    title,
+    spokenOf(mode, value),
+    ...(diff ? [`${diff.spoken} que na última vez`] : []),
+    'toque para digitar',
+  ].join(', ');
+  const loadLine = useLoadLine(under !== undefined);
+
   const numberColumn = (
     <View testID={`${mode}-number`} style={styles.numberColumn}>
-      <View style={[styles.number, !editing && styles.underline]}>
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-          style={[styles.numberText, { color }]}
+      <View testID={`${mode}-content`} style={styles.content}>
+        {diff ? (
+          <View testID={`${mode}-diff`} style={styles.diff}>
+            <DiffTriangle direction={diff.direction} />
+            <AppText
+              variant="label"
+              color={DIFF_COLOR[diff.direction]}
+              style={styles.diffText}
+              maxFontSizeMultiplier={DIFF_MAX_FONT_SCALE}
+            >
+              {diff.text}
+            </AppText>
+          </View>
+        ) : null}
+        <View
+          testID={`${mode}-digits`}
+          onLayout={loadLine.onNumberLayout}
+          style={[styles.number, !editing && styles.underline]}
         >
-          {editing ? typedOf(mode, editingText) : shown}
-        </Text>
-        {editing ? <View style={styles.caret} /> : null}
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={[styles.numberText, { color }]}
+          >
+            {editing ? typedOf(mode, editingText) : shown}
+          </Text>
+          {editing ? <View style={styles.caret} /> : null}
+        </View>
       </View>
     </View>
   );
   const unitColumn = (
-    <View testID={`${mode}-unit`} style={styles.unitColumn}>
+    <View testID={`${mode}-unit`} onLayout={loadLine.onUnitLayout} style={styles.unitColumn}>
       {selector ? (
         <UnitSelector unit={mode === 'seconds' ? 'min' : 'reps'} onPress={onPressUnit} />
       ) : (
-        <AppText variant="label" color={colors.textMuted} style={styles.plainUnit}>
-          {unit}
-        </AppText>
+        <View
+          testID={`${mode}-unit-text`}
+          onLayout={loadLine.onUnitTextLayout}
+          style={styles.plainUnit}
+        >
+          <AppText variant="label" color={colors.textMuted} style={styles.plainUnitText}>
+            {unit}
+          </AppText>
+        </View>
       )}
     </View>
   );
 
   return (
-    <View style={styles.row}>
-      <StepButton
-        text={`${MINUS}${stepText}`}
-        label={`Diminuir ${noun}`}
-        disabled={value !== null && value <= min}
-        onPress={decrease}
-      />
-      {selector ? (
-        // The selector is a button of its own, so it cannot sit inside the button of the number.
-        <View testID={`${mode}-value`} style={[styles.value, editing && styles.editing]}>
+    <View testID={`${mode}-row`} style={styles.row}>
+      <View testID={`${mode}-group`} style={styles.group}>
+        {selector ? (
+          // The selector is a button of its own, so it cannot sit inside the button of the number.
+          <View testID={`${mode}-value`} style={[styles.value, editing && styles.editing]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={spoken}
+              onPress={onPressValue}
+              style={styles.numberPress}
+            >
+              {numberColumn}
+            </Pressable>
+            {unitColumn}
+          </View>
+        ) : (
           <Pressable
+            testID={`${mode}-value`}
             accessibilityRole="button"
-            accessibilityLabel={`${title}, ${spokenOf(mode, value)}, toque para digitar`}
+            accessibilityLabel={spoken}
             onPress={onPressValue}
-            style={styles.numberPress}
+            style={[styles.value, editing && styles.editing]}
           >
             {numberColumn}
+            {unitColumn}
           </Pressable>
-          {unitColumn}
-        </View>
-      ) : (
-        <Pressable
-          testID={`${mode}-value`}
-          accessibilityRole="button"
-          accessibilityLabel={`${title}, ${spokenOf(mode, value)}, toque para digitar`}
-          onPress={onPressValue}
-          style={[styles.value, editing && styles.editing]}
-        >
-          {numberColumn}
-          {unitColumn}
-        </Pressable>
-      )}
-      <StepButton
-        text={`+${stepText}`}
-        label={`Aumentar ${noun}`}
-        disabled={value !== null && value >= max}
-        onPress={increase}
-      />
+        )}
+        {under === undefined ? null : (
+          <View
+            testID={`${mode}-line`}
+            onLayout={loadLine.onLineLayout}
+            // Not read, and not focusable, until it has its place.
+            importantForAccessibility={loadLine.ready ? 'auto' : 'no-hide-descendants'}
+            accessibilityElementsHidden={!loadLine.ready}
+            style={[styles.line, loadLine.lineStyle]}
+          >
+            {under}
+          </View>
+        )}
+      </View>
+      <View testID={`${mode}-steps`} style={styles.steps}>
+        <StepHalf
+          sign={PLUS}
+          label={`Aumentar ${noun}`}
+          disabled={value !== null && value >= max}
+          onPress={increase}
+        />
+        <View testID={`${mode}-steps-line`} style={styles.stepsLine} />
+        <StepHalf
+          sign={MINUS}
+          label={`Diminuir ${noun}`}
+          disabled={value !== null && value <= min}
+          onPress={decrease}
+        />
+      </View>
     </View>
   );
 }
 
+/*
+ * The widths at 360 dp (the S23), measured on the Barlow files: the screen's 20 on each side and the
+ * card's 16 leave 288; the step block takes 56 and the gap before it 8, so the value box is 224
+ * wide, 220 inside its 2 dp border, and without the unit column (64) the number column is 156.
+ *  - "102,5" (81,7 at 46 pt) with "▼ 2,5 kg" (9 + 4 + 39,3 at 15 pt, then the margin of 12): 146,0.
+ *  - "44:44" (96,0) with "▲ 0:05" (9 + 4 + 30,3, then 12): 151,3. Both fit; a wider difference
+ *    next to a wider number shrinks the number (down to 0,8), never the unit column.
+ *  - The line under the load ends at "kg", at 186,9 in the box: "cada lado ⌄" (83,2) and
+ *    "102,5 kg no total" (8 + 92,0) are 183,2 wide and fit; only a sum of four digits (a side of
+ *    500 kg or more) is wider, and its "no total" goes to a second line.
+ */
 const styles = StyleSheet.create({
+  // The step block is centred on the height of everything beside it: the number and, for the
+  // load, the line under it.
   row: { flexDirection: 'row', alignItems: 'center' },
-  button: {
+  group: { flex: 1, marginRight: spacing.sm },
+  // One grey piece: "+" over "−", each half 56 x 48, with a thin line inset from the sides.
+  steps: {
     width: 56,
-    height: 56,
     borderRadius: radius.lg,
     backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
   },
+  half: { width: 56, height: 48, alignItems: 'center', justifyContent: 'center' },
+  stepsLine: { height: 1, marginHorizontal: 10, backgroundColor: colors.line3 },
+  sign: { fontFamily: fontFamilies.medium, fontSize: 26, lineHeight: 30 },
   pressed: { backgroundColor: colors.surface3 },
   disabled: { opacity: 0.4 },
-  buttonText: { fontFamily: fontFamilies.medium, fontSize: 15 },
   value: {
-    flex: 1,
     minHeight: 56,
-    marginHorizontal: 8,
     borderRadius: radius.md,
     borderWidth: 2,
     borderColor: 'transparent',
@@ -242,10 +320,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Placed by `useLoadLine` once measured; the sum goes along on the same line.
+  line: { alignSelf: 'flex-start', marginTop: 6 },
   numberPress: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   editing: { backgroundColor: colors.background, borderColor: colors.accent },
   // The number runs to the right edge of its column: that edge is the axis the rows share.
   numberColumn: { flex: 1, alignItems: 'flex-end' },
+  // The difference to last time hangs left of the number: the number keeps the axis of the rows.
+  content: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
+  diff: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginRight: spacing.md,
+    flexShrink: 0,
+  },
+  diffText: { fontFamily: fontFamilies.semiBold, fontSize: 15 },
   number: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   underline: {
     borderBottomWidth: 2,
@@ -263,7 +353,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   unit: { fontSize: 16, lineHeight: 22 },
-  plainUnit: { fontSize: 16, lineHeight: 22, marginLeft: UNIT_TEXT_INSET },
+  // The wrapper is what is measured (the end of "kg"): its text sits at the inset of the selector's.
+  plainUnit: { marginLeft: UNIT_TEXT_INSET },
+  plainUnitText: { fontSize: 16, lineHeight: 22 },
   selector: {
     flexDirection: 'row',
     alignItems: 'center',

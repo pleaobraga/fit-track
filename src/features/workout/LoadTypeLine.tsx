@@ -10,6 +10,46 @@ import { Icon } from '@/ui/Icon';
 /** The selector is under the touch size: this much more is touchable on every side. */
 const HIT_SLOP = 8;
 
+type SelectorProps = {
+  /** What it says: "peso total" or "cada lado", in the words of the screen. */
+  text: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  /** The smaller one that sits in a column title (caption type, tighter insets). */
+  compact?: boolean;
+};
+
+/** The bordered "peso total ⌄" / "cada lado ⌄" that opens the choice of the load type. */
+export function LoadTypeSelector({
+  text,
+  accessibilityLabel,
+  onPress,
+  compact = false,
+}: SelectorProps): ReactElement {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      hitSlop={HIT_SLOP}
+      style={({ pressed }) => [
+        styles.selector,
+        compact && styles.selectorCompact,
+        pressed && styles.pressed,
+      ]}
+    >
+      <AppText
+        variant={compact ? 'caption' : 'label'}
+        color={colors.textSecondary}
+        numberOfLines={compact ? 1 : undefined}
+      >
+        {text}
+      </AppText>
+      <Icon name="chevron-down" size={compact ? 12 : 14} color={colors.textSecondary} />
+    </Pressable>
+  );
+}
+
 type Props = {
   loadType: LoadType;
   /** The number written, in the type given; null while there is none. */
@@ -32,18 +72,11 @@ export function LoadTypeLine({ loadType, loadGrams, onPress }: Props): ReactElem
   return (
     <View style={styles.row}>
       {onPress ? (
-        <Pressable
-          accessibilityRole="button"
+        <LoadTypeSelector
+          text={word}
           accessibilityLabel={`Tipo de carga: ${word}${sum === null ? '' : `, ${sum} no total`}`}
           onPress={onPress}
-          hitSlop={HIT_SLOP}
-          style={({ pressed }) => [styles.selector, pressed && styles.pressed]}
-        >
-          <AppText variant="label" color={colors.textSecondary}>
-            {word}
-          </AppText>
-          <Icon name="chevron-down" size={14} color={colors.textSecondary} />
-        </Pressable>
+        />
       ) : (
         <AppText variant="label" color={colors.textSecondary}>
           {word}
@@ -76,6 +109,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line3,
     borderRadius: radius.sm,
   },
+  selectorCompact: { paddingVertical: 2, paddingLeft: 6, paddingRight: 2 },
   pressed: { backgroundColor: colors.surface2 },
   sum: { fontFamily: fontFamilies.semiBold },
 });

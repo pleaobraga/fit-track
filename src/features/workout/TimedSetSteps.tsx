@@ -4,7 +4,7 @@ import { formatSetTime, spokenSetTime } from '@/domain/measure';
 import { colors, fontFamilies } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
-import { UnitSelector } from './ValueStepper';
+import { UnitSelector } from './UnitSelector';
 
 type StartProps = {
   onType: () => void;

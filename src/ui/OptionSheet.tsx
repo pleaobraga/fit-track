@@ -18,6 +18,8 @@ export type Option<T extends string | number = number> = {
   description?: string;
   /** Makes the row a switch drawn at its right, in this state. Only in a sheet without `value`. */
   switchValue?: boolean;
+  /** Draws the label and the icon in the accent colour, and the icon's tile in a dark yellow, to stand out from the rest. */
+  accent?: boolean;
 };
 
 type Props<T extends string | number> = {
@@ -107,11 +109,11 @@ export function OptionSheet<T extends string | number>({
                   ]}
                 >
                   {option.icon ? (
-                    <View style={styles.tile}>
+                    <View style={[styles.tile, option.accent && styles.tileAccent]}>
                       <Icon
                         name={option.icon}
                         size={20}
-                        color={colors.textSecondary}
+                        color={option.accent ? colors.accent : colors.textSecondary}
                         testID={`option-icon-${option.icon}`}
                       />
                     </View>
@@ -120,7 +122,7 @@ export function OptionSheet<T extends string | number>({
                     <AppText
                       variant="body"
                       style={selected && styles.selectedText}
-                      color={selected ? colors.accent : colors.text}
+                      color={selected || option.accent ? colors.accent : colors.text}
                     >
                       {option.label}
                     </AppText>
@@ -199,6 +201,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  tileAccent: { backgroundColor: colors.accentTile },
   optionWithLine: { paddingVertical: spacing.md },
   // The label and the line under it, in one column that takes the room left of the row.
   text: { flex: 1 },

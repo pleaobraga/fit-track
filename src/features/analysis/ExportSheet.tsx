@@ -5,6 +5,7 @@ import { PERIOD_OPTIONS, type Period } from '@/domain/analysis/period';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
+import { ToastLayer } from '@/ui/toast/ToastProvider';
 
 export type ExportScope = 'period' | 'all';
 
@@ -120,6 +121,7 @@ export function ExportSheet({
           </View>
         </View>
       </View>
+      <ToastLayer />
     </Modal>
   );
 }

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import * as placesRepository from '@/db/repositories/places';
 import { createPlace, listPlaces, setWorkoutPlace } from '@/db/repositories/places';
@@ -156,23 +156,15 @@ describe('PlacePicker', () => {
     expect(listPlaces(db)).toHaveLength(1);
   });
 
-  it('closes both sheets and chooses nothing when the place cannot be created for another reason', async () => {
+  it('keeps the new place sheet open with the name, and shows the error toast on it, when the place cannot be created for another reason', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     const db = seededDb();
     const onChoose = jest.fn();
-    function Harness() {
-      const [visible, setVisible] = useState(true);
-      return (
-        <PlacePicker
-          visible={visible}
-          value={null}
-          screen="Teste"
-          onChoose={onChoose}
-          onClose={() => setVisible(false)}
-        />
-      );
-    }
-    await renderWithProviders(<Harness />, { db });
+    const onClose = jest.fn();
+    await renderWithProviders(
+      <PlacePicker visible value={null} screen="Teste" onChoose={onChoose} onClose={onClose} />,
+      { db },
+    );
     const failing = jest.spyOn(placesRepository, 'createPlace').mockImplementation(() => {
       throw new Error('disk');
     });
@@ -185,16 +177,29 @@ describe('PlacePicker', () => {
       failing.mockRestore();
     }
 
-    // Neither sheet is left over the error toast.
-    expect(screen.queryByLabelText('Nome do local')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
+    // The sheet stays, with what was typed, and the error toast is drawn on it (once).
+    expect(screen.getByLabelText('Nome do local').props.value).toBe('Bluefit Savassi');
+    expect(screen.getAllByTestId('toast')).toHaveLength(1);
+    expect(screen.getByTestId('toast').props['data-kind']).toBe('error');
+    expect(screen.getByText('Aconteceu um erro')).toBeOnTheScreen();
+    const host =
+      StyleSheet.flatten(screen.getByTestId('toast-host').props.style as ViewStyle) ?? {};
+    expect(host.top).toBeDefined();
+    expect(host.bottom).toBeUndefined();
     expect(onChoose).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
     expect(listPlaces(db)).toHaveLength(0);
     expect(listErrors(db)[0]).toMatchObject({
       message: 'disk',
       screen: 'Teste',
       action: 'criar local',
     });
+
+    // Trying again once the disk works creates the place and chooses it.
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    const created = listPlaces(db).find((place) => place.name === 'Bluefit Savassi');
+    expect(created).toBeDefined();
+    expect(onChoose).toHaveBeenCalledWith({ id: created?.id, name: 'Bluefit Savassi' });
     consoleError.mockRestore();
   });
 

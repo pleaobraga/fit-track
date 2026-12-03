@@ -7,6 +7,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
+import { ToastLayer } from '@/ui/toast/ToastProvider';
 import { useKeyboardHeight } from '@/ui/useKeyboardHeight';
 
 type Props = {
@@ -35,6 +36,7 @@ export function NewPlaceSheet({ visible, takenNames, onSave, onClose }: Props): 
       />
       {/* Mounted only while open, so the field starts empty each time. */}
       {visible ? <Form takenNames={takenNames} onSave={onSave} onClose={onClose} /> : null}
+      <ToastLayer />
     </Modal>
   );
 }

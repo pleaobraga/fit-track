@@ -199,6 +199,15 @@ describe('getMachineSettings and saveMachineSettings', () => {
     expect(() => show(s, null, s.fly)).toThrow(Error);
   });
 
+  it('reads the default only when it is shown: a spoiled default does not hide the own list of a place', () => {
+    const s = setup();
+    insertRaw(s.db, s.row, null, 'x');
+    save(s, s.smartFit, first);
+    expect(show(s, s.smartFit).settings).toEqual(first);
+    expect(() => show(s, s.bluefit)).toThrow(Error);
+    expect(() => show(s, null)).toThrow(Error);
+  });
+
   it("keeps the settings of one exercise apart from another's", () => {
     const s = setup();
     save(s, s.smartFit, first);

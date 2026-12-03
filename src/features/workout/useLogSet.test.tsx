@@ -396,20 +396,6 @@ describe('useLogSet', () => {
     ]);
   });
 
-  it('follows the number being typed on the pad', async () => {
-    const db = seededDb();
-    const { result } = await renderLogSet(db, startWorkout(db, { afterEarlier: true }));
-
-    expect(result.current.lastTimeWith({ loadGrams: 30_000 }).diffs).toEqual([
-      { field: 'load', direction: 'up', text: '5 kg', spoken: '5 kg a mais' },
-    ]);
-    expect(result.current.lastTimeWith({ reps: 12 }).diffs).toEqual([
-      { field: 'reps', direction: 'up', text: '2 reps', spoken: '2 repetições a mais' },
-    ]);
-    expect(result.current.lastTimeWith({}).diffs).toEqual([]);
-    expect(result.current.lastTime.diffs).toEqual([]);
-  });
-
   describe('in a finished workout opened for correction', () => {
     /** Starts and ends a workout of the routine on `day` of November, every set done at `load`. */
     function finishOn(db: Db, routineId: string, day: number, load: number): string {
@@ -1395,7 +1381,8 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     expect(result.current.lastTime.diffs).toEqual([
       { field: 'seconds', direction: 'up', text: '0:05', spoken: '5 segundos a mais' },
     ]);
-    expect(result.current.lastTimeWith({ seconds: 45 }).diffs).toEqual([
+    await act(async () => result.current.setSeconds(45));
+    expect(result.current.lastTime.diffs).toEqual([
       { field: 'seconds', direction: 'down', text: '0:05', spoken: '5 segundos a menos' },
     ]);
   });

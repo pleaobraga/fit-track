@@ -1,0 +1,245 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { colors } from '@/theme/tokens';
+
+import type { PadMode } from './numberPadInput';
+import { ValueEditScreen } from './ValueEditScreen';
+
+const noop = () => undefined;
+
+type Overrides = Partial<React.ComponentProps<typeof ValueEditScreen>>;
+
+function edit(field: PadMode, value: number | null, text: string, overrides: Overrides = {}) {
+  return (
+    <ValueEditScreen
+      field={field}
+      text={text}
+      value={value}
+      stepGrams={2500}
+      canConfirm
+      onStep={noop}
+      onKey={noop}
+      onConfirm={noop}
+      onBack={noop}
+      {...overrides}
+    />
+  );
+}
+
+describe('ValueEditScreen: what it shows', () => {
+  it('shows the number big, with the caret and its unit beside it', async () => {
+    await render(edit('load', 42500, '42,5'));
+
+    const number = screen.getByText('42,5');
+    // About 64, in the title font (mockup 68).
+    expect(number).toHaveStyle({ fontSize: 64, lineHeight: 72 });
+    expect(number).toHaveProp('adjustsFontSizeToFit', true);
+    expect(screen.getByTestId('edit-caret')).toBeOnTheScreen();
+    expect(screen.getByText('kg')).toBeOnTheScreen();
+  });
+
+  it('writes the unit of each field: kg, reps and min', async () => {
+    const { rerender } = await render(edit('reps', 12, '12'));
+    expect(screen.getByText('reps')).toBeOnTheScreen();
+    await rerender(edit('seconds', 62, '102'));
+    expect(screen.getByText('min')).toBeOnTheScreen();
+  });
+
+  it('shows the text typed, a time as the clock its digits read', async () => {
+    const { rerender } = await render(edit('load', 42500, '67,'));
+    expect(screen.getByText('67,')).toBeOnTheScreen();
+    await rerender(edit('seconds', 62, '102'));
+    expect(screen.getByText('1:02')).toBeOnTheScreen();
+    await rerender(edit('seconds', 62, '1'));
+    expect(screen.getByText('0:01')).toBeOnTheScreen();
+    await rerender(edit('seconds', 62, '1234'));
+    expect(screen.getByText('12:34')).toBeOnTheScreen();
+    // Nothing typed yet: the field is empty, not "0:00".
+    await rerender(edit('seconds', 62, ''));
+    expect(screen.queryByText('0:00')).toBeNull();
+    // A load or repetitions are not turned into a clock.
+    await rerender(edit('reps', 12, '102'));
+    expect(screen.getByText('102')).toBeOnTheScreen();
+  });
+
+  it('has nothing else: no header, no pause, no difference, no load type, no measure, no foot button', async () => {
+    await render(edit('load', 42500, '42,5'));
+
+    expect(screen.queryByText('Resumo do treino')).toBeNull();
+    expect(screen.queryByLabelText('Pausar treino')).toBeNull();
+    expect(screen.queryByText(/última vez/)).toBeNull();
+    expect(screen.queryByTestId('diff-up')).toBeNull();
+    expect(screen.queryByText(/peso total|cada lado/)).toBeNull();
+    expect(screen.queryByLabelText(/Medida desta série/)).toBeNull();
+    expect(screen.queryByLabelText(/^Tipo de carga/)).toBeNull();
+    expect(screen.queryByText('Concluir série')).toBeNull();
+    expect(screen.queryByText('Remover série')).toBeNull();
+  });
+});
+
+describe('ValueEditScreen: the step buttons', () => {
+  const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
+
+  it('say the step of the load of the exercise, written like a load', async () => {
+    const onStep = jest.fn();
+    const { rerender } = await render(edit('load', 42500, '42,5', { onStep }));
+    expect(screen.getByText('−2,5')).toBeOnTheScreen();
+    expect(screen.getByText('+2,5')).toBeOnTheScreen();
+    await press('Aumentar carga');
+    expect(onStep).toHaveBeenLastCalledWith(45000);
+    await press('Diminuir carga');
+    expect(onStep).toHaveBeenLastCalledWith(40000);
+
+    await rerender(edit('load', 65000, '65', { onStep, stepGrams: 10000 }));
+    expect(screen.getByText('−10')).toBeOnTheScreen();
+    expect(screen.getByText('+10')).toBeOnTheScreen();
+    await press('Aumentar carga');
+    expect(onStep).toHaveBeenLastCalledWith(75000);
+    await rerender(edit('load', 65000, '65', { onStep, stepGrams: 1000 }));
+    expect(screen.getByText('+1')).toBeOnTheScreen();
+  });
+
+  it('say "−1" / "+1" for reps and step by one', async () => {
+    const onStep = jest.fn();
+    await render(edit('reps', 12, '12', { onStep }));
+    expect(screen.getByText('−1')).toBeOnTheScreen();
+    expect(screen.getByText('+1')).toBeOnTheScreen();
+    await press('Aumentar repetições');
+    expect(onStep).toHaveBeenLastCalledWith(13);
+    await press('Diminuir repetições');
+    expect(onStep).toHaveBeenLastCalledWith(11);
+  });
+
+  it('say "−5 s" / "+5 s" for time and step by five seconds across the minute', async () => {
+    const onStep = jest.fn();
+    const { rerender } = await render(edit('seconds', 62, '102', { onStep }));
+    expect(screen.getByText('−5 s')).toBeOnTheScreen();
+    expect(screen.getByText('+5 s')).toBeOnTheScreen();
+    await press('Aumentar tempo');
+    expect(onStep).toHaveBeenLastCalledWith(67);
+    await press('Diminuir tempo');
+    expect(onStep).toHaveBeenLastCalledWith(57);
+    await rerender(edit('seconds', 58, '58', { onStep }));
+    await press('Aumentar tempo');
+    expect(onStep).toHaveBeenLastCalledWith(63);
+  });
+
+  it('are 76 wide and 64 high, the size of mockup 68', async () => {
+    await render(edit('load', 42500, '42,5'));
+    expect(screen.getByLabelText('Aumentar carga')).toHaveStyle({ width: 76, height: 64 });
+    expect(screen.getByLabelText('Diminuir carga')).toHaveStyle({ width: 76, height: 64 });
+  });
+
+  it('stop at the limits of a load: 0 and 999,9 kg', async () => {
+    const onStep = jest.fn();
+    const { rerender } = await render(edit('load', 1000, '1', { onStep }));
+    await press('Diminuir carga');
+    expect(onStep).toHaveBeenLastCalledWith(0);
+
+    await rerender(edit('load', 0, '0', { onStep }));
+    expect(screen.getByLabelText('Diminuir carga')).toBeDisabled();
+    expect(screen.getByLabelText('Aumentar carga')).toBeEnabled();
+
+    await rerender(edit('load', 999000, '999', { onStep }));
+    await press('Aumentar carga');
+    expect(onStep).toHaveBeenLastCalledWith(999900);
+    await rerender(edit('load', 999900, '999,9', { onStep }));
+    expect(screen.getByLabelText('Aumentar carga')).toBeDisabled();
+    expect(screen.getByLabelText('Diminuir carga')).toBeEnabled();
+
+    onStep.mockClear();
+    await press('Aumentar carga');
+    expect(onStep).not.toHaveBeenCalled();
+  });
+
+  it('stop at the limits of reps: 1 and 999', async () => {
+    const onStep = jest.fn();
+    const { rerender } = await render(edit('reps', 1, '1', { onStep }));
+    expect(screen.getByLabelText('Diminuir repetições')).toBeDisabled();
+    await press('Diminuir repetições');
+    expect(onStep).not.toHaveBeenCalled();
+
+    await rerender(edit('reps', 999, '999', { onStep }));
+    expect(screen.getByLabelText('Aumentar repetições')).toBeDisabled();
+    await press('Aumentar repetições');
+    expect(onStep).not.toHaveBeenCalled();
+  });
+
+  it('stop at the limits of time: 1 s and 99:59', async () => {
+    const onStep = jest.fn();
+    const { rerender } = await render(edit('seconds', 3, '3', { onStep }));
+    await press('Diminuir tempo');
+    expect(onStep).toHaveBeenLastCalledWith(1);
+
+    await rerender(edit('seconds', 1, '1', { onStep }));
+    expect(screen.getByLabelText('Diminuir tempo')).toBeDisabled();
+
+    await rerender(edit('seconds', 5997, '9957', { onStep }));
+    await press('Aumentar tempo');
+    expect(onStep).toHaveBeenLastCalledWith(5999);
+    await rerender(edit('seconds', 5999, '9959', { onStep }));
+    expect(screen.getByLabelText('Aumentar tempo')).toBeDisabled();
+  });
+
+  it('start from the step on an empty field, "−" going to the lowest value', async () => {
+    const onStep = jest.fn();
+    const { rerender } = await render(edit('load', null, '', { onStep }));
+    await press('Aumentar carga');
+    expect(onStep).toHaveBeenLastCalledWith(2500);
+    await press('Diminuir carga');
+    expect(onStep).toHaveBeenLastCalledWith(0);
+
+    await rerender(edit('reps', null, '', { onStep }));
+    await press('Aumentar repetições');
+    expect(onStep).toHaveBeenLastCalledWith(1);
+    await rerender(edit('seconds', null, '', { onStep }));
+    await press('Aumentar tempo');
+    expect(onStep).toHaveBeenLastCalledWith(5);
+    await press('Diminuir tempo');
+    expect(onStep).toHaveBeenLastCalledWith(1);
+  });
+
+  it('draw the sign in the accent colour', async () => {
+    await render(edit('load', 42500, '42,5'));
+    expect(screen.getByText('+2,5')).toHaveStyle({ color: colors.accent });
+  });
+});
+
+describe('ValueEditScreen: the back button and the pad', () => {
+  it('has an outlined 44 by 44 back button that says it does not keep the number', async () => {
+    const onBack = jest.fn();
+    await render(edit('load', 42500, '42,5', { onBack }));
+
+    const back = screen.getByRole('button', { name: 'Voltar sem guardar' });
+    expect(back).toHaveStyle({ width: 44, height: 44, borderWidth: 1.5 });
+    await fireEvent.press(back);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes the keys of the pad on, and OK confirms', async () => {
+    const onKey = jest.fn();
+    const onConfirm = jest.fn();
+    await render(edit('load', 42500, '42,5', { onKey, onConfirm }));
+
+    await fireEvent.press(screen.getByRole('button', { name: '7' }));
+    expect(onKey).toHaveBeenLastCalledWith('7');
+    await fireEvent.press(screen.getByRole('button', { name: 'Vírgula' }));
+    expect(onKey).toHaveBeenLastCalledWith(',');
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not confirm text that is not a number', async () => {
+    const onConfirm = jest.fn();
+    await render(edit('load', 42500, '', { onConfirm, canConfirm: false }));
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('has the pad of the mode: a comma for the load only', async () => {
+    const { rerender } = await render(edit('load', 42500, '42,5'));
+    expect(screen.getByRole('button', { name: 'Vírgula' })).toBeOnTheScreen();
+    await rerender(edit('reps', 12, '12'));
+    expect(screen.queryByRole('button', { name: 'Vírgula' })).toBeNull();
+  });
+});

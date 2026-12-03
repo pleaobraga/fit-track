@@ -56,7 +56,7 @@ function DigitKey({ digit, onKey, style }: DigitKeyProps) {
 
 /**
  * The keys of the number pad: digits, a comma for a load, backspace and OK. The number being typed
- * is drawn by the value stepper, not here.
+ * is drawn by the edit screen (`ValueEditScreen`), not here.
  */
 export function NumberPad({ mode, canConfirm, onKey, onConfirm }: Props) {
   return (

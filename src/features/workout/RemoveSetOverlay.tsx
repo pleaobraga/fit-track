@@ -2,6 +2,7 @@ import { Modal, Pressable, StyleSheet } from 'react-native';
 
 import { colors } from '@/theme/tokens';
 import { Icon } from '@/ui/Icon';
+import { ToastLayer } from '@/ui/toast/ToastProvider';
 
 import type { PlateAnchor } from './PlateBar';
 
@@ -55,6 +56,7 @@ export function RemoveSetOverlay({ anchor, label, onRemove, onCancel }: Props) {
           <Icon name="close" size={15} color={colors.background} testID="remove-set-icon" />
         </Pressable>
       )}
+      <ToastLayer />
     </Modal>
   );
 }

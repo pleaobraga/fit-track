@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useEffect, useState } from 'react';
-import { Keyboard, StyleSheet } from 'react-native';
+import { Keyboard, StyleSheet, type ViewStyle } from 'react-native';
 
+import * as machineSettingsRepository from '@/db/repositories/machineSettings';
 import { createPlace } from '@/db/repositories/places';
 import type { Db } from '@/db/types';
 import type { MachineSetting, ShownSettings } from '@/domain/machineSettings';
+import { listErrors } from '@/errors/errorLog';
 import { exerciseId, seededDb } from '@/testing/routineFixtures';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { colors, spacing } from '@/theme/tokens';
@@ -396,6 +398,34 @@ describe('MachineSettingsSheet', () => {
     expect(StyleSheet.flatten(screen.getByText('Adicionar ajuste').props.style).color).toBe(
       colors.accent,
     );
+  });
+
+  it('shows the error toast over the sheet, at the top, when the save fails, keeping what was typed', async () => {
+    const db = seededDb();
+    const place = createPlace(db, 'Smart Fit Centro').id;
+    const { onClose } = await renderWithHook(db, place);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(machineSettingsRepository, 'saveMachineSettings').mockImplementation(() => {
+      throw new Error('disk full');
+    });
+    await fireEvent.changeText(screen.getByLabelText('Valor de Altura do banco'), '4');
+
+    await fireEvent.press(screen.getByText('Salvar'));
+
+    expect(screen.getAllByTestId('toast')).toHaveLength(1);
+    expect(screen.getByTestId('toast').props['data-kind']).toBe('error');
+    expect(screen.getByText('Aconteceu um erro')).toBeOnTheScreen();
+    const host =
+      StyleSheet.flatten(screen.getByTestId('toast-host').props.style as ViewStyle) ?? {};
+    expect(host.top).toBeDefined();
+    expect(host.bottom).toBeUndefined();
+    expect(screen.getByLabelText('Valor de Altura do banco').props.value).toBe('4');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(listErrors(db)[0]).toMatchObject({
+      screen: 'Teste',
+      action: 'gravar os ajustes do aparelho',
+      message: 'disk full',
+    });
   });
 
   describe('the first save on a machine with nothing noted', () => {

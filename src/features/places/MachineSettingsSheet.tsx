@@ -16,6 +16,7 @@ import { colors, fontFamilies, radius, spacing, typography } from '@/theme/token
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { ToastLayer } from '@/ui/toast/ToastProvider';
 import { useKeyboardHeight } from '@/ui/useKeyboardHeight';
 
 type Props = {
@@ -285,6 +286,7 @@ export function MachineSettingsSheet({ visible, onClose, ...body }: Props): Reac
       >
         <SheetBody {...body} onClose={onClose} />
       </View>
+      <ToastLayer />
     </Modal>
   );
 }

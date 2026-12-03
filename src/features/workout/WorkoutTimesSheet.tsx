@@ -8,6 +8,7 @@ import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { ToastLayer } from '@/ui/toast/ToastProvider';
 
 type Times = { startedAt: number; endedAt: number };
 
@@ -131,6 +132,7 @@ export function WorkoutTimesSheet({ visible, ...form }: Props) {
       <View style={[styles.sheet, { paddingBottom: spacing.xl + bottomInset }]}>
         <TimesForm {...form} />
       </View>
+      <ToastLayer />
     </Modal>
   );
 }

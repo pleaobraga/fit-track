@@ -72,7 +72,8 @@ export default function ReviewWorkoutScreen() {
   // then replaced.
   const starting = useRef(false);
   // A sheet over the foot closing (the place, the routine): its "Cancelar" is drawn where the foot
-  // is, and the second tap of a double tap on it lands on "Iniciar treino". Nothing guards a screen
+  // is, and the second tap of a double tap on it lands on "Iniciar treino", or on a row's buttons or
+  // on "Adicionar exercício" when the sheet reaches that far up. Nothing guards a screen
   // just opened: the button that opened it is on another screen.
   const footGuarded = useFootGuard('review', choosingPlace || switching, { atMount: false });
 
@@ -184,10 +185,14 @@ export default function ReviewWorkoutScreen() {
             exercise={item}
             launching={launching}
             onSwap={() => {
+              if (footGuarded()) return;
               swapping.current = item.key;
               swapPicker.open({ mode: 'single', exclude: listedIds });
             }}
-            onRemove={() => draft.remove(item.key)}
+            onRemove={() => {
+              if (footGuarded()) return;
+              draft.remove(item.key);
+            }}
           />
         )}
         ListHeaderComponent={
@@ -300,7 +305,10 @@ export default function ReviewWorkoutScreen() {
               label="Adicionar exercício"
               icon="plus"
               color={colors.accent}
-              onPress={() => addPicker.open({ mode: 'multiple', exclude: listedIds })}
+              onPress={() => {
+                if (footGuarded()) return;
+                addPicker.open({ mode: 'multiple', exclude: listedIds });
+              }}
             />
           </View>
         }

@@ -76,6 +76,10 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 - Encerrar um treino não mostra mais o aviso "Treino encerrado": a tela que abre ("Treino concluído" ou "Treino não concluído") já diz. O aviso "Treino descartado" fica, porque ali nenhuma tela abre. (decidido pelo usuário em 02/12/2026: "o toast de treino encerrado não faz sentido"; entra na 1.3.0)
 - Na tela das séries previstas de um exercício da ficha, o título da coluna da carga é o seletor do tipo de carga: "Peso total ⌄" ou "Cada lado ⌄". Tocar abre a mesma folha "Tipo de carga" do treino, e escolher troca o tipo do exercício na hora (em todas as fichas); os números previstos não mudam. Tela 46. (decidido pelo usuário em 02/12/2026; entra na 1.3.0)
 - Saem dessa tela os botões "Trocar exercício" (sai de vez) e "Tirar da ficha". Tirar um exercício passa para a lista de exercícios da ficha: deslizar o item para a esquerda mostra "Tirar" em vermelho, e tocar tira; segurar não faz nada novo (a alça ⋮⋮ continua arrastando). Tela 45. (decidido pelo usuário em 02/12/2026; entra na 1.3.0)
+- Na lista de exercícios da ficha, a linha aberta pelo deslize se fecha ao tocar em outra linha, em "Adicionar exercício", ao começar a arrastar uma alça ou ao sair da tela; não há uma área que cubra a tela para fechar. (decidido ao construir, a mostrar ao usuário)
+- O "Tirar" fica com letra e ícone escuros sobre o vermelho do app, porque o branco tem pouco contraste (2,3 para 1, contra 9 para 1 do escuro); o desenho 45 tinha branco sobre um vermelho mais fundo. (decidido ao construir, a mostrar ao usuário)
+- Para o leitor de tela, o exercício da lista tem a ação "Tirar da ficha", que tira direto, sem o deslize; "Tirar" fica escondido do leitor enquanto a linha está fechada. (decidido ao construir, a mostrar ao usuário)
+- Trocar o tipo de carga no título da coluna grava o tipo no exercício na hora; os números previstos ficam como estão, a ficha não é marcada como alterada e não nasce uma versão nova dela. (decidido ao construir, a mostrar ao usuário)
 - No cartão da série, "Aquecimento" e "Trabalho" têm 34 de altura (eram 44); o toque continua alcançando 44. Só nesse cartão: o mesmo controle nas outras telas fica como está. Tela 42, opção C. (decidido pelo usuário em 02/12/2026)
 - O nome do exercício na tela de registrar série tem letra 30 (era 34, o tamanho dos títulos das outras telas, que continuam em 34). Tela 43, opção B; ele viu a opção C (26) no emulador e preferiu a B. (decidido pelo usuário em 02/12/2026)
 
@@ -97,12 +101,13 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 - No alto da tela ficam só "Resumo do treino" e o pausar. O lápis sai. (decidido)
 - Na linha "3 séries: 3 trab." fica um único botão, de três pontos deitados, que abre o menu do exercício. (decidido: ícone A de cinco) Ele substitui também o botão do relógio que mostrava e escondia a comparação.
 - O menu tem, nesta ordem: "Ajustes do aparelho", "Comparar com a última vez" (uma chave), "Trocar exercício" e "Pular exercício". (decidido) Pode ganhar itens depois.
-- Nesta parte o menu tem três itens, "Comparar com a última vez", "Trocar exercício" e "Pular exercício"; "Ajustes do aparelho" e o ponto amarelo do botão chegam com os locais (parte 4). (proposta, do plano)
+- Nesta parte o menu tem três itens, "Comparar com a última vez", "Trocar exercício" e "Pular exercício"; "Ajustes do aparelho" e o ponto amarelo do botão chegam com os locais (parte 4). (proposta, do plano) (substituída pela linha seguinte)
 - "Comparar com a última vez" mantém a regra de hoje: abre desligada em cada exercício e nada é gravado. (proposta) O item some do menu quando não há treino anterior com que comparar, como o botão some hoje. (proposta)
 - A chave "Comparar com a última vez" muda com a folha do menu aberta; a folha só fecha em "Fechar" ou ao tocar no fundo. (decidido pelo usuário em 02/12/2026)
 - O botão ganha um ponto amarelo quando o aparelho tem ajustes anotados para o local do treino. (proposta, vista por ele no desenho aprovado)
-- Num treino encerrado aberto para correção, o menu não tem "Trocar exercício" nem "Pular exercício", como o lápis não aparece hoje. (proposta)
-- O botão do menu não aparece quando o menu não tem nenhum item: um treino encerrado sem vez anterior com que comparar. (proposta, do plano)
+- Num treino encerrado aberto para correção, o menu não tem "Trocar exercício" nem "Pular exercício", como o lápis não aparece hoje. (proposta) (substituída pela linha seguinte)
+- O botão do menu não aparece quando o menu não tem nenhum item: um treino encerrado sem vez anterior com que comparar. (proposta, do plano) (substituída pela linha seguinte)
+- Com "Ajustes do aparelho" sempre no menu (parte 4), o botão do menu aparece sempre, também num treino encerrado sem vez anterior; o ponto amarelo segue a seção 6. (proposta, do plano)
 
 ### O cartão
 
@@ -188,6 +193,13 @@ Tela de referência: 39, imagens 1 e 2, e 40.
 - O local de um treino se troca no treino encerrado e também no "Resumo do treino", durante o treino. (decidido pelo usuário em 02/12/2026)
 - Os treinos anteriores a esta versão ficam "sem local". (proposta)
 - Apagar um local não apaga os treinos feitos nele; eles ficam "sem local". Os ajustes e a ficha daquele local somem com ele, depois de uma confirmação. (proposta)
+- O campo "Local" vale também ao lançar um treino de um dia passado. (proposta, do plano)
+- A folha dos locais lista primeiro os que já tiveram treino, o mais recente primeiro, cada um com "último treino: 30/11"; os nunca usados vêm depois, pela ordem do nome. (proposta, do plano)
+- "Novo local" diz na própria folha que o nome já existe (sem diferença de maiúsculas, acentos ou espaços) e não salva um nome em branco. (proposta, do plano)
+- O local de um treino se troca num fato "Local", com o lápis, e "sem local" aparece nesse fato. (proposta, do plano)
+- O local no fato "Local" cabe numa linha só. (decidido ao construir, a mostrar ao usuário)
+- Se o nome do "Novo local" foi tomado nesse meio tempo, a folha continua aberta com o aviso do nome repetido; qualquer outro erro fecha a folha e a lista e mostra o aviso de erro de sempre, sem escolher nenhum local. (decidido ao construir, a mostrar ao usuário)
+- Depois que a folha do local ou a da troca de ficha fecha, os botões de baixo ignoram toques por meio segundo, como o pé da tela de registrar série, para um toque duplo no "Cancelar" não cair em "Iniciar treino" ou "Salvar". Vale também para as linhas de edição do resumo, "Adicionar exercício", o campo "Local" e a folha dos horários. (decidido ao construir, a mostrar ao usuário)
 
 ### A carga por local
 
@@ -198,6 +210,7 @@ Tela de referência: 39, imagens 1 e 2, e 40.
 - Num treino "sem local", a "última vez" olha os treinos sem local. (proposta)
 - A análise de um treino compara o trabalho com a vez anterior da mesma variação no mesmo local (um treino sem local, com a anterior sem local). O "Usar a última sessão" do simulador continua pegando a última sessão em qualquer local, e o volume da semana soma todos os locais. (decidido pelo usuário em 02/12/2026)
 - Quando a variação já foi feita em outro local, mas nunca neste, a nota do "Trabalho total" da análise diz "primeira vez neste local" (ou "primeira vez sem local", num treino sem local); sem nenhuma vez anterior, a frase de sempre. (decidido pelo usuário em 02/12/2026)
+- Um treino "sem local" também tem de onde partir: se o exercício nunca foi feito sem local, o número de partida vem de um treino feito num local, sem setas. "Sem local" conta como mais um local. (decidido ao construir, a mostrar ao usuário)
 
 ### A evolução por local
 
@@ -206,6 +219,8 @@ Tela de referência: 39, imagens 1 e 2, e 40.
 - "Sem local" conta como um local nessa fileira, com esse nome, quando o exercício tem treinos sem local. A fileira só aparece quando há mais de uma escolha além de "Todos", e abre na do treino mais recente. (proposta)
 - A fileira tem só os locais com treino do exercício no período escolhido. (decidido pelo usuário em 02/12/2026)
 - O CSV ganha a coluna `local`, logo depois de `variacao`, com o nome do local ou "sem local". (decidido pelo usuário em 02/12/2026)
+- A lista de treinos da evolução põe o local depois do título de cada treino. (proposta, do plano)
+- Se o local escolhido sai da fileira ao trocar o período, a escolha volta ao primeiro da fileira (o do treino mais recente do período) e a escolha antiga é esquecida. (proposta, do plano)
 
 ## 6. Os ajustes do aparelho
 
@@ -218,6 +233,11 @@ Telas de referência: 39, imagens 3 a 10, e 40, imagens 5 a 12.
 - "Editar" mostra os campos: o valor de cada ajuste, um X para tirá-lo, e "Adicionar ajuste". Embaixo, "Cancelar" e "Salvar" lado a lado, com um espaço maior entre "Adicionar ajuste" e os botões. Salvar volta ao modo de ver. (decidido)
 - Sem nenhum ajuste para mostrar, a folha abre direto nos campos, com "Altura do banco" e "Encosto" esperando o valor (salvo num local deixado vazio de propósito, logo abaixo, em "O padrão"). O que ficar sem valor não é guardado. (proposta)
 - De um ajuste já guardado só o valor se edita; para mudar o nome, tira-se o ajuste e acrescenta-se outro. (decidido pelo usuário em 02/12/2026)
+- A folha sem nada para mostrar abre com "Altura do banco", "Encosto" e uma linha para escrever um nome próprio. (proposta, do plano)
+- Um nome ou um valor em branco não é guardado, e dois ajustes com o mesmo nome ficam como foram escritos. (proposta, do plano)
+- O nome do local aceita até 40 letras, o nome de um ajuste até 30 e o valor até 20. (proposta, do plano)
+- A folha de um local deixado vazio, com "Editar", oferece os mesmos campos da folha sem nada para mostrar. (proposta, do plano)
+- Salvar a folha sem nada escrito, num aparelho que não mostrava nada, não deixa o local vazio de propósito: um padrão anotado depois ainda chega a ele. (proposta, do plano)
 
 ### O padrão
 
@@ -233,6 +253,11 @@ Telas de referência: 39, imagens 3 a 10, e 40, imagens 5 a 12.
 - Não há botão para voltar ao padrão um local deixado vazio: o usuário anota os valores de novo ali. (decidido pelo usuário em 02/12/2026)
 - Salvar os ajustes num local guarda a lista inteira daquele exercício para aquele local, não só a linha mexida. Dali em diante, mudar o padrão não mexe naquele local. (proposta)
 - Num treino "sem local", "Ajustes do aparelho" mostra e muda o próprio padrão, sem o aviso "Do padrão"; o ponto amarelo do botão aparece quando o exercício tem padrão. (proposta)
+- Tirar todo o padrão de um exercício num treino "sem local" deixa sem nada os locais que nunca salvaram os seus. (proposta, do plano)
+- O menu do exercício diz, sob "Ajustes do aparelho", quantos ajustes são e de onde vêm: "3 ajustes neste local", "2 ajustes do padrão", "nenhum ajuste anotado" ou "nenhum ajuste neste local". O alto do menu leva o nome do local. (proposta, do plano)
+- O item "Ajustes do aparelho" aparece também num treino encerrado aberto para correção; por isso o botão de menu está sempre ali. (proposta, do plano)
+- Quando o exercício não tem padrão (nunca teve, ou foi tirado num treino "sem local"), a primeira lista salva num local também vira o padrão, mesmo que o local já tivesse a sua própria lista; depois de tirar o padrão de propósito, o próximo salvo num local traz um padrão de volta. (decidido ao construir, a mostrar ao usuário)
+- Se a lista guardada de ajustes de um aparelho estiver ilegível, salvar a sobrescreve com a nova. (decidido ao construir, a mostrar ao usuário)
 
 ## 7. Os locais fora do treino, e a ficha em cada local
 
@@ -291,6 +316,13 @@ Como o plano decidiu guardar o tipo de carga (proposta, do plano):
 
 - O tipo fica em `exercises.load_type` e em cada linha de `workout_sets.load_type`. Na série feita, a coluna diz como a carga anotada foi escrita. Uma série por fazer guarda o tipo do exercício do dia em que a linha nasceu, e ninguém lê esse valor até ela ser feita: a tela usa o tipo atual do exercício.
 - As séries previstas das fichas não têm coluna de tipo, e a carga prevista não tem tipo próprio: é um número que vale no tipo que o exercício tem na hora em que é lido.
+
+Como o plano decidiu guardar os locais e os ajustes (proposta, do plano):
+
+- A tabela `places` guarda o nome do local, único sem diferença de maiúsculas e acentos.
+- A tabela `machine_settings` tem uma linha por exercício e local, ou local nulo para o padrão, com a lista de nome e valor num texto JSON. A lista vazia de um local é o local deixado vazio de propósito, e o padrão nunca fica vazio.
+- A coluna `workouts.place_id` guarda o local do treino; nos treinos que já existem fica nula, "sem local".
+- Apagar um local deixa os treinos dele sem local e leva os ajustes dele; a parte 5 acrescenta a ficha.
 
 O que não muda: as fichas, os treinos e as séries já gravados continuam valendo como estão; nenhum valor antigo é recalculado.
 

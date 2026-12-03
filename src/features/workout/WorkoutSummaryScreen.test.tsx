@@ -753,6 +753,10 @@ describe('WorkoutSummaryScreen', () => {
   });
   describe('the place of the workout', () => {
     const openPlaces = () => fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+    const rowNames = () =>
+      screen
+        .getAllByTestId(/^review-row-/)
+        .map((row) => row.props.testID.replace('review-row-', ''));
 
     it('shows "sem local" under the three facts, and the place of the workout when it has one', async () => {
       await renderSummary();
@@ -919,6 +923,102 @@ describe('WorkoutSummaryScreen', () => {
         wait(ACTION_CHANGE_GUARD_MS - 100);
         await fireEvent.press(screen.getByTestId('workout-exercise-Remada curvada com barra'));
         expect(mockPush).toHaveBeenCalledTimes(1);
+      });
+
+      it('ignores the swap icon of an exercise in edit mode 100 ms after "Cancelar", then lets it through', async () => {
+        await renderSummary();
+        await press('Editar exercícios');
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Trocar Leg press 45°');
+        expect(mockPush).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Trocar Leg press 45°');
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      });
+
+      it('ignores the remove icon of an exercise in edit mode 100 ms after "Cancelar", then lets it through', async () => {
+        await renderSummary();
+        await press('Editar exercícios');
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Tirar Leg press 45° do treino de hoje');
+        expect(screen.getByTestId('review-row-Leg press 45°')).toBeOnTheScreen();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Tirar Leg press 45° do treino de hoje');
+        expect(screen.queryByTestId('review-row-Leg press 45°')).not.toBeOnTheScreen();
+      });
+
+      it('ignores "Adicionar exercício" 100 ms after "Cancelar", then lets it through', async () => {
+        await renderSummary();
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Adicionar exercício');
+        expect(mockPush).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Adicionar exercício');
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      });
+
+      it('ignores "Adicionar exercício" in edit mode 100 ms after "Cancelar", then lets it through', async () => {
+        await renderSummary();
+        await press('Editar exercícios');
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Adicionar exercício');
+        expect(mockPush).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Adicionar exercício');
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not reopen the sheet when the field is pressed 100 ms after "Cancelar", then lets it through', async () => {
+        await renderSummary();
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await openPlaces();
+        expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await openPlaces();
+        expect(screen.getByText('Local do treino')).toBeOnTheScreen();
+      });
+
+      it('keeps the edit draft when the place is changed in edit mode', async () => {
+        const { db, workoutId } = await renderSummary({
+          prepare: (database) => {
+            createPlace(database, 'Bluefit Savassi');
+          },
+        });
+        await press('Editar exercícios');
+        await reorder('summary-edit-list', 0, 1);
+        await press('Tirar Rosca direta com barra do treino de hoje');
+        const draftRows = rowNames();
+        expect(draftRows).toEqual([NAMES[1], NAMES[0], NAMES[2]]);
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+
+        expect(getWorkout(db, workoutId)?.placeName).toBe('Bluefit Savassi');
+        expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeOnTheScreen();
+        expect(rowNames()).toEqual(draftRows);
+        expect(getWorkout(db, workoutId)?.exercises.map((item) => item.exerciseName)).toEqual(
+          NAMES,
+        );
       });
 
       it('works at once when no sheet was opened before', async () => {

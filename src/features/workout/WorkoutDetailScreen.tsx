@@ -65,10 +65,10 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editingTimes, setEditingTimes] = useState(false);
   const [pickingPlace, setPickingPlace] = useState(false);
-  // "Cancelar" of the sheet of the places is drawn over the ways out and the exercises: the second
-  // tap of a double tap on it, or on a place, must not act on what lies under it once it closes.
-  // Nothing guards a screen just opened.
-  const guarded = useFootGuard('detail', pickingPlace, { atMount: false });
+  // "Cancelar" of the sheet of the places, and of the times, is drawn over the ways out and the
+  // exercises: the second tap of a double tap on it, or on a place, must not act on what lies
+  // under it once it closes. Nothing guards a screen just opened.
+  const guarded = useFootGuard('detail', pickingPlace || editingTimes, { atMount: false });
   // Set at the first press of a way out and kept: the screen is on its way out after it.
   const leaving = useRef(false);
   // Set at the first press of "Salvar" in the sheet; the sheet closes and the screen reads again.
@@ -200,7 +200,12 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
           ) : null}
         </View>
         <View style={styles.place}>
-          <WorkoutPlaceField workout={workout} screen={SCREEN} onOpenChange={setPickingPlace} />
+          <WorkoutPlaceField
+            workout={workout}
+            screen={SCREEN}
+            onOpenChange={setPickingPlace}
+            guarded={guarded}
+          />
         </View>
 
         {done.length === 0 ? (

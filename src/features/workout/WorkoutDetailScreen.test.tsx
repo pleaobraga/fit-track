@@ -655,6 +655,34 @@ describe('WorkoutDetailScreen', () => {
         expect(mockPush).toHaveBeenCalledTimes(1);
       });
 
+      it('does not reopen the sheet when the field is pressed 100 ms after "Cancelar", then lets it through', async () => {
+        await renderDetail(completedWorkout);
+
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        expect(screen.getByText('Local do treino')).toBeOnTheScreen();
+      });
+
+      it('ignores "Marcar como concluído" 100 ms after "Cancelar" of the sheet of the times, then lets it through', async () => {
+        const { db, id } = await renderDetail(incompleteWorkout);
+
+        await fireEvent.press(screen.getByRole('button', { name: /^Horário/ }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Marcar como concluído');
+        expect(getWorkout(db, id)?.status).toBe('incomplete');
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Marcar como concluído');
+        expect(getWorkout(db, id)?.status).toBe('completed');
+      });
+
       it('works at once when no sheet was opened before', async () => {
         const { db, id } = await renderDetail(incompleteWorkout);
 

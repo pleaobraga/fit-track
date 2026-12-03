@@ -20,13 +20,18 @@ type Props = {
    * screen can ignore the second tap of a double tap on what its "Cancelar" was drawn over.
    */
   onOpenChange?: (open: boolean) => void;
+  /**
+   * The screen's guard (see useFootGuard): when it says yes, a press on the field is ignored, so the
+   * second tap of a double tap on "Cancelar" cannot reopen the sheet it just closed. Absent: never.
+   */
+  guarded?: () => boolean;
 };
 
 /**
  * The fact "Local" of a workout (its place, or "sem local"), with the pencil: pressing it opens the
  * PlacePicker, and the place picked is saved at once (setWorkoutPlace), with the toast "Local salvo".
  */
-export function WorkoutPlaceField({ workout, screen, onOpenChange }: Props): ReactElement {
+export function WorkoutPlaceField({ workout, screen, onOpenChange, guarded }: Props): ReactElement {
   const db = useDb();
   const toast = useToast();
   const attempt = useAttempt(screen);
@@ -49,7 +54,14 @@ export function WorkoutPlaceField({ workout, screen, onOpenChange }: Props): Rea
 
   return (
     <>
-      <Fact label="Local" icon="map-pin" onPress={() => setOpen(true)} numberOfLines={1}>
+      <Fact
+        label="Local"
+        icon="map-pin"
+        onPress={() => {
+          if (!guarded?.()) setOpen(true);
+        }}
+        numberOfLines={1}
+      >
         {placeLabel(workout.placeName)}
       </Fact>
       <PlacePicker

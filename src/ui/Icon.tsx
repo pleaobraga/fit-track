@@ -27,7 +27,6 @@ import {
   List,
   MapPin,
   Minus,
-  Pause,
   Pencil,
   Play,
   Plus,
@@ -46,6 +45,9 @@ import {
 
 import { colors } from '@/theme/tokens';
 
+import { PauseIcon } from './PauseIcon';
+
+/** The glyphs drawn by lucide; `pause` is the one that is not (see `PauseIcon`). */
 const icons = {
   back: ChevronLeft,
   more: EllipsisVertical,
@@ -88,8 +90,7 @@ const icons = {
   list: List,
   download: Download,
   settings: Settings2,
-  // The workout screens: pause, resume, stop, skip an exercise, elapsed time.
-  pause: Pause,
+  // The workout screens: resume, stop, skip an exercise, elapsed time. (The pause icon is drawn by PauseIcon.)
   play: Play,
   stop: CircleStop,
   // "Encerrar treino": the circled check of the two buttons that end the workout.
@@ -106,7 +107,7 @@ const icons = {
   backspace: Delete,
 } satisfies Record<string, LucideIcon>;
 
-export type IconName = keyof typeof icons;
+export type IconName = keyof typeof icons | 'pause';
 
 type Props = {
   name: IconName;
@@ -116,6 +117,7 @@ type Props = {
 };
 
 export function Icon({ name, size = 22, color = colors.text, testID }: Props) {
+  if (name === 'pause') return <PauseIcon size={size} color={color} />;
   const Glyph = icons[name];
   return <Glyph size={size} color={color} strokeWidth={1.8} testID={testID} />;
 }

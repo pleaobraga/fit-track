@@ -80,6 +80,26 @@ describe('WorkoutPlaceField', () => {
     expect(screen.getByRole('radio', { name: 'Smart Fit Centro' })).toBeChecked();
   });
 
+  it('ignores a press while the screen says it is guarded, and opens once it is not', async () => {
+    const db = seededDb();
+    const workoutId = startTestWorkout(db);
+    let guarded = true;
+    function Guarded() {
+      const { workout } = useWorkout(workoutId);
+      return workout === null ? null : (
+        <WorkoutPlaceField workout={workout} screen={SCREEN} guarded={() => guarded} />
+      );
+    }
+    await renderWithProviders(<Guarded />, { db });
+
+    await openSheet();
+    expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
+
+    guarded = false;
+    await openSheet();
+    expect(screen.getByText('Local do treino')).toBeOnTheScreen();
+  });
+
   it('saves the place picked at once, with "Local salvo"', async () => {
     const { db, workoutId } = await renderField();
     const bluefit = createPlace(db, 'Bluefit Savassi');

@@ -195,6 +195,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
 
   const rowIds = draft.rows.map((row) => row.exerciseId);
   const openPicker = (open: () => void) => {
+    if (guarded()) return;
     pickerOpen.current = true;
     open();
   };
@@ -235,7 +236,12 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           <Fact label="Descanso">{formatClock(workout.restSeconds)}</Fact>
         </View>
         <View style={styles.place}>
-          <WorkoutPlaceField workout={workout} screen={SCREEN} onOpenChange={setPickingPlace} />
+          <WorkoutPlaceField
+            workout={workout}
+            screen={SCREEN}
+            onOpenChange={setPickingPlace}
+            guarded={guarded}
+          />
         </View>
 
         {editing ? (
@@ -255,15 +261,18 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
                 onSwap={
                   item.hasDoneSet
                     ? undefined
-                    : () => {
-                        swapping.current = item.key;
-                        openPicker(() => swapPicker.open({ mode: 'single', exclude: rowIds }));
-                      }
+                    : () =>
+                        openPicker(() => {
+                          swapping.current = item.key;
+                          swapPicker.open({ mode: 'single', exclude: rowIds });
+                        })
                 }
                 onRemove={
                   item.hasDoneSet || draft.rows.length <= 1
                     ? undefined
-                    : () => draft.remove(item.key)
+                    : () => {
+                        if (!guarded()) draft.remove(item.key);
+                      }
                 }
               />
             )}

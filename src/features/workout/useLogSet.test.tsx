@@ -1714,7 +1714,7 @@ describe('useLogSet: the load type of the set card', () => {
     consoleError.mockRestore();
   });
 
-  it('gives the comparison table every load in the type of the exercise, and the plain table the loads as recorded', async () => {
+  it('hands the table the loads as recorded, each with its type, plain or compared', async () => {
     const db = seededDb();
     const workoutId = startWorkSets(db, { afterEarlier: true });
     const { result } = await renderLogSet(db, workoutId);
@@ -1723,18 +1723,19 @@ describe('useLogSet: the load type of the set card', () => {
     perSide(db);
     await act(async () => notifyWorkoutsChanged());
 
-    expect(result.current.items[0]?.today).toMatchObject({ loadGrams: 40_000 });
+    // The set was done as a total; the exercise is per side now. Nothing is converted for the
+    // table: PlateBar turns each load into the total by its type.
+    const expectRecorded = () => {
+      expect(result.current.items[0]?.today).toMatchObject({
+        loadType: 'total',
+        loadGrams: 40_000,
+      });
+      expect(result.current.items[0]?.last).toMatchObject({ loadType: 'total' });
+      expect(result.current.items.at(-1)?.last).toBeUndefined();
+    };
+    expectRecorded();
     await act(async () => result.current.toggleLast());
-    expect(result.current.items[0]?.today).toMatchObject({ loadGrams: 20_000 });
-    expect(result.current.items[0]?.last).toMatchObject({
-      loadType: 'per_side',
-      loadGrams: 20_000,
-    });
-    expect(result.current.items[1]?.last).toMatchObject({
-      loadType: 'per_side',
-      loadGrams: 20_000,
-    });
-    expect(result.current.items.at(-1)?.last).toBeUndefined();
+    expectRecorded();
   });
 
   it('reads the planned load of a set to do as it is, in the type of the card', async () => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, isHiddenFromAccessibility, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
 import { View, type FlatList } from 'react-native';
 import type { ReactNode } from 'react';
@@ -117,16 +117,22 @@ describe('EditorExerciseList', () => {
     expect(onRemove).not.toHaveBeenCalled();
   });
 
-  it('keeps a red "Tirar" area behind each row that takes the exercise out when tapped', async () => {
+  it('keeps a strong red "Tirar" area behind each row, in white, that takes the exercise out when tapped', async () => {
     const { onRemove } = await renderList();
     await rowOpens('e2');
 
-    const areas = screen.getAllByRole('button', { name: 'Tirar', includeHiddenElements: true });
-    expect(areas).toHaveLength(2);
-    expect(screen.getAllByText('Tirar', { includeHiddenElements: true })).toHaveLength(2);
-    expect(areas[0]).toHaveStyle({ backgroundColor: colors.danger, width: 84 });
+    // Both rows have the area (the swipe uncovers it); only the open one is reachable.
+    const texts = screen.getAllByText('Tirar', { includeHiddenElements: true });
+    expect(texts).toHaveLength(2);
+    const area = screen.getByRole('button', { name: 'Tirar' });
+    expect(area).toHaveStyle({ backgroundColor: colors.dangerStrong, width: 84 });
+    expect(area).not.toHaveStyle({ backgroundColor: colors.danger });
+    for (const text of texts) expect(text).toHaveStyle({ color: colors.onDangerStrong });
+    const icons = screen.getAllByTestId('remove-icon', { includeHiddenElements: true });
+    expect(icons).toHaveLength(2);
+    for (const icon of icons) expect(icon).toHaveProp('stroke', colors.onDangerStrong);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Tirar' }));
+    await fireEvent.press(area);
 
     expect(onRemove).toHaveBeenCalledWith(1);
   });
@@ -136,12 +142,30 @@ describe('EditorExerciseList', () => {
       await renderList();
 
       expect(screen.queryByRole('button', { name: 'Tirar' })).not.toBeOnTheScreen();
-      expect(
-        screen.getAllByRole('button', { name: 'Tirar', includeHiddenElements: true }),
-      ).toHaveLength(2);
+      expect(screen.getAllByText('Tirar', { includeHiddenElements: true })).toHaveLength(2);
       expect(screen.getByRole('button', { name: /^Voador/ }).props.accessibilityActions).toEqual([
         { name: 'remove', label: 'Tirar da ficha' },
       ]);
+    });
+
+    it('carries no label and no role while its row is closed, even for a tool that lists hidden views', async () => {
+      await renderList();
+
+      // Nothing in the tree is named "Tirar" (a label shows as `content-desc` in a uiautomator
+      // dump that lists the views Android does not consider important).
+      expect(screen.queryAllByLabelText('Tirar', { includeHiddenElements: true })).toHaveLength(0);
+      expect(
+        screen.queryAllByRole('button', { name: 'Tirar', includeHiddenElements: true }),
+      ).toHaveLength(0);
+      for (const text of screen.getAllByText('Tirar', { includeHiddenElements: true })) {
+        expect(isHiddenFromAccessibility(text)).toBe(true);
+      }
+
+      await rowOpens('e2');
+      expect(screen.getAllByLabelText('Tirar', { includeHiddenElements: true })).toHaveLength(1);
+
+      await rowCloses('e2');
+      expect(screen.queryAllByLabelText('Tirar', { includeHiddenElements: true })).toHaveLength(0);
     });
 
     it('is reachable only on the row that is open, and hidden again once it closes', async () => {

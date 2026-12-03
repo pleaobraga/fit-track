@@ -19,6 +19,10 @@ import {
   setInType,
   setLine,
   setsSeparator,
+  spokenChange,
+  spokenMax,
+  spokenSetsLine,
+  spokenTotal,
   type SessionSet,
   type EvolutionPoint,
 } from '@/domain/analysis/evolution';
@@ -96,13 +100,17 @@ function Legend({ usual, shape }: { usual: number; shape: 'dot' | 'bar' }) {
 type BlockProps = {
   title: string;
   value: string;
+  /** The same value in words for a screen reader (a time, not a clock). */
+  spokenValue: string;
   /** The line under the value, right-aligned: how the load changed. */
   delta?: string;
+  /** The same line in words for a screen reader. */
+  spokenDelta?: string;
   children: ReactNode;
 };
 
 /** A chart with its title and the value of the latest workout above it (mockup 32, ".chart"). */
-function ChartBlock({ title, value, delta, children }: BlockProps) {
+function ChartBlock({ title, value, spokenValue, delta, spokenDelta, children }: BlockProps) {
   return (
     <View style={styles.chart}>
       <View style={styles.heading}>
@@ -111,10 +119,17 @@ function ChartBlock({ title, value, delta, children }: BlockProps) {
             {title}
           </AppText>
         </View>
-        <AppText variant="number">{value}</AppText>
+        <AppText variant="number" accessibilityLabel={spokenValue}>
+          {value}
+        </AppText>
       </View>
       {delta !== undefined ? (
-        <AppText variant="caption" color={colors.textMuted} style={styles.delta}>
+        <AppText
+          variant="caption"
+          color={colors.textMuted}
+          style={styles.delta}
+          accessibilityLabel={spokenDelta}
+        >
           {delta}
         </AppText>
       ) : null}
@@ -165,7 +180,9 @@ export function ChartsView({ evolution }: { evolution: Evolution }) {
       <ChartBlock
         title={titles.max}
         value={formatMax(latest.maxValue, measure)}
+        spokenValue={spokenMax(latest.maxValue, measure)}
         delta={describeChange(points, period, measure)}
+        spokenDelta={spokenChange(points, period, measure)}
       >
         <LineChart
           marks={drawing.line}
@@ -179,7 +196,11 @@ export function ChartsView({ evolution }: { evolution: Evolution }) {
           <Legend usual={usual} shape="dot" />
         ) : null}
       </ChartBlock>
-      <ChartBlock title={titles.total} value={formatTotal(latest.total, measure)}>
+      <ChartBlock
+        title={titles.total}
+        value={formatTotal(latest.total, measure)}
+        spokenValue={spokenTotal(latest.total, measure)}
+      >
         <BarChart
           marks={drawing.bars}
           ticks={drawing.barScale.ticks}
@@ -266,10 +287,15 @@ export function WorkoutRow({ row, measure, loadType, showPlace, onPress }: RowPr
           testID={`evolution-sets-${point.workoutId}`}
           variant="caption"
           style={styles.rowSets}
+          accessibilityLabel={spokenSetsLine(point.workSets, loadType)}
         >
           {unbreakableSetsLine(point.workSets, loadType)}
         </AppText>
-        <AppText variant="caption" color={colors.textMuted}>
+        <AppText
+          variant="caption"
+          color={colors.textMuted}
+          accessibilityLabel={`${CHART_TITLES[measure].totalPrefix} ${spokenTotal(point.total, measure)}`}
+        >
           {`${CHART_TITLES[measure].totalPrefix} ${formatTotal(point.total, measure)}`}
         </AppText>
       </View>

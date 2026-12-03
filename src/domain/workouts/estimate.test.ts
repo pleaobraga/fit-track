@@ -1,4 +1,4 @@
-import { estimateSeconds, formatClock, formatMinutes } from './estimate';
+import { estimateSeconds, formatMinutes } from './estimate';
 
 describe('estimateSeconds', () => {
   it('adds the set time and the rests between sets (90 s rest)', () => {
@@ -30,16 +30,5 @@ describe('formatMinutes', () => {
 
   it('shows 0 min when there is no time', () => {
     expect(formatMinutes(0)).toBe('0 min');
-  });
-});
-
-describe('formatClock', () => {
-  it('shows minutes and two-digit seconds', () => {
-    expect(formatClock(90)).toBe('1:30');
-    expect(formatClock(125)).toBe('2:05');
-  });
-
-  it('keeps a zero seconds part', () => {
-    expect(formatClock(120)).toBe('2:00');
   });
 });

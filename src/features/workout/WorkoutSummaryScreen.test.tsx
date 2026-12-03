@@ -13,7 +13,7 @@ import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import * as workouts from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { formatTime } from '@/domain/dates';
-import { formatClock } from '@/domain/workouts/estimate';
+import { formatClock } from '@/domain/duration';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';

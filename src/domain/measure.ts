@@ -1,5 +1,4 @@
-import { formatSeconds } from '@/domain/duration';
-import { formatClock } from '@/domain/workouts/estimate';
+import { formatClock, formatSeconds } from '@/domain/duration';
 
 /** What a set is measured by: repetitions, or the seconds it lasted (a plank). */
 export type Measure = 'reps' | 'time';

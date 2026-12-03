@@ -183,11 +183,12 @@ const PERIOD_PHRASES: Record<Period, string> = {
   all: 'desde o início',
 };
 
-/** The last point against the first: "5 kg a mais em 3 meses", "mesma carga em 6 meses", "primeiro registro". */
-export function describeChange(
+/** The last point against the first, the amount written by `amountOf`. */
+function changeText(
   points: readonly EvolutionPoint[],
   period: Period,
   measure: Measure,
+  amountOf: (value: number, measure: Measure) => string,
 ): string {
   const first = points[0];
   const last = points[points.length - 1];
@@ -196,8 +197,26 @@ export function describeChange(
   const phrase = PERIOD_PHRASES[period];
   const difference = last.maxValue - first.maxValue;
   if (difference === 0) return `${measure === 'reps' ? 'mesma carga' : 'mesmo tempo'} ${phrase}`;
-  const amount = formatMax(Math.abs(difference), measure);
+  const amount = amountOf(Math.abs(difference), measure);
   return `${amount} a ${difference > 0 ? 'mais' : 'menos'} ${phrase}`;
+}
+
+/** The last point against the first: "5 kg a mais em 3 meses", "mesma carga em 6 meses", "primeiro registro". */
+export function describeChange(
+  points: readonly EvolutionPoint[],
+  period: Period,
+  measure: Measure,
+): string {
+  return changeText(points, period, measure, formatMax);
+}
+
+/** The same sentence with a time in words ("15 s a mais em 3 meses"), for a screen reader. */
+export function spokenChange(
+  points: readonly EvolutionPoint[],
+  period: Period,
+  measure: Measure,
+): string {
+  return changeText(points, period, measure, spokenMax);
 }
 
 /** "75 kg" for a load in grams, "0:50" for seconds. */
@@ -208,6 +227,16 @@ export function formatMax(value: number, measure: Measure): string {
 /** "1.300 kg" for work in gram-reps, "1:35" for seconds. */
 export function formatTotal(value: number, measure: Measure): string {
   return measure === 'reps' ? formatWork(value) : formatSetTime(value);
+}
+
+/** The same as `formatMax` with a time in words ("50 s"), for a screen reader. */
+export function spokenMax(value: number, measure: Measure): string {
+  return measure === 'reps' ? formatMax(value, measure) : spokenSetTime(value);
+}
+
+/** The same as `formatTotal` with a time in words ("1 min 35 s"), for a screen reader. */
+export function spokenTotal(value: number, measure: Measure): string {
+  return measure === 'reps' ? formatTotal(value, measure) : spokenSetTime(value);
 }
 
 /** One set as the list writes it: "70 × 10" by reps, "0:50" or "10 kg × 0:45" by time. */
@@ -228,6 +257,21 @@ export function setsSeparator(sets: readonly SessionSet[]): string {
  */
 export function setsLine(sets: readonly SessionSet[], loadType: LoadType): string {
   return sets.map((set) => setLine(setInType(set, loadType))).join(setsSeparator(sets));
+}
+
+/**
+ * The sets of a line for a screen reader: a timed set is read in words ("50 s, 10 kg por 1 min
+ * 15 s"), which the clock of `setsLine` would not be; sets by repetitions read as the line does.
+ */
+export function spokenSetsLine(sets: readonly SessionSet[], loadType: LoadType): string {
+  if (sets[0]?.measure !== 'time') return setsLine(sets, loadType);
+  return sets
+    .map((set) => {
+      const { loadGrams, seconds } = setInType(set, loadType);
+      const time = spokenSetTime(seconds ?? 0);
+      return loadGrams > 0 ? `${formatLoad(loadGrams)} kg por ${time}` : time;
+    })
+    .join(', ');
 }
 
 export const CHART_TITLES: Record<Measure, { max: string; total: string; totalPrefix: string }> = {

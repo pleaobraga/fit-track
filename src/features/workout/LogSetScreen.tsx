@@ -33,8 +33,12 @@ import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
 import { ExerciseDoneCard } from './ExerciseDoneCard';
-import { ExerciseNav } from './ExerciseNav';
-import { positionAfterSkip, nextPendingPosition } from './exerciseOrder';
+import {
+  nextPendingPosition,
+  nextPosition,
+  positionAfterSkip,
+  previousPosition,
+} from './exerciseOrder';
 import { exerciseMenuOptions, type ExerciseMenuAction } from './exerciseMenu';
 import { footAction } from './footAction';
 import { LogSetFoot } from './LogSetFoot';
@@ -260,14 +264,14 @@ export default function LogSetScreen() {
   // exercise is complete (the card of a done exercise) and where "Próximo exercício" leads (a
   // not skipped exercise with a set to do, going round the list). With the exercise complete and
   // nowhere to go, the foot ends the workout, or goes back if it had ended already.
-  const nextTarget = nextPendingPosition(workout.exercises, position);
+  const footTarget = nextPendingPosition(workout.exercises, position);
   const action = footAction({
     padOpen: pad !== null,
     ended,
     exerciseComplete: logSet.exerciseComplete,
     timedStep: logSet.timedStep,
     mode: logSet.mode,
-    nextTarget,
+    nextTarget: footTarget,
   });
   // "Próximo" on an exercise with no work set done asks before it leaves, the way the menu's
   // "Pular exercício" does. An ended workout has no skipping, so it never asks.
@@ -317,11 +321,17 @@ export default function LogSetScreen() {
     if (target === null) router.back();
     else goTo(target);
   };
+  // The exercises the menu walks to: the closest ones that were not skipped, as the arrows did.
+  const previousTarget = previousPosition(workout.exercises, position);
+  const nextTarget = nextPosition(workout.exercises, position);
   const menuItems = exerciseMenuOptions({
     ended,
     canCompare: logSet.canToggleLast,
     comparing: logSet.showLast,
     settingsLine: settingsSummary(machine.shown, workout.placeId !== null),
+    previousName:
+      previousTarget === null ? null : (workout.exercises[previousTarget]?.exerciseName ?? null),
+    nextName: nextTarget === null ? null : (workout.exercises[nextTarget]?.exerciseName ?? null),
   });
   const chooseMenuItem = (item: ExerciseMenuAction) => {
     // The switch changes at once and the sheet stays open to show it.
@@ -336,6 +346,18 @@ export default function LogSetScreen() {
     }
     if (item === 'skip') {
       setSkipAsked(true);
+      return;
+    }
+    // "Exercício anterior" never asks. "Próximo exercício" asks before leaving an exercise that is
+    // not done, the question of "Pular exercício", which then goes on to the next one.
+    if (item === 'previous') {
+      if (previousTarget !== null) goTo(previousTarget);
+      return;
+    }
+    if (item === 'next') {
+      if (nextTarget === null) return;
+      if (asksBeforeNext) setSkipAsked(true);
+      else goTo(nextTarget);
       return;
     }
     // An exercise with a set done cannot be swapped: say so at once, with no picker to choose from
@@ -386,54 +408,39 @@ export default function LogSetScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.heading}>
-            {pad ? (
-              <AppText variant="label" color={colors.textSecondary} style={styles.fill}>
-                {`${exercise.exerciseName}, ${logSet.ordinal}ª série de ${kindWord}`}
-              </AppText>
-            ) : (
-              <View style={styles.fill}>
-                <ExerciseNav
-                  exercises={workout.exercises}
-                  position={position}
-                  onGo={goTo}
-                  onNext={asksBeforeNext ? () => setSkipAsked(true) : undefined}
-                />
-              </View>
-            )}
-            <Tag label={exercise.groupName} />
-          </View>
-
-          {pad ? null : (
+          {pad ? (
+            <AppText variant="label" color={colors.textSecondary} style={styles.padHeading}>
+              {`${exercise.exerciseName}, ${logSet.ordinal}ª série de ${kindWord}`}
+            </AppText>
+          ) : (
             <>
-              <AppText variant="title" numberOfLines={2} style={styles.exerciseName}>
-                {exercise.exerciseName}
-              </AppText>
-              <View style={styles.counts}>
-                <View style={styles.fill}>
-                  <SetCountText sets={exercise.sets} variant="label" />
-                </View>
-                {menuItems.length > 0 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Menu do exercício"
-                    accessibilityValue={
-                      hasSettings ? { text: 'com ajustes do aparelho' } : undefined
-                    }
-                    onPress={() => setMenuOpen(true)}
-                    style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
-                  >
-                    <Icon
-                      name="more-horizontal"
-                      size={20}
-                      color={colors.text}
-                      testID="exercise-menu-icon"
-                    />
-                    {hasSettings ? (
-                      <View testID="exercise-menu-dot" style={styles.menuDot} />
-                    ) : null}
-                  </Pressable>
-                ) : null}
+              <View testID="exercise-name-row" style={styles.nameRow}>
+                <AppText
+                  variant="title"
+                  numberOfLines={2}
+                  style={[styles.exerciseName, styles.fill]}
+                >
+                  {exercise.exerciseName}
+                </AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Menu do exercício"
+                  accessibilityValue={hasSettings ? { text: 'com ajustes do aparelho' } : undefined}
+                  onPress={() => setMenuOpen(true)}
+                  style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
+                >
+                  <Icon
+                    name="more-horizontal"
+                    size={20}
+                    color={colors.text}
+                    testID="exercise-menu-icon"
+                  />
+                  {hasSettings ? <View testID="exercise-menu-dot" style={styles.menuDot} /> : null}
+                </Pressable>
+              </View>
+              <View testID="exercise-subline" style={styles.subline}>
+                <Tag label={exercise.groupName} />
+                <SetCountText sets={exercise.sets} variant="label" />
               </View>
               <View style={styles.bar}>
                 <PlateBar
@@ -586,13 +593,23 @@ const styles = StyleSheet.create({
     borderColor: colors.line2,
   },
   pressed: { backgroundColor: colors.surface2 },
-  heading: {
+  padHeading: { marginTop: spacing.md },
+  // The name and its menu button (mockup 71): the button is 44 high, the name has two lines to grow into.
+  nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
+    minHeight: 44,
   },
-  counts: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
+  // The group tag, then the count of sets; they wrap onto a second line when they do not fit.
+  subline: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 10,
+    rowGap: 4,
+  },
   menuButton: {
     width: 44,
     height: 44,

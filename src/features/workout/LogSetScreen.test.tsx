@@ -184,6 +184,14 @@ async function skipFromSheet() {
   await fireEvent.press(screen.getByRole('button', { name: 'Pular' }));
 }
 
+/** Walking to another exercise is done from the exercise menu, at its end (mockup 73). */
+async function chooseFromMenu(label: 'Próximo exercício' | 'Exercício anterior') {
+  await openMenu();
+  await fireEvent.press(screen.getByRole('button', { name: label }));
+}
+const nextExercise = () => chooseFromMenu('Próximo exercício');
+const previousExercise = () => chooseFromMenu('Exercício anterior');
+
 async function chooseKind(name: 'Aquecimento' | 'Trabalho') {
   await fireEvent.press(screen.getByRole('radio', { name }));
 }
@@ -192,7 +200,9 @@ describe('LogSetScreen', () => {
   it('opens on the first pending set, with its number, kind and the set count', async () => {
     await renderLogSet(fixture());
 
-    expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
+    // No arrows and no "Exercício 1 de 2": the exercise is changed from its menu.
+    expect(screen.queryByText(/^Exercício \d+ de \d+$/)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Ir para o (próximo exercício|exercício anterior)/)).toBeNull();
     expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
     expect(screen.getByText('Costas')).toBeOnTheScreen();
     expect(screen.getByText('4 séries: 1 aquec. + 3 trab.')).toBeOnTheScreen();
@@ -628,7 +638,7 @@ describe('LogSetScreen', () => {
     expect(screen.getByLabelText('Carga, 30,5 kg, toque para digitar')).toBeOnTheScreen();
     expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
     expect(screen.getByTestId('plate-bar')).toBeOnTheScreen();
-    expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
+    expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
 
     await conclude();
     expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ loadGrams: 30_500, reps: 12 });
@@ -821,7 +831,7 @@ describe('LogSetScreen', () => {
       completedAt: doneAt,
     });
     // The screen does not move on its own to another exercise: it goes back to the set of the turn.
-    expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
+    expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
   });
 
@@ -1506,7 +1516,7 @@ describe('LogSetScreen', () => {
       expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
       expect(mockReplace).not.toHaveBeenCalled();
       expect(mockBack).not.toHaveBeenCalled();
-      expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
+      expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
 
       await openMenu();
       await fireEvent.press(screen.getByRole('button', { name: 'Pular exercício' }));
@@ -1518,12 +1528,12 @@ describe('LogSetScreen', () => {
       expect(screen.queryByText('Pular Remada curvada com barra?')).not.toBeOnTheScreen();
     });
 
-    describe('on the right arrow with no work set done', () => {
+    describe('on "Próximo exercício" with no work set done', () => {
       const ASK = 'Pular Remada curvada com barra?';
       const REASON = 'Nenhuma série de trabalho foi feita neste exercício.';
-      const next = () => fireEvent.press(screen.getByLabelText(/^Ir para o próximo exercício/));
+      const next = nextExercise;
 
-      it('asks "Pular Remada curvada com barra?" with the reason on the right arrow', async () => {
+      it('asks "Pular Remada curvada com barra?" with the reason on "Próximo exercício"', async () => {
         const setup = fixture();
         await renderLogSet(setup);
 
@@ -1561,7 +1571,7 @@ describe('LogSetScreen', () => {
         expect(getWorkout(setup.db, setup.workoutId)?.exercises[0]?.skipped).toBe(false);
         expect(mockReplace).not.toHaveBeenCalled();
         expect(mockBack).not.toHaveBeenCalled();
-        expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
+        expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
       });
 
       it('skips and opens the next exercise on "Pular", as the menu does', async () => {
@@ -1651,11 +1661,11 @@ describe('LogSetScreen', () => {
         });
       });
 
-      it('never asks on the left arrow', async () => {
+      it('never asks on "Exercício anterior"', async () => {
         const setup = fixture();
         await renderLogSet(setup, 1);
 
-        await fireEvent.press(screen.getByLabelText(/^Ir para o exercício anterior/));
+        await previousExercise();
 
         expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/0`);
         expect(screen.queryByText('Pular Voador?')).not.toBeOnTheScreen();
@@ -2361,44 +2371,105 @@ describe('LogSetScreen', () => {
     });
   });
 
-  describe('the arrows at the top', () => {
-    const previousArrow = (name: string) =>
-      screen.queryByLabelText(`Ir para o exercício anterior, ${name}`);
-    const nextArrow = (name: string) =>
-      screen.queryByLabelText(`Ir para o próximo exercício, ${name}`);
+  describe('the top of the screen', () => {
+    it('has the menu button at the right of the name, and under it the group tag before the set count', async () => {
+      await renderLogSet(fixture());
 
-    it('puts the arrows beside "Exercício 2 de 3", with no arrow on a side that has no exercise', async () => {
+      const nameRow = screen.getByTestId('exercise-name-row');
+      expect(within(nameRow).getByText('Remada curvada com barra')).toBeOnTheScreen();
+      expect(within(nameRow).getByLabelText('Menu do exercício')).toBeOnTheScreen();
+      // The name keeps its size and its two lines.
+      const name = screen.getByText('Remada curvada com barra');
+      expect(name).toHaveStyle({ fontSize: 30, lineHeight: 34 });
+      expect(name.props.numberOfLines).toBe(2);
+
+      // One line under the name: the tag first, the count after it; it wraps when it does not fit.
+      const line = screen.getByTestId('exercise-subline');
+      expect(line).toHaveStyle({ flexDirection: 'row', flexWrap: 'wrap' });
+      const [tag, count] = within(line).getAllByText(/Costas|séries/);
+      expect(tag).toHaveTextContent('Costas');
+      expect(count).toHaveTextContent('4 séries: 1 aquec. + 3 trab.');
+      // The count is not in the row of the name any more.
+      expect(within(nameRow).queryByText(/séries/)).not.toBeOnTheScreen();
+    });
+
+    it('keeps "Resumo do treino" and the pause at the top, with no row of arrows above the name', async () => {
+      await renderLogSet(fixture());
+
+      expect(screen.getByRole('button', { name: 'Resumo do treino' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Pausar treino' })).toBeOnTheScreen();
+      expect(screen.queryByText(/^Exercício \d+ de \d+$/)).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText(/^Ir para o /)).not.toBeOnTheScreen();
+    });
+  });
+
+  describe('previous and next exercise in the menu', () => {
+    const previousItem = () => screen.queryByRole('button', { name: 'Exercício anterior' });
+    const nextItem = () => screen.queryByRole('button', { name: 'Próximo exercício' });
+
+    it('puts them after "Pular exercício", in yellow, each with the name of its exercise', async () => {
+      const setup = threeFixture();
+      completeExercise(setup, 1);
+      await renderLogSet(setup, 1);
+      await openMenu();
+
+      const rows = within(screen.getByTestId('option-list')).getAllByRole('button');
+      const labels = rows.map(
+        (row) =>
+          (row.props.accessibilityLabel as string | undefined) ??
+          within(row).getAllByText(/./)[0]?.props.children,
+      );
+      expect(labels.slice(-3)).toEqual([
+        'Pular exercício',
+        'Exercício anterior',
+        'Próximo exercício',
+      ]);
+      // Each reads its label and the name of the exercise it goes to.
+      expect(previousItem()).toHaveProp('accessibilityHint', 'Remada curvada com barra');
+      expect(nextItem()).toHaveProp('accessibilityHint', 'Agachamento livre');
+      expect(screen.getByText('Remada curvada com barra', { ...hidden })).toBeOnTheScreen();
+      // Yellow: the label, the icon and the tile behind it.
+      expect(screen.getByText('Próximo exercício')).toHaveStyle({ color: colors.accent });
+      expect(screen.getByText('Exercício anterior')).toHaveStyle({ color: colors.accent });
+      expect(screen.getByTestId('option-icon-chevron-right', hidden).props.stroke).toBe(
+        colors.accent,
+      );
+      expect(screen.getByTestId('option-icon-back', hidden).props.stroke).toBe(colors.accent);
+      expect(screen.getByText('Pular exercício')).toHaveStyle({ color: colors.text });
+    });
+
+    it('goes to the right exercise from each, and offers each only with an exercise on that side', async () => {
       const setup = threeFixture();
       completeExercise(setup, 1);
       await renderLogSet(setup, 1);
 
-      expect(screen.getByText('Exercício 2 de 3')).toBeOnTheScreen();
-      expect(previousArrow('Remada curvada com barra')).toBeOnTheScreen();
-      expect(nextArrow('Agachamento livre')).toBeOnTheScreen();
-      // A box of 30 by 30, with room to reach it by thumb.
-      expect(nextArrow('Agachamento livre')).toHaveStyle({ width: 30, height: 30 });
-      expect(nextArrow('Agachamento livre')?.props.hitSlop).toBe(7);
-      await fireEvent.press(
-        screen.getByLabelText('Ir para o próximo exercício, Agachamento livre'),
-      );
+      await nextExercise();
       expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/2`);
-      await fireEvent.press(
-        screen.getByLabelText('Ir para o exercício anterior, Remada curvada com barra'),
-      );
+      await previousExercise();
       expect(mockReplace).toHaveBeenLastCalledWith(`/workout/${setup.workoutId}/exercise/0`);
       expect(mockPush).not.toHaveBeenCalled();
       await screen.unmount();
 
       await renderLogSet(setup, 0);
-      expect(screen.getByText('Exercício 1 de 3')).toBeOnTheScreen();
-      expect(screen.queryByLabelText(/^Ir para o exercício anterior/)).not.toBeOnTheScreen();
-      expect(nextArrow('Voador')).toBeOnTheScreen();
+      await openMenu();
+      expect(previousItem()).not.toBeOnTheScreen();
+      expect(nextItem()).toHaveProp('accessibilityHint', 'Voador');
       await screen.unmount();
 
       await renderLogSet(setup, 2);
-      expect(screen.getByText('Exercício 3 de 3')).toBeOnTheScreen();
-      expect(previousArrow('Voador')).toBeOnTheScreen();
-      expect(screen.queryByLabelText(/^Ir para o próximo exercício/)).not.toBeOnTheScreen();
+      await openMenu();
+      expect(previousItem()).toHaveProp('accessibilityHint', 'Voador');
+      expect(nextItem()).not.toBeOnTheScreen();
+    });
+
+    it('closes the menu when it goes to another exercise', async () => {
+      const setup = threeFixture();
+      completeExercise(setup, 1);
+      await renderLogSet(setup, 1);
+
+      await previousExercise();
+
+      expect(previousItem()).not.toBeOnTheScreen();
     });
 
     it('names the exercises by the new order after they were reordered', async () => {
@@ -2410,14 +2481,16 @@ describe('LogSetScreen', () => {
         { workoutExerciseId: remada.id, exerciseId: remada.exerciseId },
       ]);
       await renderLogSet(setup);
+      await openMenu();
 
-      expect(screen.queryByLabelText(/^Ir para o exercício anterior/)).not.toBeOnTheScreen();
-      expect(nextArrow('Remada curvada com barra')).toBeOnTheScreen();
+      expect(previousItem()).not.toBeOnTheScreen();
+      expect(nextItem()).toHaveProp('accessibilityHint', 'Remada curvada com barra');
 
       await screen.unmount();
       await renderLogSet(setup, 1);
-      expect(screen.queryByLabelText(/^Ir para o próximo exercício/)).not.toBeOnTheScreen();
-      expect(previousArrow('Voador')).toBeOnTheScreen();
+      await openMenu();
+      expect(nextItem()).not.toBeOnTheScreen();
+      expect(previousItem()).toHaveProp('accessibilityHint', 'Voador');
     });
 
     it('passes over skipped exercises', async () => {
@@ -2425,47 +2498,60 @@ describe('LogSetScreen', () => {
       const [, voador] = getWorkout(setup.db, setup.workoutId)?.exercises ?? [];
       workouts.setExerciseSkipped(setup.db, voador?.id ?? '', true);
       await renderLogSet(setup, 0);
+      await openMenu();
 
-      expect(nextArrow('Agachamento livre')).toBeOnTheScreen();
-      expect(nextArrow('Voador')).not.toBeOnTheScreen();
+      expect(nextItem()).toHaveProp('accessibilityHint', 'Agachamento livre');
+      await fireEvent.press(nextItem() as never);
+      // The exercise is not done: the question comes first, as for any "Próximo exercício".
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+      await screen.unmount();
+      await renderLogSet(setup, 2);
+      await openMenu();
+      expect(previousItem()).toHaveProp('accessibilityHint', 'Remada curvada com barra');
     });
 
-    it('asks before skipping from the right arrow when no work set is done', async () => {
+    it('asks before leaving an exercise with no work set done, and leaves with it done', async () => {
       const setup = threeFixture();
       await renderLogSet(setup, 0);
 
-      await fireEvent.press(screen.getByLabelText('Ir para o próximo exercício, Voador'));
+      await nextExercise();
 
       expect(screen.getByText('Pular Remada curvada com barra?')).toBeOnTheScreen();
       expect(mockReplace).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+      await screen.unmount();
+
+      completeExercise(setup, 0);
+      await renderLogSet(setup, 0);
+      await nextExercise();
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
     });
 
-    it('never asks on the left arrow', async () => {
+    it('never asks on "Exercício anterior"', async () => {
       const setup = threeFixture();
       await renderLogSet(setup, 1);
 
-      await fireEvent.press(
-        screen.getByLabelText('Ir para o exercício anterior, Remada curvada com barra'),
-      );
+      await previousExercise();
 
       expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/0`);
       expect(screen.queryByText(/^Pular /)).not.toBeOnTheScreen();
     });
 
-    it('hides the arrows while the number pad is open', async () => {
-      await renderLogSet(fixture());
-      expect(nextArrow('Voador')).toBeOnTheScreen();
+    it('has them in an ended workout opened to be corrected, after the items it has', async () => {
+      const setup = threeFixture();
+      completeExercise(setup, 0);
+      completeExercise(setup, 1);
+      completeExercise(setup, 2);
+      finishWorkout(setup.db, setup.workoutId);
+      await renderLogSet(setup, 1);
+      await openMenu();
 
-      await press('Repetições, 12, toque para digitar');
-
-      expect(screen.queryByLabelText(/^Ir para o próximo exercício/)).not.toBeOnTheScreen();
-      expect(screen.queryByText('Exercício 1 de 2')).not.toBeOnTheScreen();
-      expect(
-        screen.getByText('Remada curvada com barra, 1ª série de aquecimento'),
-      ).toBeOnTheScreen();
-
-      await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
-      expect(nextArrow('Voador')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: SETTINGS })).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
+      expect(previousItem()).toHaveProp('accessibilityHint', 'Remada curvada com barra');
+      expect(nextItem()).toHaveProp('accessibilityHint', 'Agachamento livre');
+      await fireEvent.press(nextItem() as never);
+      expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/2`);
     });
   });
 
@@ -2521,7 +2607,9 @@ describe('LogSetScreen', () => {
       expect(screen.queryByRole('button', { name: 'Editar exercício' })).not.toBeOnTheScreen();
       // The values and the step block are there while correcting too.
       expect(screen.getByLabelText('Aumentar carga')).toBeOnTheScreen();
-      expect(screen.getByLabelText('Ir para o próximo exercício, Voador')).toBeOnTheScreen();
+      await openMenu();
+      expect(screen.getByRole('button', { name: 'Próximo exercício' })).toBeOnTheScreen();
+      await fireEvent.press(screen.getByText('Fechar'));
       expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
@@ -2556,14 +2644,14 @@ describe('LogSetScreen', () => {
       expect(screen.queryByText('hoje')).not.toBeOnTheScreen();
     });
 
-    it('never asks on the right arrow in an ended workout opened to be corrected', async () => {
+    it('never asks on "Próximo exercício" in an ended workout opened to be corrected', async () => {
       const setup = fixture();
       const voador = getWorkout(setup.db, setup.workoutId)?.exercises[1]?.sets[0];
       completeSet(setup.db, voador?.id ?? '', { kind: 'work', loadGrams: 30_000, reps: 12 });
       finishWorkout(setup.db, setup.workoutId);
 
       await renderLogSet(setup, 0);
-      await fireEvent.press(screen.getByLabelText(/^Ir para o próximo exercício/));
+      await nextExercise();
 
       expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
       expect(screen.queryByText('Pular Remada curvada com barra?')).not.toBeOnTheScreen();
@@ -2978,9 +3066,8 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(screen.queryByLabelText('Aumentar tempo')).not.toBeOnTheScreen();
     expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
     // The rest of the screen is the one of today.
-    expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
     expect(screen.getByTestId('plate-bar')).toBeOnTheScreen();
-    expect(screen.getByLabelText(/^Ir para o próximo exercício/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Menu do exercício')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
   });
 
@@ -3141,7 +3228,7 @@ describe('LogSetScreen: sets measured by time', () => {
     ).toBeOnTheScreen();
     expect(loadField('0')).toBeOnTheScreen();
     expect(screen.queryByLabelText('OK')).not.toBeOnTheScreen();
-    expect(screen.getByText('Exercício 1 de 2')).toBeOnTheScreen();
+    expect(screen.getByText('Abdominal infra')).toBeOnTheScreen();
     expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
     await conclude();
     expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ measure: 'time', seconds: 40 });
@@ -3370,7 +3457,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await elapse(5_000);
     expect(jest.getTimerCount()).toBeGreaterThan(timersAtRest);
 
-    await fireEvent.press(screen.getByLabelText(/^Ir para o próximo exercício/));
+    await nextExercise();
     expect(mockReplace).toHaveBeenCalledWith(`/workout/${setup.workoutId}/exercise/1`);
     await fireEvent.press(screen.getByRole('button', { name: 'Resumo do treino' }));
     expect(mockBack).toHaveBeenCalledTimes(1);

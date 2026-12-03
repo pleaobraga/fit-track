@@ -252,4 +252,28 @@ describe('OptionSheet', () => {
     expect(list).toHaveStyle({ maxHeight: Dimensions.get('window').height * 0.6 });
     expect(list.props.showsVerticalScrollIndicator).toBe(false);
   });
+
+  it('draws an accent option in yellow, the label, the icon and the dark yellow tile', async () => {
+    await render(
+      <OptionSheet
+        visible
+        title="Mesa flexora"
+        options={[
+          { value: 'skip', label: 'Pular exercício', icon: 'skip' },
+          { value: 'next', label: 'Próximo exercício', icon: 'chevron-right', accent: true },
+        ]}
+        onSelect={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Próximo exercício')).toHaveStyle({ color: colors.accent });
+    expect(screen.getByText('Pular exercício')).toHaveStyle({ color: colors.text });
+    const tile = screen.getByTestId('option-icon-chevron-right', hidden).parent;
+    expect(tile).toHaveStyle({ backgroundColor: colors.accentTile });
+    expect(screen.getByTestId('option-icon-chevron-right', hidden).props.stroke).toBe(
+      colors.accent,
+    );
+    expect(screen.getByTestId('option-icon-skip', hidden).props.stroke).toBe(colors.textSecondary);
+  });
 });

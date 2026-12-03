@@ -62,7 +62,7 @@ const SCREEN = 'Registrar série';
 /** How the sheet of "Como medir esta série" names the two measures. */
 const MEASURE_OPTIONS: Option<Measure>[] = [
   { value: 'reps', label: 'Repetições', icon: 'repeat' },
-  { value: 'time', label: 'Tempo (segundos)', icon: 'clock' },
+  { value: 'time', label: 'Tempo', icon: 'clock' },
 ];
 
 /** The number pad open for one field: what is typed, and whether the next key starts it over. */

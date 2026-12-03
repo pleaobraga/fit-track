@@ -161,9 +161,9 @@ describe('exerciseDoneLine', () => {
 
   it('adds the total time when every done work set is measured by time', () => {
     expect(exerciseDoneLine([timed(50), timed(45), timed(40)])).toBe(
-      '3 de 3 séries · tempo total 2 min 15 s',
+      '3 de 3 séries · tempo total 2:15',
     );
-    expect(exerciseDoneLine([timed(45)])).toBe('1 de 1 série · tempo total 45 s');
+    expect(exerciseDoneLine([timed(45)])).toBe('1 de 1 série · tempo total 0:45');
   });
 
   it('adds no time total when a done work set is by repetitions, whatever the warm-up', () => {
@@ -173,7 +173,7 @@ describe('exerciseDoneLine', () => {
 
   it('adds no time total for work sets that are not done, nor with no work set done', () => {
     expect(exerciseDoneLine([timed(50), done('work', 'time', null, null)])).toBe(
-      '1 de 2 séries · tempo total 50 s',
+      '1 de 2 séries · tempo total 0:50',
     );
     expect(exerciseDoneLine([warmupTimed(30)])).toBe('1 de 1 série');
   });

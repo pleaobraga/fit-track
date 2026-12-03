@@ -1408,7 +1408,7 @@ describe('LogSetScreen', () => {
         const setup = fixture();
         await renderLogSet(setup);
         await press('Medida desta série: repetições');
-        await fireEvent.press(screen.getByRole('radio', { name: 'Tempo (segundos)' }));
+        await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
         expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
 
         await swapTo(setup, 'Agachamento livre');
@@ -2896,7 +2896,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await renderLogSet(setup);
 
     expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
-    expect(screen.getByText('3 de 3 séries · tempo total 2 min 15 s')).toBeOnTheScreen();
+    expect(screen.getByText('3 de 3 séries · tempo total 2:15')).toBeOnTheScreen();
   });
   // The stopwatch is driven from the foot of the screen.
   const startStopwatch = () =>
@@ -3167,7 +3167,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await press('Medida desta série: tempo');
     await fireEvent.press(screen.getByRole('radio', { name: 'Repetições' }));
     await press('Medida desta série: repetições');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo (segundos)' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
 
     // Typing from the start: a plain "s". After OK the selector is back.
     await fireEvent.press(screen.getByRole('button', { name: 'digitar o tempo' }));
@@ -3185,7 +3185,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await press('Medida desta série: repetições');
     expect(screen.getByText('Como medir esta série')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Repetições' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Tempo (segundos)' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Tempo' })).not.toBeChecked();
     expect(screen.getByTestId('option-icon-repeat', hidden)).toBeOnTheScreen();
     expect(screen.getByTestId('option-icon-clock', hidden)).toBeOnTheScreen();
     // "Cancelar" leaves the set as it was.
@@ -3194,7 +3194,7 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(screen.getByLabelText('Repetições, 12, toque para digitar')).toBeOnTheScreen();
 
     await press('Medida desta série: repetições');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo (segundos)' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
 
     // The card opens at the stopwatch; only this set is headed by "tempo".
     expect(screen.queryByText('Como medir esta série')).not.toBeOnTheScreen();
@@ -3204,7 +3204,7 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(column(work1?.id ?? '').getByText('reps', hidden)).toBeOnTheScreen();
 
     await press('Medida desta série: tempo');
-    expect(screen.getByRole('radio', { name: 'Tempo (segundos)' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Tempo' })).toBeChecked();
     await fireEvent.press(screen.getByRole('radio', { name: 'Repetições' }));
 
     expect(screen.getByLabelText('Repetições, 12, toque para digitar')).toBeOnTheScreen();
@@ -3219,7 +3219,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await renderLogSet(setup);
 
     await press('Medida desta série: repetições');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo (segundos)' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
     await markByTyping('3', '0');
     await conclude();
 
@@ -3233,7 +3233,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await renderLogSet(setup);
     await press('Aumentar carga');
     await press('Medida desta série: repetições');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo (segundos)' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
     await markByTyping('2', '0');
     expect(loadField('22,5')).toBeOnTheScreen();
   });
@@ -3281,14 +3281,14 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(screen.getByLabelText('Tempo, 25 s, toque para digitar')).toBeOnTheScreen();
   });
 
-  it('shows the last time line with the time marked, with "5 s" after the up triangle', async () => {
+  it('shows the last time line with the time marked, with "0:05" after the up triangle', async () => {
     await renderLogSet(timedFixture({ lastTime: true }));
 
     await markByTyping('5', '5');
 
-    expect(screen.getByText('última vez 50 s')).toBeOnTheScreen();
+    expect(screen.getByText('última vez 0:50')).toBeOnTheScreen();
     expect(screen.getByTestId('diff-up')).toBeOnTheScreen();
-    expect(screen.getByText('5 s')).toBeOnTheScreen();
+    expect(screen.getByText('0:05')).toBeOnTheScreen();
   });
 
   it('shows "última vez --" with the time marked on the first time of an exercise', async () => {
@@ -3472,7 +3472,7 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
 
     await press('Medida desta série: repetições');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo (segundos)' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
 
     // The time is not marked yet: the foot starts the stopwatch before it can save the correction.
     expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();

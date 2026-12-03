@@ -27,7 +27,7 @@ import { formatWorkNumber, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
 import type { LoadType } from '@/domain/loadType';
-import { formatTableTime, type Measure } from '@/domain/measure';
+import { formatSetTime, type Measure } from '@/domain/measure';
 import { placeLabel } from '@/domain/places';
 import { colors, fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -58,12 +58,12 @@ function maxScale(points: readonly EvolutionPoint[], measure: Measure): Scale {
   const values = points.map((point) => point.maxValue);
   return measure === 'reps'
     ? { ticks: loadTicks(values), formatTick: formatLoad }
-    : { ticks: secondsTicks(values), formatTick: formatTableTime };
+    : { ticks: secondsTicks(values), formatTick: formatSetTime };
 }
 
 function totalScale(points: readonly EvolutionPoint[], measure: Measure): Scale {
   const values = points.map((point) => point.total);
-  if (measure === 'time') return { ticks: totalSecondsTicks(values), formatTick: formatTableTime };
+  if (measure === 'time') return { ticks: totalSecondsTicks(values), formatTick: formatSetTime };
   const ticks = workTicks(values);
   return { ticks, formatTick: workTickFormatter(ticks) };
 }

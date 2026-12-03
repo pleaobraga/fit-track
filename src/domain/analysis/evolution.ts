@@ -1,7 +1,7 @@
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
 import { convertLoad, type LoadType } from '@/domain/loadType';
-import { formatSetTime, formatTableTime, type Measure } from '@/domain/measure';
+import { formatSetTime, spokenSetTime, type Measure } from '@/domain/measure';
 import { formatWork, setWork } from '@/domain/analysis/work';
 import type { SetKind } from '@/domain/workouts/types';
 
@@ -200,12 +200,12 @@ export function describeChange(
   return `${amount} a ${difference > 0 ? 'mais' : 'menos'} ${phrase}`;
 }
 
-/** "75 kg" for a load in grams, "50 s" for seconds. */
+/** "75 kg" for a load in grams, "0:50" for seconds. */
 export function formatMax(value: number, measure: Measure): string {
   return measure === 'reps' ? `${formatLoad(value)} kg` : formatSetTime(value);
 }
 
-/** "1.300 kg" for work in gram-reps, "1 min 35 s" for seconds. */
+/** "1.300 kg" for work in gram-reps, "1:35" for seconds. */
 export function formatTotal(value: number, measure: Measure): string {
   return measure === 'reps' ? formatWork(value) : formatSetTime(value);
 }
@@ -213,7 +213,7 @@ export function formatTotal(value: number, measure: Measure): string {
 /** One set as the list writes it: "70 × 10" by reps, "0:50" or "10 kg × 0:45" by time. */
 export function setLine(set: SessionSet): string {
   if (set.measure === 'reps') return `${formatLoad(set.loadGrams)} × ${set.reps ?? 0}`;
-  const time = formatTableTime(set.seconds ?? 0);
+  const time = formatSetTime(set.seconds ?? 0);
   return set.loadGrams > 0 ? `${formatLoad(set.loadGrams)} kg × ${time}` : time;
 }
 
@@ -247,15 +247,17 @@ export function chartMarks(
   return points.map((point) => {
     const value = chart === 'max' ? point.maxValue : point.total;
     const text = chart === 'max' ? formatMax(value, measure) : formatTotal(value, measure);
-    const label = `${formatIsoDayMonth(point.date)}: ${text}`;
+    const day = formatIsoDayMonth(point.date);
+    // A time is read in words ("1 min 35 s"): a screen reader reads "1:35" badly.
+    const said = measure === 'time' ? spokenSetTime(value) : text;
     const hollow = usual !== null && point.position !== usual;
     return {
       value,
       hollow,
-      label,
+      label: `${day}: ${text}`,
       spoken: hollow
-        ? `${label}, feito em ${ordinal(point.position)}, fora da posição de sempre`
-        : label,
+        ? `${day}: ${said}, feito em ${ordinal(point.position)}, fora da posição de sempre`
+        : `${day}: ${said}`,
     };
   });
 }

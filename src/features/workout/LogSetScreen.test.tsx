@@ -2066,6 +2066,8 @@ describe('LogSetScreen', () => {
         clock.wait(ACTION_CHANGE_GUARD_MS);
 
         await fireEvent.press(screen.getByText('Salvar'));
+        // The sheet's own buttons ignore a press for a moment after the mode changes.
+        clock.wait(ACTION_CHANGE_GUARD_MS);
         await fireEvent.press(screen.getByText('Fechar'));
         clock.wait(100);
         await conclude();

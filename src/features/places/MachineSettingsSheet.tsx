@@ -12,6 +12,7 @@ import {
   type SettingDraft,
   type ShownSettings,
 } from '@/domain/machineSettings';
+import { useFootGuard } from '@/features/workout/useFootGuard';
 import { colors, fontFamilies, radius, spacing, typography } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -139,7 +140,13 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
     onClose();
   }, [mode, savedList, shown, onClose]);
 
+  // "Editar" and "Salvar", "Cancelar" and "Fechar" are drawn in the same place: for a moment after the
+  // mode changes the buttons ignore a press, so the second tap of a double tap does not land on the one
+  // that replaced the first (a "Salvar" of the list that was only shown, a "Fechar" nobody asked for).
+  const guarded = useFootGuard(mode, false, { atMount: false });
+
   const edit = () => {
+    if (guarded()) return;
     setDrafts(draftsFor(shown));
     setSavedList([]);
     setMode('edit');
@@ -149,6 +156,7 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
       current.map((draft) => (draft.key === key ? { ...draft, ...patch } : draft)),
     );
   const save = () => {
+    if (guarded()) return;
     const settings = draftsToSettings(drafts);
     if (!onSave(settings)) return;
     closeAsked.current = false;
@@ -157,8 +165,14 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
     setMode('saved');
   };
   const cancel = () => {
+    if (guarded()) return;
     if (startedOnFields) onClose();
     else setMode('read');
+  };
+
+  const close = () => {
+    if (guarded()) return;
+    onClose();
   };
 
   const editing = mode === 'edit';
@@ -244,7 +258,7 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
       ) : (
         <View testID="settings-buttons" style={[styles.buttons, styles.buttonsAfterList]}>
           <View testID="settings-button-cell" style={styles.cell}>
-            <Button label="Fechar" variant="tonal" onPress={onClose} />
+            <Button label="Fechar" variant="tonal" onPress={close} />
           </View>
           <View testID="settings-button-cell" style={styles.cell}>
             <Button label="Editar" variant="outline" icon="edit" onPress={edit} />

@@ -10,11 +10,23 @@ import { listErrors } from '@/errors/errorLog';
 import { exerciseId, seededDb } from '@/testing/routineFixtures';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { colors, spacing } from '@/theme/tokens';
+import { ACTION_CHANGE_GUARD_MS, footClock } from '@/features/workout/useFootGuard';
 
 import { MachineSettingsSheet } from './MachineSettingsSheet';
 import { useMachineSettings } from './useMachineSettings';
 
 afterEach(() => jest.restoreAllMocks());
+
+// The bottom buttons ignore presses for a moment after the mode changes. By default the clock they read
+// is well past that at every look, so a test may press at once; the tests of the guard take the clock
+// in their own hands.
+let footTime: jest.SpyInstance<number, []>;
+beforeEach(() => {
+  let tick = 0;
+  footTime = jest
+    .spyOn(footClock, 'now')
+    .mockImplementation(() => (tick += 2 * ACTION_CHANGE_GUARD_MS));
+});
 
 const seat: MachineSetting = { name: 'Altura do banco', value: '4' };
 const back: MachineSetting = { name: 'Encosto', value: '2' };
@@ -279,6 +291,64 @@ describe('MachineSettingsSheet', () => {
     // Editing again starts from the list shown, not from what was given up.
     await fireEvent.press(screen.getByText('Editar'));
     expect(screen.getByLabelText('Valor de Encosto').props.value).toBe('2');
+  });
+
+  describe('after the mode changes', () => {
+    // "Editar" and "Salvar" (and "Fechar" and "Cancelar") are drawn in the same place: the second tap of a
+    // double tap lands on the button that replaced the first.
+    it('ignores "Salvar" 100 ms after "Editar", and saves 600 ms after', async () => {
+      let now = 50_000;
+      footTime.mockImplementation(() => now);
+      const { onSave } = await renderSheet();
+
+      await fireEvent.press(screen.getByText('Editar'));
+      now += 100;
+      await fireEvent.press(screen.getByText('Salvar'));
+
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Valor de Encosto')).toBeOnTheScreen();
+
+      now += ACTION_CHANGE_GUARD_MS;
+      await fireEvent.press(screen.getByText('Salvar'));
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores "Fechar" 100 ms after "Cancelar", and closes 600 ms after', async () => {
+      let now = 50_000;
+      footTime.mockImplementation(() => now);
+      const { onClose } = await renderSheet();
+      await fireEvent.press(screen.getByText('Editar'));
+      now += 2 * ACTION_CHANGE_GUARD_MS;
+
+      await fireEvent.press(screen.getByText('Cancelar'));
+      now += 100;
+      await fireEvent.press(screen.getByText('Fechar'));
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByText('Editar')).toBeOnTheScreen();
+
+      now += ACTION_CHANGE_GUARD_MS;
+      await fireEvent.press(screen.getByText('Fechar'));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores "Editar" 100 ms after a save that went through, and edits 600 ms after', async () => {
+      let now = 50_000;
+      footTime.mockImplementation(() => now);
+      const { onSave } = await renderSheet();
+      await fireEvent.press(screen.getByText('Editar'));
+      now += 2 * ACTION_CHANGE_GUARD_MS;
+      await fireEvent.press(screen.getByText('Salvar'));
+      expect(onSave).toHaveBeenCalledTimes(1);
+
+      now += 100;
+      await fireEvent.press(screen.getByText('Editar'));
+      expect(screen.queryByText('Salvar')).toBeNull();
+
+      now += ACTION_CHANGE_GUARD_MS;
+      await fireEvent.press(screen.getByText('Editar'));
+      expect(screen.getByText('Salvar')).toBeOnTheScreen();
+    });
   });
 
   it('closes on "Cancelar" when it opened on the fields', async () => {

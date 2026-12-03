@@ -11,7 +11,6 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
-import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { isDone, isExerciseDone } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
@@ -23,6 +22,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
+import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
 import { OptionSheet, type Option } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
@@ -54,16 +54,6 @@ const SCREEN = 'Registrar série';
 const MEASURE_OPTIONS: Option<Measure>[] = [
   { value: 'reps', label: 'Repetições', icon: 'repeat' },
   { value: 'time', label: 'Tempo (segundos)', icon: 'clock' },
-];
-
-/** How the sheet of "Tipo de carga" names the two types, with what each one means for the work. */
-const LOAD_TYPE_OPTIONS: Option<LoadType>[] = [
-  { value: 'total', label: 'Peso total', description: 'o número é a soma: conta uma vez' },
-  {
-    value: 'per_side',
-    label: 'Cada lado',
-    description: 'o número é o peso de um lado: conta em dobro',
-  },
 ];
 
 /** The number pad open for one field: what is typed, and whether the next key starts it over. */

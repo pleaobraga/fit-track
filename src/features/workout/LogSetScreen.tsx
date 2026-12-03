@@ -33,12 +33,15 @@ import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
 import { ExerciseDoneCard } from './ExerciseDoneCard';
-import { ExerciseNav } from './ExerciseNav';
-import { positionAfterSkip, nextPendingPosition } from './exerciseOrder';
+import {
+  nextPendingPosition,
+  nextPosition,
+  positionAfterSkip,
+  previousPosition,
+} from './exerciseOrder';
 import { exerciseMenuOptions, type ExerciseMenuAction } from './exerciseMenu';
 import { footAction } from './footAction';
-import { LogSetFoot } from './LogSetFoot';
-import { NumberPad } from './NumberPad';
+import { ACTION_CHANGE_GUARD_MS, footClock, LogSetFoot } from './LogSetFoot';
 import {
   digitsFromSeconds,
   parsePadValue,
@@ -48,13 +51,14 @@ import {
 } from './numberPadInput';
 import { PlateBar, type PlateAnchor } from './PlateBar';
 import { RemoveSetOverlay } from './RemoveSetOverlay';
-import { kindColor, SetCard, type Editing } from './SetCard';
+import { kindColor, SetCard } from './SetCard';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
 import { useKeepAwakeWhile } from './useKeepAwakeWhile';
-import { useLogSet, type PadOverride } from './useLogSet';
+import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
+import { ValueEditScreen } from './ValueEditScreen';
 import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Registrar série';
@@ -65,7 +69,7 @@ const MEASURE_OPTIONS: Option<Measure>[] = [
   { value: 'time', label: 'Tempo', icon: 'clock' },
 ];
 
-/** The number pad open for one field: what is typed, and whether the next key starts it over. */
+/** The edit screen open for one field: what is typed, and whether the next key starts it over. */
 type Pad = { field: PadMode; text: string; fresh: boolean };
 
 /** A number as the pad holds it: "62,5" for a load, whole digits for repetitions, the digits that type the clock for a time (62 s is "102"). */
@@ -165,13 +169,23 @@ export default function LogSetScreen() {
     }
   });
 
+  // When the set screen and the edit screen last swapped places, either way. The second tap of a
+  // double tap lands on whatever the other screen has under the finger (a key of the pad, the
+  // "‹" that sits where "Resumo do treino" is), so for a moment after a swap touches are ignored.
+  const switchedAt = useRef(-Infinity);
+  const justSwitched = () => footClock.now() - switchedAt.current < ACTION_CHANGE_GUARD_MS;
+  const switchScreens = (next: Pad | null) => {
+    switchedAt.current = footClock.now();
+    setPad(next);
+  };
+
   const padOpen = pad !== null;
   useFocusEffect(
     useCallback(() => {
       if (!padOpen) return undefined;
-      // The hardware back button closes the pad without writing the number.
+      // The hardware back button leaves the edit screen without writing the number.
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        setPad(null);
+        switchScreens(null);
         return true;
       });
       return () => subscription.remove();
@@ -201,49 +215,33 @@ export default function LogSetScreen() {
   // What a field holds on the card now.
   const valueOf = (field: PadMode) =>
     field === 'load' ? logSet.loadGrams : field === 'reps' ? logSet.reps : logSet.seconds;
+  // Tapping a number of the card opens the edit screen for it; nothing reaches the card until OK.
   const openPad = (field: PadMode) => {
-    // Moving to the other number takes what was typed on the open one, as OK would; text that is
-    // not a number leaves that field as it was. Nothing typed is thrown away silently.
-    if (pad && pad.field !== field && padValue !== null) writeField(pad.field, padValue);
-    // A time not marked yet opens the pad on the time of the last time, else the planned one.
+    if (justSwitched()) return;
+    // A time not marked yet opens on the time of the last time, else the planned one.
     const value = field === 'seconds' ? (logSet.seconds ?? logSet.prefillSeconds) : valueOf(field);
-    setPad({ field, text: value === null ? '' : padText(field, value), fresh: true });
+    switchScreens({ field, text: value === null ? '' : padText(field, value), fresh: true });
   };
-  const pressPadKey = (key: PadKey) =>
+  const pressPadKey = (key: PadKey) => {
+    if (justSwitched()) return;
     setPad((open) =>
       open
         ? { ...open, text: pressKey(open.text, key, open.field, open.fresh), fresh: false }
         : open,
     );
+  };
   const padValue = pad ? parsePadValue(pad.text, pad.field) : null;
   const confirmPad = () => {
-    if (!pad || padValue === null) return;
+    if (!pad || padValue === null || justSwitched()) return;
     writeField(pad.field, padValue);
-    setPad(null);
+    switchScreens(null);
   };
-  // The "última vez" line follows the number being typed, before OK puts it on the card.
-  const padOverride: PadOverride | null =
-    pad && padValue !== null
-      ? pad.field === 'load'
-        ? { loadGrams: padValue }
-        : pad.field === 'reps'
-          ? { reps: padValue }
-          : { seconds: padValue }
-      : null;
-
-  // While the pad is open, the stepper buttons of its field act on the number being typed, and
-  // the next digit then starts over; nothing is written to the field until OK.
-  const stepPad = (value: number) =>
+  // The step buttons of the edit screen act on the number being typed, and the next digit then
+  // starts over; nothing is written to the field until OK.
+  const stepPad = (value: number) => {
+    if (justSwitched()) return;
     setPad((open) => (open ? { ...open, text: padText(open.field, value), fresh: true } : open));
-  const editing: Editing | null = pad
-    ? {
-        field: pad.field,
-        text: pad.text,
-        value: padValue ?? valueOf(pad.field),
-        lastTime: padOverride ? logSet.lastTimeWith(padOverride) : logSet.lastTime,
-        onChange: stepPad,
-      }
-    : null;
+  };
   // The held plate, while its set is still one that can be removed.
   const armedItem = armed
     ? logSet.items.find((item) => item.key === armed.key && item.removable)
@@ -260,14 +258,14 @@ export default function LogSetScreen() {
   // exercise is complete (the card of a done exercise) and where "Próximo exercício" leads (a
   // not skipped exercise with a set to do, going round the list). With the exercise complete and
   // nowhere to go, the foot ends the workout, or goes back if it had ended already.
-  const nextTarget = nextPendingPosition(workout.exercises, position);
+  const footTarget = nextPendingPosition(workout.exercises, position);
   const action = footAction({
     padOpen: pad !== null,
     ended,
     exerciseComplete: logSet.exerciseComplete,
     timedStep: logSet.timedStep,
     mode: logSet.mode,
-    nextTarget,
+    nextTarget: footTarget,
   });
   // "Próximo" on an exercise with no work set done asks before it leaves, the way the menu's
   // "Pular exercício" does. An ended workout has no skipping, so it never asks.
@@ -277,8 +275,11 @@ export default function LogSetScreen() {
   const nothingDoneLine = exercise.sets.some((set) => set.kind === 'work')
     ? 'Nenhuma série de trabalho foi feita neste exercício.'
     : 'Nenhuma série foi feita neste exercício.';
-  const kindWord = logSet.kind === 'warmup' ? 'aquecimento' : 'trabalho';
 
+  // "Resumo do treino" sits where the back button of the edit screen is: not right after a swap.
+  const goBack = () => {
+    if (!justSwitched()) router.back();
+  };
   // Another exercise takes the place of this screen, so the way back stays the summary.
   const goTo = (target: number) => router.replace(`/workout/${workoutId}/exercise/${target}`);
   const pressFoot = () => {
@@ -317,11 +318,17 @@ export default function LogSetScreen() {
     if (target === null) router.back();
     else goTo(target);
   };
+  // The exercises the menu walks to: the closest ones that were not skipped, as the arrows did.
+  const previousTarget = previousPosition(workout.exercises, position);
+  const nextTarget = nextPosition(workout.exercises, position);
   const menuItems = exerciseMenuOptions({
     ended,
     canCompare: logSet.canToggleLast,
     comparing: logSet.showLast,
     settingsLine: settingsSummary(machine.shown, workout.placeId !== null),
+    previousName:
+      previousTarget === null ? null : (workout.exercises[previousTarget]?.exerciseName ?? null),
+    nextName: nextTarget === null ? null : (workout.exercises[nextTarget]?.exerciseName ?? null),
   });
   const chooseMenuItem = (item: ExerciseMenuAction) => {
     // The switch changes at once and the sheet stays open to show it.
@@ -336,6 +343,18 @@ export default function LogSetScreen() {
     }
     if (item === 'skip') {
       setSkipAsked(true);
+      return;
+    }
+    // "Exercício anterior" never asks. "Próximo exercício" asks before leaving an exercise that is
+    // not done, the question of "Pular exercício", which then goes on to the next one.
+    if (item === 'previous') {
+      if (previousTarget !== null) goTo(previousTarget);
+      return;
+    }
+    if (item === 'next') {
+      if (nextTarget === null) return;
+      if (asksBeforeNext) setSkipAsked(true);
+      else goTo(nextTarget);
       return;
     }
     // An exercise with a set done cannot be swapped: say so at once, with no picker to choose from
@@ -359,8 +378,8 @@ export default function LogSetScreen() {
 
   return (
     <Screen>
-      {ended ? (
-        <TopBar title={workoutShortTitle(workout)} onBack={() => router.back()} />
+      {pad && workout.pausedAt === null ? null : ended ? (
+        <TopBar title={workoutShortTitle(workout)} onBack={goBack} />
       ) : (
         <WorkoutTopBar
           workout={workout}
@@ -368,7 +387,7 @@ export default function LogSetScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Resumo do treino"
-              onPress={() => router.back()}
+              onPress={goBack}
               style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
             >
               <Icon name="back" size={17} />
@@ -379,61 +398,58 @@ export default function LogSetScreen() {
       )}
 
       <PausedDim paused={workout.pausedAt !== null}>
-        <ScrollView
-          testID="log-set-scroll"
-          style={styles.fill}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.heading}>
-            {pad ? (
-              <AppText variant="label" color={colors.textSecondary} style={styles.fill}>
-                {`${exercise.exerciseName}, ${logSet.ordinal}ª série de ${kindWord}`}
-              </AppText>
-            ) : (
-              <View style={styles.fill}>
-                <ExerciseNav
-                  exercises={workout.exercises}
-                  position={position}
-                  onGo={goTo}
-                  onNext={asksBeforeNext ? () => setSkipAsked(true) : undefined}
-                />
-              </View>
-            )}
-            <Tag label={exercise.groupName} />
-          </View>
-
-          {pad ? null : (
+        {pad ? (
+          <ValueEditScreen
+            field={pad.field}
+            text={pad.text}
+            value={padValue ?? valueOf(pad.field)}
+            stepGrams={stepGrams}
+            canConfirm={padValue !== null}
+            onStep={stepPad}
+            onKey={pressPadKey}
+            onConfirm={confirmPad}
+            onBack={() => {
+              if (!justSwitched()) switchScreens(null);
+            }}
+          />
+        ) : (
+          <ScrollView
+            testID="log-set-scroll"
+            style={styles.fill}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <>
-              <AppText variant="title" numberOfLines={2} style={styles.exerciseName}>
-                {exercise.exerciseName}
-              </AppText>
-              <View style={styles.counts}>
-                <View style={styles.fill}>
-                  <SetCountText sets={exercise.sets} variant="label" />
-                </View>
-                {menuItems.length > 0 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Menu do exercício"
-                    accessibilityValue={
-                      hasSettings ? { text: 'com ajustes do aparelho' } : undefined
-                    }
-                    onPress={() => setMenuOpen(true)}
-                    style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
-                  >
-                    <Icon
-                      name="more-horizontal"
-                      size={20}
-                      color={colors.text}
-                      testID="exercise-menu-icon"
-                    />
-                    {hasSettings ? (
-                      <View testID="exercise-menu-dot" style={styles.menuDot} />
-                    ) : null}
-                  </Pressable>
-                ) : null}
+              <View testID="exercise-name-row" style={styles.nameRow}>
+                <AppText
+                  variant="title"
+                  numberOfLines={2}
+                  style={[styles.exerciseName, styles.fill]}
+                >
+                  {exercise.exerciseName}
+                </AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Menu do exercício"
+                  accessibilityValue={hasSettings ? { text: 'com ajustes do aparelho' } : undefined}
+                  onPress={() => {
+                    if (!justSwitched()) setMenuOpen(true);
+                  }}
+                  style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
+                >
+                  <Icon
+                    name="more-horizontal"
+                    size={20}
+                    color={colors.text}
+                    testID="exercise-menu-icon"
+                  />
+                  {hasSettings ? <View testID="exercise-menu-dot" style={styles.menuDot} /> : null}
+                </Pressable>
+              </View>
+              <View testID="exercise-subline" style={styles.subline}>
+                <Tag label={exercise.groupName} />
+                <SetCountText sets={exercise.sets} variant="label" />
               </View>
               <View style={styles.bar}>
                 <PlateBar
@@ -441,41 +457,36 @@ export default function LogSetScreen() {
                   size="large"
                   lastLabel={logSet.lastLabel}
                   todayLabel={logSet.todayLabel}
-                  onPressItem={logSet.pressItem}
+                  onPressItem={(key) => {
+                    if (!justSwitched()) logSet.pressItem(key);
+                  }}
                   armedKey={armedItem?.key}
-                  onLongPressItem={holdPlate}
+                  onLongPressItem={(key, anchor) => {
+                    if (!justSwitched()) holdPlate(key, anchor);
+                  }}
                   onRemoveItem={logSet.removeSet}
                 />
               </View>
             </>
-          )}
 
-          <View style={styles.card}>
-            {logSet.exerciseComplete ? (
-              <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
-            ) : (
-              <SetCard
-                logSet={logSet}
-                stepGrams={stepGrams}
-                editing={editing}
-                onPressValue={openPad}
-                onPressMeasure={() => setMeasureOpen(true)}
-                onPressLoadType={() => setLoadTypeOpen(true)}
-              />
-            )}
-          </View>
-        </ScrollView>
-
-        {pad ? (
-          <View style={styles.pad}>
-            <NumberPad
-              mode={pad.field}
-              canConfirm={padValue !== null}
-              onKey={pressPadKey}
-              onConfirm={confirmPad}
-            />
-          </View>
-        ) : null}
+            <View style={styles.card}>
+              {logSet.exerciseComplete ? (
+                <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
+              ) : (
+                <SetCard
+                  logSet={logSet}
+                  onPressValue={openPad}
+                  onPressMeasure={() => {
+                    if (!justSwitched()) setMeasureOpen(true);
+                  }}
+                  onPressLoadType={() => {
+                    if (!justSwitched()) setLoadTypeOpen(true);
+                  }}
+                />
+              )}
+            </View>
+          </ScrollView>
+        )}
         <LogSetFoot
           action={action}
           color={kindColor(logSet.kind)}
@@ -586,13 +597,22 @@ const styles = StyleSheet.create({
     borderColor: colors.line2,
   },
   pressed: { backgroundColor: colors.surface2 },
-  heading: {
+  // The name and its menu button (mockup 71): the button is 44 high, the name has two lines to grow into.
+  nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
+    minHeight: 44,
   },
-  counts: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
+  // The group tag, then the count of sets; they wrap onto a second line when they do not fit.
+  subline: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 10,
+    rowGap: 4,
+  },
   menuButton: {
     width: 44,
     height: 44,
@@ -613,6 +633,4 @@ const styles = StyleSheet.create({
   },
   bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
   card: { marginTop: spacing.md },
-  // The pad runs to the edges of the screen, outside the padding of the screen itself.
-  pad: { marginHorizontal: -spacing.xl, marginBottom: -spacing.xl },
 });

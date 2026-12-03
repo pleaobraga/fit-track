@@ -5,10 +5,11 @@ import { formatLoad, parseLoad } from '@/domain/load';
 import { LOAD_TYPE_WORDS, type LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import type { SetDraft } from '@/domain/routines/types';
-import { LoadTypeSelector } from '@/features/workout/LoadTypeLine';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { LoadTypeSelector } from '@/ui/LoadTypeSelector';
+import { LOAD_TYPE_TITLES } from '@/ui/loadTypeOptions';
 
 import type { SetPatch } from './routineDraftOps';
 import { SetNumberField } from './SetNumberField';
@@ -140,9 +141,6 @@ export function PlannedSetsColumns({
     </View>
   );
 }
-
-/** The title of the load column, as the sheet of the choice names the types. */
-const LOAD_TYPE_TITLES: Record<LoadType, string> = { total: 'Peso total', per_side: 'Cada lado' };
 
 const MARKER_WIDTH = 100;
 const REMOVE_WIDTH = 44;

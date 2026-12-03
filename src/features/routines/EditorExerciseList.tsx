@@ -1,4 +1,5 @@
-import { useRef, type ReactElement, type RefObject } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, type ReactElement, type RefObject } from 'react';
 import { Pressable, StyleSheet, type FlatList } from 'react-native';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
@@ -26,7 +27,9 @@ type Props = {
 /**
  * The exercises of the selected variation, which can be dragged into another order. The list is
  * also the scroller of the whole form: the fields are its header and "Adicionar exercício" its
- * footer, because a list may not sit inside a scroll view that scrolls the same way.
+ * footer, because a list may not sit inside a scroll view that scrolls the same way. A row swiped
+ * open closes on the touches the list can tell apart (scrolling, another row, "Adicionar exercício",
+ * the start of a drag, leaving the screen); the library closes it on a swipe back or a tap on it.
  */
 export function EditorExerciseList({
   header,
@@ -40,6 +43,15 @@ export function EditorExerciseList({
   // The row swiped open, if any: only one is open at a time.
   const openRow = useRef<SwipeableMethods | null>(null);
   const closeOpenRow = () => openRow.current?.close();
+  // Leaving the screen (a row opens its planned sets) or the list going away leaves no row open.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        openRow.current?.close();
+      },
+      [],
+    ),
+  );
   return (
     <ReorderableList
       showsVerticalScrollIndicator={false}
@@ -55,7 +67,11 @@ export function EditorExerciseList({
       renderItem={({ item, index }) => (
         <ExerciseRow
           exercise={item}
-          onPress={() => onOpen(index)}
+          onPress={() => {
+            closeOpenRow();
+            onOpen(index);
+          }}
+          onDragStart={closeOpenRow}
           onRemove={() => onRemove(index)}
           onWillOpen={(row) => {
             if (openRow.current !== null && openRow.current !== row) openRow.current.close();
@@ -70,7 +86,10 @@ export function EditorExerciseList({
       ListFooterComponent={
         <Pressable
           accessibilityRole="button"
-          onPress={onAdd}
+          onPress={() => {
+            closeOpenRow();
+            onAdd();
+          }}
           style={({ pressed }) => [styles.add, pressed && styles.pressed]}
         >
           <Icon name="plus" size={17} color={colors.accent} />

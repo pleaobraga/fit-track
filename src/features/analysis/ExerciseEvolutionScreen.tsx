@@ -4,6 +4,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { NUMBER_HEADERS, visibleColumns, type NumberRow } from '@/domain/analysis/comparison';
 import { csvFileName, csvTable, toCsv } from '@/domain/analysis/csv';
+import { ALL_PLACES_KEY } from '@/domain/analysis/placeFilter';
 import { inPeriod, PERIOD_OPTIONS } from '@/domain/analysis/period';
 import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
@@ -217,6 +218,7 @@ export default function ExerciseEvolutionScreen() {
               row={item}
               measure={measure}
               loadType={exercise.loadType}
+              showPlace={evolution.places.length > 0 && evolution.place === ALL_PLACES_KEY}
               onPress={() => router.push(`/analysis/workout/${item.point.workoutId}`)}
             />
           )}

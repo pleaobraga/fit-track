@@ -1121,6 +1121,8 @@ describe('ExerciseEvolutionScreen by place', () => {
     expect(screen.queryByTestId('place-filter')).not.toBeOnTheScreen();
     expect(screen.getAllByTestId(/^evolution-row-/)).toHaveLength(3);
     expect(screen.queryByText(/ · /)).not.toBeOnTheScreen();
+    // No strip, so no "Todos": a list of workouts with no place does not repeat "sem local".
+    expect(screen.queryByText('sem local')).not.toBeOnTheScreen();
     expect(screen.getByText('75 kg')).toBeOnTheScreen();
   });
 
@@ -1159,7 +1161,35 @@ describe('ExerciseEvolutionScreen by place', () => {
     expect(screen.getAllByTestId(/^number-block-/)).toHaveLength(1);
   });
 
-  it('writes the place beside the title in the list, and nothing for a workout without one', async () => {
+  it('writes no place in the rows with one place chosen: they are all of it', async () => {
+    const { db, exerciseId, workouts } = placedWorkouts([
+      [new Date(2026, 10, 10, 18), 'none', 100],
+      [new Date(2026, 10, 18, 18), 'smart', 70],
+      [new Date(2026, 10, 26, 18), 'smart', 75],
+    ]);
+    const [nov10, nov18, nov26] = workouts;
+    await renderEvolution(db, exerciseId);
+
+    expect(rowIds()).toEqual([nov26, nov18]);
+    for (const id of [nov26, nov18]) {
+      const row = within(screen.getByTestId(`evolution-row-${id}`));
+      expect(row.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+      expect(row.queryByText(/Smart Fit Centro/)).not.toBeOnTheScreen();
+      expect(row.queryByText('sem local')).not.toBeOnTheScreen();
+      expect(screen.getByTestId(`evolution-row-${id}`)).not.toHaveAccessibleName(
+        /Smart Fit Centro/,
+      );
+    }
+
+    await fireEvent.press(strip().getByRole('button', { name: 'Sem local' }));
+
+    expect(rowIds()).toEqual([nov10]);
+    const row = within(screen.getByTestId(`evolution-row-${nov10}`));
+    expect(row.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(row.queryByText('sem local')).not.toBeOnTheScreen();
+  });
+
+  it('writes the place on its own line under the routine name under "Todos", "sem local" for a workout without one', async () => {
     const { db, exerciseId, workouts } = placedWorkouts([
       [new Date(2026, 10, 10, 18), 'none', 100],
       [new Date(2026, 10, 18, 18), 'smart', 70],
@@ -1169,14 +1199,23 @@ describe('ExerciseEvolutionScreen by place', () => {
     await renderEvolution(db, exerciseId);
     await fireEvent.press(strip().getByRole('button', { name: 'Todos' }));
 
-    expect(
-      within(screen.getByTestId(`evolution-row-${nov18}`)).getByText(
-        'Ficha A, Foco peito · Smart Fit Centro',
-      ),
-    ).toBeOnTheScreen();
-    expect(
-      within(screen.getByTestId(`evolution-row-${nov10}`)).getByText('Ficha A, Foco peito'),
-    ).toBeOnTheScreen();
+    const placed = within(screen.getByTestId(`evolution-row-${nov18}`));
+    expect(placed.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    const place = placed.getByText('Smart Fit Centro');
+    expect(place).toHaveProp('numberOfLines', 1);
+    expect(placed.getByText('Ficha A, Foco peito')).toHaveProp('numberOfLines', 1);
+    expect(screen.getByTestId(`evolution-row-${nov18}`)).toHaveAccessibleName(/Smart Fit Centro/);
+    // The title and the place are two lines of the same column, in this order.
+    const texts = within(screen.getByTestId(`evolution-text-${nov18}`)).getAllByText(/./);
+    expect(texts.map((text) => text.props.children)).toEqual([
+      '18/11',
+      'Ficha A, Foco peito',
+      'Smart Fit Centro',
+    ]);
+
+    const without = within(screen.getByTestId(`evolution-row-${nov10}`));
+    expect(without.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(without.getByText('sem local')).toHaveProp('numberOfLines', 1);
   });
 
   it('puts "Sem local" in the row as one more place', async () => {

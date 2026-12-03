@@ -14,3 +14,8 @@ export const LOAD_TYPE_OPTIONS: Option<LoadType>[] = [
     description: 'o número é o peso de um lado: conta em dobro',
   },
 ];
+
+/** The title of the load column of the planned sets: the label the sheet gives the type. */
+export const LOAD_TYPE_TITLES = Object.fromEntries(
+  LOAD_TYPE_OPTIONS.map((option) => [option.value, option.label]),
+) as Record<LoadType, string>;

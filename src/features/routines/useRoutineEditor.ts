@@ -21,6 +21,7 @@ import {
   removeExerciseAt,
   removeSetAt,
   removeVariationAt,
+  setLoadTypeFor,
   setVariationNameAt,
   updateSetAt,
   type SetKind,
@@ -167,20 +168,7 @@ export function useRoutineEditor(id?: string): RoutineEditor {
 
   const setLoadType = useCallback(
     (exerciseId: string, loadType: LoadType) =>
-      changeDraft((draft) => {
-        const uses = (exercise: { exerciseId: string; loadType?: LoadType }) =>
-          exercise.exerciseId === exerciseId && exercise.loadType !== loadType;
-        if (!draft.variations.some((variation) => variation.exercises.some(uses))) return draft;
-        return {
-          ...draft,
-          variations: draft.variations.map((variation) => ({
-            ...variation,
-            exercises: variation.exercises.map((exercise) =>
-              uses(exercise) ? { ...exercise, loadType } : exercise,
-            ),
-          })),
-        };
-      }),
+      changeDraft((draft) => setLoadTypeFor(draft, exerciseId, loadType)),
     [changeDraft],
   );
 

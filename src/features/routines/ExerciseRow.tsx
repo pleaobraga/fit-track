@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -21,11 +21,13 @@ const REMOVE_ACTIONS = [{ name: REMOVE_ACTION, label: 'Tirar da ficha' }];
 type Props = {
   exercise: RoutineExerciseDraft;
   onPress: () => void;
+  /** A drag of the row starts (the handle was held), so the list can close the row that is open. */
+  onDragStart: () => void;
   /** Takes the exercise out of the variation: the red area, or the accessible action. */
   onRemove: () => void;
   /** The row is about to open, so the list can close the one that was open. */
   onWillOpen: (row: SwipeableMethods) => void;
-  /** The row closed, whatever the way. */
+  /** The row closed, or is about to leave the list: the list forgets it was open. */
   onClosed: (row: SwipeableMethods) => void;
 };
 
@@ -34,21 +36,42 @@ type Props = {
  * to the left uncovers "Tirar" on the right; a screen reader, which cannot swipe, gets the same as
  * the action "Tirar da ficha".
  */
-export function ExerciseRow({ exercise, onPress, onRemove, onWillOpen, onClosed }: Props) {
+export function ExerciseRow({
+  exercise,
+  onPress,
+  onDragStart,
+  onRemove,
+  onWillOpen,
+  onClosed,
+}: Props) {
   const drag = useReorderableDrag();
   const swipeable = useRef<SwipeableMethods>(null);
+  // The red area is there to be seen once the row is open: a screen reader only reaches it then.
+  const [open, setOpen] = useState(false);
+  const remove = () => {
+    if (swipeable.current) onClosed(swipeable.current);
+    onRemove();
+  };
   const sets = describeSets(exercise.sets);
   return (
     <ReanimatedSwipeable
       ref={swipeable}
       overshootRight={false}
-      onSwipeableWillOpen={() => swipeable.current && onWillOpen(swipeable.current)}
-      onSwipeableClose={() => swipeable.current && onClosed(swipeable.current)}
+      onSwipeableWillOpen={() => {
+        setOpen(true);
+        if (swipeable.current) onWillOpen(swipeable.current);
+      }}
+      onSwipeableClose={() => {
+        setOpen(false);
+        if (swipeable.current) onClosed(swipeable.current);
+      }}
       renderRightActions={() => (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Tirar"
-          onPress={onRemove}
+          accessibilityElementsHidden={!open}
+          importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+          onPress={remove}
           style={styles.removeArea}
         >
           <Icon name="trash" size={18} color={colors.background} />
@@ -62,7 +85,10 @@ export function ExerciseRow({ exercise, onPress, onRemove, onWillOpen, onClosed 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Arrastar ${exercise.exerciseName}`}
-          onLongPress={drag}
+          onLongPress={() => {
+            onDragStart();
+            drag();
+          }}
           delayLongPress={200}
           style={styles.handle}
         >
@@ -72,7 +98,7 @@ export function ExerciseRow({ exercise, onPress, onRemove, onWillOpen, onClosed 
           accessibilityRole="button"
           accessibilityActions={REMOVE_ACTIONS}
           onAccessibilityAction={(event: AccessibilityActionEvent) => {
-            if (event.nativeEvent.actionName === REMOVE_ACTION) onRemove();
+            if (event.nativeEvent.actionName === REMOVE_ACTION) remove();
           }}
           onPress={onPress}
           style={({ pressed }) => [styles.content, pressed && styles.pressed]}

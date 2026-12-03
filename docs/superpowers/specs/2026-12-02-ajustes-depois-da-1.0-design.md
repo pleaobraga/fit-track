@@ -75,6 +75,7 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 - Com o treino pausado, o "Continuar" do alto da tela é só o ícone de play, num botão amarelo quadrado de 44 (o leitor de tela ainda diz "Continuar"); com a palavra ele saía da tela no celular. O "Encerrar" segue com a palavra. (decidido pelo usuário em 02/12/2026: "deixe só o ícone", "o ícone de play"; visto no emulador)
 - Encerrar um treino não mostra mais o aviso "Treino encerrado": a tela que abre ("Treino concluído" ou "Treino não concluído") já diz. O aviso "Treino descartado" fica, porque ali nenhuma tela abre. (decidido pelo usuário em 02/12/2026: "o toast de treino encerrado não faz sentido"; entra na 1.3.0)
 - Com uma folha aberta, um aviso (de erro, de atenção ou de confirmação) aparece no alto da tela, por cima de tudo, sem cobrir a folha; sem folha aberta, continua embaixo como sempre. Antes ele ficava escondido atrás da folha. Tela `telas/47-aviso-sobre-a-folha` (opção B). (decidido pelo usuário em 02/12/2026; entra na 1.3.0)
+- A área "Tirar", que aparece ao deslizar um exercício da ficha, é vermelho forte com o ícone e a palavra em branco, como na tela `telas/45-tirar-exercicio-da-ficha`. (decidido pelo usuário em 03/12/2026, vendo o app no emulador)
 - Na tela das séries previstas de um exercício da ficha, o título da coluna da carga é o seletor do tipo de carga: "Peso total ⌄" ou "Cada lado ⌄". Tocar abre a mesma folha "Tipo de carga" do treino, e escolher troca o tipo do exercício na hora (em todas as fichas); os números previstos não mudam. Tela 46. (decidido pelo usuário em 02/12/2026; entra na 1.3.0)
 - Saem dessa tela os botões "Trocar exercício" (sai de vez) e "Tirar da ficha". Tirar um exercício passa para a lista de exercícios da ficha: deslizar o item para a esquerda mostra "Tirar" em vermelho, e tocar tira; segurar não faz nada novo (a alça ⋮⋮ continua arrastando). Tela 45. (decidido pelo usuário em 02/12/2026; entra na 1.3.0)
 - Na lista de exercícios da ficha, a linha aberta pelo deslize se fecha ao tocar em outra linha, em "Adicionar exercício", ao começar a arrastar uma alça ou ao sair da tela; não há uma área que cubra a tela para fechar. (decidido ao construir, a mostrar ao usuário)
@@ -222,6 +223,7 @@ Tela de referência: 39, imagens 1 e 2, e 40.
 - O CSV ganha a coluna `local`, logo depois de `variacao`, com o nome do local ou "sem local". (decidido pelo usuário em 02/12/2026)
 - A lista de treinos da evolução põe o local depois do título de cada treino. (proposta, do plano)
 - Se o local escolhido sai da fileira ao trocar o período, a escolha volta ao primeiro da fileira (o do treino mais recente do período) e a escolha antiga é esquecida. (proposta, do plano)
+- Na lista "Treinos com este exercício", com um local escolhido as linhas não repetem o local (são todas dele); em "Todos", o local vai numa linha só dele, embaixo da ficha, cortado com "…" se for comprido. Tela `telas/48-local-na-lista-da-evolucao` (opção B). (decidido pelo usuário em 03/12/2026)
 
 ## 6. Os ajustes do aparelho
 

@@ -1,6 +1,5 @@
 import { parseLoad } from '@/domain/load';
 import { MAX_SET_SECONDS, MIN_SET_SECONDS } from '@/domain/measure';
-import { formatClock } from '@/domain/workouts/estimate';
 
 export type PadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | 'backspace';
 

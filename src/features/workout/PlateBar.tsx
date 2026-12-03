@@ -13,7 +13,8 @@ import {
 } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
-import { formatTableTime, type Measure } from '@/domain/measure';
+import { workLoadGrams, type LoadType } from '@/domain/loadType';
+import { formatSetTime, type Measure } from '@/domain/measure';
 import type { LastValues } from '@/domain/workouts/prefill';
 import type { SetKind } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius } from '@/theme/tokens';
@@ -23,6 +24,8 @@ import { Plate } from './Plate';
 import { barLayout, hiddenCounts, offsetToCenter, restingOffsets } from './plateBarLayout';
 
 export type PlateValues = {
+  /** How `loadGrams` was recorded; the table always shows the total. Absent: 'total'. */
+  loadType?: LoadType;
   loadGrams: number | null;
   reps: number | null;
   seconds: number | null;
@@ -91,11 +94,14 @@ function valueCell(text: string | null, color: string, strong: boolean): Cell {
     : { text, color, strong };
 }
 
+/** The load row of the table: always the total, so a set recorded per side shows double. */
 const loadText = (values: PlateValues) =>
-  values.loadGrams === null ? null : formatLoad(values.loadGrams);
-/** The second value of a set: its repetitions, or its time with the unit ("50 s", "1:10"). */
+  values.loadGrams === null
+    ? null
+    : formatLoad(workLoadGrams(values.loadGrams, values.loadType ?? 'total'));
+/** The second value of a set: its repetitions, or its time as the clock ("0:50", "1:10"; no unit). */
 function measureText(values: PlateValues, measure: Measure): string | null {
-  if (measure === 'time') return values.seconds === null ? null : formatTableTime(values.seconds);
+  if (measure === 'time') return values.seconds === null ? null : formatSetTime(values.seconds);
   return values.reps === null ? null : String(values.reps);
 }
 

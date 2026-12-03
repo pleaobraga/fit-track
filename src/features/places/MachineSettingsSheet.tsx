@@ -8,6 +8,7 @@ import {
   draftsFor,
   draftsToSettings,
   newDraft,
+  usesNumericKeyboard,
   type MachineSetting,
   type SettingDraft,
   type ShownSettings,
@@ -45,6 +46,8 @@ type FieldProps = {
   accessibilityLabel: string;
   placeholder: string;
   maxLength: number;
+  /** Absent: the text keyboard. */
+  keyboardType?: 'decimal-pad';
   centered?: boolean;
 };
 
@@ -99,6 +102,9 @@ function EditRow({ draft, onName, onValue, onRemove }: RowProps) {
         accessibilityLabel={draft.name === '' ? 'Valor do ajuste' : `Valor de ${draft.name}`}
         placeholder="–"
         maxLength={SETTING_VALUE_MAX}
+        // Follows the name as it is typed. The name is typed in its own field, so the value field is not
+        // focused then: it opens with the keyboard of the new name the next time it is focused.
+        keyboardType={usesNumericKeyboard(draft.name) ? 'decimal-pad' : undefined}
       />
       {draft.removable ? (
         <Pressable

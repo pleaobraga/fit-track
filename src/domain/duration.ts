@@ -12,3 +12,9 @@ export function formatClockTime(seconds: number): string {
   const rest = seconds % 60;
   return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
 }
+
+/** "1:30": minutes and two-digit seconds; the minutes may pass 59 ("75:00"). */
+export function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}

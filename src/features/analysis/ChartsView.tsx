@@ -16,9 +16,13 @@ import {
   formatMax,
   formatTotal,
   positionChanges,
-  setInType,
+  inTotal,
   setLine,
   setsSeparator,
+  spokenChange,
+  spokenMax,
+  spokenSetsLine,
+  spokenTotal,
   type SessionSet,
   type EvolutionPoint,
 } from '@/domain/analysis/evolution';
@@ -26,8 +30,7 @@ import { outsideLegend, positionChangeText } from '@/domain/analysis/position';
 import { formatWorkNumber, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
-import type { LoadType } from '@/domain/loadType';
-import { formatTableTime, type Measure } from '@/domain/measure';
+import { formatSetTime, type Measure } from '@/domain/measure';
 import { placeLabel } from '@/domain/places';
 import { colors, fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -58,12 +61,12 @@ function maxScale(points: readonly EvolutionPoint[], measure: Measure): Scale {
   const values = points.map((point) => point.maxValue);
   return measure === 'reps'
     ? { ticks: loadTicks(values), formatTick: formatLoad }
-    : { ticks: secondsTicks(values), formatTick: formatTableTime };
+    : { ticks: secondsTicks(values), formatTick: formatSetTime };
 }
 
 function totalScale(points: readonly EvolutionPoint[], measure: Measure): Scale {
   const values = points.map((point) => point.total);
-  if (measure === 'time') return { ticks: totalSecondsTicks(values), formatTick: formatTableTime };
+  if (measure === 'time') return { ticks: totalSecondsTicks(values), formatTick: formatSetTime };
   const ticks = workTicks(values);
   return { ticks, formatTick: workTickFormatter(ticks) };
 }
@@ -96,13 +99,17 @@ function Legend({ usual, shape }: { usual: number; shape: 'dot' | 'bar' }) {
 type BlockProps = {
   title: string;
   value: string;
+  /** The same value in words for a screen reader (a time, not a clock). */
+  spokenValue: string;
   /** The line under the value, right-aligned: how the load changed. */
   delta?: string;
+  /** The same line in words for a screen reader. */
+  spokenDelta?: string;
   children: ReactNode;
 };
 
 /** A chart with its title and the value of the latest workout above it (mockup 32, ".chart"). */
-function ChartBlock({ title, value, delta, children }: BlockProps) {
+function ChartBlock({ title, value, spokenValue, delta, spokenDelta, children }: BlockProps) {
   return (
     <View style={styles.chart}>
       <View style={styles.heading}>
@@ -111,10 +118,17 @@ function ChartBlock({ title, value, delta, children }: BlockProps) {
             {title}
           </AppText>
         </View>
-        <AppText variant="number">{value}</AppText>
+        <AppText variant="number" accessibilityLabel={spokenValue}>
+          {value}
+        </AppText>
       </View>
       {delta !== undefined ? (
-        <AppText variant="caption" color={colors.textMuted} style={styles.delta}>
+        <AppText
+          variant="caption"
+          color={colors.textMuted}
+          style={styles.delta}
+          accessibilityLabel={spokenDelta}
+        >
           {delta}
         </AppText>
       ) : null}
@@ -165,7 +179,9 @@ export function ChartsView({ evolution }: { evolution: Evolution }) {
       <ChartBlock
         title={titles.max}
         value={formatMax(latest.maxValue, measure)}
+        spokenValue={spokenMax(latest.maxValue, measure)}
         delta={describeChange(points, period, measure)}
+        spokenDelta={spokenChange(points, period, measure)}
       >
         <LineChart
           marks={drawing.line}
@@ -179,7 +195,11 @@ export function ChartsView({ evolution }: { evolution: Evolution }) {
           <Legend usual={usual} shape="dot" />
         ) : null}
       </ChartBlock>
-      <ChartBlock title={titles.total} value={formatTotal(latest.total, measure)}>
+      <ChartBlock
+        title={titles.total}
+        value={formatTotal(latest.total, measure)}
+        spokenValue={spokenTotal(latest.total, measure)}
+      >
         <BarChart
           marks={drawing.bars}
           ticks={drawing.barScale.ticks}
@@ -216,8 +236,6 @@ export function workoutRows(points: readonly EvolutionPoint[]): WorkoutRowData[]
 type RowProps = {
   row: WorkoutRowData;
   measure: Measure;
-  /** The type the sets are written in: the exercise's now. */
-  loadType: LoadType;
   /**
    * The place goes on its own line under the title: true under "Todos" of the place strip. With
    * one place chosen the rows are all of it and do not repeat it (mockup 48, B), and with no strip
@@ -232,7 +250,7 @@ type RowProps = {
  * and, if the position changed, how; at the right the work sets and the work. A row whose position
  * changed has its own tinted background, and the list leaves a gap between one block and the next.
  */
-export function WorkoutRow({ row, measure, loadType, showPlace, onPress }: RowProps) {
+export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
   const { point, changedFrom } = row;
   const changed = changedFrom !== null;
   return (
@@ -266,10 +284,15 @@ export function WorkoutRow({ row, measure, loadType, showPlace, onPress }: RowPr
           testID={`evolution-sets-${point.workoutId}`}
           variant="caption"
           style={styles.rowSets}
+          accessibilityLabel={spokenSetsLine(point.workSets)}
         >
-          {unbreakableSetsLine(point.workSets, loadType)}
+          {unbreakableSetsLine(point.workSets)}
         </AppText>
-        <AppText variant="caption" color={colors.textMuted}>
+        <AppText
+          variant="caption"
+          color={colors.textMuted}
+          accessibilityLabel={`${CHART_TITLES[measure].totalPrefix} ${spokenTotal(point.total, measure)}`}
+        >
           {`${CHART_TITLES[measure].totalPrefix} ${formatTotal(point.total, measure)}`}
         </AppText>
       </View>
@@ -282,11 +305,11 @@ const NO_BREAK_SPACE = '\u00a0';
 /**
  * The sets of a workout on one line ("70 × 10, 75 × 8", "0:50 · 10 kg × 0:45"): the line may break
  * between two sets but never inside one, so a set is never left half on each line ("22 ×" / "8").
- * The loads are written in `loadType`, as in `setsLine`.
+ * The loads are totals, as in `setsLine`.
  */
-export function unbreakableSetsLine(sets: readonly SessionSet[], loadType: LoadType): string {
+export function unbreakableSetsLine(sets: readonly SessionSet[]): string {
   return sets
-    .map((set) => setLine(setInType(set, loadType)).replace(/ /g, NO_BREAK_SPACE))
+    .map((set) => setLine(inTotal(set)).replace(/ /g, NO_BREAK_SPACE))
     .join(setsSeparator(sets));
 }
 

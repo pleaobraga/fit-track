@@ -1,11 +1,13 @@
 import type { Option } from '@/ui/OptionSheet';
 
 /** What the exercise menu of the set screen offers for the exercise. */
-export type ExerciseMenuAction = 'settings' | 'compare' | 'swap' | 'skip';
+export type ExerciseMenuAction = 'settings' | 'compare' | 'swap' | 'skip' | 'previous' | 'next';
 
 /**
  * The items of the exercise menu, in their order. "Ajustes do aparelho" is always first, also in an
- * ended workout opened to be corrected, so the menu is never empty.
+ * ended workout opened to be corrected, so the menu is never empty. "Exercício anterior" and "Próximo
+ * exercício" come last, in yellow, each with the name of its exercise, and only when there is one on
+ * that side (the names are null otherwise); they are there in an ended workout too.
  */
 export function exerciseMenuOptions(input: {
   ended: boolean;
@@ -13,6 +15,10 @@ export function exerciseMenuOptions(input: {
   comparing: boolean;
   /** The line under "Ajustes do aparelho": settingsSummary of what the sheet shows. */
   settingsLine: string;
+  /** The name of the exercise "Exercício anterior" goes to; null when there is none. */
+  previousName: string | null;
+  /** The name of the exercise "Próximo exercício" goes to; null when there is none. */
+  nextName: string | null;
 }): Option<ExerciseMenuAction>[] {
   const options: Option<ExerciseMenuAction>[] = [
     {
@@ -36,6 +42,24 @@ export function exerciseMenuOptions(input: {
       { value: 'swap', label: 'Trocar exercício', icon: 'swap' },
       { value: 'skip', label: 'Pular exercício', icon: 'skip' },
     );
+  }
+  if (input.previousName !== null) {
+    options.push({
+      value: 'previous',
+      label: 'Exercício anterior',
+      icon: 'back',
+      description: input.previousName,
+      accent: true,
+    });
+  }
+  if (input.nextName !== null) {
+    options.push({
+      value: 'next',
+      label: 'Próximo exercício',
+      icon: 'chevron-right',
+      description: input.nextName,
+      accent: true,
+    });
   }
   return options;
 }

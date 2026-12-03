@@ -193,11 +193,7 @@ export function useEvolution(exerciseId: string, today?: string): Evolution {
       : measures.includes(registered)
         ? registered
         : (measures[0] ?? registered);
-  const loadType = read.exercise?.loadType ?? 'total';
-  const points = useMemo(
-    () => evolutionPoints(inside, measure, loadType),
-    [inside, measure, loadType],
-  );
+  const points = useMemo(() => evolutionPoints(inside, measure), [inside, measure]);
   const usual = useMemo(() => usualPosition(points.map((point) => point.position)), [points]);
 
   const latestId = points[points.length - 1]?.workoutId ?? null;

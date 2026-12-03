@@ -12,7 +12,7 @@ import {
   type SetValues,
 } from '@/db/repositories/workouts';
 import { dayColumnLabel, formatDayMonth, todayIsoDate } from '@/domain/dates';
-import { convertLoad, type LoadType } from '@/domain/loadType';
+import type { LoadType } from '@/domain/loadType';
 import {
   clampSetSeconds,
   elapsedSeconds,
@@ -27,9 +27,7 @@ import {
   prefillSeconds,
   prefillSet,
   setsIn,
-  valuesIn,
   type LastTime,
-  type LastValues,
   type PrefillInput,
 } from '@/domain/workouts/prefill';
 import { isDone } from '@/domain/workouts/progress';
@@ -68,9 +66,6 @@ const STOPWATCH_REDRAW_MS = 250;
  */
 const readClock = (): number => Date.now();
 
-/** Numbers that are on the number pad and not yet on the card: only the "última vez" line follows them. */
-export type PadOverride = { loadGrams?: number; reps?: number; seconds?: number };
-
 export type LogSet = {
   workout: Workout | null;
   exercise: WorkoutExercise | null;
@@ -93,7 +88,6 @@ export type LogSet = {
   prefillSeconds: number | null; // what "digitar o tempo" opens with: the last time's, else the planned
   stopwatch: { running: boolean; elapsedSeconds: number };
   lastTime: LastTimeLine; // the values on the card now (edits included) against the equivalent set last time
-  lastTimeWith(override: PadOverride): LastTimeLine; // the same, as if the override were on the card
   canConfirm: boolean;
   timedStep: TimedStep; // measure 'time' and no time marked: 'running' with the stopwatch on, else 'start'; otherwise 'fields'
   canRemove: boolean; // the exercise has more than one set
@@ -103,8 +97,9 @@ export type LogSet = {
   setKind(kind: SetKind): void;
   /**
    * A set to do: the exercise takes `next` from now on (setExerciseLoadType, which only stores the type)
-   * and the number on the card is converted to stay the same weight (switching back with the number
-   * untouched gives back the number it had); no routine and no other set is touched. A done set under correction: only this set, number unchanged, saved with "Salvar correção".
+   * and the number on the card stays exactly as it is (nothing is halved or doubled; the person adjusts
+   * it after if needed); no routine and no other set is touched. A done set under correction: only this
+   * set, number unchanged, saved with "Salvar correção".
    */
   setLoadType(next: LoadType): void;
   setLoad(grams: number): void;
@@ -127,12 +122,6 @@ type Edits = {
    * set is stored with. A set to do has no such edit: its type is the exercise's.
    */
   loadType?: LoadType;
-  /**
-   * Only on a set to do: the last switch of the type that converted the number on the card. It lets
-   * a switch back give the number back (17,5 total, 8,8 per side, 17,5 again, not 17,6) as long as
-   * the number on the card is still the one that switch produced.
-   */
-  loadSwitch?: { from: LoadType; fromGrams: number; producedGrams: number };
   loadGrams?: number;
   reps?: number;
   measure?: Measure;
@@ -441,12 +430,6 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   // nothing to do. The provisional set that `initialSelection` puts at the end is no plate then.
   const exerciseComplete =
     view.selection === null && sets.length > 0 && sets.every((set) => isDone(set));
-  const doneLoadIn = (grams: number | null, from: LoadType): number | null =>
-    grams === null ? null : convertLoad(grams, from, exerciseLoadType);
-  const lastItem = (values: LastValues | null): LastValues | 'none' => {
-    if (values === null) return 'none';
-    return showLast ? valuesIn(values, exerciseLoadType) : values;
-  };
   const items: PlateBarItem[] = slots.map((slot, index) => {
     const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
     const doneSet = set !== null && isDone(set) ? set : null;
@@ -463,18 +446,16 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       removable: slot.setId !== null && canRemove,
       today: doneSet
         ? {
-            // The comparison puts every load in the type of the exercise: a side is never
-            // compared with a total.
-            loadGrams: showLast
-              ? doneLoadIn(doneSet.loadGrams, doneSet.loadType)
-              : doneSet.loadGrams,
+            // As recorded: the table turns every load into the total by its type.
+            loadType: doneSet.loadType,
+            loadGrams: doneSet.loadGrams,
             reps: doneSet.reps,
             seconds: doneSet.seconds,
           }
         : slot.current
           ? 'now'
           : null,
-      last: lastItem(lastValues[index] ?? null),
+      last: lastValues[index] ?? 'none',
     };
   });
   if (exerciseComplete) {
@@ -553,12 +534,6 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         stopwatchStartedAt === null ? 0 : elapsedSeconds(stopwatchStartedAt, readClock()),
     },
     lastTime: lastTimeFor(loadGrams, reps, seconds),
-    lastTimeWith: (override) =>
-      lastTimeFor(
-        override.loadGrams ?? loadGrams,
-        override.reps ?? reps,
-        override.seconds ?? seconds,
-      ),
     canConfirm,
     timedStep,
     canRemove,
@@ -594,28 +569,15 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       }
       if (!exercise) return;
       // Not through `run`: it goes back to the set of the turn and drops what was adjusted, and the
-      // selection must stay where it is with the converted number on the card.
+      // selection must stay where it is with the same number on the card.
       if (
         !attempt('trocar o tipo de carga', () => setExerciseLoadType(db, exercise.exerciseId, next))
       ) {
         return;
       }
-      if (loadGrams !== null) {
-        const before = edits?.loadSwitch;
-        if (before && before.from === next && before.producedGrams === loadGrams) {
-          // Back to where it came from with the number untouched: the number it had, not a second
-          // rounding of the converted one.
-          edit({ loadGrams: before.fromGrams, loadSwitch: undefined });
-        } else {
-          const producedGrams = convertLoad(loadGrams, loadType, next);
-          edit({
-            loadGrams: producedGrams,
-            loadSwitch: { from: loadType, fromGrams: loadGrams, producedGrams },
-          });
-        }
-      } else if (edits?.loadSwitch) {
-        edit({ loadSwitch: undefined });
-      }
+      // The number on the card stays as it is, typed, stepped or filled in: it is pinned as an
+      // edit, or the card would read the prefill again, converted to the new type.
+      if (loadGrams !== null) edit({ loadGrams });
       notifyWorkoutsChanged();
     },
     setLoad: (grams) => edit({ loadGrams: grams }),

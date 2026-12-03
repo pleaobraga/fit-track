@@ -57,7 +57,8 @@ export function spokenColumns(
   diffs: readonly Diff[] | null,
 ): string[] {
   return values.map((value, index) => {
-    const amount = value.unit === null ? value.text : `${value.text} ${value.unit}`;
+    const amount =
+      value.spoken ?? (value.unit === null ? value.text : `${value.text} ${value.unit}`);
     const parts = [headers === undefined ? amount : `${headers[index]} ${amount}`];
     const diff = diffs?.[index];
     if (diff !== undefined) parts.push(diff.spoken);

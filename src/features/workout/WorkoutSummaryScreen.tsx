@@ -11,7 +11,8 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatTime } from '@/domain/dates';
-import { formatClock, formatMinutes } from '@/domain/workouts/estimate';
+import { formatClock } from '@/domain/duration';
+import { formatMinutes } from '@/domain/workouts/estimate';
 import { isWorkoutComplete } from '@/domain/workouts/progress';
 import { initialSelection } from '@/domain/workouts/selection';
 import { elapsedNow } from '@/domain/workouts/timing';

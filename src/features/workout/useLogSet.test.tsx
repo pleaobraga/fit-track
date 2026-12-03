@@ -396,20 +396,6 @@ describe('useLogSet', () => {
     ]);
   });
 
-  it('follows the number being typed on the pad', async () => {
-    const db = seededDb();
-    const { result } = await renderLogSet(db, startWorkout(db, { afterEarlier: true }));
-
-    expect(result.current.lastTimeWith({ loadGrams: 30_000 }).diffs).toEqual([
-      { field: 'load', direction: 'up', text: '5 kg', spoken: '5 kg a mais' },
-    ]);
-    expect(result.current.lastTimeWith({ reps: 12 }).diffs).toEqual([
-      { field: 'reps', direction: 'up', text: '2 reps', spoken: '2 repetições a mais' },
-    ]);
-    expect(result.current.lastTimeWith({}).diffs).toEqual([]);
-    expect(result.current.lastTime.diffs).toEqual([]);
-  });
-
   describe('in a finished workout opened for correction', () => {
     /** Starts and ends a workout of the routine on `day` of November, every set done at `load`. */
     function finishOn(db: Db, routineId: string, day: number, load: number): string {
@@ -1385,7 +1371,7 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
 
     // The load comes from the last time (6 kg). Before a time is marked only it is compared.
     expect(result.current.loadGrams).toBe(6_000);
-    expect(result.current.lastTime.lastText).toBe('última vez 6 kg × 50 s');
+    expect(result.current.lastTime.lastText).toBe('última vez 6 kg × 0:50');
     expect(result.current.lastTime.diffs).toEqual([]);
     await act(async () => result.current.setLoad(7_000));
     expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual(['load']);
@@ -1393,10 +1379,11 @@ describe('useLogSet: the measure, the time and the stopwatch of the set on scree
     await act(async () => result.current.setLoad(6_000));
     await act(async () => result.current.setSeconds(55));
     expect(result.current.lastTime.diffs).toEqual([
-      { field: 'seconds', direction: 'up', text: '5 s', spoken: '5 segundos a mais' },
+      { field: 'seconds', direction: 'up', text: '0:05', spoken: '5 segundos a mais' },
     ]);
-    expect(result.current.lastTimeWith({ seconds: 45 }).diffs).toEqual([
-      { field: 'seconds', direction: 'down', text: '5 s', spoken: '5 segundos a menos' },
+    await act(async () => result.current.setSeconds(45));
+    expect(result.current.lastTime.diffs).toEqual([
+      { field: 'seconds', direction: 'down', text: '0:05', spoken: '5 segundos a menos' },
     ]);
   });
 
@@ -1474,7 +1461,7 @@ describe('useLogSet: the load type of the set card', () => {
     ]);
   });
 
-  it('switches a set to do to the other type, converting the number and storing the type in the exercise', async () => {
+  it('switches a set to do to the other type, keeping the number and storing the type in the exercise', async () => {
     const db = seededDb();
     const workoutId = startWorkSets(db);
     perSide(db);
@@ -1483,7 +1470,7 @@ describe('useLogSet: the load type of the set card', () => {
     expect(result.current.loadType).toBe('per_side');
 
     await act(async () => result.current.setLoadType('total'));
-    expect(result.current.loadGrams).toBe(40_000);
+    expect(result.current.loadGrams).toBe(20_000);
     expect(result.current.loadType).toBe('total');
     expect(storedType(db)).toBe('total');
     expect(result.current.exercise?.defaultLoadType).toBe('total');
@@ -1498,82 +1485,125 @@ describe('useLogSet: the load type of the set card', () => {
     expect(result.current.loadGrams).toBe(20_000);
   });
 
-  describe('going to the other type and back', () => {
-    async function onFirstSet(load: number | null) {
+  describe('the number stays when the type is switched', () => {
+    async function onFirstSet(
+      load: number | null,
+      opts: { afterEarlier?: boolean; perSide?: boolean } = {},
+    ) {
       const db = seededDb();
-      const workoutId = startWorkSets(db);
+      const workoutId = startWorkSets(db, opts);
+      if (opts.perSide) perSide(db);
       const hook = await renderLogSet(db, workoutId);
       if (load !== null) await act(async () => hook.result.current.setLoad(load));
       return { db, workoutId, result: hook.result };
     }
 
-    it('gives back the number the card had when nothing is typed in between', async () => {
-      const { result } = await onFirstSet(17_500);
-
-      await act(async () => result.current.setLoadType('per_side'));
-      expect(result.current.loadGrams).toBe(8_800);
-      await act(async () => result.current.setLoadType('total'));
-
-      expect(result.current.loadGrams).toBe(17_500); // not 17_600
-      expect(result.current.loadType).toBe('total');
-    });
-
-    it('converts as usual when the number was changed in between', async () => {
-      const { result } = await onFirstSet(17_500);
-
-      await act(async () => result.current.setLoadType('per_side'));
-      await act(async () => result.current.setLoad(9_000));
-      await act(async () => result.current.setLoadType('total'));
-
-      expect(result.current.loadGrams).toBe(18_000);
-    });
-
-    it('treats a number put back to what the switch gave as untouched', async () => {
-      const { result } = await onFirstSet(17_500);
-
-      await act(async () => result.current.setLoadType('per_side'));
-      await act(async () => result.current.setLoad(9_000));
-      await act(async () => result.current.setLoad(8_800));
-      await act(async () => result.current.setLoadType('total'));
-
-      // The card is compared with the number the switch produced, not with what was typed on the way.
-      expect(result.current.loadGrams).toBe(17_500);
-    });
-
-    it('does not carry the memory to another set whose number happens to be the same', async () => {
-      const { db, workoutId, result } = await onFirstSet(17_500);
-      await act(async () => result.current.setLoadType('per_side'));
-      expect(result.current.loadGrams).toBe(8_800);
-
-      const [, second] = setsOf(db, workoutId);
-      await act(async () => result.current.pressItem(second?.id ?? ''));
-      await act(async () => result.current.setLoad(8_800));
-      await act(async () => result.current.setLoadType('total'));
-
-      expect(result.current.loadGrams).toBe(17_600);
-    });
-
-    it('does not carry the memory past the end of the set', async () => {
-      const { result } = await onFirstSet(17_500);
-      await act(async () => result.current.setLoadType('per_side'));
-      expect(result.current.loadGrams).toBe(8_800);
-
-      // The set is concluded; the next one is another selection, whose number happens to be 8_800.
-      await act(async () => result.current.confirm());
-      await act(async () => result.current.setLoad(8_800));
-      await act(async () => result.current.setLoadType('total'));
-
-      expect(result.current.loadGrams).toBe(17_600);
-    });
-
-    it('leaves an even number unchanged', async () => {
+    it('keeps a total number when going to each side, with no halving and no rounding', async () => {
       const { result } = await onFirstSet(40_000);
 
       await act(async () => result.current.setLoadType('per_side'));
-      expect(result.current.loadGrams).toBe(20_000);
+
+      expect(result.current.loadType).toBe('per_side');
+      expect(result.current.loadGrams).toBe(40_000);
+    });
+
+    it('keeps a per-side number when going to the total, with no doubling', async () => {
+      const { result } = await onFirstSet(20_000, { perSide: true });
+
       await act(async () => result.current.setLoadType('total'));
 
+      expect(result.current.loadType).toBe('total');
+      expect(result.current.loadGrams).toBe(20_000);
+    });
+
+    it('keeps an odd number that a halving would round', async () => {
+      const { result } = await onFirstSet(17_500);
+
+      await act(async () => result.current.setLoadType('per_side'));
+      expect(result.current.loadGrams).toBe(17_500);
+      await act(async () => result.current.setLoadType('total'));
+
+      expect(result.current.loadGrams).toBe(17_500);
+    });
+
+    it('keeps the number that came filled in from the plan, in both directions', async () => {
+      const { result } = await onFirstSet(null);
+      expect(result.current.loadGrams).toBe(80_000);
+
+      await act(async () => result.current.setLoadType('per_side'));
+      expect(result.current.loadGrams).toBe(80_000);
+      await act(async () => result.current.setLoadType('total'));
+      expect(result.current.loadGrams).toBe(80_000);
+    });
+
+    it('keeps the number that came filled in from the last workout, which was written as a total', async () => {
+      const { result } = await onFirstSet(null, { afterEarlier: true });
       expect(result.current.loadGrams).toBe(40_000);
+
+      await act(async () => result.current.setLoadType('per_side'));
+
+      expect(result.current.loadGrams).toBe(40_000);
+    });
+
+    it('keeps a number stepped on the card', async () => {
+      const { result } = await onFirstSet(40_000);
+      await act(async () => result.current.setLoad(42_500));
+
+      await act(async () => result.current.setLoadType('per_side'));
+
+      expect(result.current.loadGrams).toBe(42_500);
+    });
+
+    it('keeps a number as high as 600 kg', async () => {
+      const { result } = await onFirstSet(600_000);
+
+      await act(async () => result.current.setLoadType('per_side'));
+
+      expect(result.current.loadGrams).toBe(600_000);
+    });
+
+    it('records the set with the new type and the number on the card', async () => {
+      const { db, workoutId, result } = await onFirstSet(40_000);
+      await act(async () => result.current.setLoadType('per_side'));
+
+      await act(async () => result.current.confirm());
+
+      expect(setsOf(db, workoutId)[0]).toMatchObject({ loadType: 'per_side', loadGrams: 40_000 });
+    });
+
+    it('still writes "última vez" in the new type, converted from what was recorded', async () => {
+      const { result } = await onFirstSet(null, { afterEarlier: true }); // last time: 40 kg total x 10
+      expect(result.current.lastTime.lastText).toBe('última vez 40 kg × 10');
+
+      await act(async () => result.current.setLoadType('per_side'));
+
+      // The card keeps 40 (each side); the line is the last 40 total written per side.
+      expect(result.current.loadGrams).toBe(40_000);
+      expect(result.current.lastTime.lastText).toBe('última vez 20 kg × 10');
+      expect(result.current.lastTime.diffs.map((diff) => diff.field)).toEqual(['load']);
+    });
+
+    it('fills the next set from the history in the new type, as it always did', async () => {
+      const { db, workoutId, result } = await onFirstSet(null, { afterEarlier: true });
+      await act(async () => result.current.setLoadType('per_side'));
+      expect(result.current.loadGrams).toBe(40_000);
+
+      const [, second] = setsOf(db, workoutId);
+      await act(async () => result.current.pressItem(second?.id ?? ''));
+
+      // Last time 40 kg total is 20 kg each side.
+      expect(result.current.loadGrams).toBe(20_000);
+    });
+
+    it('does not carry the pinned number past the end of the set', async () => {
+      const { result } = await onFirstSet(40_000);
+      await act(async () => result.current.setLoadType('per_side'));
+      expect(result.current.loadGrams).toBe(40_000);
+
+      // The set is concluded; the next one is another selection and gets its own number.
+      await act(async () => result.current.confirm());
+
+      expect(result.current.loadGrams).toBe(80_000);
     });
 
     it('still stores the type of the exercise on every switch', async () => {
@@ -1584,16 +1614,6 @@ describe('useLogSet: the load type of the set card', () => {
       await act(async () => result.current.setLoadType('total'));
       expect(storedType(db)).toBe('total');
     });
-  });
-
-  it('caps a converted load at 999,9 kg', async () => {
-    const db = seededDb();
-    const workoutId = startWorkSets(db);
-    perSide(db);
-    const { result } = await renderLogSet(db, workoutId);
-    await act(async () => result.current.setLoad(600_000));
-    await act(async () => result.current.setLoadType('total'));
-    expect(result.current.loadGrams).toBe(999_900);
   });
 
   it('leaves an empty load empty when the type is switched', async () => {
@@ -1714,7 +1734,7 @@ describe('useLogSet: the load type of the set card', () => {
     consoleError.mockRestore();
   });
 
-  it('gives the comparison table every load in the type of the exercise, and the plain table the loads as recorded', async () => {
+  it('hands the table the loads as recorded, each with its type, plain or compared', async () => {
     const db = seededDb();
     const workoutId = startWorkSets(db, { afterEarlier: true });
     const { result } = await renderLogSet(db, workoutId);
@@ -1723,18 +1743,19 @@ describe('useLogSet: the load type of the set card', () => {
     perSide(db);
     await act(async () => notifyWorkoutsChanged());
 
-    expect(result.current.items[0]?.today).toMatchObject({ loadGrams: 40_000 });
+    // The set was done as a total; the exercise is per side now. Nothing is converted for the
+    // table: PlateBar turns each load into the total by its type.
+    const expectRecorded = () => {
+      expect(result.current.items[0]?.today).toMatchObject({
+        loadType: 'total',
+        loadGrams: 40_000,
+      });
+      expect(result.current.items[0]?.last).toMatchObject({ loadType: 'total' });
+      expect(result.current.items.at(-1)?.last).toBeUndefined();
+    };
+    expectRecorded();
     await act(async () => result.current.toggleLast());
-    expect(result.current.items[0]?.today).toMatchObject({ loadGrams: 20_000 });
-    expect(result.current.items[0]?.last).toMatchObject({
-      loadType: 'per_side',
-      loadGrams: 20_000,
-    });
-    expect(result.current.items[1]?.last).toMatchObject({
-      loadType: 'per_side',
-      loadGrams: 20_000,
-    });
-    expect(result.current.items.at(-1)?.last).toBeUndefined();
+    expectRecorded();
   });
 
   it('reads the planned load of a set to do as it is, in the type of the card', async () => {
@@ -1747,7 +1768,7 @@ describe('useLogSet: the load type of the set card', () => {
     expect(result.current.loadGrams).toBe(80_000); // the planned number, not half of it
 
     await act(async () => result.current.setLoadType('total'));
-    expect(result.current.loadGrams).toBe(160_000);
+    expect(result.current.loadGrams).toBe(80_000); // the same number, now a total
 
     const [, second] = setsOf(db, workoutId);
     await act(async () => result.current.pressItem(second?.id ?? ''));

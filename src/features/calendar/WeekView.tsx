@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
@@ -7,6 +8,7 @@ import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
+import { PlaceLine } from '../places/PlaceLine';
 import { DayMark } from './DayMark';
 
 type Props = {
@@ -29,30 +31,38 @@ function Detail({ children, color = colors.textMuted }: { children: string; colo
   );
 }
 
+/** The detail line of a workout: its time text, then (when it has one) the place, on the same line. */
 function WorkoutDetail({ entry }: { entry: WorkoutEntry }) {
   const minutes = entry.timesKnown ? formatMinutes(entry.durationMs / SECOND_MS) : null;
+  let time: ReactNode = null;
   if (entry.status === 'incomplete') {
-    return (
-      <View style={styles.detail}>
+    time = (
+      <>
         <Icon name="alert" size={13} color={colors.accent} />
         <Detail color={colors.accent}>
           {minutes === null ? 'não concluído' : `não concluído, ${minutes}`}
         </Detail>
-      </View>
+      </>
+    );
+  } else if (entry.status === 'in_progress') {
+    time = <Detail>em andamento</Detail>;
+  } else if (minutes !== null) {
+    time = (
+      <>
+        <Icon name="clock" size={13} color={colors.textMuted} />
+        <Detail>{minutes}</Detail>
+      </>
     );
   }
-  if (entry.status === 'in_progress') {
-    return (
-      <View style={styles.detail}>
-        <Detail>em andamento</Detail>
-      </View>
-    );
-  }
-  if (minutes === null) return null;
+  if (time === null && entry.placeName === null) return null;
   return (
-    <View style={styles.detail}>
-      <Icon name="clock" size={13} color={colors.textMuted} />
-      <Detail>{minutes}</Detail>
+    <View testID={`week-detail-${entry.workoutId}`} style={styles.workoutDetail}>
+      {time === null ? null : <View style={styles.time}>{time}</View>}
+      {entry.placeName === null ? null : (
+        <View style={styles.place}>
+          <PlaceLine name={entry.placeName} variant="caption" color={colors.textMuted} />
+        </View>
+      )}
     </View>
   );
 }
@@ -168,5 +178,9 @@ const styles = StyleSheet.create({
   },
   entryText: { flex: 1 },
   detail: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // The time text never shrinks; the place takes what is left and is cut with an ellipsis.
+  workoutDetail: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  time: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
+  place: { flexShrink: 1 },
   rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

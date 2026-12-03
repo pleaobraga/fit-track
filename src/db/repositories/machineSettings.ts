@@ -74,11 +74,11 @@ export function getMachineSettings(
   exerciseId: string,
   placeId: string | null,
 ): ShownSettings {
-  return shownSettings({
-    placeId,
-    own: placeId === null ? null : storedList(db, exerciseId, placeId),
-    defaults: storedList(db, exerciseId, null) ?? [],
-  });
+  const own = placeId === null ? null : storedList(db, exerciseId, placeId);
+  // The default is read only when it is shown (no place, or a place without a list of its own): a
+  // spoiled default must not hide the own list of a place.
+  const defaults = placeId === null || own === null ? (storedList(db, exerciseId, null) ?? []) : [];
+  return shownSettings({ placeId, own, defaults });
 }
 
 /** Replaces the row of the exercise at the place (null: the default) by the list, or only deletes it for null. */

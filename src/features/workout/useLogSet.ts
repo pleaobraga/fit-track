@@ -66,9 +66,6 @@ const STOPWATCH_REDRAW_MS = 250;
  */
 const readClock = (): number => Date.now();
 
-/** Numbers that are on the number pad and not yet on the card: only the "última vez" line follows them. */
-export type PadOverride = { loadGrams?: number; reps?: number; seconds?: number };
-
 export type LogSet = {
   workout: Workout | null;
   exercise: WorkoutExercise | null;
@@ -91,7 +88,6 @@ export type LogSet = {
   prefillSeconds: number | null; // what "digitar o tempo" opens with: the last time's, else the planned
   stopwatch: { running: boolean; elapsedSeconds: number };
   lastTime: LastTimeLine; // the values on the card now (edits included) against the equivalent set last time
-  lastTimeWith(override: PadOverride): LastTimeLine; // the same, as if the override were on the card
   canConfirm: boolean;
   timedStep: TimedStep; // measure 'time' and no time marked: 'running' with the stopwatch on, else 'start'; otherwise 'fields'
   canRemove: boolean; // the exercise has more than one set
@@ -538,12 +534,6 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         stopwatchStartedAt === null ? 0 : elapsedSeconds(stopwatchStartedAt, readClock()),
     },
     lastTime: lastTimeFor(loadGrams, reps, seconds),
-    lastTimeWith: (override) =>
-      lastTimeFor(
-        override.loadGrams ?? loadGrams,
-        override.reps ?? reps,
-        override.seconds ?? seconds,
-      ),
     canConfirm,
     timedStep,
     canRemove,

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { LastTimeLine, ValueDiff } from '@/domain/workouts/lastTimeLine';
+import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
 import type { SetKind } from '@/domain/workouts/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -9,9 +9,9 @@ import { Segmented } from '@/ui/Segmented';
 
 import { LoadTypeLine } from './LoadTypeLine';
 import type { PadMode } from './numberPadInput';
+import { SetValue } from './SetValue';
 import { StopwatchRunning, StopwatchStart } from './TimedSetSteps';
 import type { LogSet } from './useLogSet';
-import { ValueStepper } from './ValueStepper';
 
 const KIND_OPTIONS: { value: SetKind; label: string }[] = [
   { value: 'warmup', label: 'Aquecimento' },
@@ -23,21 +23,9 @@ export function kindColor(kind: SetKind): string {
   return kind === 'warmup' ? colors.warmup : colors.accent;
 }
 
-/** The number pad open for one field: what is typed, and what its stepper buttons act on. */
-export type Editing = {
-  field: PadMode;
-  text: string;
-  /** The number the stepper buttons start from: the typed number, else the field's own. */
-  value: number | null;
-  /** The comparison with the last time, with the typed number in place of the field's own. */
-  lastTime: LastTimeLine;
-  onChange: (value: number) => void;
-};
-
 type Props = {
   logSet: LogSet;
-  stepGrams: number;
-  editing: Editing | null;
+  /** Opens the edit screen for one of the numbers. */
   onPressValue: (field: PadMode) => void;
   /** Opens the choice of how this set is measured: repetitions or time. */
   onPressMeasure: () => void;
@@ -46,36 +34,31 @@ type Props = {
 };
 
 /**
- * The set of the turn: its number and kind, and below them the numbers to write down. A set by
- * repetitions shows the load and the reps; a set by time goes in steps: the stopwatch (or the time
- * typed), then the time and the load. The button that does the next thing is at the foot of the
+ * The set of the turn: its number and kind, and below them the numbers to write down, side by side
+ * (mockup 71). A set by repetitions shows the load and the reps; a set by time goes in steps: the
+ * stopwatch (or the time typed), then the time and the load. A press on a number opens the edit
+ * screen, where it is typed or stepped; the button that does the next thing is at the foot of the
  * screen, not here.
+ *
+ * The fit at 360 x 699 dp (the S23) with the title, 3 sets and the table: mockup 71 measured the
+ * whole card above the foot button, with the usual 16 under it, and 62 dp to spare with 42,5 and 12
+ * and with 102,5 and 44:44; 41 with "cada lado" and its sum on a line of its own. The card here
+ * has the dimensions of that mockup (header 34 in 16 of padding, a 20 line for the difference, the
+ * 56 line of the number, 8 and the selector of 26 under the load, 20 under it), about 3 dp taller
+ * on the load column; that was worked out on paper, not measured on a phone.
  */
-export function SetCard({
-  logSet,
-  stepGrams,
-  editing,
-  onPressValue,
-  onPressMeasure,
-  onPressLoadType,
-}: Props) {
+export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType }: Props) {
   const { kind } = logSet;
   const color = kindColor(kind);
   const timed = logSet.measure === 'time';
   // The steps of a timed set. Its time is not marked until the stopwatch stops or the typed time
   // is confirmed; until then the card holds only the time, with no load and nothing to save. The
-  // choice of measure is not offered while the stopwatch runs or any number is being typed.
-  const step =
-    logSet.timedStep === 'start' && editing?.field === 'seconds' ? 'typing' : logSet.timedStep;
-  // Neither the unit nor the load type changes in the middle of typing a number.
-  const onPressUnit = editing ? undefined : onPressMeasure;
-  const loadGrams = editing?.field === 'load' ? editing.value : logSet.loadGrams;
-  // A done set under correction can be taken out of the workout, from under its numbers. Not
-  // while the pad is open: the set would go and the pad would stay on a field of a set that is gone.
+  // choice of measure is not offered while the stopwatch runs.
+  const step = logSet.timedStep;
+  // A done set under correction can be taken out of the workout, from under its numbers.
   const removable = logSet.mode === 'correct' && logSet.canRemove;
-  // How each number differs from the same one last time: it hangs left of the number. The card's
-  // own numbers, or the one being typed while the pad is open.
-  const lastTime = editing ? editing.lastTime : logSet.lastTime;
+  // How each number differs from the same one last time: it sits over the number.
+  const { lastTime } = logSet;
   const diffOf = (field: ValueDiff['field']): ValueDiff | null =>
     lastTime.diffs.find((diff) => diff.field === field) ?? null;
   const removeSelected = () => {
@@ -103,68 +86,44 @@ export function SetCard({
         <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
       ) : step === 'running' ? (
         <StopwatchRunning color={color} elapsedSeconds={logSet.stopwatch.elapsedSeconds} />
-      ) : step === 'typing' ? (
-        <ValueStepper
-          mode="seconds"
-          value={editing?.value ?? null}
-          stepGrams={stepGrams}
-          editingText={editing?.text ?? ''}
-          onChange={editing?.onChange ?? logSet.setSeconds}
-          onPressValue={() => onPressValue('seconds')}
-        />
       ) : (
         <>
-          <View style={styles.fields}>
-            <ValueStepper
+          <View testID="set-fields" style={styles.fields}>
+            <SetValue
               mode="load"
-              value={loadGrams}
-              stepGrams={stepGrams}
-              editingText={editing?.field === 'load' ? editing.text : null}
-              onChange={editing?.field === 'load' ? editing.onChange : logSet.setLoad}
+              value={logSet.loadGrams}
               onPressValue={() => onPressValue('load')}
               diff={diffOf('load')}
               under={
                 <LoadTypeLine
                   loadType={logSet.loadType}
-                  loadGrams={loadGrams}
-                  onPress={editing ? undefined : onPressLoadType}
+                  loadGrams={logSet.loadGrams}
+                  onPress={onPressLoadType}
                 />
               }
             />
             {timed ? (
-              <ValueStepper
+              <SetValue
                 mode="seconds"
-                value={editing?.field === 'seconds' ? editing.value : logSet.seconds}
-                stepGrams={stepGrams}
-                editingText={editing?.field === 'seconds' ? editing.text : null}
-                onChange={
-                  editing?.field === 'seconds'
-                    ? editing.onChange
-                    : (value) => {
-                        if (!logSet.timeJustMarked()) logSet.setSeconds(value);
-                      }
-                }
+                value={logSet.seconds}
                 onPressValue={() => {
                   if (!logSet.timeJustMarked()) onPressValue('seconds');
                 }}
-                onPressUnit={onPressUnit}
+                onPressUnit={onPressMeasure}
                 diff={diffOf('seconds')}
               />
             ) : (
-              <ValueStepper
+              <SetValue
                 mode="reps"
-                value={editing?.field === 'reps' ? editing.value : logSet.reps}
-                stepGrams={stepGrams}
-                editingText={editing?.field === 'reps' ? editing.text : null}
-                onChange={editing?.field === 'reps' ? editing.onChange : logSet.setReps}
+                value={logSet.reps}
                 onPressValue={() => onPressValue('reps')}
-                onPressUnit={onPressUnit}
+                onPressUnit={onPressMeasure}
                 diff={diffOf('reps')}
               />
             )}
           </View>
 
-          {logSet.mode === 'correct' && !editing ? (
+          {logSet.mode === 'correct' ? (
             <Pressable
               accessibilityRole="button"
               accessibilityState={removable ? undefined : { disabled: true }}
@@ -195,7 +154,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   title: { fontFamily: fontFamilies.semiBold },
   kind: { flex: 1 },
-  fields: { gap: spacing.xl },
+  // The two numbers side by side, each in its half of the card, top-aligned.
+  fields: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   remove: {
     minHeight: 44,
     flexDirection: 'row',

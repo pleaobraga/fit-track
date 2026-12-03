@@ -122,51 +122,65 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.queryByRole('radio', { name: 'Repetições' })).not.toBeOnTheScreen();
   });
 
-  it('says the loads are per side under the name of a per-side exercise', async () => {
+  it('has no line about the load type under the name, whatever the type of the exercise', async () => {
     const { db, exerciseId } = totalThenPerSide();
     await renderEvolution(db, exerciseId);
 
-    expect(
-      screen.getByText('carga de cada lado; o trabalho conta os dois lados'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText('carga de cada lado; o trabalho conta os dois lados')).toHaveStyle({
-      color: colors.textMuted,
-    });
+    expect(screen.queryByText(/carga de cada lado/u)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/o trabalho conta os dois lados/u)).not.toBeOnTheScreen();
+    expect(screen.getByText('Peito')).toBeOnTheScreen();
   });
 
-  it('does not say it for a total exercise', async () => {
-    const { db, exerciseId } = benchWorkouts();
+  it('shows the totals of a per-side exercise: the max, the change and the chart point', async () => {
+    const { db, exerciseId } = totalThenPerSide();
     await renderEvolution(db, exerciseId);
 
-    expect(screen.queryByText(/carga de cada lado/u)).not.toBeOnTheScreen();
+    // 11/11: 40 kg total; 18/11: 22,5 kg a side, 45 kg in total.
+    expect(screen.getByText('45 kg')).toBeOnTheScreen();
+    expect(screen.getByText('5 kg a mais em 3 meses')).toBeOnTheScreen();
+    expect(svgText('line-label')).toBe('18/11: 45 kg');
   });
 
-  it('halves the heaviest load of the workouts recorded as total in a per-side exercise', async () => {
+  it('shows the numbers of a per-side exercise as totals', async () => {
     const { db, exerciseId, nov11, nov18 } = totalThenPerSide();
     await renderEvolution(db, exerciseId);
-
-    expect(screen.getByText('2,5 kg a mais em 3 meses')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
 
     const newest = within(screen.getByTestId(`number-block-${nov18}`));
-    expect(newest.getByText('22,5')).toBeOnTheScreen();
-    expect(newest.getByText('2,5 kg')).toBeOnTheScreen();
-    expect(newest.getByLabelText(/2,5 kg a mais/u)).toBeOnTheScreen();
+    expect(newest.getByText('45')).toBeOnTheScreen();
+    expect(newest.getByText('5 kg')).toBeOnTheScreen();
+    expect(newest.getByLabelText(/5 kg a mais/u)).toBeOnTheScreen();
     const older = within(screen.getByTestId(`number-block-${nov11}`));
-    expect(older.getByText('20')).toBeOnTheScreen();
+    expect(older.getByText('40')).toBeOnTheScreen();
   });
 
-  it('lists the sets of each workout in the current type of the exercise, with no mark', async () => {
+  it('lists the sets of each workout as totals, a per-side set doubled, with no mark', async () => {
     const { db, exerciseId, nov11, nov18 } = totalThenPerSide();
     await renderEvolution(db, exerciseId);
 
     const older = within(screen.getByTestId(`evolution-row-${nov11}`));
-    expect(older.getByText('20 × 12')).toBeOnTheScreen();
+    expect(older.getByText('40 × 12')).toBeOnTheScreen();
     expect(older.getByText('trabalho 480 kg')).toBeOnTheScreen();
     const newest = within(screen.getByTestId(`evolution-row-${nov18}`));
-    expect(newest.getByText('22,5 × 10')).toBeOnTheScreen();
+    expect(newest.getByText('45 × 10')).toBeOnTheScreen();
+    expect(newest.getByLabelText('45 × 10')).toBeOnTheScreen();
     expect(newest.getByText('trabalho 450 kg')).toBeOnTheScreen();
     expect(screen.queryByText(/peso total/u)).not.toBeOnTheScreen();
+  });
+
+  it('shows a total exercise with a set recorded per side as that set doubled', async () => {
+    const bench = evolutionDb('reps');
+    const { db, routineId, name } = bench;
+    // The exercise is "each side" while this one is done, then goes back to the total.
+    setExerciseLoadType(db, bench.exerciseId, 'per_side');
+    const day = doExercise(db, routineId, name, new Date(2026, 10, 11, 18), repSets([14, 10]));
+    setExerciseLoadType(db, bench.exerciseId, 'total');
+    await renderEvolution(db, bench.exerciseId);
+
+    expect(screen.getByText('28 kg')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId(`evolution-row-${day}`)).getByText('28 × 10'),
+    ).toBeOnTheScreen();
   });
 
   it('keeps a long name to two lines', async () => {

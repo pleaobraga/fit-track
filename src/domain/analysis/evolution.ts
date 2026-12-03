@@ -1,6 +1,6 @@
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
-import { convertLoad, type LoadType } from '@/domain/loadType';
+import { workLoadGrams, type LoadType } from '@/domain/loadType';
 import { formatSetTime, spokenSetTime, type Measure } from '@/domain/measure';
 import { formatWork, setWork } from '@/domain/analysis/work';
 import type { SetKind } from '@/domain/workouts/types';
@@ -101,15 +101,16 @@ export function measuresIn(sessions: readonly ExerciseSession[]): Measure[] {
 }
 
 /**
- * The set with its load written in `loadType` (`convertLoad(set.loadGrams, set.loadType, loadType)`)
- * and `loadType` as its type: what the charts, the numbers and the lists show. Display only: the
+ * The set with its load as the total: a set recorded per side shows double, exact and never capped
+ * (`workLoadGrams`, not `convertLoad`), and the set takes the 'total' type. What every analysis
+ * shows, whatever the exercise's type now and the type the set was recorded with. Display only: the
  * work of a point is counted on the sets as recorded.
  */
-export function setInType(set: SessionSet, loadType: LoadType): SessionSet {
+export function inTotal(set: SessionSet): SessionSet {
   return {
     ...set,
-    loadGrams: convertLoad(set.loadGrams, set.loadType, loadType),
-    loadType,
+    loadGrams: workLoadGrams(set.loadGrams, set.loadType),
+    loadType: 'total',
   };
 }
 
@@ -117,14 +118,13 @@ export function setInType(set: SessionSet, loadType: LoadType): SessionSet {
  * One point per session that has a done work set of the measure, oldest first. A session with only
  * warm-up sets of that measure, or whose work sets are of the other measure, gives no point. A bodyweight session is a point at 0 kg and 0 work.
  *
- * The loads of `maxValue` (reps) and `companion` (time) are written in `loadType`, the exercise's
- * type now: a set recorded the other way is converted (`setInType`) before the heaviest is chosen.
- * `workSets` stay as recorded; `total` is the work, each set by its own type.
+ * The loads of `maxValue` (reps) and `companion` (time) are totals: a set recorded per side is
+ * doubled (`inTotal`) before the heaviest is chosen. `workSets` stay as recorded; `total` is the
+ * work, each set by its own type.
  */
 export function evolutionPoints(
   sessions: readonly ExerciseSession[],
   measure: Measure,
-  loadType: LoadType,
 ): EvolutionPoint[] {
   const ordered = [...sessions].sort(
     (a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt,
@@ -133,7 +133,7 @@ export function evolutionPoints(
   for (const session of ordered) {
     const workSets = workSetsOf(session, measure);
     if (workSets.length === 0) continue;
-    const shown = workSets.map((set) => setInType(set, loadType));
+    const shown = workSets.map(inTotal);
     const common = {
       workoutId: session.workoutId,
       date: session.date,
@@ -253,21 +253,21 @@ export function setsSeparator(sets: readonly SessionSet[]): string {
 
 /**
  * "70 × 10, 75 × 8" by reps (load without unit, as the screens do); "0:50 · 10 kg × 0:45" by time.
- * Every load is written in `loadType`, converted when it was recorded the other way; no mark.
+ * Every load is the total, a set recorded per side doubled; no mark.
  */
-export function setsLine(sets: readonly SessionSet[], loadType: LoadType): string {
-  return sets.map((set) => setLine(setInType(set, loadType))).join(setsSeparator(sets));
+export function setsLine(sets: readonly SessionSet[]): string {
+  return sets.map((set) => setLine(inTotal(set))).join(setsSeparator(sets));
 }
 
 /**
  * The sets of a line for a screen reader: a timed set is read in words ("50 s, 10 kg por 1 min
  * 15 s"), which the clock of `setsLine` would not be; sets by repetitions read as the line does.
  */
-export function spokenSetsLine(sets: readonly SessionSet[], loadType: LoadType): string {
-  if (sets[0]?.measure !== 'time') return setsLine(sets, loadType);
+export function spokenSetsLine(sets: readonly SessionSet[]): string {
+  if (sets[0]?.measure !== 'time') return setsLine(sets);
   return sets
     .map((set) => {
-      const { loadGrams, seconds } = setInType(set, loadType);
+      const { loadGrams, seconds } = inTotal(set);
       const time = spokenSetTime(seconds ?? 0);
       return loadGrams > 0 ? `${formatLoad(loadGrams)} kg por ${time}` : time;
     })

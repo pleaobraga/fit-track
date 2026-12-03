@@ -43,6 +43,9 @@ The current release is `v1.3.2` (versionCode 12). See "Project status" in `READM
     - Tela 2 · Nova / Editar ficha (`87`, confirmed in `88`): **decided** (**Option 2** — two tabs `Detalhes` | `Exercícios (N)`, preserving `•••` menu when editing existing routines; 3 tactile cards in `Detalhes`; in `Exercícios`, variation bar hidden when `Variação de ficha` is OFF, exercise cards with `77`-style 19×12 dumbbells + set count, **keeping swipe-to-remove (`Tirar`)**).
     - Tela 3 · Escolher exercícios (`89`): **decided** (**Option 1** — tactile `surface1` cards with `accentTile` + `accent` highlight when checked, muted `Na ficha` pill for excluded items, new tinted filter chips, selected count badge in header).
     - Tela 4 · Séries previstas (`90`–`92`): **decided** (**`92 · 2C`** — `✓ Pronto` moved to top-right like `✓ Salvar`; single unified `surface1` panel with fixed header `SÉRIE | Peso total ⌄ | REPS`, scrollable rows with calm tinted `Aquec.`/`Trab.` badges + `surface0` inputs + `✕`, and `+ Aquecimento` / `+ Trabalho` permanently pinned in the panel's `surface0` footer).
+  - **Exercises flow UI/UX redesign (`telas/93`–`94`)** is **fully decided**:
+    - Tela 1 · Lista de exercícios (`93`): **decided** (**Option 1** — `surface0` search, global `89` tinted filter chips, `surface1` + `line1` exercise cards without chevron, group tag on right, calendar icon + last-done date, polished `Exercícios arquivados` row).
+    - Tela 2 · Novo / Editar exercício (`94`): **decided** (**Option 2** — Card 1 groups `Nome` + `Grupo muscular` with `89` tinted chips and dashed `+ Outro`; Card 2 groups `Como se mede` + `Tipo de carga` in recessed `Segmented` controls; `UsedInNote` in `surface0` + `line1` with info icon when editing).
 
 ## How the user works (keep to it)
 

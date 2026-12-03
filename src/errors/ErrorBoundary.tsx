@@ -1,7 +1,8 @@
 import { Component, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme/tokens';
+import { useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 
@@ -28,21 +29,27 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (!this.state.failed) return this.props.children;
-    return (
-      <View style={styles.fallback}>
-        <AppText variant="heading">Aconteceu um erro</AppText>
-        <Button label="Tentar de novo" variant="tonal" onPress={this.reset} />
-      </View>
-    );
+    return <ErrorFallback onRetry={this.reset} />;
   }
 }
 
-const styles = StyleSheet.create({
-  fallback: {
-    flex: 1,
-    backgroundColor: colors.background,
-    padding: spacing.xl,
-    gap: spacing.lg,
-    justifyContent: 'center',
-  },
-});
+function ErrorFallback({ onRetry }: { onRetry: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.fallback}>
+      <AppText variant="heading">Aconteceu um erro</AppText>
+      <Button label="Tentar de novo" variant="tonal" onPress={onRetry} />
+    </View>
+  );
+}
+
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    fallback: {
+      flex: 1,
+      backgroundColor: colors.background,
+      padding: spacing.xl,
+      gap: spacing.lg,
+      justifyContent: 'center',
+    },
+  });

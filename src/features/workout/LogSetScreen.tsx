@@ -21,7 +21,8 @@ import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { MachineSettingsSheet } from '@/features/places/MachineSettingsSheet';
 import { useMachineSettings } from '@/features/places/useMachineSettings';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
@@ -116,6 +117,8 @@ function firstParam(value: string | string[] | undefined): string {
  * the reps to write down, and at the foot the one button that does the next thing.
  */
 export default function LogSetScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[]; position?: string | string[] }>();
@@ -489,7 +492,7 @@ export default function LogSetScreen() {
         )}
         <LogSetFoot
           action={action}
-          color={kindColor(logSet.kind)}
+          color={kindColor(logSet.kind, colors)}
           enabled={
             action.type === 'conclude' || action.type === 'saveCorrection'
               ? logSet.canConfirm
@@ -580,57 +583,58 @@ export default function LogSetScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  // Mockup 43, option B: a little smaller than the title of the other screens.
-  exerciseName: { fontSize: 30, lineHeight: 34 },
-  fill: { flex: 1 },
-  // The room between the end of the card and the foot; taller content scrolls under the foot.
-  scrollContent: { paddingBottom: spacing.lg },
-  summary: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.line2,
-  },
-  pressed: { backgroundColor: colors.surface2 },
-  // The name and its menu button (mockup 71): the button is 44 high, the name has two lines to grow into.
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: spacing.sm,
-    minHeight: 44,
-  },
-  // The group tag, then the count of sets; they wrap onto a second line when they do not fit.
-  subline: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    columnGap: 10,
-    rowGap: 4,
-  },
-  menuButton: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  menuDot: {
-    position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.accent,
-  },
-  bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
-  card: { marginTop: spacing.md },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    // Mockup 43, option B: a little smaller than the title of the other screens.
+    exerciseName: { fontSize: 30, lineHeight: 34 },
+    fill: { flex: 1 },
+    // The room between the end of the card and the foot; taller content scrolls under the foot.
+    scrollContent: { paddingBottom: spacing.lg },
+    summary: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.md,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.line2,
+    },
+    pressed: { backgroundColor: colors.surface2 },
+    // The name and its menu button (mockup 71): the button is 44 high, the name has two lines to grow into.
+    nameRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      marginTop: spacing.sm,
+      minHeight: 44,
+    },
+    // The group tag, then the count of sets; they wrap onto a second line when they do not fit.
+    subline: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 10,
+      rowGap: 4,
+    },
+    menuButton: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    menuDot: {
+      position: 'absolute',
+      top: 7,
+      right: 7,
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.accent,
+    },
+    bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
+    card: { marginTop: spacing.md },
+  });

@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, radius } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 import { Icon } from './Icon';
@@ -25,6 +26,8 @@ export function LoadTypeSelector({
   onPress,
   compact = false,
 }: Props): ReactElement {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -49,20 +52,21 @@ export function LoadTypeSelector({
   );
 }
 
-const styles = StyleSheet.create({
-  // The drawing of the unit selector of the numbers, but with its own insets: the line is not
-  // aligned with any column, so it does not take the inset of the unit text.
-  selector: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 1,
-    paddingVertical: 3,
-    paddingLeft: 8,
-    paddingRight: 4,
-    borderWidth: 1,
-    borderColor: colors.line3,
-    borderRadius: radius.sm,
-  },
-  selectorCompact: { paddingVertical: 2, paddingLeft: 6, paddingRight: 2 },
-  pressed: { backgroundColor: colors.surface2 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    // The drawing of the unit selector of the numbers, but with its own insets: the line is not
+    // aligned with any column, so it does not take the inset of the unit text.
+    selector: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 1,
+      paddingVertical: 3,
+      paddingLeft: 8,
+      paddingRight: 4,
+      borderWidth: 1,
+      borderColor: colors.line3,
+      borderRadius: radius.sm,
+    },
+    selectorCompact: { paddingVertical: 2, paddingLeft: 6, paddingRight: 2 },
+    pressed: { backgroundColor: colors.surface2 },
+  });

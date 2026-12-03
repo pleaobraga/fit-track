@@ -11,7 +11,8 @@ import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types
 import { describeSets } from '@/domain/routines/validate';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
@@ -39,6 +40,8 @@ function load(db: Db, id: string | undefined): Loaded {
 }
 
 function Fact({ icon, testID, text }: { icon: IconName; testID?: string; text: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.fact}>
       <Icon name={icon} size={17} color={colors.textMuted} testID={testID} />
@@ -50,6 +53,8 @@ function Fact({ icon, testID, text }: { icon: IconName; testID?: string; text: s
 }
 
 function ExerciseLine({ exercise }: { exercise: RoutineExerciseDraft }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View testID={`exercise-row-${exercise.exerciseId}`} style={styles.exercise}>
       <View style={styles.title}>
@@ -73,6 +78,8 @@ function ExerciseLine({ exercise }: { exercise: RoutineExerciseDraft }) {
  * one action: it brings the routine back to the list and closes the screen.
  */
 export default function ArchivedRoutineScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
@@ -166,38 +173,39 @@ export default function ArchivedRoutineScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-    minHeight: 44,
-  },
-  barTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  barName: { flexShrink: 1 },
-  content: { gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
-  tab: {
-    minWidth: 44,
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabSelected: { backgroundColor: colors.surface3 },
-  tabTextSelected: { fontFamily: fontFamilies.semiBold },
-  exercise: {
-    gap: 6,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  name: { fontSize: 17 },
-  sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    bar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.sm,
+      minHeight: 44,
+    },
+    barTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    barName: { flexShrink: 1 },
+    content: { gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl },
+    fact: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
+    tab: {
+      minWidth: 44,
+      minHeight: 44,
+      paddingHorizontal: spacing.lg,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tabSelected: { backgroundColor: colors.surface3 },
+    tabTextSelected: { fontFamily: fontFamilies.semiBold },
+    exercise: {
+      gap: 6,
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    name: { fontSize: 17 },
+    sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  });

@@ -9,7 +9,8 @@ import { useDb } from '@/db/DbProvider';
 import { setExerciseLoadType } from '@/db/repositories/exercises';
 import type { LoadType } from '@/domain/loadType';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
@@ -48,6 +49,7 @@ function parseItemIndex(itemId: string | string[] | undefined): number | null {
  * the editor's draft, which "Salvar" on the editor screen writes to the database.
  */
 export default function PlannedSetsScreen() {
+  const colors = useColors();
   const editor = useRoutineEditorContext();
   const router = useRouter();
   const params = useLocalSearchParams<{ itemId: string }>();

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
@@ -20,6 +21,8 @@ type Props = {
 
 /** A field that looks like a text field but opens a chooser: the rest time and the start date. */
 export function SelectField({ label, value, onPress, icon, leadingIcon, empty, active }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.field}>
       <AppText variant="caption" color={colors.textMuted}>
@@ -54,21 +57,22 @@ export function SelectField({ label, value, onPress, icon, leadingIcon, empty, a
 }
 
 // Same box as `TextField`, so the name and the rest time line up.
-const styles = StyleSheet.create({
-  field: { gap: 5 },
-  input: {
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.surface3,
-    backgroundColor: colors.surface1,
-  },
-  active: { borderColor: colors.accent },
-  placeholder: { letterSpacing: 2 },
-  pressed: { backgroundColor: colors.surface0 },
-  value: { flex: 1 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    field: { gap: 5 },
+    input: {
+      height: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.surface3,
+      backgroundColor: colors.surface1,
+    },
+    active: { borderColor: colors.accent },
+    placeholder: { letterSpacing: 2 },
+    pressed: { backgroundColor: colors.surface0 },
+    value: { flex: 1 },
+  });

@@ -16,7 +16,8 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import type { ErrorEntry } from '@/errors/errorLog';
 import { useCopyLog } from '@/errors/useCopyLog';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { TAB_BAR_HEIGHT } from '@/ui/layout';
@@ -64,6 +65,7 @@ type Props = { children: ReactNode };
  * toast (at the top of the screen, clear of the sheet) and the root draws none, so one copy exists.
  */
 export function ToastProvider({ children }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [toast, setToast] = useState<ToastState | null>(null);
   // The open Modals' layers, oldest first: the last is the one on top.
   const [layers, setLayers] = useState<readonly string[]>([]);
@@ -158,6 +160,7 @@ function ToastHost({
   toast: ToastState | null;
   onDismiss: (id: number) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   // The app root provides the insets; without them (tests) the toast sits at the base offset.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   if (toast === null) return null;
@@ -187,6 +190,7 @@ function ToastSwipe({ toast, onDismiss }: { toast: ToastState; onDismiss: (id: n
  * draws it. Outside a `ToastProvider` it draws nothing.
  */
 export function ToastLayer() {
+  const styles = useThemedStyles(createStyles);
   const layers = useContext(LayerContext);
   const layerId = useId();
   const topInset = useContext(SafeAreaInsetsContext)?.top ?? 0;
@@ -229,6 +233,7 @@ type FrameProps = {
  * `data-kind` names the kind of toast for tests; it changes nothing on the screen.
  */
 function ToastFrame({ kind, style, liveRegion, onDismiss, children }: FrameProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View
       testID="toast"
@@ -246,6 +251,8 @@ function ToastFrame({ kind, style, liveRegion, onDismiss, children }: FrameProps
 }
 
 function ConfirmationToast({ input, onDismiss }: { input: ToastInput; onDismiss: () => void }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { action } = input;
   return (
     <ToastFrame
@@ -273,7 +280,7 @@ function ConfirmationToast({ input, onDismiss }: { input: ToastInput; onDismiss:
             pressed && styles.pressed,
           ]}
         >
-          <AppText variant="label" color={colors.background} style={styles.buttonLabel}>
+          <AppText variant="label" color={colors.onAccent} style={styles.buttonLabel}>
             {action.label}
           </AppText>
         </Pressable>
@@ -283,6 +290,8 @@ function ConfirmationToast({ input, onDismiss }: { input: ToastInput; onDismiss:
 }
 
 function WarningToast({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <ToastFrame kind="warning" style={styles.warning} liveRegion="polite" onDismiss={onDismiss}>
       <Icon name="info" size={17} color={colors.info} testID="toast-icon" />
@@ -294,6 +303,8 @@ function WarningToast({ message, onDismiss }: { message: string; onDismiss: () =
 }
 
 function ErrorToast({ entry, onDismiss }: { entry: ErrorEntry; onDismiss: () => void }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { copied, copy } = useCopyLog(entry);
   return (
     <ToastFrame kind="error" style={styles.error} liveRegion="assertive" onDismiss={onDismiss}>
@@ -311,8 +322,8 @@ function ErrorToast({ entry, onDismiss }: { entry: ErrorEntry; onDismiss: () => 
           pressed && styles.pressed,
         ]}
       >
-        <Icon name={copied ? 'check' : 'copy'} size={14} color={colors.background} />
-        <AppText variant="label" color={colors.background} style={styles.buttonLabel}>
+        <Icon name={copied ? 'check' : 'copy'} size={14} color={colors.onAccent} />
+        <AppText variant="label" color={colors.onAccent} style={styles.buttonLabel}>
           {copied ? 'Copiado' : 'Copiar log'}
         </AppText>
       </Pressable>
@@ -320,50 +331,51 @@ function ErrorToast({ entry, onDismiss }: { entry: ErrorEntry; onDismiss: () => 
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  host: { position: 'absolute', left: spacing.md, right: spacing.md, elevation: 8, zIndex: 10 },
-  toast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderRadius: radius.lg,
-    shadowColor: colors.background,
-    shadowOpacity: 0.5,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
-  },
-  confirmation: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md + 2,
-    backgroundColor: colors.surface2,
-  },
-  warning: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md + 2,
-    backgroundColor: colors.infoSurface,
-    borderWidth: 1,
-    borderColor: colors.infoLine,
-  },
-  error: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md + 2,
-    backgroundColor: colors.dangerSurface,
-    borderWidth: 1,
-    borderColor: colors.dangerLine,
-  },
-  message: { flex: 1 },
-  actionButton: {
-    minHeight: ACTION_HEIGHT,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  accentButton: { backgroundColor: colors.accent },
-  dangerButton: { backgroundColor: colors.danger },
-  buttonLabel: { fontFamily: fontFamilies.semiBold },
-  pressed: { opacity: 0.8 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    root: { flex: 1 },
+    host: { position: 'absolute', left: spacing.md, right: spacing.md, elevation: 8, zIndex: 10 },
+    toast: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      borderRadius: radius.lg,
+      shadowColor: colors.background,
+      shadowOpacity: 0.5,
+      shadowRadius: 24,
+      shadowOffset: { width: 0, height: 8 },
+      elevation: 8,
+    },
+    confirmation: {
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.md + 2,
+      backgroundColor: colors.surface2,
+    },
+    warning: {
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.md + 2,
+      backgroundColor: colors.infoSurface,
+      borderWidth: 1,
+      borderColor: colors.infoLine,
+    },
+    error: {
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md + 2,
+      backgroundColor: colors.dangerSurface,
+      borderWidth: 1,
+      borderColor: colors.dangerLine,
+    },
+    message: { flex: 1 },
+    actionButton: {
+      minHeight: ACTION_HEIGHT,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.sm,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    accentButton: { backgroundColor: colors.accentFill },
+    dangerButton: { backgroundColor: colors.danger },
+    buttonLabel: { fontFamily: fontFamilies.semiBold },
+    pressed: { opacity: 0.8 },
+  });

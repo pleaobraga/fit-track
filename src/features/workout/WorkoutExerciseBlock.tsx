@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { isDone } from '@/domain/workouts/progress';
 import type { WorkoutExercise } from '@/domain/workouts/types';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Tag';
 
@@ -53,6 +54,8 @@ export function WorkoutExerciseBlock({
   showSetCount = true,
   onPress,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { skipped } = exercise;
   const inert = skipped && !undoableSkip;
   const swappedFrom =
@@ -126,24 +129,25 @@ export function WorkoutExerciseBlock({
   );
 }
 
-const styles = StyleSheet.create({
-  block: {
-    // Room between one exercise and the next: asked for by the user, who found them too close.
-    paddingVertical: spacing.xl,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  pressed: { backgroundColor: colors.surface0 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  name: { flex: 1 },
-  struck: { textDecorationLine: 'line-through' },
-  line: { marginTop: 2, fontFamily: fontFamilies.regular },
-  bar: { marginTop: spacing.sm },
-  skipped: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
-  mark: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface2,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    block: {
+      // Room between one exercise and the next: asked for by the user, who found them too close.
+      paddingVertical: spacing.xl,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    pressed: { backgroundColor: colors.surface0 },
+    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    name: { flex: 1 },
+    struck: { textDecorationLine: 'line-through' },
+    line: { marginTop: 2, fontFamily: fontFamilies.regular },
+    bar: { marginTop: spacing.sm },
+    skipped: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
+    mark: {
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: radius.sm,
+      backgroundColor: colors.surface2,
+    },
+  });

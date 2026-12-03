@@ -12,7 +12,8 @@ import {
 import type { Db } from '@/db/types';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { reportError } from '@/errors/reportError';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
@@ -46,6 +47,7 @@ function historyTitle(name: string): string {
  * then, to read only. Only saved versions appear here, never the unsaved draft.
  */
 export default function RoutineHistoryScreen() {
+  const colors = useColors();
   const db = useDb();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string }>();

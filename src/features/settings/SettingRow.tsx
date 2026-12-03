@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
 
 /** One line of the settings list: name and hint at the left, the value at the right. */
 export function SettingRow({ label, hint, right, onPress }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const content = (
     <>
       <View style={styles.text}>
@@ -41,18 +44,19 @@ export function SettingRow({ label, hint, right, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  text: { flex: 1 },
-  right: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
-  pressed: { backgroundColor: colors.surface0 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: {
+      minHeight: 64,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    text: { flex: 1 },
+    right: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+    pressed: { backgroundColor: colors.surface0 },
+  });

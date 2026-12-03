@@ -1,6 +1,6 @@
 import { Line, Path } from 'react-native-svg';
 
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
 
 import {
   AXIS_WIDTH,
@@ -36,6 +36,7 @@ function barPath(left: number, width: number, top: number, bottom: number): stri
  * outline; a zero is no bar at all. The selected one has its label above.
  */
 export function BarChart({ marks, ticks, formatTick, months, selected, onSelect }: ChartProps) {
+  const colors = useColors();
   const { width, onLayout } = useChartWidth();
   if (marks.length === 0) return null;
   const plot = plotPositions(width, marks.length);

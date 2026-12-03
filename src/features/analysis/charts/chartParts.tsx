@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-nativ
 import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { ChartMark } from '@/domain/analysis/evolution';
-import { colors, fontFamilies } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { fontFamilies } from '@/theme/tokens';
 
 import {
   AXIS_WIDTH,
@@ -99,6 +100,7 @@ type GridProps = {
 
 /** One horizontal line per tick, with its value written at the left. */
 export function ChartGrid({ prefix, frame, width, ticks, formatTick }: GridProps) {
+  const colors = useColors();
   return (
     <>
       {ticks.map((tick, index) => {
@@ -142,6 +144,7 @@ type MonthsProps = {
 
 /** The months, centred under the point they start at; the caller leaves out the ones it does not want. */
 export function ChartMonths({ prefix, frame, xs, months }: MonthsProps) {
+  const colors = useColors();
   return (
     <>
       {xs.map((x, index) => {
@@ -170,6 +173,7 @@ type LabelProps = { prefix: 'line' | 'bar'; text: string; centerX: number; width
 
 /** The label of the selected mark, at the top of the chart and never outside its width. */
 export function SelectionLabel({ prefix, text, centerX, width }: LabelProps) {
+  const colors = useColors();
   const box = labelBox(text, centerX, width);
   return (
     <>

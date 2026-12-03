@@ -2,7 +2,8 @@ import { useContext } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { Button } from './Button';
@@ -50,6 +51,8 @@ export function OptionSheet<T extends string | number>({
   onSelect,
   onClose,
 }: Props<T>) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const choosing = value !== undefined;
   // The app root provides the insets; without them (tests) the sheet has no extra room below.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
@@ -168,44 +171,45 @@ export function OptionSheet<T extends string | number>({
 /** The share of the window height that the options may take before they scroll. */
 const LIST_MAX_SHARE = 0.6;
 
-const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: colors.surface1,
-  },
-  title: { marginBottom: spacing.sm },
-  titleWithSubtitle: { marginBottom: spacing.xs },
-  subtitle: { marginBottom: spacing.sm },
-  option: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  // The icon of an action sits in a rounded square to the left of its label.
-  tile: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileAccent: { backgroundColor: colors.accentTile },
-  optionWithLine: { paddingVertical: spacing.md },
-  // The label and the line under it, in one column that takes the room left of the row.
-  text: { flex: 1 },
-  pressed: { backgroundColor: colors.surface2 },
-  selectedText: { fontFamily: fontFamilies.semiBold },
-  cancel: { marginTop: spacing.lg },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
+    sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.xl,
+      borderTopLeftRadius: radius.sheet,
+      borderTopRightRadius: radius.sheet,
+      backgroundColor: colors.surface1,
+    },
+    title: { marginBottom: spacing.sm },
+    titleWithSubtitle: { marginBottom: spacing.xs },
+    subtitle: { marginBottom: spacing.sm },
+    option: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    // The icon of an action sits in a rounded square to the left of its label.
+    tile: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tileAccent: { backgroundColor: colors.accentTile },
+    optionWithLine: { paddingVertical: spacing.md },
+    // The label and the line under it, in one column that takes the room left of the row.
+    text: { flex: 1 },
+    pressed: { backgroundColor: colors.surface2 },
+    selectedText: { fontFamily: fontFamilies.semiBold },
+    cancel: { marginTop: spacing.lg },
+  });

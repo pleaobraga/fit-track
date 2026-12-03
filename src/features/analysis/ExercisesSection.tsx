@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { matchesQuery } from '@/domain/text';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { SearchField } from '@/ui/SearchField';
 
@@ -21,6 +22,7 @@ import { useAnalysisExercises } from './useAnalysisExercises';
  * chosen again.
  */
 export function ExercisesSection() {
+  const colors = useColors();
   const router = useRouter();
   const exercises = useAnalysisExercises();
   const groups = useMuscleGroups();

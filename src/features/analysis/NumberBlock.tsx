@@ -9,7 +9,8 @@ import {
 } from '@/domain/analysis/comparison';
 import { ordinal, positionChangeText } from '@/domain/analysis/position';
 import { formatIsoDayMonth } from '@/domain/dates';
-import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { DiffValue } from './DiffValue';
@@ -24,6 +25,8 @@ export const DATE_COLUMN = 70;
 
 /** A number of the view (14 pt semibold) and, beside it, its unit smaller and muted (mockup 30, ".v30-v"). */
 export function ValueCell({ value }: { value: Value }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.cell}>
       <AppText variant="body" style={styles.value}>
@@ -40,6 +43,7 @@ export function ValueCell({ value }: { value: Value }) {
 
 /** The difference under a number, at the right of its column. */
 export function DiffCell({ diff }: { diff: Diff }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.diffCell}>
       <DiffValue diff={diff} />
@@ -82,6 +86,8 @@ type Props = {
  * block is one stop for a screen reader: date, position, each number with its difference.
  */
 export function NumberBlock({ row, headers, columns = ALL_COLUMNS }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const changed = row.changedFrom !== null;
   const values = pickColumns(row.values, columns);
   const diffs = row.diffs === null ? null : pickColumns(row.diffs, columns);
@@ -136,28 +142,29 @@ export function NumberBlock({ row, headers, columns = ALL_COLUMNS }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  // The list leaves the gap between two blocks. The background reaches 8 past the content (the
-  // list's own overhang, mockup 30 ".v30-r": margin 0 -10) so the text stays in line with the
-  // column header and the rest of the screen.
-  block: {
-    marginHorizontal: -8,
-    paddingVertical: 9,
-    paddingHorizontal: 8,
-    borderRadius: radius.md,
-  },
-  changed: { backgroundColor: colors.accentSurface },
-  grid: { flexDirection: 'row', alignItems: 'flex-start' },
-  dateColumn: { width: DATE_COLUMN },
-  date: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
-  chip: { marginTop: 3 },
-  // Equal columns (three, or two without the load); the second line sits 3 under the first.
-  columns: { flex: 1, rowGap: 3 },
-  line: { flexDirection: 'row' },
-  cell: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end' },
-  diffCell: { flex: 1, alignItems: 'flex-end' },
-  value: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
-  unit: { fontSize: 10.5, lineHeight: 15, marginLeft: 2 },
-  note: { fontSize: 11, lineHeight: 16, textAlign: 'right' },
-  changedText: { fontSize: 11, lineHeight: 16, marginTop: 3 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    // The list leaves the gap between two blocks. The background reaches 8 past the content (the
+    // list's own overhang, mockup 30 ".v30-r": margin 0 -10) so the text stays in line with the
+    // column header and the rest of the screen.
+    block: {
+      marginHorizontal: -8,
+      paddingVertical: 9,
+      paddingHorizontal: 8,
+      borderRadius: radius.md,
+    },
+    changed: { backgroundColor: colors.accentSurface },
+    grid: { flexDirection: 'row', alignItems: 'flex-start' },
+    dateColumn: { width: DATE_COLUMN },
+    date: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
+    chip: { marginTop: 3 },
+    // Equal columns (three, or two without the load); the second line sits 3 under the first.
+    columns: { flex: 1, rowGap: 3 },
+    line: { flexDirection: 'row' },
+    cell: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end' },
+    diffCell: { flex: 1, alignItems: 'flex-end' },
+    value: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
+    unit: { fontSize: 10.5, lineHeight: 15, marginLeft: 2 },
+    note: { fontSize: 11, lineHeight: 16, textAlign: 'right' },
+    changedText: { fontSize: 11, lineHeight: 16, marginTop: 3 },
+  });

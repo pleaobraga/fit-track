@@ -18,7 +18,8 @@ import {
 } from '@/domain/analysis/weekVolume';
 import { formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatSetTime } from '@/domain/measure';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { IconButton } from '@/ui/IconButton';
 
@@ -41,6 +42,7 @@ function Volume({
   /** True when the week before is compared only up to the same weekday. */
   sameWeekday: boolean;
 }): ReactElement {
+  const colors = useColors();
   return (
     <>
       <View style={styles.tiles}>
@@ -116,6 +118,7 @@ function Volume({
  * true. The rounded groups may not add up to the rounded total, and nothing here says they do.
  */
 export function WeekSection({ week, onWeekChange }: Props): ReactElement {
+  const colors = useColors();
   const { monday, today, sameWeekday, volume } = useWeekVolume(week);
   const caption = weekCaption(monday, today);
 

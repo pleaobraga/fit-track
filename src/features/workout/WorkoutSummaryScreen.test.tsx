@@ -318,7 +318,7 @@ describe('WorkoutSummaryScreen', () => {
       await renderSummary({ prepare: allDone });
 
       const button = screen.getByRole('button', { name: 'Encerrar treino' });
-      expect(button).toHaveStyle({ backgroundColor: colors.accent });
+      expect(button).toHaveStyle({ backgroundColor: colors.accentFill });
       expect(JSON.stringify(screen.toJSON())).toContain('lucide-circle-check-big');
     });
 

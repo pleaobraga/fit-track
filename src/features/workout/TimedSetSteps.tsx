@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatSetTime, spokenSetTime } from '@/domain/measure';
-import { colors, fontFamilies } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { fontFamilies } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { UnitSelector } from './UnitSelector';
@@ -22,6 +23,7 @@ type RunningProps = {
  * time. The button that starts the stopwatch is the one at the foot of the screen.
  */
 export function StopwatchStart({ onType, onPressUnit }: StartProps) {
+  const colors = useColors();
   return (
     <View>
       <View style={styles.clockRow}>

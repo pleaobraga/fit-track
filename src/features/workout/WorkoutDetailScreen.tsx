@@ -19,7 +19,8 @@ import type { Db } from '@/db/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { WorkoutPlaceField } from '@/features/places/WorkoutPlaceField';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -58,6 +59,8 @@ function readActive(db: Db): { active: boolean; error: unknown } {
  * for a workout launched for a past day.
  */
 export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
@@ -286,33 +289,34 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  content: { paddingBottom: spacing.lg },
-  title: { marginTop: spacing.md },
-  facts: {
-    flexDirection: 'row',
-    gap: spacing.xxl,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  // Under the facts, with the same bottom border: the four do not fit in a row of 360 dp.
-  place: {
-    paddingVertical: spacing.xs,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  nothingDone: { marginTop: spacing.md },
-  ways: { marginTop: spacing.lg, gap: spacing.sm },
-  // Apart from the other ways out, and quiet: deleting has no way back.
-  delete: {
-    minHeight: 44,
-    marginTop: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
-  pressed: { opacity: 0.6 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    fill: { flex: 1 },
+    content: { paddingBottom: spacing.lg },
+    title: { marginTop: spacing.md },
+    facts: {
+      flexDirection: 'row',
+      gap: spacing.xxl,
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    // Under the facts, with the same bottom border: the four do not fit in a row of 360 dp.
+    place: {
+      paddingVertical: spacing.xs,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    nothingDone: { marginTop: spacing.md },
+    ways: { marginTop: spacing.lg, gap: spacing.sm },
+    // Apart from the other ways out, and quiet: deleting has no way back.
+    delete: {
+      minHeight: 44,
+      marginTop: spacing.md,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+    },
+    pressed: { opacity: 0.6 },
+  });

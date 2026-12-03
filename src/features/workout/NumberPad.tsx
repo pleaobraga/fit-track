@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -30,6 +31,7 @@ type KeyButtonProps = {
 };
 
 function KeyButton({ label, onPress, children, style }: KeyButtonProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -45,6 +47,7 @@ function KeyButton({ label, onPress, children, style }: KeyButtonProps) {
 type DigitKeyProps = { digit: PadKey; onKey: Props['onKey']; style?: StyleProp<ViewStyle> };
 
 function DigitKey({ digit, onKey, style }: DigitKeyProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <KeyButton label={digit} onPress={() => onKey(digit)} style={style}>
       <AppText variant="body" style={styles.keyText}>
@@ -59,6 +62,8 @@ function DigitKey({ digit, onKey, style }: DigitKeyProps) {
  * is drawn by the edit screen (`ValueEditScreen`), not here.
  */
 export function NumberPad({ mode, canConfirm, onKey, onConfirm }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.pad}>
       <View style={styles.digits}>
@@ -98,7 +103,7 @@ export function NumberPad({ mode, canConfirm, onKey, onConfirm }: Props) {
             pressed && styles.okPressed,
           ]}
         >
-          <AppText variant="heading" color={colors.background} style={styles.okText}>
+          <AppText variant="heading" color={colors.onAccent} style={styles.okText}>
             OK
           </AppText>
         </Pressable>
@@ -107,37 +112,38 @@ export function NumberPad({ mode, canConfirm, onKey, onConfirm }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  pad: {
-    flexDirection: 'row',
-    gap: GAP,
-    backgroundColor: colors.surface0,
-    paddingHorizontal: spacing.sm,
-    paddingTop: 10,
-    paddingBottom: spacing.lg,
-  },
-  digits: { flex: 3, gap: GAP },
-  row: { flexDirection: 'row', gap: GAP },
-  flex: { flex: 1 },
-  side: { flex: 1, gap: GAP },
-  key: {
-    height: KEY_HEIGHT,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  blank: { height: KEY_HEIGHT },
-  pressed: { backgroundColor: colors.surface3 },
-  keyText: { fontSize: 19, lineHeight: 24 },
-  ok: {
-    flex: 1,
-    borderRadius: radius.sm,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  okText: { fontFamily: fontFamilies.semiBold, fontSize: 16 },
-  okPressed: { opacity: 0.85 },
-  disabled: { opacity: 0.4 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    pad: {
+      flexDirection: 'row',
+      gap: GAP,
+      backgroundColor: colors.surface0,
+      paddingHorizontal: spacing.sm,
+      paddingTop: 10,
+      paddingBottom: spacing.lg,
+    },
+    digits: { flex: 3, gap: GAP },
+    row: { flexDirection: 'row', gap: GAP },
+    flex: { flex: 1 },
+    side: { flex: 1, gap: GAP },
+    key: {
+      height: KEY_HEIGHT,
+      borderRadius: radius.sm,
+      backgroundColor: colors.surface2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    blank: { height: KEY_HEIGHT },
+    pressed: { backgroundColor: colors.surface3 },
+    keyText: { fontSize: 19, lineHeight: 24 },
+    ok: {
+      flex: 1,
+      borderRadius: radius.sm,
+      backgroundColor: colors.accentFill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    okText: { fontFamily: fontFamilies.semiBold, fontSize: 16 },
+    okPressed: { opacity: 0.85 },
+    disabled: { opacity: 0.4 },
+  });

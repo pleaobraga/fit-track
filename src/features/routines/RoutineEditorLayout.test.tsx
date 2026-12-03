@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react-native';
 
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { colors } from '@/theme/tokens';
 
 import RoutineEditorLayout from './RoutineEditorLayout';
 
@@ -49,7 +50,7 @@ describe('RoutineEditorLayout', () => {
 
     expect(mockStack).toHaveBeenCalledWith(
       expect.objectContaining({
-        screenOptions: { headerShown: false, contentStyle: { backgroundColor: '#000000' } },
+        screenOptions: { headerShown: false, contentStyle: { backgroundColor: colors.background } },
       }),
     );
   });

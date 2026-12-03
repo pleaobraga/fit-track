@@ -3,21 +3,23 @@ import { settings } from '../schema';
 import { getSettings, updateSettings } from './settings';
 
 describe('settings repository', () => {
-  it('returns the defaults', () => {
+  it('returns the defaults, including the Ocean theme', () => {
     expect(getSettings(createTestDb())).toEqual({
       secondsPerSet: 60,
       defaultRestSeconds: 120,
       loadStepGrams: 2500,
+      theme: 'ocean',
     });
   });
 
   it('persists a change', () => {
     const db = createTestDb();
-    updateSettings(db, { loadStepGrams: 1000 });
+    updateSettings(db, { loadStepGrams: 1000, theme: 'classic' });
     expect(getSettings(db)).toEqual({
       secondsPerSet: 60,
       defaultRestSeconds: 120,
       loadStepGrams: 1000,
+      theme: 'classic',
     });
   });
 
@@ -30,6 +32,7 @@ describe('settings repository', () => {
       secondsPerSet: 50,
       defaultRestSeconds: 90,
       loadStepGrams: 2500,
+      theme: 'ocean',
     });
     expect(db.select().from(settings).all()).toHaveLength(2);
   });
@@ -51,12 +54,14 @@ describe('settings repository', () => {
       .values([
         { key: 'somethingElse', value: '7', createdAt: now, updatedAt: now },
         { key: 'secondsPerSet', value: 'abc', createdAt: now, updatedAt: now },
+        { key: 'theme', value: 'neon-pink', createdAt: now, updatedAt: now },
       ])
       .run();
     expect(getSettings(db)).toEqual({
       secondsPerSet: 60,
       defaultRestSeconds: 120,
       loadStepGrams: 2500,
+      theme: 'ocean',
     });
   });
 });

@@ -1,7 +1,8 @@
 import { StyleSheet, Text, type TextLayoutEvent } from 'react-native';
 
 import { matchRanges } from '@/domain/text';
-import { colors } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import type { ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 type Range = [start: number, end: number];
@@ -45,6 +46,8 @@ export function HighlightedName({
   onTextLayout,
   testID,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const ranges = highlightRanges(name, query);
   const parts: { start: number; text: string; match: boolean }[] = [];
   let cursor = 0;
@@ -78,8 +81,9 @@ export function HighlightedName({
   );
 }
 
-const styles = StyleSheet.create({
-  name: { flexShrink: 1 },
-  match: { color: colors.accent },
-  matchDimmed: { color: colors.accentDim },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    name: { flexShrink: 1 },
+    match: { color: colors.accent },
+    matchDimmed: { color: colors.accentDim },
+  });

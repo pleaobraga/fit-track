@@ -51,12 +51,12 @@ describe('LogSetFoot', () => {
     expect(screen.getByTestId('foot-icon-check', hidden).props.width).toBe(20);
   });
 
-  it('fills the set actions with the colour of the kind and writes them in the background colour', async () => {
+  it('fills the set actions with the kind fill colour and writes them in the contrasting ink', async () => {
     await renderFoot(conclude, { color: colors.warmup });
     const button = screen.getByRole('button', { name: 'Concluir série' });
-    expect(button).toHaveStyle({ backgroundColor: colors.warmup });
-    expect(screen.getByText('Concluir série')).toHaveStyle({ color: colors.background });
-    expect(screen.getByTestId('foot-icon-check', hidden).props.stroke).toBe(colors.background);
+    expect(button).toHaveStyle({ backgroundColor: colors.warmupFill });
+    expect(screen.getByText('Concluir série')).toHaveStyle({ color: colors.onWarmup });
+    expect(screen.getByTestId('foot-icon-check', hidden).props.stroke).toBe(colors.onWarmup);
   });
 
   it('writes "Próximo exercício ›" with the name under it, and says both to the screen reader', async () => {
@@ -65,9 +65,9 @@ describe('LogSetFoot', () => {
       { nextName: 'Voador' },
     );
     const button = screen.getByRole('button', { name: 'Próximo exercício, Voador' });
-    expect(button).toHaveStyle({ backgroundColor: colors.accent });
+    expect(button).toHaveStyle({ backgroundColor: colors.accentFill });
     expect(within(button).getByText('Próximo exercício ›')).toHaveStyle({
-      color: colors.background,
+      color: colors.onAccent,
     });
     expect(within(button).getByText('Voador')).toBeOnTheScreen();
     expect(screen.queryByTestId(/^foot-icon-/, hidden)).toBeNull();

@@ -43,13 +43,17 @@ describe('SetValue: the number of the card', () => {
     expect(screen.getByLabelText('Carga, sem valor, toque para digitar')).toBeOnTheScreen();
   });
 
-  it('draws the number underlined with dots, to read as something to tap, and fitted to its half', async () => {
+  it('draws the number inside a recessed tactile well without a dotted underline, fitted to its half', async () => {
     await render(<SetValue mode="seconds" value={2684} onPressValue={noop} />);
 
-    expect(screen.getByTestId('seconds-digits')).toHaveStyle({
-      borderBottomWidth: 2,
-      borderStyle: 'dotted',
+    expect(screen.getByTestId('seconds-column')).toHaveStyle({
+      backgroundColor: colors.surface0,
+      borderWidth: 1,
+      borderColor: colors.line1,
     });
+    expect(StyleSheet.flatten(screen.getByTestId('seconds-digits').props.style)).not.toHaveProperty(
+      'borderStyle',
+    );
     const number = screen.getByText('44:44');
     expect(number).toHaveProp('adjustsFontSizeToFit', true);
     expect(number).toHaveProp('numberOfLines', 1);
@@ -67,29 +71,24 @@ describe('SetValue: the number of the card', () => {
     });
   });
 
-  it('keeps the unit selector at its drawn size when the system font grows, so the number has room', async () => {
+  it('keeps the measure selector at a capped size when the system font grows', async () => {
     await render(<SetValue mode="seconds" value={2684} onPressValue={noop} onPressUnit={noop} />);
-    const unit = within(screen.getByLabelText('Medida desta série: tempo')).getByText('min');
-    expect(unit.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.15);
+    const measure = within(screen.getByLabelText('Medida desta série: tempo')).getByText('tempo');
+    expect(measure.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.15);
   });
 
-  it('centres the column on its half, with the number and its unit on one line', async () => {
+  it('centres the figure inside the tappable body, with the unit shown inside the block', async () => {
     await render(<SetValue mode="load" value={42500} onPressValue={noop} />);
 
-    expect(screen.getByTestId('load-column')).toHaveStyle({ alignItems: 'center' });
     expect(screen.getByTestId('load-figure')).toHaveStyle({
       flexDirection: 'row',
       justifyContent: 'center',
     });
-    const parts = screen
-      .getByTestId('load-figure')
-      .children.map((child) => (typeof child === 'string' ? child : child.props.testID));
-    expect(parts).toEqual(['load-value']);
     expect(within(screen.getByTestId('load-value')).getByText('kg')).toBeOnTheScreen();
   });
 
-  describe('the unit of reps and time', () => {
-    it('opens the choice of measure from its selector, and the number still opens the edit screen', async () => {
+  describe('the measure selector of reps and time', () => {
+    it('opens the choice of measure from the footer button, and the block body still opens the edit screen', async () => {
       const onPressUnit = jest.fn();
       const onPressValue = jest.fn();
       const { rerender } = await render(
@@ -107,7 +106,8 @@ describe('SetValue: the number of the card', () => {
         <SetValue mode="seconds" value={32} onPressValue={noop} onPressUnit={onPressUnit} />,
       );
       const timeUnit = screen.getByLabelText('Medida desta série: tempo');
-      expect(within(timeUnit).getByText('min')).toBeOnTheScreen();
+      expect(within(timeUnit).getByText('tempo')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('seconds-unit')).getByText('min')).toBeOnTheScreen();
       await fireEvent.press(timeUnit);
       expect(onPressUnit).toHaveBeenCalledTimes(2);
     });
@@ -124,21 +124,21 @@ describe('SetValue: the number of the card', () => {
       expect(screen.getByText('kg')).toBeOnTheScreen();
     });
 
-    it('gives the selector room to be touched beyond its small box', async () => {
+    it('gives the footer selector vertical slop so its touch height reaches 44 dp', async () => {
       await render(<SetValue mode="seconds" value={32} onPressValue={noop} onPressUnit={noop} />);
-      const slop = screen.getByLabelText('Medida desta série: tempo').props.hitSlop as number;
-      expect(slop).toBeGreaterThanOrEqual(8);
-      expect(slop).toBeLessThanOrEqual(10);
+      const selector = screen.getByLabelText('Medida desta série: tempo');
+      expect(selector).toHaveStyle({ minHeight: 34 });
+      expect(selector.props.hitSlop).toEqual({ top: 5, bottom: 5 });
     });
   });
 
-  describe('the line under the load', () => {
-    it('is drawn centred under the number, and not under reps or time', async () => {
+  describe('the lower band of the load block', () => {
+    it('stretches across the block under the load number, and is absent under reps or time', async () => {
       const { rerender } = await render(
         <SetValue mode="load" value={42500} onPressValue={noop} under={<ChildLine />} />,
       );
       expect(within(screen.getByTestId('load-column')).getByTestId('under')).toBeOnTheScreen();
-      expect(screen.getByTestId('load-line')).toHaveStyle({ alignSelf: 'center' });
+      expect(screen.getByTestId('load-line')).toHaveStyle({ alignSelf: 'stretch' });
 
       await rerender(<SetValue mode="reps" value={10} onPressValue={noop} />);
       expect(screen.queryByTestId('reps-line')).toBeNull();
@@ -170,20 +170,20 @@ describe('SetValue: the difference to last time', () => {
     spoken: '2,5 kg a menos',
   };
 
-  it('shows a green triangle and the amount above the number, centred', async () => {
+  it('shows a green triangle and the amount in the micro-header above the number, keeping "kg" visible beside the digits', async () => {
     await render(<SetValue mode="load" value={14000} onPressValue={noop} diff={up} />);
     const diff = screen.getByTestId('load-diff', hidden);
     expect(within(diff).getByTestId('diff-up', hidden)).toHaveStyle({
       borderBottomColor: colors.up,
     });
     expect(within(diff).getByText('1 kg', hidden)).toHaveStyle({ color: colors.up });
-    expect(diff).toHaveStyle({ flexDirection: 'row', alignSelf: 'center' });
-    // Above the number: it comes before it in the column.
-    const column = screen.getByTestId('load-column');
-    const order = column.children.map((child) =>
-      typeof child === 'string' ? child : child.props.testID,
-    );
-    expect(order.indexOf('load-diff')).toBeLessThan(order.indexOf('load-figure'));
+    expect(diff).toHaveStyle({ flexDirection: 'row' });
+    // Above the number: the micro-header row comes before the figure inside the tappable body.
+    const body = screen.getByTestId('load-value');
+    expect(within(body.children[0] as never).getByTestId('load-diff', hidden)).toBeOnTheScreen();
+    expect((body.children[1] as { props: { testID?: string } }).props.testID).toBe('load-figure');
+    // Unit stays visible next to the digits while the diff occupies the corner.
+    expect(within(screen.getByTestId('load-figure')).getByText('kg')).toBeOnTheScreen();
   });
 
   it('shows a red triangle for a value that went down', async () => {

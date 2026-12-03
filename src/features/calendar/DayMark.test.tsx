@@ -48,8 +48,8 @@ describe('DayMark', () => {
       </>,
     );
 
-    // Done: filled yellow.
-    expect(styleOf('day-mark-done')).toMatchObject({ backgroundColor: colors.accent });
+    // Done: filled accent.
+    expect(styleOf('day-mark-done')).toMatchObject({ backgroundColor: colors.accentFill });
     // Not concluded: yellow outline, no fill.
     expect(styleOf('day-mark-incomplete')).toMatchObject({
       borderColor: colors.accent,

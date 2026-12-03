@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -23,6 +24,7 @@ type StepButtonProps = {
 };
 
 function StepButton({ icon, label, disabled, onPress }: StepButtonProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,6 +40,8 @@ function StepButton({ icon, label, disabled, onPress }: StepButtonProps) {
 }
 
 export function Stepper({ value, onChange, min, max, format, caption }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.row}>
       <StepButton
@@ -66,18 +70,19 @@ export function Stepper({ value, onChange, min, max, format, caption }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  button: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: { opacity: 0.4 },
-  value: { flex: 1, alignItems: 'center', paddingHorizontal: spacing.xs },
-  valueText: { textAlign: 'center' },
-  caption: { marginTop: 2, textAlign: 'center' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    button: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    disabled: { opacity: 0.4 },
+    value: { flex: 1, alignItems: 'center', paddingHorizontal: spacing.xs },
+    valueText: { textAlign: 'center' },
+    caption: { marginTop: 2, textAlign: 'center' },
+  });

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { PERIOD_OPTIONS, type Period } from '@/domain/analysis/period';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { ToastLayer } from '@/ui/toast/ToastProvider';
@@ -31,6 +32,7 @@ function Radio({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="radio"
@@ -62,6 +64,8 @@ export function ExportSheet({
   onExport,
   onClose,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   // What the user touched; left empty, the sheet is on its default, and it is emptied when the
   // sheet closes, so each opening starts on the default again.
   const [picked, setPicked] = useState<ExportScope | null>(null);
@@ -126,43 +130,44 @@ export function ExportSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  // The dim layer is the background color at partial opacity, so no color literal is needed.
-  dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.62 },
-  sheet: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: 22,
-    paddingBottom: 26,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: colors.surface1,
-  },
-  title: { fontSize: 28, lineHeight: 32 },
-  choices: { marginTop: spacing.sm },
-  // Mockup 31, ".v31-radio": 13 above and below, a line between the two choices.
-  radio: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 48,
-    paddingVertical: 13,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface3,
-  },
-  off: { opacity: 0.4 },
-  radioLabel: { flex: 1 },
-  dot: {
-    width: 20,
-    height: 20,
-    borderRadius: radius.full,
-    borderWidth: 2,
-    borderColor: colors.line3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dotOn: { borderColor: colors.accent },
-  dotFill: { width: 10, height: 10, borderRadius: radius.full, backgroundColor: colors.accent },
-  hint: { marginTop: spacing.sm },
-  actions: { gap: 10, marginTop: 18 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    root: { flex: 1, justifyContent: 'flex-end' },
+    // The dim layer is the background color at partial opacity, so no color literal is needed.
+    dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.62 },
+    sheet: {
+      paddingHorizontal: spacing.xl,
+      paddingTop: 22,
+      paddingBottom: 26,
+      borderTopLeftRadius: radius.sheet,
+      borderTopRightRadius: radius.sheet,
+      backgroundColor: colors.surface1,
+    },
+    title: { fontSize: 28, lineHeight: 32 },
+    choices: { marginTop: spacing.sm },
+    // Mockup 31, ".v31-radio": 13 above and below, a line between the two choices.
+    radio: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: 48,
+      paddingVertical: 13,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.surface3,
+    },
+    off: { opacity: 0.4 },
+    radioLabel: { flex: 1 },
+    dot: {
+      width: 20,
+      height: 20,
+      borderRadius: radius.full,
+      borderWidth: 2,
+      borderColor: colors.line3,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    dotOn: { borderColor: colors.accent },
+    dotFill: { width: 10, height: 10, borderRadius: radius.full, backgroundColor: colors.accent },
+    hint: { marginTop: spacing.sm },
+    actions: { gap: 10, marginTop: 18 },
+  });

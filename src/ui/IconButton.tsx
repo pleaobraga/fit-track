@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, radius } from '@/theme/tokens';
+import { useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, type ColorPalette } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
 
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export function IconButton({ icon, onPress, accessibilityLabel }: Props) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,14 +25,15 @@ export function IconButton({ icon, onPress, accessibilityLabel }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { backgroundColor: colors.surface2 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    base: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pressed: { backgroundColor: colors.surface2 },
+  });

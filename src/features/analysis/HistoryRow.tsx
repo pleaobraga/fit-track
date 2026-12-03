@@ -4,7 +4,8 @@ import type { HistoryItem } from '@/db/repositories/workoutQueries';
 import { shortWeekday } from '@/domain/planning/calendar';
 import { formatWork } from '@/domain/analysis/work';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { colors, fontFamilies, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -16,6 +17,8 @@ type Props = { item: HistoryItem; onPress: () => void };
 
 /** One ended workout (mockup 09, ".hrow"): its day, title, duration, warning and work. */
 export function HistoryRow({ item, onPress }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       testID={`history-row-${item.id}`}
@@ -69,25 +72,26 @@ export function HistoryRow({ item, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  // "grid-template-columns: 40px 1fr auto; gap: 12px; padding: 9px 0".
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: 9,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  pressed: { opacity: 0.6 },
-  day: { width: 40, alignItems: 'center' },
-  dayNumber: { fontSize: 22, lineHeight: 22 },
-  weekday: { fontSize: 11, lineHeight: 15 },
-  main: { flex: 1 },
-  title: { fontFamily: fontFamilies.semiBold },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2, marginTop: 2 },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  work: { alignItems: 'flex-end' },
-  workValue: { fontSize: 17, lineHeight: 19 },
-  workLabel: { fontSize: 11, lineHeight: 15 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    // "grid-template-columns: 40px 1fr auto; gap: 12px; padding: 9px 0".
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: 9,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    pressed: { opacity: 0.6 },
+    day: { width: 40, alignItems: 'center' },
+    dayNumber: { fontSize: 22, lineHeight: 22 },
+    weekday: { fontSize: 11, lineHeight: 15 },
+    main: { flex: 1 },
+    title: { fontFamily: fontFamilies.semiBold },
+    meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2, marginTop: 2 },
+    metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    work: { alignItems: 'flex-end' },
+    workValue: { fontSize: 17, lineHeight: 19 },
+    workLabel: { fontSize: 11, lineHeight: 15 },
+  });

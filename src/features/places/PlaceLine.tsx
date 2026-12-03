@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -11,17 +11,19 @@ const PIN_SIZE = { label: 16, caption: 14 } as const;
 export function PlaceLine({
   name,
   variant = 'label',
-  color = colors.textSecondary,
+  color,
 }: {
   name: string;
   variant?: 'label' | 'caption';
   /** The colour of the pin and the name; absent means the secondary text colour. */
   color?: string;
 }): ReactElement {
+  const colors = useColors();
+  const resolvedColor = color ?? colors.textSecondary;
   return (
     <View style={styles.row} accessibilityLabel={`Local: ${name}`}>
-      <Icon name="map-pin" size={PIN_SIZE[variant]} color={color} />
-      <AppText variant={variant} color={color} numberOfLines={1} style={styles.name}>
+      <Icon name="map-pin" size={PIN_SIZE[variant]} color={resolvedColor} />
+      <AppText variant={variant} color={resolvedColor} numberOfLines={1} style={styles.name}>
         {name}
       </AppText>
     </View>

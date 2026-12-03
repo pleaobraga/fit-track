@@ -5,7 +5,8 @@ import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSw
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -40,6 +41,8 @@ export function EditorExerciseList({
   onRemove,
   onAdd,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   // The row swiped open, if any: only one is open at a time.
   const openRow = useRef<SwipeableMethods | null>(null);
   const closeOpenRow = () => openRow.current?.close();
@@ -102,19 +105,20 @@ export function EditorExerciseList({
   );
 }
 
-const styles = StyleSheet.create({
-  list: { flex: 1 },
-  content: { paddingBottom: spacing.xl },
-  add: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 14,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    borderRadius: radius.md,
-  },
-  pressed: { opacity: 0.8 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    list: { flex: 1 },
+    content: { paddingBottom: spacing.xl },
+    add: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      marginTop: 14,
+      borderWidth: 1,
+      borderColor: colors.accent,
+      borderRadius: radius.md,
+    },
+    pressed: { opacity: 0.8 },
+  });

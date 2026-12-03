@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 
@@ -26,6 +27,8 @@ export function TextField({
   autoFocus,
   maxLength,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -56,18 +59,19 @@ export function TextField({
   );
 }
 
-const styles = StyleSheet.create({
-  field: { gap: 5 },
-  input: {
-    ...typography.body,
-    height: 48,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.surface3,
-    backgroundColor: colors.surface1,
-    color: colors.text,
-  },
-  focused: { borderColor: colors.accent },
-  invalid: { borderColor: colors.danger },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    field: { gap: 5 },
+    input: {
+      ...typography.body,
+      height: 48,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.surface3,
+      backgroundColor: colors.surface1,
+      color: colors.text,
+    },
+    focused: { borderColor: colors.accent },
+    invalid: { borderColor: colors.danger },
+  });

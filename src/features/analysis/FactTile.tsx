@@ -2,7 +2,8 @@ import type { ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Diff } from '@/domain/analysis/comparison';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { DiffValue } from './DiffValue';
@@ -17,6 +18,8 @@ type Props = {
 
 /** A card of the pair at the top (mockup 09, ".tile2"; mockup 37, ".v37-fact"): a label, the figure and a line under it. */
 export function FactTile({ label, value, note, diff }: Props): ReactElement {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const noteText = (
     <AppText variant="caption" color={colors.textMuted} style={styles.tileNote}>
       {note}
@@ -42,20 +45,21 @@ export function FactTile({ label, value, note, diff }: Props): ReactElement {
   );
 }
 
-const styles = StyleSheet.create({
-  tile: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    paddingHorizontal: 14,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface1,
-  },
-  tileValue: { fontSize: 26, lineHeight: 31 },
-  tileNote: { fontSize: 11, lineHeight: 15 },
-  noteRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    columnGap: spacing.xs,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    tile: {
+      flex: 1,
+      paddingVertical: spacing.md,
+      paddingHorizontal: 14,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface1,
+    },
+    tileValue: { fontSize: 26, lineHeight: 31 },
+    tileNote: { fontSize: 11, lineHeight: 15 },
+    noteRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: spacing.xs,
+    },
+  });

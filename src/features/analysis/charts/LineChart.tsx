@@ -1,6 +1,6 @@
 import { Circle, Line, Polyline } from 'react-native-svg';
 
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
 
 import { LINE_FRAME, activeIndex, plotPositions, plotY, type ChartProps } from './chartFrame';
 import { ChartGrid, ChartMonths, ChartSurface, SelectionLabel, useChartWidth } from './chartParts';
@@ -17,6 +17,7 @@ const round = (value: number) => Math.round(value * 100) / 100;
  * is hollow; the selected one is larger, with a dashed guide and its label above.
  */
 export function LineChart({ marks, ticks, formatTick, months, selected, onSelect }: ChartProps) {
+  const colors = useColors();
   const { width, onLayout } = useChartWidth();
   if (marks.length === 0) return null;
   const plot = plotPositions(width, marks.length);

@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import type { ColorPalette } from '@/theme/tokens';
 import { Icon } from '@/ui/Icon';
 import { ToastLayer } from '@/ui/toast/ToastProvider';
 
@@ -27,6 +28,8 @@ type Props = {
  * been measured there is no X at all: an X that cannot be seen must not be pressable.
  */
 export function RemoveSetOverlay({ anchor, label, onRemove, onCancel }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Modal
       testID="remove-set-modal"
@@ -61,16 +64,17 @@ export function RemoveSetOverlay({ anchor, label, onRemove, onCancel }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  badge: {
-    position: 'absolute',
-    width: SIZE,
-    height: SIZE,
-    borderRadius: SIZE / 2,
-    backgroundColor: colors.danger,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // The ring of the screen's own colour, outside the circle like the mockup's.
-    boxShadow: `0 0 0 ${RING}px ${colors.background}`,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    badge: {
+      position: 'absolute',
+      width: SIZE,
+      height: SIZE,
+      borderRadius: SIZE / 2,
+      backgroundColor: colors.danger,
+      alignItems: 'center',
+      justifyContent: 'center',
+      // The ring of the screen's own colour, outside the circle like the mockup's.
+      boxShadow: `0 0 0 ${RING}px ${colors.background}`,
+    },
+  });

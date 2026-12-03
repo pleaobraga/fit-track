@@ -9,11 +9,24 @@ import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
 import { installGlobalErrorHandlers } from '@/errors/globalHandlers';
 import { StartupErrorScreen } from '@/errors/StartupErrorScreen';
 import { useAppFonts } from '@/theme/fonts';
-import { colors } from '@/theme/tokens';
+import { ThemeProvider, useColors } from '@/theme/ThemeProvider';
+import { colors as defaultColors } from '@/theme/tokens';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 
 // Once, as soon as the app loads: later errors, even outside React, go through `reportError`.
 installGlobalErrorHandlers();
+
+function AppStack() {
+  const colors = useColors();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    />
+  );
+}
 
 export default function RootLayout() {
   const fonts = useAppFonts();
@@ -27,7 +40,7 @@ export default function RootLayout() {
   }
 
   if (!fonts.loaded || !database.ready) {
-    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+    return <View style={{ flex: 1, backgroundColor: defaultColors.background }} />;
   }
 
   return (
@@ -35,17 +48,14 @@ export default function RootLayout() {
     // reorderable list of the routine editor.
     <GestureHandlerRootView style={styles.root}>
       <DbProvider db={getDb()}>
-        <ToastProvider>
-          <ErrorSinkRegistration />
-          <ErrorBoundary screen="app">
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.background },
-              }}
-            />
-          </ErrorBoundary>
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <ErrorSinkRegistration />
+            <ErrorBoundary screen="app">
+              <AppStack />
+            </ErrorBoundary>
+          </ToastProvider>
+        </ThemeProvider>
       </DbProvider>
     </GestureHandlerRootView>
   );

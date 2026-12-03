@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { MuscleGroup } from '@/db/repositories/muscleGroups';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Chip } from '@/ui/Chip';
 import { TextField } from '@/ui/TextField';
@@ -28,6 +29,7 @@ export function GroupPicker({
   onChangeNewGroupName,
   error,
 }: Props) {
+  const colors = useColors();
   const isOther = choice?.type === 'other';
   return (
     <View style={styles.picker}>

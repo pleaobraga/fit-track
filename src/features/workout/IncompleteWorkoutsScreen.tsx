@@ -6,7 +6,8 @@ import { useDb } from '@/db/DbProvider';
 import { listIncompleteWorkouts, type WorkoutListItem } from '@/db/repositories/workoutQueries';
 import { formatTime, parseIsoDate, weekdayName } from '@/domain/dates';
 import { reportError } from '@/errors/reportError';
-import { colors, radius, spacing, typography } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
@@ -29,6 +30,8 @@ function whenText(item: WorkoutListItem): string {
 }
 
 export default function IncompleteWorkoutsScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   // `null` until the first read, so an empty list is never taken for one not read yet.
@@ -97,19 +100,20 @@ export default function IncompleteWorkoutsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  listContent: { paddingBottom: spacing.xl },
-  row: {
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-    borderRadius: radius.sm,
-  },
-  pressed: { backgroundColor: colors.surface1 },
-  text: { flex: 1 },
-  title: { fontSize: 22, lineHeight: typography.title.lineHeight - 12 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    listContent: { paddingBottom: spacing.xl },
+    row: {
+      minHeight: 64,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+      borderRadius: radius.sm,
+    },
+    pressed: { backgroundColor: colors.surface1 },
+    text: { flex: 1 },
+    title: { fontSize: 22, lineHeight: typography.title.lineHeight - 12 },
+  });

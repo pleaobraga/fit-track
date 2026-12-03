@@ -60,10 +60,10 @@ it('draws the track and the knob of each state', async () => {
   });
 
   await rerender(<SwitchRow label={LABEL} value onChange={() => {}} />);
-  expect(screen.getByTestId('switch-track')).toHaveStyle({ backgroundColor: colors.accent });
+  expect(screen.getByTestId('switch-track')).toHaveStyle({ backgroundColor: colors.accentFill });
   expect(screen.getByTestId('switch-knob')).toHaveStyle({
     left: 21,
-    backgroundColor: colors.background,
+    backgroundColor: colors.onAccent,
   });
 });
 
@@ -81,9 +81,9 @@ it('draws the track and the knob alone, in each state', async () => {
   });
 
   await rerender(<SwitchTrack value />);
-  expect(screen.getByTestId('switch-track')).toHaveStyle({ backgroundColor: colors.accent });
+  expect(screen.getByTestId('switch-track')).toHaveStyle({ backgroundColor: colors.accentFill });
   expect(screen.getByTestId('switch-knob')).toHaveStyle({
     left: 21,
-    backgroundColor: colors.background,
+    backgroundColor: colors.onAccent,
   });
 });

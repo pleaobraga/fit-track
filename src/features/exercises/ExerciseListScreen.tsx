@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon } from '@/ui/Icon';
@@ -16,6 +17,7 @@ import { useExercises } from './useExercises';
 import { useMuscleGroups } from './useMuscleGroups';
 
 export default function ExerciseListScreen() {
+  const colors = useColors();
   const router = useRouter();
   const { items } = useExercises();
   const { items: archived } = useExercises({ archived: true });

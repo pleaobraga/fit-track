@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { notDoneReasonText, notDoneTitle, type NotDoneExercise } from '@/domain/workouts/doneOnly';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
@@ -18,6 +19,8 @@ type Props = {
  * row opens its exercise, whatever the reason it was not done.
  */
 export function NotDoneCard({ items, onOpen }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
   if (items.length === 0) return null;
   return (
@@ -56,29 +59,30 @@ export function NotDoneCard({ items, onOpen }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  box: {
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.surface3,
-    borderRadius: radius.md,
-  },
-  boxOpen: { backgroundColor: colors.surface0 },
-  top: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  row: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: 11,
-  },
-  line: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
-  name: { fontFamily: fontFamilies.semiBold, flexShrink: 1 },
-  reason: { marginLeft: 'auto' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    box: {
+      marginTop: spacing.md,
+      paddingHorizontal: spacing.md,
+      borderWidth: 1,
+      borderColor: colors.surface3,
+      borderRadius: radius.md,
+    },
+    boxOpen: { backgroundColor: colors.surface0 },
+    top: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    row: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: 11,
+    },
+    line: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
+    name: { fontFamily: fontFamilies.semiBold, flexShrink: 1 },
+    reason: { marginLeft: 'auto' },
+  });

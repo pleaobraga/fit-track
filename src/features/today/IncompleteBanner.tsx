@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import type { WorkoutListItem } from '@/db/repositories/workoutQueries';
 import { formatDayMonth, parseIsoDate, weekdayName } from '@/domain/dates';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -40,6 +41,8 @@ type Props = { items: WorkoutListItem[]; today: Date; onPress: () => void };
 
 /** The warning at the top of Today: there are workouts ended without being concluded. */
 export function IncompleteBanner({ items, today, onPress }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   if (items.length === 0) return null;
   const { lead, rest } = bannerParts(items, today);
   return (
@@ -60,21 +63,22 @@ export function IncompleteBanner({ items, today, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  banner: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: spacing.lg,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.accentDim,
-    backgroundColor: colors.surface0,
-  },
-  pressed: { backgroundColor: colors.surface1 },
-  text: { flex: 1 },
-  lead: { color: colors.accent, fontFamily: fontFamilies.semiBold },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    banner: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      marginTop: spacing.lg,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.accentDim,
+      backgroundColor: colors.surface0,
+    },
+    pressed: { backgroundColor: colors.surface1 },
+    text: { flex: 1 },
+    lead: { color: colors.accent, fontFamily: fontFamilies.semiBold },
+  });

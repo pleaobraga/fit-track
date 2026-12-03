@@ -7,7 +7,8 @@ import { formatTime } from '@/domain/dates';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
@@ -45,6 +46,8 @@ export function TopBarIconButton({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -66,7 +69,7 @@ export function TopBarIconButton({
           disabled
             ? colors.textFaint
             : filled
-              ? colors.background
+              ? colors.onAccent
               : active
                 ? colors.accent
                 : undefined
@@ -82,6 +85,8 @@ export function TopBarIconButton({
  * when it was paused.
  */
 export function WorkoutTopBar({ workout, left, actions }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const attempt = useAttempt(SCREEN);
   const { finish } = useFinishWorkout(workout);
@@ -135,6 +140,7 @@ export function WorkoutTopBar({ workout, left, actions }: Props) {
  * also swaps the top bar, and Fabric then fails with "The specified child already has a parent".
  */
 export function PausedDim({ paused, children }: { paused: boolean; children: ReactNode }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View
       collapsable={false}
@@ -149,33 +155,34 @@ export function PausedDim({ paused, children }: { paused: boolean; children: Rea
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.md },
-  column: { gap: spacing.md },
-  left: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  title: { flex: 1 },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconButtonOn: { borderColor: colors.accent },
-  iconButtonFilled: { borderColor: colors.accent, backgroundColor: colors.accent },
-  pressed: { backgroundColor: colors.surface2 },
-  pressedFilled: { opacity: 0.85 },
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface1,
-  },
-  noticeText: { flex: 1, gap: 2 },
-  dim: { flex: 1 },
-  dimmed: { opacity: 0.35 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.md },
+    column: { gap: spacing.md },
+    left: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+    title: { flex: 1 },
+    iconButton: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconButtonOn: { borderColor: colors.accent },
+    iconButtonFilled: { borderColor: colors.accentFill, backgroundColor: colors.accentFill },
+    pressed: { backgroundColor: colors.surface2 },
+    pressedFilled: { opacity: 0.85 },
+    notice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface1,
+    },
+    noticeText: { flex: 1, gap: 2 },
+    dim: { flex: 1 },
+    dimmed: { opacity: 0.35 },
+  });

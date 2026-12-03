@@ -1,0 +1,149 @@
+export type ThemeId = 'ocean' | 'classic';
+
+export const DEFAULT_THEME_ID: ThemeId = 'ocean';
+
+export type ColorPalette = {
+  background: string;
+  surface0: string;
+  surface1: string;
+  surface2: string;
+  surface3: string;
+  line1: string;
+  line2: string;
+  line3: string;
+  text: string;
+  textSecondary: string;
+  textMuted: string;
+  textFaint: string;
+  /** Primary highlight for text, icons, dumbbells, bars and chart lines. */
+  accent: string;
+  /** Filled background for primary buttons and active controls. */
+  accentFill: string;
+  /** High-contrast ink drawn over `accentFill`. */
+  onAccent: string;
+  /** Search match in a row that cannot be chosen (mockup 12). */
+  accentDim: string;
+  /** Tint of a row whose position changed (mockup 29). */
+  accentSurface: string;
+  /** Tile behind the icon of a highlighted sheet option (mockup 73, frame 2). */
+  accentTile: string;
+  /** Warm-up highlight for text, icons and dumbbells. */
+  warmup: string;
+  /** Filled background for warm-up buttons (e.g. "Concluir série"). */
+  warmupFill: string;
+  /** High-contrast ink drawn over `warmupFill`. */
+  onWarmup: string;
+  /** Semantic name for the aviso toast highlight (matches `warmup`). */
+  info: string;
+  infoSurface: string;
+  infoLine: string;
+  /** Repetitions use the main text colour; kept named so the choice lives in one place. */
+  reps: string;
+  danger: string;
+  /** Red area uncovered by swiping a row of the routine editor, and the white on it (mockup 45). */
+  dangerStrong: string;
+  onDangerStrong: string;
+  /** Triangle of a value that went up on the set card's diff and evolution views. */
+  up: string;
+  dangerSurface: string;
+  dangerLine: string;
+};
+
+export type ThemeDefinition = {
+  id: ThemeId;
+  name: string;
+  subtitle: string;
+  colors: ColorPalette;
+};
+
+const OCEAN_COLORS: ColorPalette = {
+  background: '#07131A',
+  surface0: '#0A1922',
+  surface1: '#10232E',
+  surface2: '#193342',
+  surface3: '#224457',
+  line1: '#1D394A',
+  line2: '#2B5066',
+  line3: '#3E6780',
+  text: '#F0F9FF',
+  textSecondary: '#C8E3F2',
+  textMuted: '#7EA5BA',
+  textFaint: '#567B90',
+  accent: '#38BDF8',
+  accentFill: '#0284C7',
+  onAccent: '#FFFFFF',
+  accentDim: '#1E6B94',
+  accentSurface: '#0B2332',
+  accentTile: '#0E3145',
+  warmup: '#5EEAD4',
+  warmupFill: '#0F766E',
+  onWarmup: '#FFFFFF',
+  info: '#5EEAD4',
+  infoSurface: '#0C282B',
+  infoLine: '#1D6B68',
+  reps: '#F0F9FF',
+  danger: '#FB7185',
+  dangerStrong: '#C8403C',
+  onDangerStrong: '#FFFFFF',
+  up: '#4ADE80',
+  dangerSurface: '#28131B',
+  dangerLine: '#75293E',
+};
+
+const CLASSIC_COLORS: ColorPalette = {
+  background: '#000000',
+  surface0: '#0E0F10',
+  surface1: '#141516',
+  surface2: '#202224',
+  surface3: '#2A2C2F',
+  line1: '#1F2123',
+  line2: '#33363A',
+  line3: '#4A4E53',
+  text: '#F2F0EA',
+  textSecondary: '#B9BBBF',
+  textMuted: '#8C9096',
+  textFaint: '#6E7278',
+  accent: '#F2B824',
+  accentFill: '#F2B824',
+  onAccent: '#000000',
+  accentDim: '#8C7A3A',
+  accentSurface: '#110D03',
+  accentTile: '#3A2E0A',
+  warmup: '#5B9BF0',
+  warmupFill: '#5B9BF0',
+  onWarmup: '#000000',
+  info: '#5B9BF0',
+  infoSurface: '#101827',
+  infoLine: '#3D5F92',
+  reps: '#F2F0EA',
+  danger: '#F08A7B',
+  dangerStrong: '#C8403C',
+  onDangerStrong: '#FFFFFF',
+  up: '#5FD4A8',
+  dangerSurface: '#1F1413',
+  dangerLine: '#6A3F3A',
+};
+
+export const THEMES: Record<ThemeId, ThemeDefinition> = {
+  ocean: {
+    id: 'ocean',
+    name: 'Oceano',
+    subtitle: 'azul-marinho com turquesa',
+    colors: OCEAN_COLORS,
+  },
+  classic: {
+    id: 'classic',
+    name: 'Clássico',
+    subtitle: 'preto com amarelo',
+    colors: CLASSIC_COLORS,
+  },
+};
+
+export const THEME_OPTIONS: { value: ThemeId; label: string; description: string }[] = [
+  { value: 'ocean', label: THEMES.ocean.name, description: THEMES.ocean.subtitle },
+  { value: 'classic', label: THEMES.classic.name, description: THEMES.classic.subtitle },
+];
+
+export function isThemeId(value: string): value is ThemeId {
+  return value === 'ocean' || value === 'classic';
+}

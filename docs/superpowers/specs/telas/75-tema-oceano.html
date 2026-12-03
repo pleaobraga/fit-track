@@ -1,0 +1,151 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+body{margin:0;background:#1e293b;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 32px;width:1180px}
+.grid{display:flex;gap:22px;flex-wrap:wrap}
+.t{font-family:B6;font-size:17px;width:360px}.s{color:#94a3b8;font-size:13px;margin:4px 0 12px;width:360px;height:66px}
+.phone{position:relative;width:360px;height:699px;background:#07131A;border-radius:18px;overflow:hidden;border:1px solid #1D394A}
+.sb{position:absolute;top:0;left:0;right:0;height:46px;font-family:B5;font-size:15px;padding:13px 0 0 18px;box-sizing:border-box;color:#C8E3F2}
+.nb{position:absolute;bottom:0;left:0;right:0;height:48px;background:#e8e8e8;display:flex;justify-content:space-around;align-items:center;color:#666;font-size:18px}
+.hdr{position:absolute;top:52.7px;left:20px;right:20px;height:44px;display:flex;align-items:center;justify-content:space-between;z-index:2}
+.ob{height:44px;border:1.5px solid #2B5066;border-radius:16px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:B5;font-size:16px;padding:0 16px;gap:10px;color:#F0F9FF}
+.sq{width:44px;padding:0}
+.pause{display:flex;gap:4px}.pause i{width:6px;height:18px;background:#F0F9FF;border-radius:1.5px}
+.scroll{position:absolute;top:96.7px;left:20px;right:20px;bottom:132.3px;overflow:hidden}
+.chip{background:#193342;border-radius:10px;padding:2px 8px;color:#C8E3F2;font-family:B5;font-size:13px;white-space:nowrap}
+.title{font-family:BC6;font-size:30px;line-height:34px;color:#F0F9FF}
+.ser{display:flex;align-items:center;justify-content:space-between;height:44px}
+.sert{font-size:15px;color:#C8E3F2;font-family:B5}.sert b{color:#38BDF8;font-weight:normal}.sert em{color:#5EEAD4;font-style:normal}
+.dots{letter-spacing:2px;font-size:14px}
+.bars{display:flex;margin-top:8px}
+.cell{width:78px;display:flex;flex-direction:column;align-items:center}
+.ic{height:42px;display:flex;align-items:center;justify-content:center}
+.lab{font-family:B5;font-size:14px;color:#38BDF8;margin-top:4px;height:17px;line-height:17px}
+.lab.warm{color:#5EEAD4}.lab.add{color:#7EA5BA}
+.tb{width:78px;margin-top:5px;border-left:1px solid #1D394A;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;text-align:center}
+.cell:nth-child(3) .tb{border-right:1px solid #1D394A}
+.tb span{font-size:13px;color:#C8E3F2;padding:0 0 3px;border-bottom:1px solid #1D394A}
+.tb em{font-style:normal;color:#567B90;font-size:14px;padding-top:2px}
+.cur .tb{background:#10232E}.cur .tb span{color:#38BDF8;font-family:B6}
+.cur.warm .tb span{color:#5EEAD4}
+.cardgap{height:24px}
+
+.c2{background:#10232E;border:1px solid #1D394A;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.head{display:flex;align-items:center;gap:12px}
+.ord{color:#38BDF8;font-family:B6;font-size:16px;white-space:nowrap}
+.ord.warm{color:#5EEAD4}
+.seg{flex:1;display:flex;background:#0A1922;border:1px solid #1D394A;border-radius:12px;padding:3px;box-sizing:border-box}
+.opt{flex:1;height:34px;line-height:34px;text-align:center;color:#7EA5BA;font-family:B5;font-size:13px;border-radius:9px}
+.opt.on{background:#193342;color:#38BDF8;font-family:B6}
+.opt.on.warm{color:#5EEAD4}
+.wells{display:flex;gap:10px;align-items:stretch}
+.well{flex:1;min-width:0;background:#0A1922;border:1px solid #1D394A;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.wbody{flex:1;padding:10px 10px 2px;display:flex;flex-direction:column;align-items:center}
+.wbody.full{padding-bottom:8px}
+.meta{width:100%;min-height:18px;display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:2px}
+.kicker{font-family:B5;font-size:11px;letter-spacing:0.6px;color:#7EA5BA}
+.cunit{font-family:B4;font-size:11px;color:#567B90}
+.diff{display:flex;align-items:center;gap:4px;font-family:B6;font-size:12px;white-space:nowrap}
+.up{color:#4ADE80}.down{color:#FB7185}
+.fig{min-height:52px;display:flex;align-items:baseline;justify-content:center;gap:4px}
+.n{font-family:BC6;font-size:46px;line-height:50px;color:#F0F9FF;white-space:nowrap}
+.iu{font-family:B5;font-size:14px;color:#7EA5BA}
+.sub{min-height:17px;font-size:12px;color:#567B90;margin:2px 0 8px;text-align:center;white-space:nowrap}
+.sub.sum{color:#7EA5BA}.sub.sum b{color:#38BDF8;font-family:B6;font-weight:normal}
+.sub.sum.warm b{color:#5EEAD4}
+.wfoot{min-height:34px;border-top:1px solid #1D394A;display:flex;align-items:center;justify-content:center;gap:3px;color:#C8E3F2;font-family:B5;font-size:12px}
+.wfoot i{font-style:normal;color:#7EA5BA;font-size:12px}
+
+.foot{position:absolute;left:0;right:0;top:566.7px;height:84.3px;background:#07131A}
+.btn{position:absolute;left:20px;right:20px;top:8.6px;height:56px;background:#0284C7;color:#FFFFFF;font-family:B6;font-size:18px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:12px}
+.btn.warm{background:#0F766E}
+
+/* Settings screen frame */
+.sec{font-size:12px;color:#7EA5BA;margin-top:18px;margin-bottom:4px}
+.srow{display:flex;align-items:center;justify-content:space-between;min-height:58px;border-bottom:1px solid #1D394A}
+.srow .l{font-family:B6;font-size:16px;color:#F0F9FF}.srow .h{font-size:12px;color:#7EA5BA}
+.srow .r{display:flex;align-items:center;gap:6px;font-family:B6;font-size:16px;color:#F0F9FF}
+.sw{display:flex;gap:4px}.sw i{width:10px;height:10px;border-radius:5px;display:block}
+.sheet{position:absolute;left:0;right:0;bottom:48px;background:#10232E;border-top:1px solid #1D394A;border-radius:22px 22px 0 0;padding:18px 20px 16px}
+.sheet h3{margin:0;font-family:B6;font-size:18px;color:#F0F9FF}
+.sheet p{margin:3px 0 12px;font-size:13px;color:#7EA5BA}
+.sopt{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1D394A}
+.sopt .l{font-family:B5;font-size:15px;color:#F0F9FF}.sopt .d{font-size:12px;color:#7EA5BA}
+.chk{color:#38BDF8;font-family:B6;font-size:16px}
+.cancel{margin-top:14px;height:46px;border-radius:14px;background:#193342;display:flex;align-items:center;justify-content:center;font-family:B6;font-size:16px;color:#F0F9FF}
+</style></head><body><div class="grid">
+<div><div class="t">1 · Oceano — Trabalho (padrão)</div><div class="s">Fundo #07131A, cartão #10232E, bloco #0A1922, destaque #38BDF8 e botão cheio #0284C7 com texto branco.</div>
+<div class="phone">
+ <div class="sb">10:14</div>
+ <div class="hdr"><span class="ob">‹ <span>Resumo do treino</span></span><span class="ob sq"><span class="pause"><i></i><i></i></span></span></div>
+ <div class="scroll">
+  <div class="ser" style="margin-top:8px"><span class="title">Supino reto</span><span class="ob sq"><span class="dots">•••</span></span></div>
+  <div style="display:flex;align-items:center;gap:10px;height:22px"><span class="chip">Peito</span><span class="sert">3 séries: <em>1 aquec.</em> · <b>2 trab.</b></span></div>
+  <div class="bars" data-bars="work"></div>
+  <div class="cardgap"></div>
+  <div class="c2">
+   <div class="head"><span class="ord">2ª série</span><span class="seg"><span class="opt">Aquecimento</span><span class="opt on">Trabalho</span></span></div>
+   <div class="wells">
+    <div class="well"><div class="wbody"><div class="meta"><span class="kicker">CARGA</span><span class="diff up">▲ 2,5 kg</span></div><div class="fig"><span class="n">21,3</span><span class="iu">kg</span></div></div><div class="sub sum"><b>42,6 kg</b> no total</div><div class="wfoot">cada lado <i>⌄</i></div></div>
+    <div class="well"><div class="wbody full"><div class="meta"><span class="kicker">REPS</span><span class="diff down">▼ 1 rep</span></div><div class="fig"><span class="n">12</span></div><div class="sub" style="margin-bottom:0">repetições</div></div><div class="wfoot">reps <i>⌄</i></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="foot"><div class="btn">✓ Concluir série</div></div>
+ <div class="nb">◀ ● ■</div>
+</div></div>
+
+<div><div class="t">2 · Oceano — Aquecimento (Turquesa-água)</div><div class="s">Série de aquecimento em turquesa-água: destaque #5EEAD4 e botão cheio #0F766E com texto branco.</div>
+<div class="phone">
+ <div class="sb">10:14</div>
+ <div class="hdr"><span class="ob">‹ <span>Resumo do treino</span></span><span class="ob sq"><span class="pause"><i></i><i></i></span></span></div>
+ <div class="scroll">
+  <div class="ser" style="margin-top:8px"><span class="title">Supino reto</span><span class="ob sq"><span class="dots">•••</span></span></div>
+  <div style="display:flex;align-items:center;gap:10px;height:22px"><span class="chip">Peito</span><span class="sert">3 séries: <em>1 aquec.</em> · <b>2 trab.</b></span></div>
+  <div class="bars" data-bars="warmup"></div>
+  <div class="cardgap"></div>
+  <div class="c2">
+   <div class="head"><span class="ord warm">1ª série</span><span class="seg"><span class="opt on warm">Aquecimento</span><span class="opt">Trabalho</span></span></div>
+   <div class="wells">
+    <div class="well"><div class="wbody"><div class="meta"><span class="kicker">CARGA</span><span class="cunit">kg</span></div><div class="fig"><span class="n">15</span></div></div><div class="sub sum warm"><b>30 kg</b> no total</div><div class="wfoot">cada lado <i>⌄</i></div></div>
+    <div class="well"><div class="wbody full"><div class="meta"><span class="kicker">REPS</span><span class="cunit">reps</span></div><div class="fig"><span class="n">15</span></div><div class="sub" style="margin-bottom:0">repetições</div></div><div class="wfoot">reps <i>⌄</i></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="foot"><div class="btn warm">✓ Concluir série</div></div>
+ <div class="nb">◀ ● ■</div>
+</div></div>
+
+<div><div class="t">3 · Configurações → Aparência → Tema</div><div class="s">Troca imediata entre Oceano (padrão) e Clássico (preto com amarelo), salva em settings.</div>
+<div class="phone">
+ <div class="sb">10:14</div>
+ <div class="hdr" style="justify-content:flex-start;gap:12px"><span class="ob sq">‹</span><span class="title" style="font-size:28px">Configurações</span></div>
+ <div class="scroll" style="bottom:260px">
+  <div class="sec">Registro de séries</div>
+  <div class="srow"><div><div class="l">Passo da carga</div><div class="h">dos botões de mais e menos</div></div><div class="r">2,5 kg <span style="color:#7EA5BA">›</span></div></div>
+  <div class="sec">Aparência</div>
+  <div class="srow"><div><div class="l">Tema</div><div class="h">cores do aplicativo</div></div><div class="r"><span class="sw"><i style="background:#0284C7"></i><i style="background:#0F766E"></i></span> Oceano <span style="color:#7EA5BA">›</span></div></div>
+ </div>
+ <div class="sheet">
+  <h3>Tema</h3>
+  <p>As cores mudam na hora em todo o aplicativo.</p>
+  <div class="sopt"><div><div class="l">Oceano</div><div class="d">azul-marinho com turquesa</div></div><span class="chk">✓</span></div>
+  <div class="sopt" style="border-bottom:none"><div><div class="l">Clássico</div><div class="d">preto com amarelo</div></div></div>
+  <div class="cancel">Cancelar</div>
+ </div>
+ <div class="nb">◀ ● ■</div>
+</div></div>
+</div><script>
+function bell(c,tile,on,done){var s=(on||done)?c:'#446578';var f=done?c:'none';return '<svg width="54" height="40" viewBox="0 0 54 40">'+(on?'<rect x="1" y="1" width="16" height="38" rx="6" fill="'+tile+'"/><rect x="37" y="1" width="16" height="38" rx="6" fill="'+tile+'"/>':'')+'<rect x="5" y="4" width="9" height="32" rx="3" fill="'+f+'" stroke="'+s+'" stroke-width="2.6"/><rect x="40" y="4" width="9" height="32" rx="3" fill="'+f+'" stroke="'+s+'" stroke-width="2.6"/><rect x="14" y="17" width="26" height="5" fill="'+s+'"/></svg>';}
+function add(){return '<svg width="40" height="34" viewBox="0 0 40 34"><rect x="2" y="2" width="9" height="30" rx="3" fill="none" stroke="#7EA5BA" stroke-width="1.8" stroke-dasharray="4 3"/><rect x="29" y="2" width="9" height="30" rx="3" fill="none" stroke="#7EA5BA" stroke-width="1.8" stroke-dasharray="4 3"/><path d="M14 17h12M20 11v12" stroke="#7EA5BA" stroke-width="1.8"/></svg>';}
+document.querySelectorAll('[data-bars]').forEach(function(b){
+ var w=b.getAttribute('data-bars')==='warmup';
+ var cells='<div class="cell'+(w?' cur warm':'')+'"><div class="ic">'+bell('#5EEAD4','#0D3033',w,!w)+'</div><div class="lab warm">aquec. 1</div><div class="tb"><span>carga</span><span>reps</span><em>'+(w?'–':'30')+'</em><em>'+(w?'–':'15')+'</em></div></div>';
+ cells+='<div class="cell'+(!w?' cur':'')+'"><div class="ic">'+bell('#38BDF8','#0E3145',!w,false)+'</div><div class="lab">trab. 1</div><div class="tb"><span>carga</span><span>reps</span><em>–</em><em>–</em></div></div>';
+ cells+='<div class="cell"><div class="ic">'+bell('#38BDF8','#0E3145',false,false)+'</div><div class="lab" style="color:#7EA5BA">trab. 2</div><div class="tb"><span>carga</span><span>reps</span><em>–</em><em>–</em></div></div>';
+ cells+='<div class="cell"><div class="ic">'+add()+'</div><div class="lab add">série</div></div>';
+ b.innerHTML=cells;
+});
+</script></body></html>

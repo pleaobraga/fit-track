@@ -2,7 +2,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { exerciseDoneLine, spokenExerciseDoneLine } from '@/domain/workouts/progress';
 import type { WorkoutSet } from '@/domain/workouts/types';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 
@@ -16,6 +17,8 @@ type Props = {
  * done, and offers one more set.
  */
 export function ExerciseDoneCard({ sets, onAddSet }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
       <AppText variant="body" color={colors.text} style={styles.title}>
@@ -36,15 +39,16 @@ export function ExerciseDoneCard({ sets, onAddSet }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    alignItems: 'center',
-    padding: spacing.lg,
-    paddingTop: 20,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface1,
-  },
-  title: { fontFamily: fontFamilies.semiBold },
-  line: { marginTop: 6 },
-  action: { marginTop: 14 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    card: {
+      alignItems: 'center',
+      padding: spacing.lg,
+      paddingTop: 20,
+      borderRadius: radius.xl,
+      backgroundColor: colors.surface1,
+    },
+    title: { fontFamily: fontFamilies.semiBold },
+    line: { marginTop: 6 },
+    action: { marginTop: 14 },
+  });

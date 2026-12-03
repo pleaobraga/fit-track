@@ -4,7 +4,8 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { formatTime, parseIsoDate } from '@/domain/dates';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -40,6 +41,8 @@ type RowProps = { label: string; value: number | null; onPress: () => void };
 
 /** "Início 18:18 >": a row that opens the system clock; "--:--" while nothing was chosen. */
 function TimeRow({ label, value, onPress }: RowProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -58,6 +61,8 @@ function TimeRow({ label, value, onPress }: RowProps) {
 }
 
 function TimesForm({ date, startedAt, endedAt, onSave, onClose }: Omit<Props, 'visible'>) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [start, setStart] = useState(startedAt);
   const [end, setEnd] = useState(endedAt);
   const canSave = start !== null && end !== null && end > start;
@@ -113,6 +118,7 @@ function TimesForm({ date, startedAt, endedAt, onSave, onClose }: Omit<Props, 'v
  * the end is after the start. The choices start from the times given each time the sheet opens.
  */
 export function WorkoutTimesSheet({ visible, ...form }: Props) {
+  const styles = useThemedStyles(createStyles);
   // The app root provides the insets; without them (tests) the sheet has no extra room below.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   return (
@@ -137,31 +143,32 @@ export function WorkoutTimesSheet({ visible, ...form }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: colors.surface1,
-  },
-  title: { marginBottom: spacing.sm, fontFamily: fontFamilies.condensedSemiBold },
-  row: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  pressed: { backgroundColor: colors.surface2 },
-  value: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  note: { marginTop: spacing.md, fontFamily: fontFamilies.regular },
-  buttons: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
-  button: { flex: 1 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
+    sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.xl,
+      borderTopLeftRadius: radius.sheet,
+      borderTopRightRadius: radius.sheet,
+      backgroundColor: colors.surface1,
+    },
+    title: { marginBottom: spacing.sm, fontFamily: fontFamilies.condensedSemiBold },
+    row: {
+      minHeight: 52,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    pressed: { backgroundColor: colors.surface2 },
+    value: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    note: { marginTop: spacing.md, fontFamily: fontFamilies.regular },
+    buttons: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
+    button: { flex: 1 },
+  });

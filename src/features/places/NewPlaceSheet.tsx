@@ -3,7 +3,8 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { PLACE_NAME_EMPTY, PLACE_NAME_MAX, placeNameError } from '@/domain/places';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
@@ -20,6 +21,7 @@ type Props = {
 
 /** A bottom sheet that asks only the name of a new place (mockup 40). It starts empty each time it opens. */
 export function NewPlaceSheet({ visible, takenNames, onSave, onClose }: Props): ReactElement {
+  const styles = useThemedStyles(createStyles);
   return (
     <Modal
       visible={visible}
@@ -42,6 +44,8 @@ export function NewPlaceSheet({ visible, takenNames, onSave, onClose }: Props): 
 }
 
 function Form({ takenNames, onSave, onClose }: Omit<Props, 'visible'>) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [name, setName] = useState('');
   const keyboardHeight = useKeyboardHeight();
   // The app root provides the insets; without them (tests) the sheet has no extra room below.
@@ -85,21 +89,22 @@ function Form({ takenNames, onSave, onClose }: Omit<Props, 'visible'>) {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: colors.surface1,
-  },
-  title: { marginBottom: spacing.xs },
-  line: { marginBottom: spacing.lg },
-  buttons: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
-  button: { flex: 1 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
+    sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.xl,
+      borderTopLeftRadius: radius.sheet,
+      borderTopRightRadius: radius.sheet,
+      backgroundColor: colors.surface1,
+    },
+    title: { marginBottom: spacing.xs },
+    line: { marginBottom: spacing.lg },
+    buttons: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
+    button: { flex: 1 },
+  });

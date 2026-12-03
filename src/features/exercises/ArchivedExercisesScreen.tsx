@@ -4,7 +4,8 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { unarchiveExercise, type ExerciseListItem } from '@/db/repositories/exercises';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
@@ -15,6 +16,8 @@ import { TopBar } from '@/ui/TopBar';
 import { useExercises } from './useExercises';
 
 export default function ArchivedExercisesScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
@@ -56,16 +59,23 @@ export default function ArchivedExercisesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  text: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  name: { flexShrink: 1 },
-  empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    text: {
+      flex: 1,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    name: { flexShrink: 1 },
+    empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
+  });

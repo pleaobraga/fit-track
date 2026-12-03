@@ -22,7 +22,8 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -100,6 +101,8 @@ function DoneExercises({
   /** Receives the position of the exercise in the whole workout. */
   onOpen: (position: number) => void;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { done, notDone } = splitDone(workout.exercises);
   return (
     <>
@@ -127,6 +130,8 @@ function DoneExercises({
 }
 
 function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workout | undefined }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const inProgress = entry.status === 'in_progress';
   return (
@@ -196,6 +201,8 @@ function PlannedBlock({
   entry: PlannedEntry;
   exercises: RoutineExerciseDraft[];
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View testID="day-planned" style={styles.block}>
       <AppText variant="title" numberOfLines={2}>
@@ -256,6 +263,8 @@ function AbsenceBlock({
   /** The routine to launch a workout of on this day; `null` hides the button (today, or none active). */
   launchRoutineId: string | null;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
@@ -306,6 +315,8 @@ function Rest({
   past: boolean;
   routineId: string | null;
 }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View>
       <View style={styles.rest}>
@@ -337,6 +348,8 @@ function Rest({
  * launch a workout on it when it has an absence or nothing at all.
  */
 export function DayView({ day, today }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   // The day is a new object each time the calendar reads again, so this reads again with it.
@@ -404,33 +417,34 @@ export function DayView({ day, today }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  block: { marginTop: spacing.md },
-  // The title takes what the chart button leaves (it wraps in two lines, it is not pushed out).
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  titleTap: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  pressed: { opacity: 0.6 },
-  section: { marginTop: spacing.md },
-  line: { marginTop: spacing.xs },
-  place: { marginTop: spacing.xs },
-  markRow: { flexDirection: 'row', marginTop: spacing.sm },
-  action: { marginTop: spacing.lg },
-  launch: { marginTop: spacing.sm },
-  exercises: { marginTop: spacing.md },
-  nothingDone: { marginTop: spacing.md },
-  estimate: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
-  planned: {
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  name: { flex: 1 },
-  sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
-  rest: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xxl,
-    marginTop: spacing.xxl,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    block: { marginTop: spacing.md },
+    // The title takes what the chart button leaves (it wraps in two lines, it is not pushed out).
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    titleTap: { flex: 1, minHeight: 44, justifyContent: 'center' },
+    pressed: { opacity: 0.6 },
+    section: { marginTop: spacing.md },
+    line: { marginTop: spacing.xs },
+    place: { marginTop: spacing.xs },
+    markRow: { flexDirection: 'row', marginTop: spacing.sm },
+    action: { marginTop: spacing.lg },
+    launch: { marginTop: spacing.sm },
+    exercises: { marginTop: spacing.md },
+    nothingDone: { marginTop: spacing.md },
+    estimate: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
+    planned: {
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    name: { flex: 1 },
+    sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
+    rest: {
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.xxl,
+      marginTop: spacing.xxl,
+    },
+  });

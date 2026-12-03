@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon } from '@/ui/Icon';
@@ -11,6 +12,7 @@ import { RoutineCard } from './RoutineCard';
 import { useRoutines } from './useRoutines';
 
 export default function RoutineListScreen() {
+  const colors = useColors();
   const router = useRouter();
   const { items } = useRoutines();
   const { items: archived } = useRoutines({ archived: true });

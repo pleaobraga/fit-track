@@ -4,13 +4,16 @@ import { formatSeconds } from '@/domain/duration';
 import { describeRecurrence, draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Tag';
 
 type Props = { routine: RoutineDraft };
 
 function Fact({ label, value }: { label: string; value: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.fact}>
       <AppText variant="caption" color={colors.textMuted}>
@@ -23,6 +26,8 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 /** A saved version of a routine as plain text: nothing here can be edited. */
 export function RoutineSnapshot({ routine }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const labels = draftVariationLabels(routine);
   return (
     <View style={styles.box}>
@@ -59,17 +64,18 @@ export function RoutineSnapshot({ routine }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  box: {
-    gap: spacing.md,
-    marginTop: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface1,
-  },
-  fact: { gap: 2 },
-  variation: { gap: spacing.sm },
-  exercise: { gap: 3 },
-  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  name: { fontFamily: fontFamilies.semiBold },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    box: {
+      gap: spacing.md,
+      marginTop: spacing.md,
+      padding: spacing.lg,
+      borderRadius: radius.xl,
+      backgroundColor: colors.surface1,
+    },
+    fact: { gap: 2 },
+    variation: { gap: spacing.sm },
+    exercise: { gap: 3 },
+    title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    name: { fontFamily: fontFamilies.semiBold },
+  });

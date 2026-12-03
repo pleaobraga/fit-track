@@ -4,7 +4,8 @@ import { SectionList, StyleSheet, View } from 'react-native';
 
 import type { HistoryFilter } from '@/db/repositories/workoutQueries';
 import { groupHistoryByMonth } from '@/domain/analysis/history';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Chip } from '@/ui/Chip';
 
@@ -39,6 +40,7 @@ type Props = {
  * keeps the filter itself unless the caller passes `filter` and `onFilterChange`.
  */
 export function HistorySection({ filter: given, onFilterChange }: Props) {
+  const colors = useColors();
   const router = useRouter();
   const [own, setOwn] = useState<HistoryFilter>('all');
   const filter = given ?? own;

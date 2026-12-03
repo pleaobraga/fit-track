@@ -10,7 +10,7 @@ It also does scheduling and a calendar, places (gyms) with machine settings, and
 All data is stored on the phone in SQLite, through Drizzle.
 There is a single user, who uses the app every day on a Samsung S23. A second phone, a Redmi, is behind on versions.
 
-The current release is `v1.3.1` (versionCode 11). See "Project status" in `README.md` for what each release added.
+The current release is `v1.3.2` (versionCode 12). See "Project status" in `README.md` for what each release added.
 
 ## Before you touch code
 
@@ -37,6 +37,7 @@ The current release is `v1.3.1` (versionCode 11). See "Project status" in `READM
   - For any visible change, draw it first as a new numbered mockup in `docs/superpowers/specs/telas/`. Put the options side by side, numbered, then wait for the choice.
   - When the user asks for an adjustment to a mockup, make a **new** mockup with the before and after next to each other. Never overwrite a mockup the user has already seen.
 - Write each decision into the design document as soon as it is made, quoting the user, and mark it _decidido_ or _proposta_.
+- Always update `AGENTS.md` after completing approved tasks so future agents have up-to-date context.
 - Visible app text is Brazilian Portuguese, exactly as decided. Code, comments, commit messages and these docs are in English.
 - Releases are tagged only when the user says so.
 - Library choices: start from the most established option, and show a table of age, usage and risk before switching.
@@ -66,7 +67,7 @@ The current release is `v1.3.1` (versionCode 11). See "Project status" in `READM
 - `src/domain/`: pure logic, such as loads and load types, measures and time formatting, last time, progress and titles. It is heavily unit-tested.
 - `src/db/`: the Drizzle schema and the repositories.
 - `src/ui/`: shared components (`AppText`, `Icon`, `OptionSheet`, `Tag`, …).
-- `src/theme/tokens.ts`: colours, spacing, radius and typography. Use tokens, not raw values.
+- `src/theme/`: `themes.ts` (Ocean and Classic palettes), `ThemeProvider.tsx` (`useTheme`, `useColors`, `useThemedStyles`), `tokens.ts` (default palette, spacing, radius and typography), and `fonts.ts`. Use live theme hooks (`useColors` / `useThemedStyles`), never raw values or module-level static `colors` in UI components.
 - `drizzle/`: the migrations.
 - `scripts/`: `check-env.sh`, `build-apk.sh`, `install-apk.sh <ip:port>`, `emulator.sh`, `emulator-s23-screen.sh`.
 
@@ -85,14 +86,26 @@ The emulator build writes the same file name as the release build, `dist/fit-tra
 
 To install on a phone, the user provides the wireless-debugging address. Do not scan the network for it.
 
-## The set screen (the most used screen, changed in 1.3.1)
+## Themes (mockup 75)
 
-`src/features/workout/LogSetScreen.tsx` is laid out like this (mockups 69 and 71):
+The app supports live theme switching from **Configurações → Aparência → Tema**, saved under the `theme` key of the existing `settings` table (no database migration):
+
+- **Oceano** (`ocean`, default): deep navy surfaces (`#07131A` / `#10232E` / `#0A1922`), ocean-blue work accent (`#38BDF8`, filled buttons `#0284C7` with `#FFFFFF` ink) and aqua-turquoise warm-up (`#5EEAD4`, filled buttons `#0F766E` with `#FFFFFF` ink).
+- **Clássico** (`classic`): the original black (`#000000`), yellow (`#F2B824`) and blue (`#5B9BF0`) palette, preserved as a selectable option.
+
+Every UI component reads colours through `useColors()` and `useThemedStyles(createStyles)` from `src/theme/ThemeProvider.tsx` so switching themes repaints the whole app immediately without restarting. Filled primary and warm-up buttons/badges must use `accentFill`/`onAccent` and `warmupFill`/`onWarmup` for contrast in both themes; non-text highlights (dumbbells, chart lines, bars, carets, borders) use `accent`/`warmup`.
+
+## The set screen (the most used screen, changed in 1.3.1 and refined in mockup 74)
+
+`src/features/workout/LogSetScreen.tsx` is laid out like this (mockups 69, 71 and 74):
 
 - The header has "‹ Resumo do treino" and the pause button. The pause icon is a filled two-bar icon in `src/ui/PauseIcon.tsx`.
 - Next come the exercise name and the ••• menu, then the muscle-group tag and the set count.
 - Then the dumbbell bar (`PlateBar`) with its table.
-- Then the set card (`SetCard`, `SetValue`), with load and reps or time side by side and no step buttons.
+- Then the set card (`SetCard`, `SetValue`, `LoadTypeLine`):
+  - The header pairs the set ordinal with a recessed `Segmented` control (`surface0` track, `surface2` selected pill with coloured text) so it does not compete with the filled foot button.
+  - Below it sit two symmetrical recessed tactile blocks (`surface0` + `line1`, `radius.lg`) for load and reps/time, with no dotted underline, no step buttons, and tactile `pressed` feedback across the whole upper body.
+  - Each block has a micro-header (`CARGA` / `REPS` / `TEMPO` on the left; unit or diff on the right, keeping `kg` / `min` beside the digits when a diff is shown), the 46 pt number, a balanced subline (`42,6 kg no total` in the set-kind colour for per-side loads above zero, else `quilos` / `repetições` / `minutos`), and a hairline-separated full-width footer button (`cada lado ⌄` / `peso total ⌄` and `reps ⌄` / `tempo ⌄`, reaching 44 dp touch height via `hitSlop`).
 - The foot has a single button (`LogSetFoot`).
 
 Tapping a number replaces the whole screen with `ValueEditScreen`:

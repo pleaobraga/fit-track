@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 
@@ -8,8 +9,12 @@ type Props<T extends string> = {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
-  /** Fills the selected option with this colour instead of the neutral one (a set's kind). */
+  /** Fills the selected option with this colour instead of the neutral one. */
   selectedColor?: string;
+  /** Draws the selected option on a neutral surface pill with its text in this colour (a set's kind on its card). */
+  selectedTextColor?: string;
+  /** Recessed track for a control sitting inside a surface1 card, so the track stays visible. */
+  recessed?: boolean;
   /** Smaller text and padding, sized to its content: the "Comparar com" control of the numbers view. */
   compact?: boolean;
   /** Four options in one row of a 360 dp screen (the analyses tab): 2 dp each side of a label instead of 8, and the label on one line. */
@@ -36,17 +41,29 @@ export function Segmented<T extends string>({
   value,
   onChange,
   selectedColor,
+  selectedTextColor,
+  recessed,
   compact,
   dense,
   low,
 }: Props<T>) {
-  const textColor = (selected: boolean) =>
-    selected ? (selectedColor !== undefined ? colors.background : colors.text) : colors.textMuted;
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const textColor = (selected: boolean) => {
+    if (!selected) return colors.textMuted;
+    if (selectedColor !== undefined) return colors.background;
+    if (selectedTextColor !== undefined) return selectedTextColor;
+    return colors.text;
+  };
 
   return (
     <View
       accessibilityRole="radiogroup"
-      style={[styles.container, compact && styles.compactContainer]}
+      style={[
+        styles.container,
+        recessed && styles.recessedContainer,
+        compact && styles.compactContainer,
+      ]}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -63,7 +80,7 @@ export function Segmented<T extends string>({
               compact && styles.compactOption,
               dense && !compact && styles.denseOption,
               low && !compact && styles.lowOption,
-              selected && styles.selected,
+              selected && (recessed ? styles.recessedSelected : styles.selected),
               selected && selectedColor !== undefined && { backgroundColor: selectedColor },
             ]}
           >
@@ -106,6 +123,7 @@ function CompactLabel({
   selected: boolean;
   color: string;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View>
       <View
@@ -137,36 +155,43 @@ function CompactLabel({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface1,
-  },
-  option: {
-    flex: 1,
-    minHeight: 44,
-    paddingHorizontal: spacing.sm,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  denseOption: { paddingHorizontal: DENSE_OPTION_PADDING },
-  lowOption: { minHeight: 34 },
-  selected: { backgroundColor: colors.surface3 },
-  text: { textAlign: 'center' },
-  textSelected: { fontFamily: fontFamilies.semiBold },
-  // Mockup 30, ".v30-cmp .seg3 span": 5 × 9 padding, 11.5 pt text, no stretching.
-  compactContainer: { alignSelf: 'flex-start' },
-  compactOption: {
-    flex: 0,
-    minHeight: 0,
-    paddingVertical: 5,
-    paddingHorizontal: COMPACT_OPTION_PADDING,
-  },
-  compactText: { fontSize: 11.5, lineHeight: 16 },
-  sizing: { opacity: 0, paddingHorizontal: COMPACT_LABEL_SLACK },
-  // No `alignItems`: the label is stretched over the whole box and centres its own text.
-  overlay: { ...StyleSheet.absoluteFill, justifyContent: 'center' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      padding: 3,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface1,
+    },
+    recessedContainer: {
+      backgroundColor: colors.surface0,
+      borderWidth: 1,
+      borderColor: colors.line1,
+    },
+    option: {
+      flex: 1,
+      minHeight: 44,
+      paddingHorizontal: spacing.sm,
+      borderRadius: 9,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    denseOption: { paddingHorizontal: DENSE_OPTION_PADDING },
+    lowOption: { minHeight: 34 },
+    selected: { backgroundColor: colors.surface3 },
+    recessedSelected: { backgroundColor: colors.surface2 },
+    text: { textAlign: 'center' },
+    textSelected: { fontFamily: fontFamilies.semiBold },
+    // Mockup 30, ".v30-cmp .seg3 span": 5 × 9 padding, 11.5 pt text, no stretching.
+    compactContainer: { alignSelf: 'flex-start' },
+    compactOption: {
+      flex: 0,
+      minHeight: 0,
+      paddingVertical: 5,
+      paddingHorizontal: COMPACT_OPTION_PADDING,
+    },
+    compactText: { fontSize: 11.5, lineHeight: 16 },
+    sizing: { opacity: 0, paddingHorizontal: COMPACT_LABEL_SLACK },
+    // No `alignItems`: the label is stretched over the whole box and centres its own text.
+    overlay: { ...StyleSheet.absoluteFill, justifyContent: 'center' },
+  });

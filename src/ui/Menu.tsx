@@ -8,7 +8,8 @@ import {
   type HostInstance,
 } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -29,6 +30,8 @@ type Props = { items: MenuItem[] };
 type Anchor = { right: number; top: number };
 
 export function Menu({ items }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const triggerRef = useRef<HostInstance>(null);
   const { width: windowWidth } = useWindowDimensions();
   const [open, setOpen] = useState(false);
@@ -90,23 +93,24 @@ export function Menu({ items }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    position: 'absolute',
-    minWidth: 232,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface2,
-    elevation: 8,
-    shadowColor: colors.background,
-  },
-  item: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-  separated: { borderTopWidth: 1, borderTopColor: colors.line2 },
-  pressed: { backgroundColor: colors.surface3 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    card: {
+      position: 'absolute',
+      minWidth: 232,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.xl,
+      backgroundColor: colors.surface2,
+      elevation: 8,
+      shadowColor: colors.background,
+    },
+    item: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+    },
+    separated: { borderTopWidth: 1, borderTopColor: colors.line2 },
+    pressed: { backgroundColor: colors.surface3 },
+  });

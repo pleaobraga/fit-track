@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import type { ColorPalette } from '@/theme/tokens';
 import { Icon, type IconName } from '@/ui/Icon';
 
 export type EvolutionView = 'charts' | 'numbers';
@@ -25,6 +26,8 @@ const HIT_SLOPS = [
 
 /** The two-icon switch beside the export button: the charts or the numbers of an exercise (mockup 32). */
 export function ViewSwitch({ value, onChange }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View accessibilityRole="radiogroup" style={styles.container}>
       {VIEWS.map((view, index) => {
@@ -47,19 +50,20 @@ export function ViewSwitch({ value, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    gap: 2,
-    borderRadius: 13,
-    backgroundColor: colors.surface1,
-  },
-  cell: {
-    width: CELL,
-    height: CELL,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selected: { backgroundColor: colors.surface3 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      gap: 2,
+      borderRadius: 13,
+      backgroundColor: colors.surface1,
+    },
+    cell: {
+      width: CELL,
+      height: CELL,
+      borderRadius: 13,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    selected: { backgroundColor: colors.surface3 },
+  });

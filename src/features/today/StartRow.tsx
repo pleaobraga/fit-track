@@ -4,7 +4,8 @@ import type { StartOption } from '@/db/repositories/workoutQueries';
 import { todayIsoDate } from '@/domain/dates';
 import { relativeDayLabel } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { colors, radius, spacing, typography } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -21,6 +22,8 @@ type Props = {
  * estimate and the round play button (left out when there is nothing to start).
  */
 export function StartRow({ option, nextDate, onStart }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View testID={`start-row-${option.routineId}`} style={styles.row}>
       <View style={styles.tile}>
@@ -61,36 +64,37 @@ export function StartRow({ option, nextDate, onStart }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 68,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  tile: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: { flex: 1 },
-  title: { fontSize: 22, lineHeight: typography.title.lineHeight - 12 },
-  estimate: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: 2 },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  play: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.full,
-    borderWidth: 1.5,
-    borderColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { backgroundColor: colors.surface1 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: {
+      minHeight: 68,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    tile: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    text: { flex: 1 },
+    title: { fontSize: 22, lineHeight: typography.title.lineHeight - 12 },
+    estimate: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: 2 },
+    info: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    play: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.full,
+      borderWidth: 1.5,
+      borderColor: colors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pressed: { backgroundColor: colors.surface1 },
+  });

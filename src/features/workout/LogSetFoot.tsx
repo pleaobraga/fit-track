@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
@@ -13,6 +14,8 @@ type ButtonProps = {
   action: Exclude<FootAction, { type: 'pad' }>;
   /** The colour of the kind of the set: conclude, save, start and stop. */
   color: string;
+  /** Ink colour drawn over a filled button; defaults to the matching `onAccent` / `onWarmup`. */
+  onColor?: string;
   /** For conclude and saveCorrection: `canConfirm`. The others are always enabled. */
   enabled: boolean;
   /** The name under "Próximo exercício". */
@@ -59,6 +62,7 @@ const ICONS = {
  * tap of a double tap on its "Fechar" or "Cancelar" lands on the foot.
  */
 export function LogSetFoot({ action, covered = false, onPress, ...rest }: Props) {
+  const styles = useThemedStyles(createStyles);
   // The guard starts at the mount, when the action's type changes and when a sheet over the foot closes.
   const guarded = useFootGuard(action.type, covered);
 
@@ -75,7 +79,9 @@ export function LogSetFoot({ action, covered = false, onPress, ...rest }: Props)
   );
 }
 
-function FootButton({ action, color, enabled, nextName, onPress: press }: ButtonProps) {
+function FootButton({ action, color, onColor, enabled, nextName, onPress: press }: ButtonProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   if (action.type === 'nextExercise') {
     return (
       <Pressable
@@ -84,12 +90,12 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
         onPress={press}
         style={({ pressed }) => [styles.button, styles.next, pressed && styles.pressed]}
       >
-        <AppText variant="heading" color={colors.background} style={styles.label}>
+        <AppText variant="heading" color={colors.onAccent} style={styles.label}>
           Próximo exercício ›
         </AppText>
         <AppText
           variant="caption"
-          color={colors.background}
+          color={colors.onAccent}
           style={styles.nextName}
           numberOfLines={1}
         >
@@ -102,8 +108,15 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
   const label = LABELS[action.type];
   const icon = ICONS[action.type];
   const filled = action.type !== 'finish' && action.type !== 'back';
+  const fillColor =
+    color === colors.accent
+      ? colors.accentFill
+      : color === colors.warmup
+        ? colors.warmupFill
+        : color;
   const textColor = filled
-    ? colors.background
+    ? (onColor ??
+      (color === colors.warmup || color === colors.warmupFill ? colors.onWarmup : colors.onAccent))
     : action.type === 'finish'
       ? colors.accent
       : colors.text;
@@ -116,7 +129,7 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
       style={({ pressed }) => [
         styles.button,
         styles.row,
-        filled && { backgroundColor: color },
+        filled && { backgroundColor: fillColor },
         action.type === 'finish' && styles.finish,
         action.type === 'back' && styles.back,
         pressed && styles.pressed,
@@ -131,20 +144,21 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
   );
 }
 
-const styles = StyleSheet.create({
-  foot: { paddingTop: spacing.sm },
-  button: {
-    minHeight: 56,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  row: { flexDirection: 'row', gap: 10 },
-  next: { backgroundColor: colors.accent, paddingHorizontal: spacing.lg },
-  finish: { borderWidth: 1.5, borderColor: colors.accent },
-  back: { borderWidth: 1.5, borderColor: colors.line2 },
-  label: { fontFamily: fontFamilies.semiBold, fontSize: 18 },
-  nextName: { opacity: 0.75 },
-  pressed: { opacity: 0.85 },
-  disabled: { opacity: 0.4 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    foot: { paddingTop: spacing.sm },
+    button: {
+      minHeight: 56,
+      borderRadius: radius.lg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    row: { flexDirection: 'row', gap: 10 },
+    next: { backgroundColor: colors.accentFill, paddingHorizontal: spacing.lg },
+    finish: { borderWidth: 1.5, borderColor: colors.accent },
+    back: { borderWidth: 1.5, borderColor: colors.line2 },
+    label: { fontFamily: fontFamilies.semiBold, fontSize: 18 },
+    nextName: { opacity: 0.75 },
+    pressed: { opacity: 0.85 },
+    disabled: { opacity: 0.4 },
+  });

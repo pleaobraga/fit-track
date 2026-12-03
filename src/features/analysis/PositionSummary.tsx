@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import { pickColumns, type ColumnIndex, type PositionCard } from '@/domain/analysis/comparison';
-import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { DiffCell, spokenColumns, ValueCell } from './NumberBlock';
@@ -23,6 +24,8 @@ type Props = {
  * from the usual one's. The caption closes the list.
  */
 export function PositionSummary({ cards, caption, headers, columns }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const shownHeaders = pickColumns(headers, columns);
   return (
     <View>
@@ -83,26 +86,27 @@ export function PositionSummary({ cards, caption, headers, columns }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginTop: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface1,
-  },
-  title: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  name: { fontFamily: fontFamilies.condensedSemiBold, fontSize: 18, lineHeight: 20 },
-  count: { fontSize: 12, lineHeight: 17 },
-  headers: {
-    flexDirection: 'row',
-    marginTop: 6,
-    paddingBottom: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  header: { flex: 1, fontSize: 10, lineHeight: 14, textAlign: 'right' },
-  line: { flexDirection: 'row', marginTop: 4 },
-  diffs: { marginTop: 3 },
-  caption: { fontSize: 11, lineHeight: 16, marginTop: 6 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    card: {
+      marginTop: 10,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface1,
+    },
+    title: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+    name: { fontFamily: fontFamilies.condensedSemiBold, fontSize: 18, lineHeight: 20 },
+    count: { fontSize: 12, lineHeight: 17 },
+    headers: {
+      flexDirection: 'row',
+      marginTop: 6,
+      paddingBottom: 4,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    header: { flex: 1, fontSize: 10, lineHeight: 14, textAlign: 'right' },
+    line: { flexDirection: 'row', marginTop: 4 },
+    diffs: { marginTop: 3 },
+    caption: { fontSize: 11, lineHeight: 16, marginTop: 6 },
+  });

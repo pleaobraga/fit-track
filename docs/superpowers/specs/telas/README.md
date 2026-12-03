@@ -86,6 +86,8 @@ Atualizado em 30/11/2026.
 | [71-lado-a-lado-numeros-largos](71-lado-a-lado-numeros-largos.html) | O cartão lado a lado com os números mais largos | Decidido (1.3.1) |
 | [72-cor-do-anterior-e-proximo](72-cor-do-anterior-e-proximo.html) | Cor de anterior/próximo no menu | Caminho até a 73 |
 | [73-anterior-e-proximo-no-fim](73-anterior-e-proximo-no-fim.html) | Anterior e próximo no fim do menu | Decidido: quadro 2, em amarelo (1.3.1) |
+| [74-cartao-blocos-tateis](74-cartao-blocos-tateis.html) | Cartão da série em dois blocos táteis simétricos, seletor de tipo rebaixado e rodapés separados | Decidido: opção B (1.3.2) |
+| [75-tema-oceano](75-tema-oceano.html) | Tema Oceano (padrão, azul-marinho com turquesa-água) e seletor de tema em Configurações preservando o Clássico | Decidido (1.3.2) |
 
 Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
 

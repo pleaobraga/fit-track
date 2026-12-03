@@ -11,7 +11,15 @@ import { formatLoad } from '@/domain/load';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+import {
+  radius,
+  spacing,
+  THEMES,
+  THEME_OPTIONS,
+  type ColorPalette,
+  type ThemeId,
+} from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { OptionSheet } from '@/ui/OptionSheet';
@@ -30,8 +38,10 @@ import { SettingRow } from './SettingRow';
 
 const SCREEN = 'Configurações';
 
+type NumericSettingKey = Exclude<keyof Settings, 'theme'>;
+
 type ChoiceDefinition = {
-  key: keyof Settings;
+  key: NumericSettingKey;
   label: string;
   hint: string;
   options: Option[];
@@ -67,13 +77,24 @@ export default function SettingsScreen() {
   const router = useRouter();
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
+  const { themeId, colors, setThemeId } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [settings, setSettings] = useState(() => getSettings(db));
   const [editing, setEditing] = useState<ChoiceDefinition | null>(null);
+  const [editingTheme, setEditingTheme] = useState(false);
 
   const choose = (definition: ChoiceDefinition, value: number) => {
     setEditing(null);
     if (!attempt('salvar ajuste', () => updateSettings(db, { [definition.key]: value }))) return;
     setSettings((current) => ({ ...current, [definition.key]: value }));
+    toast.show({ message: 'Configuração salva' });
+  };
+
+  const chooseTheme = (next: ThemeId) => {
+    setEditingTheme(false);
+    if (!attempt('salvar tema', () => updateSettings(db, { theme: next }))) return;
+    setThemeId(next);
+    setSettings((current) => ({ ...current, theme: next }));
     toast.show({ message: 'Configuração salva' });
   };
 
@@ -113,6 +134,25 @@ export default function SettingsScreen() {
       <SectionTitle>Registro de séries</SectionTitle>
       {renderChoice(loadStep)}
 
+      <SectionTitle>Aparência</SectionTitle>
+      <SettingRow
+        label="Tema"
+        hint="cores do aplicativo"
+        onPress={() => setEditingTheme(true)}
+        right={
+          <>
+            <View style={styles.swatches}>
+              <View style={[styles.swatch, { backgroundColor: colors.accentFill }]} />
+              <View style={[styles.swatch, { backgroundColor: colors.warmupFill }]} />
+            </View>
+            <AppText variant="heading" style={styles.themeValue}>
+              {THEMES[themeId].name}
+            </AppText>
+            <Icon name="chevron-right" size={17} color={colors.textMuted} />
+          </>
+        }
+      />
+
       <SectionTitle>Sobre</SectionTitle>
       <SettingRow
         label="Versão do app"
@@ -147,11 +187,23 @@ export default function SettingsScreen() {
           onClose={() => setEditing(null)}
         />
       ) : null}
+
+      <OptionSheet
+        visible={editingTheme}
+        title="Tema"
+        subtitle="As cores mudam na hora em todo o aplicativo."
+        options={THEME_OPTIONS}
+        value={themeId}
+        onSelect={chooseTheme}
+        onClose={() => setEditingTheme(false)}
+      />
     </Screen>
   );
 }
 
 function SectionTitle({ children }: { children: string }) {
+  const colors = useTheme().colors;
+  const styles = useThemedStyles(createStyles);
   return (
     <AppText variant="caption" color={colors.textMuted} style={styles.section}>
       {children}
@@ -159,16 +211,20 @@ function SectionTitle({ children }: { children: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  section: { marginTop: spacing.lg, marginBottom: spacing.xs },
-  value: { fontSize: 19, lineHeight: 24 },
-  notice: {
-    flexDirection: 'row',
-    gap: spacing.md - 2,
-    marginTop: spacing.lg,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface1,
-  },
-  noticeText: { flex: 1, lineHeight: 20 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    section: { marginTop: spacing.lg, marginBottom: spacing.xs },
+    value: { fontSize: 19, lineHeight: 24 },
+    themeValue: { fontSize: 16, lineHeight: 22 },
+    swatches: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 2 },
+    swatch: { width: 10, height: 10, borderRadius: 5 },
+    notice: {
+      flexDirection: 'row',
+      gap: spacing.md - 2,
+      marginTop: spacing.lg,
+      padding: spacing.md,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface1,
+    },
+    noticeText: { flex: 1, lineHeight: 20 },
+  });

@@ -7,7 +7,8 @@ import { useReorderableDrag } from 'react-native-reorderable-list';
 
 import { describeSets } from '@/domain/routines/validate';
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
-import { colors, fontFamilies, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
@@ -44,6 +45,8 @@ export function ExerciseRow({
   onWillOpen,
   onClosed,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const drag = useReorderableDrag();
   const swipeable = useRef<SwipeableMethods>(null);
   // The red area is there to be seen once the row is open: a screen reader only reaches it then.
@@ -128,33 +131,34 @@ export function ExerciseRow({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-    backgroundColor: colors.background,
-  },
-  removeArea: {
-    width: REMOVE_AREA_WIDTH,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    backgroundColor: colors.dangerStrong,
-  },
-  handle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  content: {
-    flex: 1,
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  pressed: { backgroundColor: colors.surface0 },
-  text: { flex: 1, gap: 4 },
-  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  name: { fontFamily: fontFamilies.semiBold },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: {
+      minHeight: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+      backgroundColor: colors.background,
+    },
+    removeArea: {
+      width: REMOVE_AREA_WIDTH,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 3,
+      backgroundColor: colors.dangerStrong,
+    },
+    handle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    content: {
+      flex: 1,
+      minHeight: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.sm,
+    },
+    pressed: { backgroundColor: colors.surface0 },
+    text: { flex: 1, gap: 4 },
+    title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    name: { fontFamily: fontFamilies.semiBold },
+  });

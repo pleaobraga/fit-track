@@ -5,7 +5,8 @@ import {
   draftVariationLabels,
   VARIATION_NAME_MAX_LENGTH,
 } from '@/domain/routines/recurrence';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { SwitchRow } from '@/ui/SwitchRow';
 import { TextField } from '@/ui/TextField';
@@ -27,6 +28,7 @@ type Props = {
 
 /** The routine's fields and the variation tabs: everything above the list of exercises. */
 export function RoutineForm({ nameError, variationNameError, onChangeName }: Props) {
+  const colors = useColors();
   const editor = useRoutineEditorContext();
   const toast = useToast();
   const { draft, selectedVariation } = editor;

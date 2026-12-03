@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Combination } from '@/domain/analysis/simulator';
 import { formatLoad } from '@/domain/load';
-import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -61,6 +62,8 @@ export function CombinationCard({
   onPressField,
   onLayoutY,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View
       onLayout={(event) => onLayoutY(event.nativeEvent.layout.y)}
@@ -161,78 +164,79 @@ export function CombinationCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginTop: 10,
-    paddingTop: 12,
-    paddingHorizontal: 14,
-    paddingBottom: 14,
-    borderRadius: 16,
-    backgroundColor: colors.surface1,
-  },
-  cardTight: { marginTop: 8, paddingTop: 9, paddingBottom: 11 },
-  header: { flexDirection: 'row', alignItems: 'baseline' },
-  headerRemovable: { alignItems: 'center', gap: 6 },
-  title: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    gap: 8,
-  },
-  name: { fontSize: 20, lineHeight: 22, flexShrink: 1 },
-  nameTight: { fontSize: 19 },
-  result: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1 },
-  work: { fontSize: 24, lineHeight: 26 },
-  workTight: { fontSize: 22 },
-  workUnit: { marginLeft: 4 },
-  remove: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  removeTight: { width: 24, height: 24, borderRadius: radius.sm },
-  pressed: { opacity: 0.8 },
-  source: { marginTop: 3 },
-  // The border is the baseline the bar grows from (mockup 15, ".simbar").
-  track: { marginTop: 8, borderLeftWidth: 1, borderLeftColor: colors.line2 },
-  bar: {
-    height: 8,
-    borderTopRightRadius: 4,
-    borderBottomRightRadius: 4,
-    backgroundColor: colors.accent,
-  },
-  fields: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  fieldsTight: { marginTop: 8 },
-  field: {
-    minHeight: 48,
-    paddingVertical: 5,
-    paddingHorizontal: 9,
-    borderWidth: 1,
-    borderColor: colors.surface3,
-    borderRadius: 10,
-    backgroundColor: colors.background,
-  },
-  fieldTight: { paddingVertical: 3 },
-  // The open field has a 2 dp border: the padding gives one back, so the box does not grow.
-  fieldOpen: {
-    borderWidth: 2,
-    borderColor: colors.accent,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  fieldLabel: { fontSize: 11, lineHeight: 14 },
-  valueLine: { flexDirection: 'row', alignItems: 'center' },
-  value: {
-    fontFamily: fontFamilies.condensedSemiBold,
-    fontSize: 22,
-    lineHeight: 26,
-    flexShrink: 1,
-  },
-  valueTight: { fontSize: 20, lineHeight: 24 },
-  caret: { width: 2, height: 20, marginLeft: 2, backgroundColor: colors.accent },
-  unit: { marginLeft: 3, fontSize: 11 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    card: {
+      marginTop: 10,
+      paddingTop: 12,
+      paddingHorizontal: 14,
+      paddingBottom: 14,
+      borderRadius: 16,
+      backgroundColor: colors.surface1,
+    },
+    cardTight: { marginTop: 8, paddingTop: 9, paddingBottom: 11 },
+    header: { flexDirection: 'row', alignItems: 'baseline' },
+    headerRemovable: { alignItems: 'center', gap: 6 },
+    title: {
+      flex: 1,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'baseline',
+      gap: 8,
+    },
+    name: { fontSize: 20, lineHeight: 22, flexShrink: 1 },
+    nameTight: { fontSize: 19 },
+    result: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1 },
+    work: { fontSize: 24, lineHeight: 26 },
+    workTight: { fontSize: 22 },
+    workUnit: { marginLeft: 4 },
+    remove: {
+      width: 28,
+      height: 28,
+      borderRadius: 9,
+      backgroundColor: colors.surface2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    removeTight: { width: 24, height: 24, borderRadius: radius.sm },
+    pressed: { opacity: 0.8 },
+    source: { marginTop: 3 },
+    // The border is the baseline the bar grows from (mockup 15, ".simbar").
+    track: { marginTop: 8, borderLeftWidth: 1, borderLeftColor: colors.line2 },
+    bar: {
+      height: 8,
+      borderTopRightRadius: 4,
+      borderBottomRightRadius: 4,
+      backgroundColor: colors.accent,
+    },
+    fields: { flexDirection: 'row', gap: 8, marginTop: 10 },
+    fieldsTight: { marginTop: 8 },
+    field: {
+      minHeight: 48,
+      paddingVertical: 5,
+      paddingHorizontal: 9,
+      borderWidth: 1,
+      borderColor: colors.surface3,
+      borderRadius: 10,
+      backgroundColor: colors.background,
+    },
+    fieldTight: { paddingVertical: 3 },
+    // The open field has a 2 dp border: the padding gives one back, so the box does not grow.
+    fieldOpen: {
+      borderWidth: 2,
+      borderColor: colors.accent,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+    },
+    fieldLabel: { fontSize: 11, lineHeight: 14 },
+    valueLine: { flexDirection: 'row', alignItems: 'center' },
+    value: {
+      fontFamily: fontFamilies.condensedSemiBold,
+      fontSize: 22,
+      lineHeight: 26,
+      flexShrink: 1,
+    },
+    valueTight: { fontSize: 20, lineHeight: 24 },
+    caret: { width: 2, height: 20, marginLeft: 2, backgroundColor: colors.accent },
+    unit: { marginLeft: 3, fontSize: 11 },
+  });

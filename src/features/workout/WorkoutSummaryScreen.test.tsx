@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { BackHandler, StyleSheet } from 'react-native';
 
+import { createPlace } from '@/db/repositories/places';
 import {
   completeSet,
   getWorkout,
@@ -22,6 +23,7 @@ import { expectWarning } from '@/testing/toastAssertions';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 import { colors } from '@/theme/tokens';
 
+import { ACTION_CHANGE_GUARD_MS, footClock } from './useFootGuard';
 import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
 import WorkoutSummaryScreen from './WorkoutSummaryScreen';
 
@@ -747,6 +749,185 @@ describe('WorkoutSummaryScreen', () => {
       await press('Continuar');
       expect(screen.getByRole('button', { name: 'Editar exercícios' })).toBeSelected();
       expect(rowNames()).toEqual([NAMES[1], NAMES[0], NAMES[2], NAMES[3]]);
+    });
+  });
+  describe('the place of the workout', () => {
+    const openPlaces = () => fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+
+    it('shows "sem local" under the three facts, and the place of the workout when it has one', async () => {
+      await renderSummary();
+      expect(screen.getByText('Local')).toBeOnTheScreen();
+      expect(screen.getByText('sem local')).toBeOnTheScreen();
+      await screen.unmount();
+
+      const db = seededDb();
+      const place = createPlace(db, 'Smart Fit Centro');
+      const workoutId = startTestWorkout(db, { placeId: place.id });
+      await renderWithProviders(<Harness workoutId={workoutId} />, { db });
+      expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
+      expect(screen.queryByText('sem local')).not.toBeOnTheScreen();
+    });
+
+    it('changes the place of the workout in progress from the summary', async () => {
+      const { db, workoutId } = await renderSummary({
+        prepare: (database) => {
+          createPlace(database, 'Bluefit Savassi');
+        },
+      });
+      const before = getWorkout(db, workoutId);
+
+      await openPlaces();
+      await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+
+      const after = getWorkout(db, workoutId);
+      expect(after?.placeName).toBe('Bluefit Savassi');
+      expect(after).toMatchObject({
+        status: 'in_progress',
+        startedAt: before?.startedAt,
+        currentPosition: before?.currentPosition,
+      });
+      expect(screen.getByText('Local salvo')).toBeOnTheScreen();
+      expect(screen.getByText('Bluefit Savassi')).toBeOnTheScreen();
+      expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
+    });
+
+    it('takes no touch on the place while paused', async () => {
+      await renderSummary({
+        prepare: (database) => {
+          createPlace(database, 'Bluefit Savassi');
+        },
+      });
+      await press('Pausar treino');
+
+      expect(screen.queryByRole('button', { name: /^Local/ })).not.toBeOnTheScreen();
+      await fireEvent.press(
+        screen.getByRole('button', { name: /^Local/, includeHiddenElements: true }),
+      );
+
+      expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
+    });
+
+    describe('after the sheet of the places closes over the foot', () => {
+      // "Cancelar" of the sheet is drawn where the foot is: the second tap of a double tap on it
+      // must not act on the foot.
+      let now = 0;
+      beforeEach(() => {
+        now = 50_000;
+        jest.spyOn(footClock, 'now').mockImplementation(() => now);
+      });
+      afterEach(() => jest.restoreAllMocks());
+
+      const wait = (ms: number) => {
+        now += ms;
+      };
+      const everythingDone = (database: Db, id: string) => {
+        getWorkout(database, id)?.exercises.forEach((exercise) => {
+          for (const set of exercise.sets) {
+            completeSet(database, set.id, { kind: set.kind, loadGrams: 20_000, reps: 10 });
+          }
+        });
+      };
+
+      it('ignores "Continuar: …" 100 ms after "Cancelar", then lets it through', async () => {
+        await renderSummary();
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Continuar: Leg press 45°');
+        expect(mockPush).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Continuar: Leg press 45°');
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      });
+
+      it('ignores "Continuar: …" 100 ms after a place is chosen', async () => {
+        await renderSummary({
+          prepare: (database) => {
+            createPlace(database, 'Bluefit Savassi');
+          },
+        });
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+        wait(100);
+        await press('Continuar: Leg press 45°');
+        expect(mockPush).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Continuar: Leg press 45°');
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      });
+
+      it('ignores "Continuar: …" 100 ms after a new place is saved', async () => {
+        await renderSummary();
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Novo local' }));
+        await fireEvent.changeText(screen.getByLabelText('Nome do local'), 'Bluefit Savassi');
+        await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+        wait(100);
+        await press('Continuar: Leg press 45°');
+        expect(mockPush).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Continuar: Leg press 45°');
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      });
+
+      it('ignores "Encerrar treino" 100 ms after "Cancelar", then lets it through', async () => {
+        await renderSummary({ prepare: everythingDone });
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Encerrar treino');
+        expect(screen.queryByText('Encerrar o treino?')).not.toBeOnTheScreen();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Encerrar treino');
+        expect(screen.getByText('Encerrar o treino?')).toBeOnTheScreen();
+      });
+
+      it('ignores "Salvar alterações" 100 ms after "Cancelar", then lets it through', async () => {
+        const { db, workoutId } = await renderSummary();
+        await press('Editar exercícios');
+        await reorder('summary-edit-list', 0, 1);
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Salvar alterações');
+        expect(exerciseOf(db, workoutId, 0).exerciseName).toBe(NAMES[0]);
+        expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeOnTheScreen();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Salvar alterações');
+        expect(exerciseOf(db, workoutId, 0).exerciseName).toBe(NAMES[1]);
+      });
+
+      it('ignores an exercise 100 ms after "Cancelar", then lets it through', async () => {
+        await renderSummary();
+
+        await openPlaces();
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await fireEvent.press(screen.getByTestId('workout-exercise-Remada curvada com barra'));
+        expect(mockPush).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await fireEvent.press(screen.getByTestId('workout-exercise-Remada curvada com barra'));
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      });
+
+      it('works at once when no sheet was opened before', async () => {
+        await renderSummary();
+
+        await press('Continuar: Leg press 45°');
+
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      });
     });
   });
 });

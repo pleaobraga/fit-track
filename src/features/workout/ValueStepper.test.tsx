@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { StyleSheet, Text } from 'react-native';
 
 import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
+import { measureLoadLine } from '@/testing/loadLineLayout';
 import { colors } from '@/theme/tokens';
 
 import { UNIT_TEXT_INSET, UNIT_WIDTH, ValueStepper } from './ValueStepper';
@@ -281,8 +282,15 @@ it('draws the steps as one grey block of "+" over "−", each half 56 by 48, at 
     'Aumentar carga',
     'Diminuir carga',
   ]);
-  expect(within(halves[0] as never).getByText('+')).toHaveStyle({ color: colors.accent });
-  expect(within(halves[1] as never).getByText('−')).toHaveStyle({ color: colors.accent });
+  const [increase, decrease] = halves;
+  expect(within(screen.getByLabelText('Aumentar carga')).getByText('+')).toHaveStyle({
+    color: colors.accent,
+  });
+  expect(within(screen.getByLabelText('Diminuir carga')).getByText('−')).toHaveStyle({
+    color: colors.accent,
+  });
+  expect(increase).toBe(screen.getByLabelText('Aumentar carga'));
+  expect(decrease).toBe(screen.getByLabelText('Diminuir carga'));
   expect(screen.getByTestId('load-steps-line')).toHaveStyle({
     height: 1,
     backgroundColor: colors.line3,
@@ -690,6 +698,14 @@ describe('the difference to last time', () => {
     expect(within(screen.getByTestId('seconds-diff')).getByText('0:05')).toBeOnTheScreen();
   });
 
+  it('keeps the difference at its drawn size when the system font grows', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} diff={up} />);
+    expect(within(screen.getByTestId('load-diff')).getByText('1 kg')).toHaveProp(
+      'maxFontSizeMultiplier',
+      1,
+    );
+  });
+
   it('keeps the unit column where it is, whatever the difference', async () => {
     await render(<ValueStepper mode="reps" value={10} {...timeProps} diff={up} />);
     expect(screen.getByTestId('reps-unit')).toHaveStyle({ width: UNIT_WIDTH });
@@ -712,16 +728,11 @@ describe('the line under the load', () => {
   const layout = (width: number, height = 20, x = 0) => ({
     nativeEvent: { layout: { x, y: 0, width, height } },
   });
-  /** The measures of the card at 360 dp: a 224 wide box, the unit column from 160, "kg" 12 in, 19 wide. */
-  async function measure(numberWidth: number, lineWidth: number) {
-    await fireEvent(screen.getByTestId('load-unit'), 'layout', layout(64, 56, 160));
-    await fireEvent(screen.getByTestId('load-unit-text'), 'layout', layout(19, 22, 12));
-    await fireEvent(screen.getByTestId('load-digits'), 'layout', layout(numberWidth, 54));
-    await fireEvent(screen.getByTestId('load-line'), 'layout', layout(lineWidth));
-  }
+  const measure = measureLoadLine;
 
   it('sits under the value, inside the group the step block centres on', async () => {
     await render(<ValueStepper mode="load" value={14000} {...timeProps} under={line} />);
+    await measure(34, 100);
     expect(screen.getByText('linha')).toBeOnTheScreen();
     const group = screen.getByTestId('load-group');
     expect(within(group).getByTestId('load-value')).toBeOnTheScreen();
@@ -735,20 +746,66 @@ describe('the line under the load', () => {
     await render(<ValueStepper mode="load" value={14000} {...timeProps} under={line} />);
     await measure(34, 100);
     // The centred line would end at 193; "kg" ends at 160 + 12 + 19 = 191, so it ends there.
-    expect(screen.getByTestId('load-line')).toHaveStyle({ marginLeft: 91 });
+    expect(screen.getByTestId('load-line')).toHaveStyle({ transform: [{ translateX: 91 }] });
   });
 
   it('centres a wide number’s line under it', async () => {
     await render(<ValueStepper mode="load" value={102500} {...timeProps} under={line} />);
     await measure(85, 80);
-    expect(screen.getByTestId('load-line')).toHaveStyle({ marginLeft: 77.5 });
+    expect(screen.getByTestId('load-line')).toHaveStyle({ transform: [{ translateX: 77.5 }] });
   });
 
   it('moves with the number as it changes width', async () => {
     await render(<ValueStepper mode="load" value={102500} {...timeProps} under={line} />);
     await measure(85, 80);
     await fireEvent(screen.getByTestId('load-digits'), 'layout', layout(34, 54));
-    expect(screen.getByTestId('load-line')).toHaveStyle({ marginLeft: 103 });
+    expect(screen.getByTestId('load-line')).toHaveStyle({ transform: [{ translateX: 103 }] });
+  });
+
+  it('places the line by a translation, never by a margin that would change its width', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} under={line} />);
+    await measure(34, 100);
+    const style = StyleSheet.flatten(screen.getByTestId('load-line').props.style);
+    expect(style).not.toHaveProperty('marginLeft');
+    expect(style).not.toHaveProperty('left');
+    expect(style).not.toHaveProperty('paddingLeft');
+    expect(style.transform).toEqual([{ translateX: 91 }]);
+    // A wider line, measured after the move, is placed again without any margin appearing.
+    await fireEvent(screen.getByTestId('load-line'), 'layout', layout(150));
+    const wider = StyleSheet.flatten(screen.getByTestId('load-line').props.style);
+    expect(wider).not.toHaveProperty('marginLeft');
+    expect(wider.transform).toEqual([{ translateX: 41 }]);
+  });
+
+  it('keeps the right edge of the line inside the end of "kg", so it never reaches the step block', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} under={line} />);
+    for (const [numberWidth, lineWidth] of [
+      [34, 100],
+      [34, 191],
+      [85, 80],
+      [85, 150],
+    ] as const) {
+      await measure(numberWidth, lineWidth);
+      const style = StyleSheet.flatten(screen.getByTestId('load-line').props.style);
+      const [move] = style.transform as [{ translateX: number }];
+      expect(move.translateX).toBeGreaterThanOrEqual(0);
+      expect(move.translateX + lineWidth).toBeLessThanOrEqual(191);
+    }
+  });
+
+  it('hides the line from the eye and the screen reader until it is measured', async () => {
+    await render(<ValueStepper mode="load" value={14000} {...timeProps} under={line} />);
+    const hiddenLine = screen.getByTestId('load-line', { includeHiddenElements: true });
+    expect(screen.queryByText('linha')).toBeNull();
+    expect(hiddenLine).toHaveStyle({ opacity: 0 });
+    expect(hiddenLine.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(hiddenLine.props.accessibilityElementsHidden).toBe(true);
+
+    await measure(34, 100);
+    const shown = screen.getByTestId('load-line');
+    expect(StyleSheet.flatten(shown.props.style)).not.toHaveProperty('opacity');
+    expect(shown.props.importantForAccessibility).toBe('auto');
+    expect(shown.props.accessibilityElementsHidden).toBe(false);
   });
 
   it('never lets the line grow past the end of "kg"', async () => {

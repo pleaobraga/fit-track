@@ -6,19 +6,20 @@ import {
   formatSetTime,
   MAX_SET_SECONDS,
   MIN_SET_SECONDS,
+  spokenSetTime,
   TIME_STEP_SECONDS,
 } from '@/domain/measure';
 import { colors, fontFamilies, radius, typography } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
-import type { PadMode } from './numberPadInput';
+import { clockFromDigits, type PadMode } from './numberPadInput';
 
 type Props = {
   mode: PadMode;
   value: number | null; // grams, reps or seconds
   stepGrams: number; // used in 'load' mode; the reps step is 1 and the seconds step is 5
-  editingText: string | null; // not null while the number pad is open for this field
+  editingText: string | null; // not null while the number pad is open for this field; for a time, the digits typed
   onChange: (value: number) => void;
   onPressValue: () => void;
   /** Makes the unit of 'reps' and 'seconds' a selector that opens the choice of measure. */
@@ -33,7 +34,7 @@ const MINUS = '−';
 const UNIT_HIT_SLOP = 8;
 
 /**
- * Width of the unit column ("kg", "reps ▾", "s ▾") after the number, left padding included. It
+ * Width of the unit column ("kg", "reps ▾", "min ▾") after the number, left padding included. It
  * fits the widest unit, the "reps" selector, and is the same in every row, with a selector or
  * not, so the digits of all rows end at the same x and the units start at the same x.
  */
@@ -60,28 +61,34 @@ type Words = { noun: string; title: string; unit: string; color: string };
 const WORDS: Record<PadMode, Words> = {
   load: { noun: 'carga', title: 'Carga', unit: 'kg', color: colors.text },
   reps: { noun: 'repetições', title: 'Repetições', unit: 'reps', color: colors.reps },
-  seconds: { noun: 'tempo', title: 'Tempo', unit: 's', color: colors.text },
+  seconds: { noun: 'tempo', title: 'Tempo', unit: 'min', color: colors.text },
 };
 
 function shownOf(mode: PadMode, value: number | null): string {
   if (value === null) return '–';
+  if (mode === 'seconds') return formatSetTime(value);
   return mode === 'load' ? formatLoad(value) : String(value);
+}
+
+/** The number typed on the pad as the field shows it: a time is the clock its digits read. */
+function typedOf(mode: PadMode, text: string): string {
+  return mode === 'seconds' ? clockFromDigits(text) : text;
 }
 
 function spokenOf(mode: PadMode, value: number | null): string {
   if (value === null) return 'sem valor';
   if (mode === 'load') return `${formatLoad(value)} kg`;
-  return mode === 'seconds' ? formatSetTime(value) : String(value);
+  return mode === 'seconds' ? spokenSetTime(value) : String(value);
 }
 
-type UnitSelectorProps = { unit: 'reps' | 's'; onPress: () => void };
+type UnitSelectorProps = { unit: 'reps' | 'min'; onPress: () => void };
 
 /** The unit beside a number as a button with a chevron: it opens the choice of measure. */
 export function UnitSelector({ unit, onPress }: UnitSelectorProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Medida desta série: ${unit === 's' ? 'tempo' : 'repetições'}`}
+      accessibilityLabel={`Medida desta série: ${unit === 'min' ? 'tempo' : 'repetições'}`}
       onPress={onPress}
       hitSlop={UNIT_HIT_SLOP}
       style={({ pressed }) => [styles.selector, pressed && styles.pressed]}
@@ -150,7 +157,7 @@ export function ValueStepper({
           minimumFontScale={0.8}
           style={[styles.numberText, { color }]}
         >
-          {editing ? editingText : shown}
+          {editing ? typedOf(mode, editingText) : shown}
         </Text>
         {editing ? <View style={styles.caret} /> : null}
       </View>
@@ -159,7 +166,7 @@ export function ValueStepper({
   const unitColumn = (
     <View testID={`${mode}-unit`} style={styles.unitColumn}>
       {selector ? (
-        <UnitSelector unit={mode === 'seconds' ? 's' : 'reps'} onPress={onPressUnit} />
+        <UnitSelector unit={mode === 'seconds' ? 'min' : 'reps'} onPress={onPressUnit} />
       ) : (
         <AppText variant="label" color={colors.textMuted} style={styles.plainUnit}>
           {unit}

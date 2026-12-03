@@ -39,7 +39,13 @@ import { exerciseMenuOptions, type ExerciseMenuAction } from './exerciseMenu';
 import { footAction } from './footAction';
 import { LogSetFoot } from './LogSetFoot';
 import { NumberPad } from './NumberPad';
-import { parsePadValue, pressKey, type PadKey, type PadMode } from './numberPadInput';
+import {
+  digitsFromSeconds,
+  parsePadValue,
+  pressKey,
+  type PadKey,
+  type PadMode,
+} from './numberPadInput';
 import { PlateBar, type PlateAnchor } from './PlateBar';
 import { RemoveSetOverlay } from './RemoveSetOverlay';
 import { kindColor, SetCard, type Editing } from './SetCard';
@@ -56,14 +62,15 @@ const SCREEN = 'Registrar série';
 /** How the sheet of "Como medir esta série" names the two measures. */
 const MEASURE_OPTIONS: Option<Measure>[] = [
   { value: 'reps', label: 'Repetições', icon: 'repeat' },
-  { value: 'time', label: 'Tempo (segundos)', icon: 'clock' },
+  { value: 'time', label: 'Tempo', icon: 'clock' },
 ];
 
 /** The number pad open for one field: what is typed, and whether the next key starts it over. */
 type Pad = { field: PadMode; text: string; fresh: boolean };
 
-/** A number as the pad shows it: "62,5" for a load, whole digits for repetitions. */
+/** A number as the pad holds it: "62,5" for a load, whole digits for repetitions, the digits that type the clock for a time (62 s is "102"). */
 function padText(field: PadMode, value: number): string {
+  if (field === 'seconds') return digitsFromSeconds(value);
   return field === 'load' ? formatLoad(value) : String(value);
 }
 

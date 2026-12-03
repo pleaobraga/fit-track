@@ -20,6 +20,12 @@ it('uses the approved palette', () => {
   expect(colors.danger).toBe('#F08A7B');
 });
 
+it('adds the strong red of the "Tirar" swipe area, with the white written on it', () => {
+  expect(colors.dangerStrong).toBe('#C8403C');
+  expect(colors.onDangerStrong).toBe('#FFFFFF');
+  expect(colors.danger).toBe('#F08A7B');
+});
+
 it('adds the up green token, the only green of the app', () => {
   expect(colors.up).toBe('#5FD4A8');
 });

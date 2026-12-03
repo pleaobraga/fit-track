@@ -67,15 +67,20 @@ export function ExerciseRow({
       }}
       renderRightActions={() => (
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Tirar"
+          // Closed, the area is only paint: no label, no role, not a focus stop. Besides the two
+          // hiding props, which a tool that lists the views Android calls unimportant (a
+          // uiautomator dump without `--compressed`) does not honour, it has no name to list.
+          accessible={open}
+          focusable={open}
+          accessibilityRole={open ? 'button' : undefined}
+          accessibilityLabel={open ? 'Tirar' : undefined}
           accessibilityElementsHidden={!open}
           importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
           onPress={remove}
           style={styles.removeArea}
         >
-          <Icon name="trash" size={18} color={colors.background} />
-          <AppText variant="label" color={colors.background}>
+          <Icon name="trash" size={18} color={colors.onDangerStrong} testID="remove-icon" />
+          <AppText variant="label" color={colors.onDangerStrong}>
             Tirar
           </AppText>
         </Pressable>
@@ -137,7 +142,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerStrong,
   },
   handle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   content: {

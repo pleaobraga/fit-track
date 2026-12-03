@@ -49,7 +49,7 @@ export function WorkoutPlaceField({ workout, screen, onOpenChange }: Props): Rea
 
   return (
     <>
-      <Fact label="Local" icon="map-pin" onPress={() => setOpen(true)}>
+      <Fact label="Local" icon="map-pin" onPress={() => setOpen(true)} numberOfLines={1}>
         {placeLabel(workout.placeName)}
       </Fact>
       <PlacePicker

@@ -59,6 +59,14 @@ describe('WorkoutPlaceField', () => {
     expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
   });
 
+  it('keeps a 40-character name on one line, cut with an ellipsis', async () => {
+    const name = 'Academia do Bairro Alto da Boa Vista Sul';
+    expect(name).toHaveLength(40);
+    await renderField(name);
+
+    expect(screen.getByText(name).props.numberOfLines).toBe(1);
+  });
+
   it('says "sem local" for a workout without a place', async () => {
     await renderField();
     expect(screen.getByText('Local')).toBeOnTheScreen();

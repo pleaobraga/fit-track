@@ -4,7 +4,8 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { unarchiveRoutine, type RoutineListItem } from '@/db/repositories/routines';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, radius, spacing, typography } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
@@ -16,6 +17,8 @@ import { RoutineGroups } from './RoutineGroups';
 import { notifyRoutinesChanged, useRoutines } from './useRoutines';
 
 export default function ArchivedRoutinesScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
@@ -88,31 +91,32 @@ export default function ArchivedRoutinesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  listContent: { paddingBottom: spacing.xl },
-  // Mockup: 16 radius for the card (the closest token is used).
-  card: {
-    marginTop: 10,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface1,
-  },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  nameTarget: { flex: 1, minHeight: 44, justifyContent: 'center' },
-  name: { fontSize: 26, lineHeight: typography.title.lineHeight - 8 },
-  restore: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.accent,
-  },
-  pressed: { opacity: 0.8 },
-  when: { marginTop: 10 },
-  hint: { marginTop: spacing.lg },
-  empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    listContent: { paddingBottom: spacing.xl },
+    // Mockup: 16 radius for the card (the closest token is used).
+    card: {
+      marginTop: 10,
+      paddingVertical: 14,
+      paddingHorizontal: spacing.lg,
+      borderRadius: radius.xl,
+      backgroundColor: colors.surface1,
+    },
+    top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    nameTarget: { flex: 1, minHeight: 44, justifyContent: 'center' },
+    name: { fontSize: 26, lineHeight: typography.title.lineHeight - 8 },
+    restore: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.accent,
+    },
+    pressed: { opacity: 0.8 },
+    when: { marginTop: 10 },
+    hint: { marginTop: spacing.lg },
+    empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
+  });

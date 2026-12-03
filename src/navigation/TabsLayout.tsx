@@ -2,7 +2,8 @@ import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fontFamilies } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { fontFamilies } from '@/theme/tokens';
 import { Icon, type IconName } from '@/ui/Icon';
 import { TAB_BAR_HEIGHT } from '@/ui/layout';
 
@@ -19,6 +20,7 @@ const tabs: { name: string; title: string; icon: IconName }[] = [
 /** The five tabs of the app, styled after the mockups' tab bar. */
 export default function TabsLayout() {
   const { bottom } = useSafeAreaInsets();
+  const colors = useColors();
   return (
     <Tabs
       screenOptions={{

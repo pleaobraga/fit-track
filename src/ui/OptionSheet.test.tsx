@@ -84,7 +84,9 @@ describe('OptionSheet', () => {
     const row = screen.getByRole('switch', { name: 'Comparar com a última vez' });
     expect(row).toBeChecked();
     expect(within(row).getByTestId('option-icon-history', hidden)).toBeOnTheScreen();
-    expect(within(row).getByTestId('switch-track')).toHaveStyle({ backgroundColor: colors.accent });
+    expect(within(row).getByTestId('switch-track')).toHaveStyle({
+      backgroundColor: colors.accentFill,
+    });
     // The other rows stay plain actions, and nothing is a radio.
     expect(screen.getByRole('button', { name: 'Trocar exercício' })).toBeOnTheScreen();
     expect(screen.queryByRole('radio')).not.toBeOnTheScreen();

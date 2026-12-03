@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
@@ -28,6 +29,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Modal
       visible={visible}
@@ -67,19 +70,20 @@ export function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  // The dim layer is the background color at partial opacity, so no color literal is needed.
-  dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.62 },
-  sheet: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: 22,
-    paddingBottom: 26,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: colors.surface1,
-  },
-  title: { fontSize: 28, lineHeight: 32 },
-  message: { marginTop: 10 },
-  actions: { gap: 10, marginTop: spacing.lg },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    root: { flex: 1, justifyContent: 'flex-end' },
+    // The dim layer is the background color at partial opacity, so no color literal is needed.
+    dim: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.62 },
+    sheet: {
+      paddingHorizontal: spacing.xl,
+      paddingTop: 22,
+      paddingBottom: 26,
+      borderTopLeftRadius: radius.sheet,
+      borderTopRightRadius: radius.sheet,
+      backgroundColor: colors.surface1,
+    },
+    title: { fontSize: 28, lineHeight: 32 },
+    message: { marginTop: 10 },
+    actions: { gap: 10, marginTop: spacing.lg },
+  });

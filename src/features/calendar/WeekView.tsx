@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
 import { shortWeekday } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -23,9 +24,10 @@ function dayNumber(iso: string): string {
   return String(Number(iso.slice(8, 10)));
 }
 
-function Detail({ children, color = colors.textMuted }: { children: string; color?: string }) {
+function Detail({ children, color }: { children: string; color?: string }) {
+  const colors = useColors();
   return (
-    <AppText variant="caption" color={color}>
+    <AppText variant="caption" color={color ?? colors.textMuted}>
       {children}
     </AppText>
   );
@@ -33,6 +35,8 @@ function Detail({ children, color = colors.textMuted }: { children: string; colo
 
 /** The detail line of a workout: its time text, then (when it has one) the place, on the same line. */
 function WorkoutDetail({ entry }: { entry: WorkoutEntry }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const minutes = entry.timesKnown ? formatMinutes(entry.durationMs / SECOND_MS) : null;
   let time: ReactNode = null;
   if (entry.status === 'incomplete') {
@@ -68,6 +72,8 @@ function WorkoutDetail({ entry }: { entry: WorkoutEntry }) {
 }
 
 function EntryContent({ entry, isToday }: { entry: DayEntry; isToday: boolean }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.entry}>
       <View style={styles.entryText}>
@@ -94,6 +100,8 @@ function EntryContent({ entry, isToday }: { entry: DayEntry; isToday: boolean })
 }
 
 function Rest() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.rest}>
       <View testID="rest-icon">
@@ -111,6 +119,8 @@ function Rest() {
  * each workout of the day, its title, a detail line and its mark; or the rest. Today is highlighted.
  */
 export function WeekView({ days, today, onPressDay }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.week}>
       {days.map((day, index) => {
@@ -151,36 +161,37 @@ export function WeekView({ days, today, onPressDay }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  week: {
-    marginTop: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.line2,
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-  },
-  row: { flexDirection: 'row', minHeight: 56, backgroundColor: 'transparent' },
-  rowSeparator: { borderTopWidth: 1, borderTopColor: colors.line1 },
-  today: { backgroundColor: colors.surface1 },
-  date: {
-    width: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRightWidth: 1,
-    borderRightColor: colors.line1,
-  },
-  content: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.md, gap: spacing.sm },
-  entry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  entryText: { flex: 1 },
-  detail: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  // The time text never shrinks; the place takes what is left and is cut with an ellipsis.
-  workoutDetail: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  time: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
-  place: { flexShrink: 1 },
-  rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    week: {
+      marginTop: spacing.md,
+      borderWidth: 1,
+      borderColor: colors.line2,
+      borderRadius: radius.xl,
+      overflow: 'hidden',
+    },
+    row: { flexDirection: 'row', minHeight: 56, backgroundColor: 'transparent' },
+    rowSeparator: { borderTopWidth: 1, borderTopColor: colors.line1 },
+    today: { backgroundColor: colors.surface1 },
+    date: {
+      width: 52,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRightWidth: 1,
+      borderRightColor: colors.line1,
+    },
+    content: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.md, gap: spacing.sm },
+    entry: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    entryText: { flex: 1 },
+    detail: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    // The time text never shrinks; the place takes what is left and is cut with an ellipsis.
+    workoutDetail: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+    time: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
+    place: { flexShrink: 1 },
+    rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  });

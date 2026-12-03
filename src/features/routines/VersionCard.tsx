@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { RoutineVersionItem } from '@/db/repositories/routines';
 import { formatDateTime } from '@/domain/dates';
 import type { RoutineDraft } from '@/domain/routines/types';
-import { colors, fontFamilies, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { RoutineSnapshot } from './RoutineSnapshot';
@@ -17,6 +18,8 @@ type Props = {
 
 /** One saved version: number, date and time, what changed, and the routine itself once opened. */
 export function VersionCard({ item, opened, onPress }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
       <Pressable
@@ -51,12 +54,13 @@ export function VersionCard({ item, opened, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.line1 },
-  header: { minHeight: 44, gap: 5 },
-  pressed: { opacity: 0.8 },
-  line: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  name: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  version: { fontSize: 20, lineHeight: 24 },
-  sentence: { fontFamily: fontFamilies.regular, lineHeight: 19 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    card: { paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.line1 },
+    header: { minHeight: 44, gap: 5 },
+    pressed: { opacity: 0.8 },
+    line: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+    name: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+    version: { fontSize: 20, lineHeight: 24 },
+    sentence: { fontFamily: fontFamilies.regular, lineHeight: 19 },
+  });

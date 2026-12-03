@@ -22,7 +22,8 @@ import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { WorkoutPlaceField } from '@/features/places/WorkoutPlaceField';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -51,6 +52,8 @@ function setOfTheTurn(exercise: WorkoutExercise): string | null {
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.fact}>
       <AppText variant="caption" color={colors.textSecondary}>
@@ -72,6 +75,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
  * the pencil off, or going back, drops the draft; so does the summary gaining focus again.
  */
 export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   const now = useNow(CLOCK_REFRESH_MS);
@@ -369,24 +374,25 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   );
 }
 
-const styles = StyleSheet.create({
-  title: { marginTop: spacing.md },
-  facts: {
-    flexDirection: 'row',
-    gap: spacing.xxl,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  fact: { gap: 2 },
-  // Under the three facts, with the same bottom border: the four do not fit in a row of 360 dp.
-  place: {
-    paddingVertical: spacing.xs,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  list: { flex: 1 },
-  listContent: { paddingBottom: spacing.lg },
-  add: { marginTop: spacing.lg, alignItems: 'flex-start' },
-  footer: { paddingTop: spacing.md },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    title: { marginTop: spacing.md },
+    facts: {
+      flexDirection: 'row',
+      gap: spacing.xxl,
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    fact: { gap: 2 },
+    // Under the three facts, with the same bottom border: the four do not fit in a row of 360 dp.
+    place: {
+      paddingVertical: spacing.xs,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    list: { flex: 1 },
+    listContent: { paddingBottom: spacing.lg },
+    add: { marginTop: spacing.lg, alignItems: 'flex-start' },
+    footer: { paddingTop: spacing.md },
+  });

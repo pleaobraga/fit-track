@@ -16,7 +16,8 @@ import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { HeaderButton } from '@/ui/HeaderButton';
@@ -67,6 +68,7 @@ function groupInput(choice: GroupChoice, newGroupName: string): SaveExerciseInpu
 }
 
 export function ExerciseForm({ groups, exercise, initialName }: Props) {
+  const colors = useColors();
   const db = useDb();
   const router = useRouter();
   const toast = useToast();

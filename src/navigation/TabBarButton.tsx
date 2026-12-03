@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { BottomTabBarButtonProps } from 'expo-router/js-tabs';
 
-import { colors } from '@/theme/tokens';
+import { useThemedStyles } from '@/theme/ThemeProvider';
+import type { ColorPalette } from '@/theme/tokens';
 
 /**
  * One tab of the bottom bar. The tab in use gets the accent bar along the top edge, as in the
@@ -10,6 +11,7 @@ import { colors } from '@/theme/tokens';
 export function TabBarButton(props: BottomTabBarButtonProps) {
   const { children, onPress, onLongPress, testID, style, role } = props;
   const selected = props['aria-selected'] === true;
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       role={role}
@@ -26,16 +28,17 @@ export function TabBarButton(props: BottomTabBarButtonProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  tab: { paddingTop: 10 },
-  indicator: {
-    position: 'absolute',
-    top: 0,
-    alignSelf: 'center',
-    width: 24,
-    height: 3,
-    borderBottomLeftRadius: 2,
-    borderBottomRightRadius: 2,
-    backgroundColor: colors.accent,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    tab: { paddingTop: 10 },
+    indicator: {
+      position: 'absolute',
+      top: 0,
+      alignSelf: 'center',
+      width: 24,
+      height: 3,
+      borderBottomLeftRadius: 2,
+      borderBottomRightRadius: 2,
+      backgroundColor: colors.accent,
+    },
+  });

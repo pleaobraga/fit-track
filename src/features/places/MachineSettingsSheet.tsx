@@ -14,7 +14,8 @@ import {
   type ShownSettings,
 } from '@/domain/machineSettings';
 import { useFootGuard } from '@/features/workout/useFootGuard';
-import { colors, fontFamilies, radius, spacing, typography } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -53,6 +54,8 @@ type FieldProps = {
 
 /** A field with the border and the background of the app's text fields, yellow with the cursor. */
 function Field({ centered = false, ...rest }: FieldProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
   return (
     <TextInput
@@ -80,6 +83,8 @@ type RowProps = {
 
 /** One setting while editing: the name, the value and the X (or a space where the X would be). */
 function EditRow({ draft, onName, onValue, onRemove }: RowProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.editRow}>
       {draft.fixedName ? (
@@ -126,6 +131,8 @@ type BodyProps = Pick<Props, 'exerciseName' | 'placeName' | 'shown' | 'onSave' |
 
 /** Mounted each time the sheet opens: it starts from the list shown then. */
 function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   // Whether "Cancelar" leaves the sheet: only while it is still on the fields it opened on. A save that
   // went through ends that.
   const [startedOnFields, setStartedOnFields] = useState(() => !hasSomethingToRead(shown));
@@ -283,6 +290,7 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
  * when the list saved is empty, closes unless `shown` says the place was left empty on purpose.
  */
 export function MachineSettingsSheet({ visible, onClose, ...body }: Props): ReactElement {
+  const styles = useThemedStyles(createStyles);
   // The app root provides the insets; without them (tests) the sheet has no extra room below.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const keyboardHeight = useKeyboardHeight();
@@ -311,77 +319,78 @@ export function MachineSettingsSheet({ visible, onClose, ...body }: Props): Reac
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    maxHeight: '90%',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: colors.surface1,
-  },
-  subtitle: { marginTop: spacing.xs, marginBottom: spacing.sm },
-  // Takes the room the buttons leave and scrolls inside it.
-  list: { flexGrow: 0, flexShrink: 1 },
-  readRow: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  readName: { flex: 1 },
-  readValue: {
-    fontFamily: fontFamilies.semiBold,
-    flexShrink: 0,
-    maxWidth: '50%',
-    textAlign: 'right',
-  },
-  fromDefault: { marginTop: spacing.md },
-  fromDefaultLead: { fontFamily: fontFamilies.semiBold },
-  empty: { paddingVertical: spacing.md },
-  rows: { gap: spacing.sm },
-  editRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  fixedName: { flex: 1 },
-  field: {
-    ...typography.body,
-    height: 48,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.surface3,
-    backgroundColor: colors.surface1,
-    color: colors.text,
-  },
-  nameField: { flex: 1 },
-  valueField: { width: 86, textAlign: 'center' },
-  focused: { borderColor: colors.accent },
-  // 40 wide inside the row (a touch outside the list's content is not delivered), the icon where it was: at
-  // the right, 4 in from the edge.
-  remove: {
-    width: 40,
-    height: 48,
-    paddingRight: spacing.xs,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  add: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  buttons: { flexDirection: 'row', gap: spacing.md },
-  // Reading: the list ends and the buttons follow. Editing: more room, after "Adicionar ajuste".
-  buttonsAfterList: { marginTop: spacing.lg },
-  buttonsAfterRows: { marginTop: spacing.xl },
-  cell: { flex: 1 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
+    sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      maxHeight: '90%',
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.xl,
+      borderTopLeftRadius: radius.sheet,
+      borderTopRightRadius: radius.sheet,
+      backgroundColor: colors.surface1,
+    },
+    subtitle: { marginTop: spacing.xs, marginBottom: spacing.sm },
+    // Takes the room the buttons leave and scrolls inside it.
+    list: { flexGrow: 0, flexShrink: 1 },
+    readRow: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    readName: { flex: 1 },
+    readValue: {
+      fontFamily: fontFamilies.semiBold,
+      flexShrink: 0,
+      maxWidth: '50%',
+      textAlign: 'right',
+    },
+    fromDefault: { marginTop: spacing.md },
+    fromDefaultLead: { fontFamily: fontFamilies.semiBold },
+    empty: { paddingVertical: spacing.md },
+    rows: { gap: spacing.sm },
+    editRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    fixedName: { flex: 1 },
+    field: {
+      ...typography.body,
+      height: 48,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.surface3,
+      backgroundColor: colors.surface1,
+      color: colors.text,
+    },
+    nameField: { flex: 1 },
+    valueField: { width: 86, textAlign: 'center' },
+    focused: { borderColor: colors.accent },
+    // 40 wide inside the row (a touch outside the list's content is not delivered), the icon where it was: at
+    // the right, 4 in from the edge.
+    remove: {
+      width: 40,
+      height: 48,
+      paddingRight: spacing.xs,
+      alignItems: 'flex-end',
+      justifyContent: 'center',
+    },
+    add: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    buttons: { flexDirection: 'row', gap: spacing.md },
+    // Reading: the list ends and the buttons follow. Editing: more room, after "Adicionar ajuste".
+    buttonsAfterList: { marginTop: spacing.lg },
+    buttonsAfterRows: { marginTop: spacing.xl },
+    cell: { flex: 1 },
+  });

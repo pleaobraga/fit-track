@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
 import { TIME_STEP_SECONDS } from '@/domain/measure';
-import { colors, fontFamilies, radius, spacing, typography } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -46,6 +47,8 @@ type StepButtonProps = {
 };
 
 function StepButton({ sign, text, label, disabled, onPress }: StepButtonProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -78,6 +81,8 @@ export function ValueEditScreen({
   onConfirm,
   onBack,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { min, max, step } = limitsOf(field, stepGrams);
   const { noun, title, unit } = WORDS[field];
   // The figure is one thing to a screen reader, and says the number as it stands.
@@ -145,44 +150,51 @@ export function ValueEditScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  back: {
-    width: 44,
-    height: 44,
-    marginTop: spacing.sm,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.line2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { backgroundColor: colors.surface2 },
-  // The room above the pad, with the number and its buttons on its middle.
-  room: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  step: {
-    width: 76,
-    height: 64,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: { opacity: 0.4 },
-  stepText: { fontFamily: fontFamilies.semiBold, fontSize: 20, lineHeight: 24 },
-  figure: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    minWidth: 0,
-    paddingHorizontal: spacing.xs,
-  },
-  numberBox: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
-  number: { ...typography.title, fontSize: 64, lineHeight: 72, color: colors.text, flexShrink: 1 },
-  caret: { width: 3, height: 48, marginLeft: 4, backgroundColor: colors.accent },
-  unit: { fontFamily: fontFamilies.medium, fontSize: 20, lineHeight: 24 },
-  // The pad runs to the edges of the screen, outside the padding of the screen itself.
-  pad: { marginHorizontal: -spacing.xl, marginBottom: -spacing.xl },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    screen: { flex: 1 },
+    back: {
+      width: 44,
+      height: 44,
+      marginTop: spacing.sm,
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      borderColor: colors.line2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pressed: { backgroundColor: colors.surface2 },
+    // The room above the pad, with the number and its buttons on its middle.
+    room: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    step: {
+      width: 76,
+      height: 64,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    disabled: { opacity: 0.4 },
+    stepText: { fontFamily: fontFamilies.semiBold, fontSize: 20, lineHeight: 24 },
+    figure: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      minWidth: 0,
+      paddingHorizontal: spacing.xs,
+    },
+    numberBox: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
+    number: {
+      ...typography.title,
+      fontSize: 64,
+      lineHeight: 72,
+      color: colors.text,
+      flexShrink: 1,
+    },
+    caret: { width: 3, height: 48, marginLeft: 4, backgroundColor: colors.accent },
+    unit: { fontFamily: fontFamilies.medium, fontSize: 20, lineHeight: 24 },
+    // The pad runs to the edges of the screen, outside the padding of the screen itself.
+    pad: { marginHorizontal: -spacing.xl, marginBottom: -spacing.xl },
+  });

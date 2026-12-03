@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { fontFamilies } from '@/theme/tokens';
+import { colors, fontFamilies } from '@/theme/tokens';
 
 import { Segmented } from './Segmented';
 
@@ -51,6 +51,29 @@ it('fills the selected option with the colour it is given', async () => {
   expect(screen.getByRole('radio', { name: 'Dias da semana' })).not.toHaveStyle({
     backgroundColor: '#5B9BF0',
   });
+});
+
+it('draws a recessed track with a surface2 selected pill and coloured text when requested', async () => {
+  await render(
+    <Segmented
+      options={options}
+      value="interval"
+      onChange={() => {}}
+      selectedTextColor={colors.accent}
+      recessed
+      low
+    />,
+  );
+  expect(groupOf('Descanso em dias')).toHaveStyle({
+    backgroundColor: colors.surface0,
+    borderWidth: 1,
+    borderColor: colors.line1,
+  });
+  expect(screen.getByRole('radio', { name: 'Descanso em dias' })).toHaveStyle({
+    backgroundColor: colors.surface2,
+  });
+  expect(screen.getByText('Descanso em dias')).toHaveStyle({ color: colors.accent });
+  expect(screen.getByText('Dias da semana')).toHaveStyle({ color: colors.textMuted });
 });
 
 it('draws a compact segmented control', async () => {

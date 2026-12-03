@@ -6,7 +6,8 @@ import { LOAD_TYPE_WORDS, type LoadType } from '@/domain/loadType';
 import { formatSetTime, type Measure } from '@/domain/measure';
 import type { SetDraft } from '@/domain/routines/types';
 import { digitsFromSeconds, secondsFromDigits } from '@/features/workout/numberPadInput';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { LoadTypeSelector } from '@/ui/LoadTypeSelector';
@@ -40,6 +41,8 @@ const MAX_CLOCK_LENGTH = 5;
  * is a valid load; while it is not, the draft stays as it was and the field shows the error.
  */
 export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemove }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   // The text the user typed in the load field, kept only for this row's own set: the screen gives
   // the row a new key whenever the exercise or the number of sets changes, which drops the text.
   const [typed, setTyped] = useState<string | null>(null);
@@ -75,11 +78,12 @@ export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemov
   const seconds = set.seconds ?? null;
   const timeText = timeDigits ?? (seconds === null ? '' : formatSetTime(seconds));
 
-  const markerColor = set.kind === 'warmup' ? colors.warmup : colors.accent;
+  const markerBackground = set.kind === 'warmup' ? colors.warmupFill : colors.accentFill;
+  const markerTextColor = set.kind === 'warmup' ? colors.onWarmup : colors.onAccent;
   return (
     <View style={styles.row}>
-      <View style={[styles.marker, { backgroundColor: markerColor }]}>
-        <AppText variant="label" color={colors.background} style={styles.markerText}>
+      <View style={[styles.marker, { backgroundColor: markerBackground }]}>
+        <AppText variant="label" color={markerTextColor} style={styles.markerText}>
           {label}
         </AppText>
       </View>
@@ -143,6 +147,8 @@ export function PlannedSetsColumns({
   loadType: LoadType;
   onPressLoadType: () => void;
 }): ReactElement {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.columns}>
       <View style={styles.markerColumn}>
@@ -173,41 +179,42 @@ export function PlannedSetsColumns({
 const MARKER_WIDTH = 100;
 const REMOVE_WIDTH = 44;
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: 7,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  marker: {
-    width: MARKER_WIDTH,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.sm,
-  },
-  markerText: { fontFamily: fontFamilies.semiBold },
-  remove: {
-    width: REMOVE_WIDTH,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-  },
-  pressed: { backgroundColor: colors.surface1 },
-  columns: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
-  },
-  markerColumn: { width: MARKER_WIDTH },
-  fieldColumn: { flex: 1, alignItems: 'center' },
-  // A column is about 76 dp wide on a 360 dp screen and the selector is a little wider than that
-  // with "Peso total": the negative margins let it take the gaps beside the column.
-  loadSelector: { marginHorizontal: -spacing.xs },
-  removeColumn: { width: REMOVE_WIDTH },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: 7,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    marker: {
+      width: MARKER_WIDTH,
+      height: 34,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.sm,
+    },
+    markerText: { fontFamily: fontFamilies.semiBold },
+    remove: {
+      width: REMOVE_WIDTH,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.md,
+    },
+    pressed: { backgroundColor: colors.surface1 },
+    columns: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.xs,
+    },
+    markerColumn: { width: MARKER_WIDTH },
+    fieldColumn: { flex: 1, alignItems: 'center' },
+    // A column is about 76 dp wide on a 360 dp screen and the selector is a little wider than that
+    // with "Peso total": the negative margins let it take the gaps beside the column.
+    loadSelector: { marginHorizontal: -spacing.xs },
+    removeColumn: { width: REMOVE_WIDTH },
+  });

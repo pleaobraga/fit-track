@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { SetKind } from '@/domain/workouts/types';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
 import { Icon } from '@/ui/Icon';
 
 export type PlateSize = 'large' | 'small' | 'mini';
@@ -54,6 +54,7 @@ type Props = {
 
 /** One set drawn as a lying-down dumbbell: two weights joined by a thin handle. */
 export function Plate({ kind, state, current, size, held = false, testID }: Props) {
+  const colors = useColors();
   const kindColor = kind === 'warmup' ? colors.warmup : colors.accent;
   const isAdd = state === 'add';
   const { width, height, weight, handle } = (isAdd ? ADD : kind === 'warmup' ? WARMUP : WORK)[size];

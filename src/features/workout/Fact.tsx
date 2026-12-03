@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
@@ -17,6 +18,7 @@ type Props = {
 
 /** One fact about a workout, such as its day or its duration: a small label with an icon, and the value under it. */
 export function Fact({ label, icon, onPress, numberOfLines, children }: Props) {
+  const colors = useColors();
   const content = (
     <>
       <View style={styles.label}>

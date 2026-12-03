@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -35,6 +36,8 @@ export function WorkoutCard({
   onPress,
   children,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const content = (
     <>
       <AppText variant="title" numberOfLines={2}>
@@ -83,16 +86,17 @@ export function WorkoutCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginTop: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface1,
-  },
-  pressed: { backgroundColor: colors.surface2 },
-  detail: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
-  place: { marginTop: spacing.xs },
-  flag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md },
-  action: { marginTop: spacing.lg },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    card: {
+      marginTop: spacing.sm,
+      padding: spacing.lg,
+      borderRadius: radius.xl,
+      backgroundColor: colors.surface1,
+    },
+    pressed: { backgroundColor: colors.surface2 },
+    detail: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
+    place: { marginTop: spacing.xs },
+    flag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md },
+    action: { marginTop: spacing.lg },
+  });

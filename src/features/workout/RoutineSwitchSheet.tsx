@@ -6,7 +6,8 @@ import { todayIsoDate } from '@/domain/dates';
 import { relativeDayLabel } from '@/domain/planning/calendar';
 import { hasCustomVariationName, variationMention } from '@/domain/workouts/titles';
 import type { StartOption } from '@/db/repositories/workoutQueries';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -47,6 +48,8 @@ export function RoutineSwitchSheet({
   onSelect,
   onClose,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   // The app root provides the insets; without them (tests) the sheet has no extra room below.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   return (
@@ -106,39 +109,40 @@ export function RoutineSwitchSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    maxHeight: '80%',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    backgroundColor: colors.surface1,
-  },
-  title: { marginBottom: spacing.sm, fontFamily: fontFamilies.condensedSemiBold },
-  option: {
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  pressed: { backgroundColor: colors.surface2 },
-  tile: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: { flex: 1, gap: 2 },
-  cancel: { marginTop: spacing.lg },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
+    sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      maxHeight: '80%',
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.xl,
+      borderTopLeftRadius: radius.sheet,
+      borderTopRightRadius: radius.sheet,
+      backgroundColor: colors.surface1,
+    },
+    title: { marginBottom: spacing.sm, fontFamily: fontFamilies.condensedSemiBold },
+    option: {
+      minHeight: 64,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    pressed: { backgroundColor: colors.surface2 },
+    tile: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    text: { flex: 1, gap: 2 },
+    cancel: { marginTop: spacing.lg },
+  });

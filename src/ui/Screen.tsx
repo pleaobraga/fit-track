@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme/tokens';
+import { useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 
 import { useKeyboardHeight } from './useKeyboardHeight';
 
@@ -21,6 +22,7 @@ const STACK_EDGES: Edge[] = ['top', 'right', 'bottom', 'left'];
 const TAB_EDGES: Edge[] = ['top', 'right', 'left'];
 
 export function Screen({ children, scroll = false, inTab = false }: Props) {
+  const styles = useThemedStyles(createStyles);
   const keyboardHeight = useKeyboardHeight();
   const keyboardOpen = !inTab && keyboardHeight > 0;
   const content = [
@@ -52,9 +54,10 @@ export function Screen({ children, scroll = false, inTab = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  fill: { flex: 1 },
-  content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
-  contentInTab: { paddingBottom: 0 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.background },
+    fill: { flex: 1 },
+    content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
+    contentInTab: { paddingBottom: 0 },
+  });

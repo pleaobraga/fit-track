@@ -1,13 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ordinal } from '@/domain/analysis/position';
-import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { fontFamilies, radius } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 type Props = { position: number; changed?: boolean };
 
 /** The position an exercise was done in, "1º"; darker when the row is one whose position changed (mockup 29, ".p"). */
 export function PositionChip({ position, changed = false }: Props) {
+  const colors = useColors();
   return (
     <View
       testID="position-chip"

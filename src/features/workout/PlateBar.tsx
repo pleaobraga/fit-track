@@ -17,7 +17,8 @@ import { workLoadGrams, type LoadType } from '@/domain/loadType';
 import { formatSetTime, type Measure } from '@/domain/measure';
 import type { LastValues } from '@/domain/workouts/prefill';
 import type { SetKind } from '@/domain/workouts/types';
-import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { Plate } from './Plate';
@@ -82,13 +83,18 @@ const HINT_GAP = 10;
 const REMOVE_ACTION = 'remove';
 const REMOVE_ACTIONS = [{ name: REMOVE_ACTION, label: 'Remover série' }];
 
-function kindColor(kind: SetKind): string {
+function kindColor(kind: SetKind, colors: ColorPalette): string {
   return kind === 'warmup' ? colors.warmup : colors.accent;
 }
 
 type Cell = { text: string; color: string; strong: boolean };
 
-function valueCell(text: string | null, color: string, strong: boolean): Cell {
+function valueCell(
+  text: string | null,
+  color: string,
+  strong: boolean,
+  colors: ColorPalette,
+): Cell {
   return text === null
     ? { text: DASH, color: colors.textFaint, strong: false }
     : { text, color, strong };
@@ -106,12 +112,17 @@ function measureText(values: PlateValues, measure: Measure): string | null {
 }
 
 /** Today's two cells. A set still to do is empty in the plain small table and dashed elsewhere. */
-function todayCells(item: PlateBarItem, size: Size, plain: boolean): [Cell, Cell] {
+function todayCells(
+  item: PlateBarItem,
+  size: Size,
+  plain: boolean,
+  colors: ColorPalette,
+): [Cell, Cell] {
   const { today } = item;
   if (today !== null && today !== undefined && today !== 'now') {
     return [
-      valueCell(loadText(today), colors.text, true),
-      valueCell(measureText(today, item.measure), colors.reps, true),
+      valueCell(loadText(today), colors.text, true, colors),
+      valueCell(measureText(today, item.measure), colors.reps, true, colors),
     ];
   }
   const blank = today !== 'now' && plain && size === 'small';
@@ -119,17 +130,17 @@ function todayCells(item: PlateBarItem, size: Size, plain: boolean): [Cell, Cell
   return [cell, cell];
 }
 
-function lastCells(item: PlateBarItem): [Cell, Cell] {
+function lastCells(item: PlateBarItem, colors: ColorPalette): [Cell, Cell] {
   const { last } = item;
   if (last === undefined || last === 'none') {
-    const dash = valueCell(null, colors.textFaint, false);
+    const dash = valueCell(null, colors.textFaint, false, colors);
     return [dash, dash];
   }
   // Time is compared only with time, and repetitions with repetitions: otherwise, a dash.
   const comparable = last.measure === item.measure;
   return [
-    valueCell(loadText(last), colors.textMuted, false),
-    valueCell(comparable ? measureText(last, last.measure) : null, colors.textMuted, false),
+    valueCell(loadText(last), colors.textMuted, false, colors),
+    valueCell(comparable ? measureText(last, last.measure) : null, colors.textMuted, false, colors),
   ];
 }
 
@@ -138,6 +149,7 @@ const measureName = (measure: Measure) => (measure === 'time' ? 'tempo' : 'reps'
 type CellViewProps = { cell: Cell; size: Size };
 
 function CellView({ cell, size }: CellViewProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.cell, { height: ROW_HEIGHT[size] }]}>
       <AppText
@@ -154,6 +166,7 @@ function CellView({ cell, size }: CellViewProps) {
 type HeaderCellProps = { text: string; color: string; strong: boolean; size: Size };
 
 function HeaderCell({ text, color, strong, size }: HeaderCellProps) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.cell, styles.headerCell, { height: HEADER_HEIGHT[size] }]}>
       <AppText variant="caption" color={color} style={[styles.header, strong && styles.strong]}>
@@ -172,11 +185,13 @@ type TableProps = {
 };
 
 function Table({ item, size, lastLabel, todayLabel, closesRow }: TableProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const now = item.today === 'now';
-  const headerColor = now ? kindColor(item.kind) : colors.textSecondary;
+  const headerColor = now ? kindColor(item.kind, colors) : colors.textSecondary;
   const comparison = lastLabel !== undefined;
-  const today = todayCells(item, size, !comparison);
-  const last = lastCells(item);
+  const today = todayCells(item, size, !comparison, colors);
+  const last = lastCells(item, colors);
   return (
     <View style={[styles.table, closesRow && styles.tableEnd, item.current && styles.tableCurrent]}>
       <View style={styles.tableRow}>
@@ -251,7 +266,9 @@ function Column({
   onRemove,
   testID,
 }: ColumnProps) {
-  const color = kindColor(item.kind);
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const color = kindColor(item.kind, colors);
   const plateRef = useRef<HostInstance>(null);
   const removable = item.removable === true;
   // At once, so the X can show; again, with where the plate is, once the window has measured it.
@@ -321,6 +338,8 @@ function Column({
 
 /** The labels of the two rows, fixed at the left of the comparison table. */
 function RowLabels({ size, second, testID }: { size: Size; second: string; testID: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const top = SLOT_HEIGHT[size] + LABEL_HEIGHT + TABLE_GAP;
   return (
     <View testID={testID} style={[styles.rowLabels, { paddingTop: top }]}>
@@ -349,6 +368,8 @@ type EdgeMarkProps = {
  * are beyond. It covers only that strip, so the sets in view stay clear to see and to press.
  */
 function EdgeMark({ text, side, width, markTop, testID }: EdgeMarkProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View
       testID={testID}
@@ -380,6 +401,8 @@ export function PlateBar({
   onRemoveItem,
   testID = 'plate-bar',
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const placedOnce = useRef(false);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -500,41 +523,42 @@ export function PlateBar({
   );
 }
 
-const styles = StyleSheet.create({
-  bar: { flexDirection: 'row' },
-  viewport: { flex: 1 },
-  hint: { marginTop: HINT_GAP },
-  column: { alignItems: 'stretch' },
-  slot: { alignItems: 'center', justifyContent: 'center' },
-  labelRow: { height: LABEL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 10.5, lineHeight: LABEL_HEIGHT, textAlign: 'center' },
-  strong: { fontFamily: fontFamilies.semiBold },
-  table: {
-    marginTop: TABLE_GAP,
-    borderLeftWidth: 1,
-    borderLeftColor: colors.line1,
-  },
-  tableEnd: { borderRightWidth: 1, borderRightColor: colors.line1 },
-  tableCurrent: { backgroundColor: colors.surface0 },
-  tableRow: { flexDirection: 'row' },
-  cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  headerCell: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
-  header: { fontSize: 10, lineHeight: 14 },
-  value: { fontSize: 11.5, lineHeight: 18 },
-  rowLabels: { width: ROW_LABELS_WIDTH },
-  rowLabel: { justifyContent: 'center' },
-  rowLabelText: { fontSize: 10.5, lineHeight: 16 },
-  edge: { position: 'absolute', top: 0, bottom: 0, alignItems: 'center' },
-  // The next set seen through a veil of the screen's own colour.
-  fade: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
-  mark: {
-    height: MARK_HEIGHT,
-    minWidth: MARK_HEIGHT,
-    paddingHorizontal: 5,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  markText: { fontSize: 11, lineHeight: 15 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    bar: { flexDirection: 'row' },
+    viewport: { flex: 1 },
+    hint: { marginTop: HINT_GAP },
+    column: { alignItems: 'stretch' },
+    slot: { alignItems: 'center', justifyContent: 'center' },
+    labelRow: { height: LABEL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+    label: { fontSize: 10.5, lineHeight: LABEL_HEIGHT, textAlign: 'center' },
+    strong: { fontFamily: fontFamilies.semiBold },
+    table: {
+      marginTop: TABLE_GAP,
+      borderLeftWidth: 1,
+      borderLeftColor: colors.line1,
+    },
+    tableEnd: { borderRightWidth: 1, borderRightColor: colors.line1 },
+    tableCurrent: { backgroundColor: colors.surface0 },
+    tableRow: { flexDirection: 'row' },
+    cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    headerCell: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
+    header: { fontSize: 10, lineHeight: 14 },
+    value: { fontSize: 11.5, lineHeight: 18 },
+    rowLabels: { width: ROW_LABELS_WIDTH },
+    rowLabel: { justifyContent: 'center' },
+    rowLabelText: { fontSize: 10.5, lineHeight: 16 },
+    edge: { position: 'absolute', top: 0, bottom: 0, alignItems: 'center' },
+    // The next set seen through a veil of the screen's own colour.
+    fade: { ...StyleSheet.absoluteFill, backgroundColor: colors.background, opacity: 0.6 },
+    mark: {
+      height: MARK_HEIGHT,
+      minWidth: MARK_HEIGHT,
+      paddingHorizontal: 5,
+      borderRadius: radius.full,
+      backgroundColor: colors.surface3,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    markText: { fontSize: 11, lineHeight: 15 },
+  });

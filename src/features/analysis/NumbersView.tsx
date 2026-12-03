@@ -12,7 +12,8 @@ import {
   type NumberRow,
 } from '@/domain/analysis/comparison';
 import { TIMED_SETS_NOTE } from '@/domain/analysis/work';
-import { colors } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import type { ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Segmented } from '@/ui/Segmented';
 
@@ -44,6 +45,8 @@ export function useNumberRows(evolution: Evolution, enabled = true): NumberRow[]
  * with, and the names of the columns shown (three, or two for a timed exercise with no load). The screen puts it at the head of its list.
  */
 export function NumbersHeader({ evolution }: { evolution: Evolution }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { points, measure, compare, setCompare } = evolution;
   const summary = useMemo(() => positionSummary(points, measure), [points, measure]);
   const columns = useMemo(() => visibleColumns(points, measure), [points, measure]);
@@ -112,24 +115,25 @@ export function NumbersView({ evolution }: { evolution: Evolution }) {
   );
 }
 
-const styles = StyleSheet.create({
-  note: { marginTop: 12 },
-  // Mockup 30, ".v30-cmp": 10 under what is above, the label at the left and the choice at the right.
-  compare: {
-    marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  // ".v30-hd": 12 above, a thin line under, columns right-aligned over the numbers.
-  headers: {
-    flexDirection: 'row',
-    marginTop: 12,
-    paddingBottom: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  dateSpace: { width: DATE_COLUMN },
-  header: { flex: 1, fontSize: 10.5, lineHeight: 15, textAlign: 'right' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    note: { marginTop: 12 },
+    // Mockup 30, ".v30-cmp": 10 under what is above, the label at the left and the choice at the right.
+    compare: {
+      marginTop: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    // ".v30-hd": 12 above, a thin line under, columns right-aligned over the numbers.
+    headers: {
+      flexDirection: 'row',
+      marginTop: 12,
+      paddingBottom: 4,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    dateSpace: { width: DATE_COLUMN },
+    header: { flex: 1, fontSize: 10.5, lineHeight: 15, textAlign: 'right' },
+  });

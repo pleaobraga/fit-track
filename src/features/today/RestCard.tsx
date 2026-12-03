@@ -2,7 +2,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { todayIsoDate } from '@/domain/dates';
 import { relativeDayLabel } from '@/domain/planning/calendar';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -13,6 +14,8 @@ type Props = {
 
 /** Today when nothing is planned: "Dia de descanso" and, when known, the next workout. */
 export function RestCard({ next }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View testID="rest-card" style={styles.card}>
       <View style={styles.tile}>
@@ -32,23 +35,24 @@ export function RestCard({ next }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginTop: spacing.xl,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface1,
-  },
-  tile: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: { flex: 1 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    card: {
+      marginTop: spacing.xl,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      padding: spacing.lg,
+      borderRadius: radius.xl,
+      backgroundColor: colors.surface1,
+    },
+    tile: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    text: { flex: 1 },
+  });

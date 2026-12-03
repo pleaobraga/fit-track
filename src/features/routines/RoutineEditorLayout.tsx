@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
 
 import { RoutineEditorProvider } from './RoutineEditorContext';
 
@@ -9,6 +9,7 @@ import { RoutineEditorProvider } from './RoutineEditorContext';
  * editor and the screens above it, such as the planned sets of an exercise.
  */
 export default function RoutineEditorLayout() {
+  const colors = useColors();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
 

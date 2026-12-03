@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme/tokens';
+import { useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 
@@ -16,6 +17,7 @@ type Props = { error: Error };
  * log copied is built in memory from this one error.
  */
 export function StartupErrorScreen({ error }: Props) {
+  const styles = useThemedStyles(createStyles);
   const entry = useMemo(
     () => createErrorEntry(error, { screen: 'app', action: 'abrir o banco de dados' }),
     [error],
@@ -39,12 +41,13 @@ export function StartupErrorScreen({ error }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-    padding: spacing.xl,
-    gap: spacing.lg,
-    justifyContent: 'center',
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+      padding: spacing.xl,
+      gap: spacing.lg,
+      justifyContent: 'center',
+    },
+  });

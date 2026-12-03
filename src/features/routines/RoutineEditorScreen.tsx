@@ -7,7 +7,8 @@ import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types
 import { variationNameIndex } from '@/domain/routines/validate';
 import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { HeaderButton } from '@/ui/HeaderButton';
@@ -26,6 +27,7 @@ import { notifyRoutinesChanged } from './useRoutines';
 type SaveError = { draft: RoutineDraft; field: string; message: string };
 
 export default function RoutineEditorScreen() {
+  const colors = useColors();
   const editor = useRoutineEditorContext();
   const router = useRouter();
   const toast = useToast();

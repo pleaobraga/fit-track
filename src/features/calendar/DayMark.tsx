@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { DayEntry } from '@/db/repositories/planning';
-import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 type MarkState = 'done' | 'incomplete' | 'planned' | 'absence';
@@ -13,20 +14,6 @@ function markState(entry: DayEntry): MarkState {
 }
 
 const BORDER = 1.5;
-
-const stateStyles = StyleSheet.create({
-  done: { backgroundColor: colors.accent, borderColor: colors.accent },
-  incomplete: { backgroundColor: 'transparent', borderColor: colors.accent },
-  planned: { backgroundColor: 'transparent', borderColor: colors.line3 },
-  absence: { backgroundColor: 'transparent', borderColor: colors.danger },
-});
-
-const letterColors: Record<MarkState, string> = {
-  done: colors.background,
-  incomplete: colors.accent,
-  planned: colors.textSecondary,
-  absence: colors.danger,
-};
 
 type Props = {
   entry: DayEntry;
@@ -40,7 +27,15 @@ type Props = {
  * colour for an absence.
  */
 export function DayMark({ entry, size }: Props) {
+  const colors = useColors();
+  const stateStyles = useThemedStyles(createStateStyles);
   const state = markState(entry);
+  const letterColors: Record<MarkState, string> = {
+    done: colors.onAccent,
+    incomplete: colors.accent,
+    planned: colors.textSecondary,
+    absence: colors.danger,
+  };
   return (
     <View
       testID={`day-mark-${state}`}
@@ -56,6 +51,14 @@ export function DayMark({ entry, size }: Props) {
     </View>
   );
 }
+
+const createStateStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    done: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+    incomplete: { backgroundColor: 'transparent', borderColor: colors.accent },
+    planned: { backgroundColor: 'transparent', borderColor: colors.line3 },
+    absence: { backgroundColor: 'transparent', borderColor: colors.danger },
+  });
 
 const styles = StyleSheet.create({
   base: {

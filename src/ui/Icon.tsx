@@ -43,7 +43,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
 
 import { PauseIcon } from './PauseIcon';
 
@@ -116,8 +116,10 @@ type Props = {
   testID?: string;
 };
 
-export function Icon({ name, size = 22, color = colors.text, testID }: Props) {
-  if (name === 'pause') return <PauseIcon size={size} color={color} testID={testID} />;
+export function Icon({ name, size = 22, color, testID }: Props) {
+  const colors = useColors();
+  const resolvedColor = color ?? colors.text;
+  if (name === 'pause') return <PauseIcon size={size} color={resolvedColor} testID={testID} />;
   const Glyph = icons[name];
-  return <Glyph size={size} color={color} strokeWidth={1.8} testID={testID} />;
+  return <Glyph size={size} color={resolvedColor} strokeWidth={1.8} testID={testID} />;
 }

@@ -9,7 +9,8 @@ import {
 
 import type { AnalysisExerciseItem } from '@/db/repositories/analysisQueries';
 import { formatIsoDayMonth } from '@/domain/dates';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
@@ -43,6 +44,8 @@ export function AnalysisExerciseRow(props: Props) {
 }
 
 function MeasuredRow({ item, query, onPress }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [rowWidth, setRowWidth] = useState<number>();
   const [tagWidth, setTagWidth] = useState<number>();
   const [nameLineWidths, setNameLineWidths] = useState<readonly number[]>();
@@ -103,22 +106,23 @@ function MeasuredRow({ item, query, onPress }: Props) {
 
 // The row, its separator and its chevron are those of `ExerciseRow`; the line of the meta text
 // has the drawing's 5 under the name ("margin-top: 5px", screen 32, ".v32-exrow2 .meta").
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  pressed: { backgroundColor: colors.surface0 },
-  text: { flex: 1 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: TAG_GAP },
-  meta: { marginTop: 5 },
-  metaText: { flexShrink: 1 },
-  tag: { flexShrink: 0 },
-  // The name with the whole column, off the layout and out of sight, only to be measured.
-  measure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: {
+      minHeight: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    pressed: { backgroundColor: colors.surface0 },
+    text: { flex: 1 },
+    line: { flexDirection: 'row', alignItems: 'center', gap: TAG_GAP },
+    meta: { marginTop: 5 },
+    metaText: { flexShrink: 1 },
+    tag: { flexShrink: 0 },
+    // The name with the whole column, off the layout and out of sight, only to be measured.
+    measure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
+  });

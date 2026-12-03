@@ -76,7 +76,7 @@ describe('WorkoutTopBar', () => {
     expect(screen.getByRole('button', { name: 'Encerrar' })).toBeOnTheScreen();
     // "Continuar" is only its icon, filled: with the word it ran off a 360 dp screen.
     const resume = screen.getByRole('button', { name: 'Continuar' });
-    expect(resume).toHaveStyle({ width: 44, height: 44, backgroundColor: colors.accent });
+    expect(resume).toHaveStyle({ width: 44, height: 44, backgroundColor: colors.accentFill });
     expect(screen.queryByText('Continuar')).not.toBeOnTheScreen();
     expect(screen.queryByText('Resumo do treino')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Pausar treino' })).not.toBeOnTheScreen();

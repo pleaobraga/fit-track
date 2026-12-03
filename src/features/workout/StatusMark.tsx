@@ -1,21 +1,30 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
 export type MarkTone = 'done' | 'incomplete' | 'planned' | 'absence';
 
-const MARKS: Record<MarkTone, { color: string; icon: IconName | null }> = {
-  done: { color: colors.background, icon: 'check' },
-  incomplete: { color: colors.accent, icon: 'alert' },
-  planned: { color: colors.textSecondary, icon: null },
-  absence: { color: colors.danger, icon: null },
-};
+function markFor(tone: MarkTone, colors: ColorPalette): { color: string; icon: IconName | null } {
+  switch (tone) {
+    case 'done':
+      return { color: colors.onAccent, icon: 'check' };
+    case 'incomplete':
+      return { color: colors.accent, icon: 'alert' };
+    case 'planned':
+      return { color: colors.textSecondary, icon: null };
+    case 'absence':
+      return { color: colors.danger, icon: null };
+  }
+}
 
-/** The state of a workout or a day's entry as a small tag: filled yellow, or an outline of yellow, grey or red. */
+/** The state of a workout or a day's entry as a small tag: filled accent, or an outline of accent, grey or red. */
 export function StatusMark({ tone, label }: { tone: MarkTone; label: string }) {
-  const { color, icon } = MARKS[tone];
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const { color, icon } = markFor(tone, colors);
   return (
     <View style={[styles.mark, styles[tone]]}>
       {icon ? <Icon name={icon} size={13} color={color} /> : null}
@@ -26,19 +35,20 @@ export function StatusMark({ tone, label }: { tone: MarkTone; label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  mark: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  done: { backgroundColor: colors.accent, borderColor: colors.accent },
-  incomplete: { borderColor: colors.accent },
-  planned: { borderColor: colors.line3 },
-  absence: { borderColor: colors.danger },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    mark: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: 'transparent',
+    },
+    done: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+    incomplete: { borderColor: colors.accent },
+    planned: { borderColor: colors.line3 },
+    absence: { borderColor: colors.danger },
+  });

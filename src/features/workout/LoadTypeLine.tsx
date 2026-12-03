@@ -1,11 +1,17 @@
 import type { ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
 import { LOAD_TYPE_WORDS, workLoadGrams, type LoadType } from '@/domain/loadType';
-import { colors, fontFamilies } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { LoadTypeSelector } from '@/ui/LoadTypeSelector';
+import { Icon } from '@/ui/Icon';
+
+/** The footer button is 34 dp high and reaches 44 dp of touch height by its vertical slop. */
+const FOOTER_HIT_SLOP = { top: 5, bottom: 5 } as const;
+/** Keeps the selector label on one line in half of a 360 dp card even at large system font scales. */
+const SELECTOR_MAX_FONT_SCALE = 1.15;
 
 type Props = {
   loadType: LoadType;
@@ -13,14 +19,20 @@ type Props = {
   loadGrams: number | null;
   /** Opens the choice of the load type. */
   onPress: () => void;
+  /** Colour of the total sum for a per-side load (the set's kind colour; defaults to accent). */
+  accentColor?: string;
 };
 
 /**
- * What goes under the load of the set card (mockup 71): the selector of the load type and, for a
- * load per side above zero, the sum in the accent colour on a line of its own under it ("205 kg no
- * total"). A column, centred under the number: the half of the card has no room for them side by side.
+ * The lower band of the load block on the set card (mockup 74): above the hairline, the total sum
+ * for a per-side load above zero ("42,6 kg no total") or the quiet unit word ("quilos") so both
+ * blocks share the same rhythm; below the hairline, the full-width "cada lado ⌄" / "peso total ⌄"
+ * button that opens the choice of load type.
  */
-export function LoadTypeLine({ loadType, loadGrams, onPress }: Props): ReactElement {
+export function LoadTypeLine({ loadType, loadGrams, onPress, accentColor }: Props): ReactElement {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const resolvedAccentColor = accentColor ?? colors.accent;
   const word = LOAD_TYPE_WORDS[loadType];
   const sum =
     loadType === 'per_side' && loadGrams !== null && loadGrams > 0
@@ -29,24 +41,74 @@ export function LoadTypeLine({ loadType, loadGrams, onPress }: Props): ReactElem
 
   return (
     <View testID="load-type-line" style={styles.column}>
-      <LoadTypeSelector
-        text={word}
+      <View style={styles.sublineRoom}>
+        {sum === null ? (
+          <AppText
+            variant="caption"
+            color={colors.textFaint}
+            numberOfLines={1}
+            style={styles.quiet}
+          >
+            quilos
+          </AppText>
+        ) : (
+          <Text
+            testID="load-type-sum"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={styles.sumLine}
+          >
+            <Text style={[styles.sum, { color: resolvedAccentColor }]}>{sum}</Text>
+            {' no total'}
+          </Text>
+        )}
+      </View>
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel={`Tipo de carga: ${word}${sum === null ? '' : `, ${sum} no total`}`}
         onPress={onPress}
-      />
-      {sum === null ? null : (
-        <AppText testID="load-type-sum" variant="label" color={colors.textMuted}>
-          <AppText variant="label" color={colors.accent} style={styles.sum}>
-            {sum}
-          </AppText>
-          {' no total'}
+        hitSlop={FOOTER_HIT_SLOP}
+        style={({ pressed }) => [styles.selector, pressed && styles.pressed]}
+      >
+        <AppText
+          variant="caption"
+          color={colors.textSecondary}
+          numberOfLines={1}
+          maxFontSizeMultiplier={SELECTOR_MAX_FONT_SCALE}
+          style={styles.selectorText}
+        >
+          {word}
         </AppText>
-      )}
+        <Icon name="chevron-down" size={13} color={colors.textMuted} />
+      </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  column: { flexDirection: 'column', alignItems: 'center', gap: 4 },
-  sum: { fontFamily: fontFamilies.semiBold },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    column: { alignSelf: 'stretch' },
+    sublineRoom: {
+      minHeight: 17,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.sm,
+      marginBottom: spacing.sm,
+    },
+    quiet: { textAlign: 'center' },
+    sumLine: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
+    sum: { ...typography.caption, fontFamily: fontFamilies.semiBold },
+    selector: {
+      minHeight: 34,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 3,
+      paddingHorizontal: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+    },
+    selectorText: { fontFamily: fontFamilies.medium },
+    pressed: { backgroundColor: colors.surface2 },
+  });

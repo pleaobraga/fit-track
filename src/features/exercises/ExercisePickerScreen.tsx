@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -40,6 +41,8 @@ function addLabel(count: number): string {
  * why, instead of "já está nesta ficha".
  */
 export default function ExercisePickerScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const params = useLocalSearchParams<{
     mode?: string;
@@ -164,29 +167,30 @@ export default function ExercisePickerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  list: { flex: 1 },
-  empty: { alignItems: 'center', marginTop: 70 },
-  emptyText: { marginTop: spacing.xs, textAlign: 'center' },
-  create: {
-    alignSelf: 'stretch',
-    minHeight: 44,
-    marginTop: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    borderRadius: radius.md,
-  },
-  createPressed: { opacity: 0.8 },
-  // Full width line above the fixed button: cancels the screen's side padding.
-  footer: {
-    marginHorizontal: -spacing.xl,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.line1,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    list: { flex: 1 },
+    empty: { alignItems: 'center', marginTop: 70 },
+    emptyText: { marginTop: spacing.xs, textAlign: 'center' },
+    create: {
+      alignSelf: 'stretch',
+      minHeight: 44,
+      marginTop: 18,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      borderWidth: 1,
+      borderColor: colors.accent,
+      borderRadius: radius.md,
+    },
+    createPressed: { opacity: 0.8 },
+    // Full width line above the fixed button: cancels the screen's side padding.
+    footer: {
+      marginHorizontal: -spacing.xl,
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+    },
+  });

@@ -1,5 +1,7 @@
 import { inArray } from 'drizzle-orm';
 
+import { DEFAULT_THEME_ID, isThemeId, type ThemeId } from '@/theme/themes';
+
 import { settings } from '../schema';
 import type { Db } from '../types';
 
@@ -7,13 +9,17 @@ export type Settings = {
   secondsPerSet: number;
   defaultRestSeconds: number;
   loadStepGrams: number;
+  theme: ThemeId;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   secondsPerSet: 60,
   defaultRestSeconds: 120,
   loadStepGrams: 2500,
+  theme: DEFAULT_THEME_ID,
 };
+
+type NumericSettingKey = Exclude<keyof Settings, 'theme'>;
 
 const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[];
 
@@ -22,7 +28,11 @@ export function getSettings(db: Db): Settings {
   const rows = db.select().from(settings).where(inArray(settings.key, SETTING_KEYS)).all();
   const result: Settings = { ...DEFAULT_SETTINGS };
   for (const row of rows) {
-    const key = row.key as keyof Settings;
+    if (row.key === 'theme') {
+      if (isThemeId(row.value)) result.theme = row.value;
+      continue;
+    }
+    const key = row.key as NumericSettingKey;
     const value = Number(row.value);
     if (Number.isFinite(value)) result[key] = value;
   }

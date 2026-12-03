@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 /** Monday = 1 ... Sunday = 7, as the routine rules number them. */
@@ -10,6 +11,8 @@ type Props = { selected: number[]; onToggle: (weekday: number) => void };
 
 /** Seven toggle buttons, one per day of the week, from Monday to Sunday. */
 export function WeekdayButtons({ selected, onToggle }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.row}>
       {DAYS.map((label, index) => {
@@ -25,7 +28,7 @@ export function WeekdayButtons({ selected, onToggle }: Props) {
           >
             <AppText
               variant="label"
-              color={on ? colors.background : colors.textSecondary}
+              color={on ? colors.onAccent : colors.textSecondary}
               style={on && styles.textOn}
             >
               {label}
@@ -37,17 +40,18 @@ export function WeekdayButtons({ selected, onToggle }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  // Seven 44 pt buttons fill the 320 pt of a 360 dp screen with 2 pt between them.
-  row: { flexDirection: 'row', gap: 2, marginTop: 8 },
-  day: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  on: { backgroundColor: colors.accent },
-  textOn: { fontFamily: fontFamilies.semiBold },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    // Seven 44 pt buttons fill the 320 pt of a 360 dp screen with 2 pt between them.
+    row: { flexDirection: 'row', gap: 2, marginTop: 8 },
+    day: {
+      flex: 1,
+      minHeight: 44,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    on: { backgroundColor: colors.accentFill },
+    textOn: { fontFamily: fontFamilies.semiBold },
+  });

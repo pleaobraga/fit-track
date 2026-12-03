@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { describeUsage, type Usage } from './usedIn';
@@ -16,6 +17,8 @@ type Props = {
  * "Feito em 14 treinos." once it was done, even when no routine has it any more.
  */
 export function UsedInNote({ usages, workoutCount }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   if (usages.length === 0 && workoutCount === 0) return null;
   return (
     <View style={styles.note}>
@@ -43,13 +46,14 @@ export function UsedInNote({ usages, workoutCount }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  note: {
-    marginTop: spacing.lg,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface1,
-  },
-  line: { lineHeight: 20 },
-  routine: { fontFamily: fontFamilies.semiBold, color: colors.text },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    note: {
+      marginTop: spacing.lg,
+      padding: spacing.md,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface1,
+    },
+    line: { lineHeight: 20 },
+    routine: { fontFamily: fontFamilies.semiBold, color: colors.text },
+  });

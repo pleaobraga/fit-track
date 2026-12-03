@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ExerciseListItem } from '@/db/repositories/exercises';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
@@ -31,6 +32,8 @@ export function PickerRow({
   disabledNote = 'já está nesta ficha',
   onPress,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       testID={`picker-row-${item.id}`}
@@ -55,35 +58,36 @@ export function PickerRow({
       </View>
       {mode === 'multiple' && !disabled ? (
         <View testID={`picker-check-${item.id}`} style={[styles.check, checked && styles.checkOn]}>
-          {checked ? <Icon name="check" size={14} color={colors.background} /> : null}
+          {checked ? <Icon name="check" size={14} color={colors.onAccent} /> : null}
         </View>
       ) : null}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-  },
-  pressed: { backgroundColor: colors.surface0 },
-  text: { flex: 1, gap: 2 },
-  nameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  tagDimmed: { opacity: 0.5 },
-  check: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.line3,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: {
+      minHeight: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+    },
+    pressed: { backgroundColor: colors.surface0 },
+    text: { flex: 1, gap: 2 },
+    nameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    tagDimmed: { opacity: 0.5 },
+    check: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.line3,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    checkOn: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  });

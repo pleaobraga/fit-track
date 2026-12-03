@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
@@ -22,11 +23,14 @@ export function OutlinedAction({
   label,
   icon,
   onPress,
-  color = colors.text,
-  borderColor = color,
+  color,
+  borderColor,
   fill = false,
   disabled = false,
 }: Props) {
+  const colors = useColors();
+  const ink = color ?? colors.text;
+  const outline = borderColor ?? ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,14 +39,14 @@ export function OutlinedAction({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { borderColor },
+        { borderColor: outline },
         fill && styles.fill,
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
-      <Icon name={icon} size={17} color={color} />
-      <AppText variant="label" color={color} style={styles.label}>
+      <Icon name={icon} size={17} color={ink} />
+      <AppText variant="label" color={ink} style={styles.label}>
         {label}
       </AppText>
     </Pressable>

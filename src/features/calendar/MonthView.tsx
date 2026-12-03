@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { CalendarDay, DayEntry } from '@/db/repositories/planning';
 import { monthGrid, shortWeekday } from '@/domain/planning/calendar';
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { DayMark } from './DayMark';
@@ -58,6 +59,8 @@ function dayNumber(iso: string): string {
 }
 
 function Legend() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View testID="month-legend" style={styles.legend}>
       {LEGEND.map(({ label, entry }) => (
@@ -79,6 +82,8 @@ function Legend() {
  * the four marks sits below.
  */
 export function MonthView({ year, month, days, today, onPressDay }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const weeks = monthGrid(year, month);
   const byDate = new Map(days.map((day) => [day.date, day.entries]));
   const monthPrefix = `${year}-${String(month).padStart(2, '0')}-`;
@@ -146,29 +151,30 @@ export function MonthView({ year, month, days, today, onPressDay }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  grid: {
-    marginTop: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.line2,
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-  },
-  week: { flexDirection: 'row' },
-  weekSeparator: { borderTopWidth: 1, borderTopColor: colors.line1 },
-  cell: { flex: 1 },
-  headerCell: { alignItems: 'center', paddingVertical: spacing.sm },
-  dayCell: { minHeight: 58, alignItems: 'center', paddingTop: spacing.sm },
-  cellSeparator: { borderLeftWidth: 1, borderLeftColor: colors.line1 },
-  today: { backgroundColor: colors.surface1 },
-  content: { alignItems: 'center', gap: 4 },
-  dimmed: { opacity: DIMMED_OPACITY },
-  marks: { flexDirection: 'row', gap: 2, minHeight: 20 },
-  legend: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, width: '50%' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    grid: {
+      marginTop: spacing.md,
+      borderWidth: 1,
+      borderColor: colors.line2,
+      borderRadius: radius.xl,
+      overflow: 'hidden',
+    },
+    week: { flexDirection: 'row' },
+    weekSeparator: { borderTopWidth: 1, borderTopColor: colors.line1 },
+    cell: { flex: 1 },
+    headerCell: { alignItems: 'center', paddingVertical: spacing.sm },
+    dayCell: { minHeight: 58, alignItems: 'center', paddingTop: spacing.sm },
+    cellSeparator: { borderLeftWidth: 1, borderLeftColor: colors.line1 },
+    today: { backgroundColor: colors.surface1 },
+    content: { alignItems: 'center', gap: 4 },
+    dimmed: { opacity: DIMMED_OPACITY },
+    marks: { flexDirection: 'row', gap: 2, minHeight: 20 },
+    legend: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      rowGap: spacing.sm,
+      marginTop: spacing.md,
+    },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, width: '50%' },
+  });

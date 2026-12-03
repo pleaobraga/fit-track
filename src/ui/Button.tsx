@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -16,24 +17,24 @@ type Props = {
   testID?: string;
 };
 
-const containerStyles: Record<Variant, ViewStyle> = {
-  primary: { backgroundColor: colors.accent },
-  tonal: { backgroundColor: colors.surface2 },
-  outline: { borderWidth: 1, borderColor: colors.line2 },
-  ghost: {},
-  danger: { borderWidth: 1, borderColor: colors.danger },
-};
-
-const textColors: Record<Variant, string> = {
-  primary: colors.background,
-  tonal: colors.text,
-  outline: colors.text,
-  ghost: colors.textSecondary,
-  danger: colors.danger,
-};
+function textColorFor(variant: Variant, colors: ColorPalette): string {
+  switch (variant) {
+    case 'primary':
+      return colors.onAccent;
+    case 'tonal':
+    case 'outline':
+      return colors.text;
+    case 'ghost':
+      return colors.textSecondary;
+    case 'danger':
+      return colors.danger;
+  }
+}
 
 export function Button({ label, onPress, variant, icon, disabled = false, testID }: Props) {
-  const textColor = textColors[variant];
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const textColor = textColorFor(variant, colors);
   return (
     <Pressable
       accessibilityRole="button"
@@ -43,7 +44,7 @@ export function Button({ label, onPress, variant, icon, disabled = false, testID
       testID={testID}
       style={({ pressed }) => [
         styles.base,
-        containerStyles[variant],
+        styles[variant],
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
@@ -58,15 +59,21 @@ export function Button({ label, onPress, variant, icon, disabled = false, testID
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: 50,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  pressed: { opacity: 0.8 },
-  disabled: { opacity: 0.4 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    base: {
+      minHeight: 50,
+      paddingHorizontal: spacing.lg,
+      borderRadius: radius.lg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    primary: { backgroundColor: colors.accentFill },
+    tonal: { backgroundColor: colors.surface2 },
+    outline: { borderWidth: 1, borderColor: colors.line2 },
+    ghost: {},
+    danger: { borderWidth: 1, borderColor: colors.danger },
+    content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    pressed: { opacity: 0.8 },
+    disabled: { opacity: 0.4 },
+  });

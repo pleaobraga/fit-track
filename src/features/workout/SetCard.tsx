@@ -2,7 +2,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
 import type { SetKind } from '@/domain/workouts/types';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import {
+  colors as defaultColors,
+  fontFamilies,
+  radius,
+  spacing,
+  type ColorPalette,
+} from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Segmented } from '@/ui/Segmented';
@@ -18,9 +25,19 @@ const KIND_OPTIONS: { value: SetKind; label: string }[] = [
   { value: 'work', label: 'Trabalho' },
 ];
 
-/** The colour of a kind of set: blue for the warm-up, yellow for the work. */
-export function kindColor(kind: SetKind): string {
-  return kind === 'warmup' ? colors.warmup : colors.accent;
+/** The colour of a kind of set: warm-up vs work highlight. */
+export function kindColor(kind: SetKind, palette: ColorPalette = defaultColors): string {
+  return kind === 'warmup' ? palette.warmup : palette.accent;
+}
+
+/** Filled button background and ink colour for a kind of set. */
+export function kindFill(
+  kind: SetKind,
+  palette: ColorPalette = defaultColors,
+): { bg: string; fg: string } {
+  return kind === 'warmup'
+    ? { bg: palette.warmupFill, fg: palette.onWarmup }
+    : { bg: palette.accentFill, fg: palette.onAccent };
 }
 
 type Props = {
@@ -34,22 +51,22 @@ type Props = {
 };
 
 /**
- * The set of the turn: its number and kind, and below them the numbers to write down, side by side
- * (mockup 71). A set by repetitions shows the load and the reps; a set by time goes in steps: the
- * stopwatch (or the time typed), then the time and the load. A press on a number opens the edit
- * screen, where it is typed or stepped; the button that does the next thing is at the foot of the
- * screen, not here.
+ * The set of the turn: its number and kind, and below them two symmetrical tactile metric blocks
+ * side by side (mockup 74). A set by repetitions shows the load and the reps; a set by time goes
+ * in steps: the stopwatch (or the time typed), then the load and the time. Pressing a block opens
+ * the edit screen, where the number is typed or stepped; the button that does the next thing is at
+ * the foot of the screen, not here.
  *
- * The fit at 360 x 699 dp (the S23) with the title, 3 sets and the table: mockup 71 measured the
- * whole card above the foot button, with the usual 16 under it, and 62 dp to spare with 42,5 and 12
- * and with 102,5 and 44:44; 41 with "cada lado" and its sum on a line of its own. The card here
- * has the dimensions of that mockup (header 34 in 16 of padding, a 20 line for the difference, the
- * 56 line of the number, 8 and the selector of 26 under the load, 20 under it), about 3 dp taller
- * on the load column; that was worked out on paper, not measured on a phone.
+ * The fit at 360 x 699 dp (the S23) with the title, 3 sets and the table: the card sits around
+ * 228 dp tall (header 42 in 14 of padding, two 146 dp tactile blocks with micro-header, 46 pt
+ * number, subline and 34 dp hairline footer), matching mockup 71's vertical budget with room to
+ * spare above the foot button.
  */
 export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { kind } = logSet;
-  const color = kindColor(kind);
+  const color = kindColor(kind, colors);
   const timed = logSet.measure === 'time';
   // The steps of a timed set. Its time is not marked until the stopwatch stops or the typed time
   // is confirmed; until then the card holds only the time, with no load and nothing to save. The
@@ -76,7 +93,8 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
             options={KIND_OPTIONS}
             value={kind}
             onChange={logSet.setKind}
-            selectedColor={color}
+            selectedTextColor={color}
+            recessed
             low
           />
         </View>
@@ -98,6 +116,7 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
                 <LoadTypeLine
                   loadType={logSet.loadType}
                   loadGrams={logSet.loadGrams}
+                  accentColor={color}
                   onPress={onPressLoadType}
                 />
               }
@@ -143,27 +162,28 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.lg,
-    padding: spacing.lg,
-    paddingBottom: spacing.xl,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface1,
-  },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { fontFamily: fontFamilies.semiBold },
-  kind: { flex: 1 },
-  // The two numbers side by side, each in its half of the card, top-aligned.
-  fields: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  remove: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    marginTop: 2, // the card's gap of 16 plus this makes the 18 under the numbers
-  },
-  removeDisabled: { opacity: 0.4 },
-  removeLabel: { fontFamily: fontFamilies.semiBold },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    card: {
+      gap: spacing.md,
+      padding: 14,
+      borderRadius: radius.xl,
+      backgroundColor: colors.surface1,
+      borderWidth: 1,
+      borderColor: colors.line1,
+    },
+    header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    title: { fontFamily: fontFamilies.semiBold },
+    kind: { flex: 1 },
+    // The two tactile metric blocks side by side, stretched to identical height.
+    fields: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
+    remove: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+    },
+    removeDisabled: { opacity: 0.4 },
+    removeLabel: { fontFamily: fontFamilies.semiBold },
+  });

@@ -1,41 +1,25 @@
-export const colors = {
-  background: '#000000',
-  surface0: '#0E0F10',
-  surface1: '#141516',
-  surface2: '#202224',
-  surface3: '#2A2C2F',
-  line1: '#1F2123',
-  line2: '#33363A',
-  line3: '#4A4E53',
-  text: '#F2F0EA',
-  textSecondary: '#B9BBBF',
-  textMuted: '#8C9096',
-  textFaint: '#6E7278',
-  accent: '#F2B824',
-  // The search match in a row that cannot be chosen (mockup 12).
-  accentDim: '#8C7A3A',
-  // The tint of a row whose position changed: rgba(242,184,36,.07) over black (mockup 29).
-  accentSurface: '#110D03',
-  // The tile behind the icon of a highlighted option of a sheet: a dark yellow (mockup 73, frame 2).
-  accentTile: '#3A2E0A',
-  warmup: '#5B9BF0',
-  // The same blue under its semantic name: the aviso toast and its tinted surface (mockup 23).
-  info: '#5B9BF0',
-  infoSurface: '#101827',
-  infoLine: '#3D5F92',
-  // Repetitions are written in the text colour; the name stays so the choice lives in one place.
-  reps: '#F2F0EA',
-  danger: '#F08A7B',
-  // The red area uncovered by swiping a row of the routine editor, and the white written on it
-  // (mockup 45); `danger` stays the red of text and borders.
-  dangerStrong: '#C8403C',
-  onDangerStrong: '#FFFFFF',
-  // The app's only green: the triangle of a value that went up on the set card's "last time" line.
-  up: '#5FD4A8',
-  // The error toast is tinted like the aviso (mockup 23).
-  dangerSurface: '#1F1413',
-  dangerLine: '#6A3F3A',
-} as const;
+import {
+  DEFAULT_THEME_ID,
+  THEMES,
+  THEME_OPTIONS,
+  isThemeId,
+  type ColorPalette,
+  type ThemeDefinition,
+  type ThemeId,
+} from './themes';
+
+export {
+  DEFAULT_THEME_ID,
+  THEMES,
+  THEME_OPTIONS,
+  isThemeId,
+  type ColorPalette,
+  type ThemeDefinition,
+  type ThemeId,
+};
+
+/** Default palette (Oceano); interactive components read the active palette via `useColors()`. */
+export const colors: ColorPalette = THEMES[DEFAULT_THEME_ID].colors;
 
 // Gaps and paddings used by the approved mockups (4, 8, 12, 16, 20, 28).
 export const spacing = {

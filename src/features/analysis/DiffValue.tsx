@@ -1,12 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { Diff } from '@/domain/analysis/comparison';
-import { colors, fontFamilies, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { DIFF_COLOR, DiffTriangle } from '@/ui/DiffTriangle';
+import { DiffTriangle } from '@/ui/DiffTriangle';
 
 /** How a number compares with the one it is compared to: a triangle and the difference, or a faint "=". */
 export function DiffValue({ diff }: { diff: Diff }) {
+  const colors = useColors();
   const { direction } = diff;
   return (
     <View accessible accessibilityLabel={diff.spoken} style={styles.row}>
@@ -17,7 +19,11 @@ export function DiffValue({ diff }: { diff: Diff }) {
       ) : (
         <>
           <DiffTriangle direction={direction} />
-          <AppText variant="caption" color={DIFF_COLOR[direction]} style={styles.text}>
+          <AppText
+            variant="caption"
+            color={direction === 'up' ? colors.up : colors.danger}
+            style={styles.text}
+          >
             {diff.text}
           </AppText>
         </>

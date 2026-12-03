@@ -8,7 +8,8 @@ import { compareWorkText, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { workoutTitle } from '@/domain/workouts/titles';
-import { colors, fontFamilies, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
@@ -49,6 +50,7 @@ function WorkList({
 }
 
 function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenSets: () => void }) {
+  const colors = useColors();
   const { workout, work, previousWork, firstWhere, byExercise, byGroup, hasTimedSets } = analysis;
   const estimate = formatMinutes(workout.estimatedSeconds);
   const durationNote = workout.timesKnown

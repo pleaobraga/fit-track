@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Text, type StyleProp, type TextLayoutEvent, type TextStyle } from 'react-native';
 
-import { colors, typography, type TypographyVariant } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { typography, type TypographyVariant } from '@/theme/tokens';
 
 type Props = {
   variant: TypographyVariant;
@@ -22,7 +23,7 @@ type Props = {
 
 export function AppText({
   variant,
-  color = colors.text,
+  color,
   children,
   style,
   numberOfLines,
@@ -32,9 +33,10 @@ export function AppText({
   maxFontSizeMultiplier,
   onTextLayout,
 }: Props) {
+  const colors = useColors();
   return (
     <Text
-      style={[typography[variant], { color }, style]}
+      style={[typography[variant], { color: color ?? colors.text }, style]}
       numberOfLines={numberOfLines}
       ellipsizeMode={ellipsizeMode}
       testID={testID}

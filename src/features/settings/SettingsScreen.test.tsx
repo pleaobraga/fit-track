@@ -32,6 +32,8 @@ describe('SettingsScreen', () => {
     expect(screen.getByText('02:00')).toBeOnTheScreen();
     expect(screen.getByText('Passo da carga')).toBeOnTheScreen();
     expect(screen.getByText('2,5 kg')).toBeOnTheScreen();
+    expect(screen.getByText('Tema')).toBeOnTheScreen();
+    expect(screen.getByText('Oceano')).toBeOnTheScreen();
     expect(screen.getByText('Versão do app')).toBeOnTheScreen();
     // The version on the screen is the one in app.json, whatever it is.
     expect(screen.getByText(appConfig.expo.version)).toBeOnTheScreen();
@@ -216,6 +218,27 @@ describe('SettingsScreen', () => {
         'Seus dados ficam só neste aparelho. Ainda não há backup: se o celular for perdido ou restaurado, o histórico vai junto.',
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('switches the theme live and keeps the choice after reopening', async () => {
+    const { db, unmount } = await renderWithProviders(<SettingsScreen />);
+
+    expect(screen.getByTestId('screen-safe-area')).toHaveStyle({ backgroundColor: '#07131A' });
+
+    await fireEvent.press(screen.getByText('Tema'));
+    expect(screen.getByText('azul-marinho com turquesa')).toBeOnTheScreen();
+    expect(screen.getByText('preto com amarelo')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Clássico'));
+
+    expect(getSettings(db).theme).toBe('classic');
+    expect(screen.getByText('Clássico')).toBeOnTheScreen();
+    expect(screen.getByTestId('screen-safe-area')).toHaveStyle({ backgroundColor: '#000000' });
+    expect(screen.getByText('Configuração salva')).toBeOnTheScreen();
+    await unmount();
+
+    await renderWithProviders(<SettingsScreen />, { db });
+    expect(screen.getByText('Clássico')).toBeOnTheScreen();
+    expect(screen.getByTestId('screen-safe-area')).toHaveStyle({ backgroundColor: '#000000' });
   });
 
   it('goes back', async () => {

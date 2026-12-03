@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, radius } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -13,6 +14,8 @@ type Props = { unit: 'reps' | 'min'; onPress: () => void };
 
 /** The unit beside a number as a button with a chevron: it opens the choice of measure. */
 export function UnitSelector({ unit, onPress }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -34,18 +37,19 @@ export function UnitSelector({ unit, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  pressed: { backgroundColor: colors.surface3 },
-  unit: { fontSize: 16, lineHeight: 22 },
-  selector: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 1,
-    paddingVertical: 3,
-    paddingLeft: 6,
-    paddingRight: 2,
-    borderWidth: 1,
-    borderColor: colors.line3,
-    borderRadius: radius.sm,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    pressed: { backgroundColor: colors.surface3 },
+    unit: { fontSize: 16, lineHeight: 22 },
+    selector: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 1,
+      paddingVertical: 3,
+      paddingLeft: 6,
+      paddingRight: 2,
+      borderWidth: 1,
+      borderColor: colors.line3,
+      borderRadius: radius.sm,
+    },
+  });

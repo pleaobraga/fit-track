@@ -2399,9 +2399,9 @@ describe('LogSetScreen', () => {
     it('shows "cada lado" and the sum under the load of a per-side exercise, and the sum follows the number once OK keeps it', async () => {
       await renderLogSet(perSideFixture());
 
-      // The first set is the warm-up of 20 kg.
+      // The first set is the warm-up of 20 kg: the total sum follows the warm-up colour.
       expect(typeButton('Tipo de carga: cada lado, 40 kg no total')).toBeOnTheScreen();
-      expect(screen.getByText('40 kg')).toHaveStyle({ color: colors.accent });
+      expect(screen.getByText('40 kg')).toHaveStyle({ color: colors.warmup });
 
       await press('Carga, 20 kg, toque para digitar');
       await press('2');

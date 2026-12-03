@@ -10,7 +10,8 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitle } from '@/domain/workouts/titles';
 import { useAttempt } from '@/errors/useAttempt';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
+import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
@@ -29,6 +30,7 @@ import { WorkoutCard } from './WorkoutCard';
 const SECOND_MS = 1000;
 
 function SectionLabel({ children }: { children: string }) {
+  const colors = useColors();
   return (
     <AppText variant="label" color={colors.textMuted} style={styles.section}>
       {children}
@@ -52,6 +54,7 @@ function closestNext(
 }
 
 export default function TodayScreen() {
+  const colors = useColors();
   const router = useRouter();
   const db = useDb();
   const toast = useToast();

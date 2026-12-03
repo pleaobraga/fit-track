@@ -7,7 +7,6 @@ import {
   spokenSetTime,
   TIME_STEP_SECONDS,
 } from '@/domain/measure';
-import { colors } from '@/theme/tokens';
 
 import { clockFromDigits, type PadMode } from './numberPadInput';
 
@@ -31,12 +30,12 @@ export function limitsOf(mode: PadMode, stepGrams: number): Limits {
   }
 }
 
-type Words = { noun: string; title: string; unit: string; color: string };
+type Words = { noun: string; title: string; unit: string };
 
 export const WORDS: Record<PadMode, Words> = {
-  load: { noun: 'carga', title: 'Carga', unit: 'kg', color: colors.text },
-  reps: { noun: 'repetições', title: 'Repetições', unit: 'reps', color: colors.reps },
-  seconds: { noun: 'tempo', title: 'Tempo', unit: 'min', color: colors.text },
+  load: { noun: 'carga', title: 'Carga', unit: 'kg' },
+  reps: { noun: 'repetições', title: 'Repetições', unit: 'reps' },
+  seconds: { noun: 'tempo', title: 'Tempo', unit: 'min' },
 };
 
 /** The number as the card shows it: "–" for none, the clock for a time. */

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 
@@ -12,6 +13,8 @@ type Props = {
 };
 
 export function Chip({ label, selected, onPress, dashed = false }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,18 +33,19 @@ export function Chip({ label, selected, onPress, dashed = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.surface3,
-    backgroundColor: colors.surface1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selected: { backgroundColor: colors.text, borderColor: colors.text },
-  textSelected: { fontFamily: fontFamilies.semiBold },
-  dashed: { borderStyle: 'dashed', borderColor: colors.line3, backgroundColor: 'transparent' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    base: {
+      minHeight: 44,
+      paddingHorizontal: spacing.lg,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.surface3,
+      backgroundColor: colors.surface1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    selected: { backgroundColor: colors.text, borderColor: colors.text },
+    textSelected: { fontFamily: fontFamilies.semiBold },
+    dashed: { borderStyle: 'dashed', borderColor: colors.line3, backgroundColor: 'transparent' },
+  });

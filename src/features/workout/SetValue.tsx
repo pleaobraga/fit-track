@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
-import { colors, fontFamilies, spacing, typography } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { DIFF_COLOR, DiffTriangle } from '@/ui/DiffTriangle';
+import { DiffTriangle } from '@/ui/DiffTriangle';
+import { Icon } from '@/ui/Icon';
 
 import type { PadMode } from './numberPadInput';
-import { UnitSelector } from './UnitSelector';
 import { shownOf, spokenOf, WORDS } from './valueFields';
 
 type Props = {
@@ -15,41 +16,62 @@ type Props = {
   value: number | null; // grams, reps or seconds
   /** Opens the edit screen for this number. */
   onPressValue: () => void;
-  /** Makes the unit of 'reps' and 'seconds' a selector that opens the choice of measure. */
+  /** Adds the measure selector footer to 'reps' and 'seconds' to open the choice of measure. */
   onPressUnit?: () => void;
   /** How this value differs from the same one last time; absent or null: nothing is shown. */
   diff?: ValueDiff | null;
-  /** The line under the number and its unit (the load type of the load), centred under them. */
+  /** The lower band inside the block (the load sum and load-type footer on the load block). */
   under?: ReactNode;
 };
 
+const KICKER: Record<PadMode, string> = {
+  load: 'CARGA',
+  reps: 'REPS',
+  seconds: 'TEMPO',
+};
+
+const SUBLINE: Record<PadMode, string> = {
+  load: 'quilos',
+  reps: 'repetições',
+  seconds: 'minutos',
+};
+
 /**
- * The difference keeps its drawn size at any system font scale: it cannot shrink, and the number
- * under it can (`adjustsFontSizeToFit`, down to `MIN_NUMBER_SCALE`).
+ * The micro-header (kicker, unit hint and difference) keeps its drawn size at any system font
+ * scale so both blocks stay level and never wrap inside half of a 360 dp card.
  */
-const DIFF_MAX_FONT_SCALE = 1;
-/** The height the difference line takes, with or without a difference: the label line (18) and 2 under it. */
-const DIFF_ROOM = 20;
+const META_MAX_FONT_SCALE = 1;
+/** The height of the micro-header row, with or without a difference. */
+const META_HEIGHT = 18;
+/** The footer button is 34 dp high and reaches 44 dp of touch height by its vertical slop. */
+const FOOTER_HIT_SLOP = { top: 5, bottom: 5 } as const;
+/** Keeps the footer selector label on one line at large system font scales. */
+const FOOTER_MAX_FONT_SCALE = 1.15;
 /**
- * How far the number may shrink to fit its half. At 360 dp the half is 140 wide: "44:44" is 96,0 at
- * 46 pt and its "min ⌄" selector is about 52 with the 6 before it, so the number gets 82 and shrinks
- * to 0,85. At a system font of 1,3x the number is 124,8 wide and the selector, capped at 1,15x
- * (`UnitSelector`), is about 56 with the 6 before it: the number gets 78 and needs 0,63, so 0,6
- * keeps it on one line.
+ * How far the number may shrink to fit its block. Without a selector beside it, "102,5" and
+ * "44:44" fit at 46 pt inside the 117 dp inner width of a 360 dp screen; 0,6 keeps them on one
+ * line even with a larger system font or an inline unit alongside a difference.
  */
 const MIN_NUMBER_SCALE = 0.6;
 
 /**
- * One number of the set card, in its half of the card (mockup 71): the difference to last time on
- * top, the number with its unit in the middle, and under them whatever `under` holds. It has no
- * step buttons: a press on the number opens the edit screen, where the steps are.
+ * One tactile metric block of the set card (mockup 74): a recessed dark well (`surface0` with a
+ * subtle `line1` border) whose whole upper body opens the edit screen with tactile pressed
+ * feedback. At the top sits the micro-header (kicker on the left; unit hint or difference to last
+ * time on the right), in the middle the big number, and at the bottom a separated hairline footer
+ * for the secondary selector (load type or measure).
  */
 export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, under }: Props) {
-  const { title, unit, color } = WORDS[mode];
-  // A load is always "kg": only the unit of reps and time can be a selector.
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const { title, unit } = WORDS[mode];
+  const color = mode === 'reps' ? colors.reps : colors.text;
+  // A load is always "kg": only reps and time offer a measure selector in the footer.
   const selector = mode !== 'load' && onPressUnit !== undefined;
+  // When a difference occupies the top-right slot, keep "kg" or "min" beside the number so the unit stays visible.
+  const showInlineUnit = diff !== null && (mode === 'load' || mode === 'seconds');
 
-  // The difference is spoken with the value: the screen reader reads the number as one button.
+  // The difference is spoken with the value: the screen reader reads the whole block body as one button.
   const spoken = [
     title,
     spokenOf(mode, value),
@@ -57,116 +79,205 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
     'toque para digitar',
   ].join(', ');
 
-  const number = (
-    <View testID={`${mode}-digits`} style={[styles.number, styles.underline]}>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={MIN_NUMBER_SCALE}
-        style={[styles.numberText, { color }]}
-      >
-        {shownOf(mode, value)}
-      </Text>
-    </View>
-  );
-
   return (
     <View testID={`${mode}-column`} style={styles.column}>
-      <View
-        testID={`${mode}-diff-room`}
-        // It is in the label of the number: read apart, it would be said twice, and without "a mais".
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        style={styles.diffRoom}
+      <Pressable
+        testID={`${mode}-value`}
+        accessibilityRole="button"
+        accessibilityLabel={spoken}
+        onPress={onPressValue}
+        style={({ pressed }) => [
+          styles.body,
+          under !== undefined && styles.bodyWithUnder,
+          pressed && styles.bodyPressed,
+        ]}
       >
-        {diff ? (
-          <View testID={`${mode}-diff`} style={styles.diff}>
-            <DiffTriangle direction={diff.direction} />
+        <View style={styles.metaRow}>
+          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             <AppText
-              variant="label"
-              color={DIFF_COLOR[diff.direction]}
-              style={styles.diffText}
-              maxFontSizeMultiplier={DIFF_MAX_FONT_SCALE}
+              variant="caption"
+              color={colors.textMuted}
+              maxFontSizeMultiplier={META_MAX_FONT_SCALE}
+              numberOfLines={1}
+              style={styles.kicker}
             >
-              {diff.text}
+              {KICKER[mode]}
             </AppText>
           </View>
-        ) : null}
-      </View>
-      <View testID={`${mode}-figure`} style={styles.figure}>
-        {selector ? (
-          // The selector is a button of its own, so it cannot sit inside the button of the number.
-          <>
-            <Pressable
-              testID={`${mode}-value`}
-              accessibilityRole="button"
-              accessibilityLabel={spoken}
-              onPress={onPressValue}
-              style={styles.numberPress}
+          {diff ? (
+            <View
+              testID={`${mode}-diff-room`}
+              // Spoken in the label of the block body: read apart, it would be said twice, and without "a mais".
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+              style={styles.diffRoom}
             >
-              {number}
-            </Pressable>
-            <View testID={`${mode}-unit`} style={styles.selectorBox}>
-              <UnitSelector unit={mode === 'seconds' ? 'min' : 'reps'} onPress={onPressUnit} />
+              <View testID={`${mode}-diff`} style={styles.diff}>
+                <DiffTriangle direction={diff.direction} />
+                <AppText
+                  variant="label"
+                  color={diff.direction === 'up' ? colors.up : colors.danger}
+                  style={styles.diffText}
+                  maxFontSizeMultiplier={META_MAX_FONT_SCALE}
+                  numberOfLines={1}
+                >
+                  {diff.text}
+                </AppText>
+              </View>
             </View>
-          </>
-        ) : (
-          <Pressable
-            testID={`${mode}-value`}
-            accessibilityRole="button"
-            accessibilityLabel={spoken}
-            onPress={onPressValue}
-            style={styles.numberPress}
-          >
-            {number}
-            <View testID={`${mode}-unit`} style={styles.plainUnit}>
-              <AppText variant="label" color={colors.textMuted} style={styles.plainUnitText}>
+          ) : (
+            <View testID={`${mode}-diff-room`} style={styles.diffRoom}>
+              <View testID={`${mode}-unit`}>
+                <AppText
+                  variant="caption"
+                  color={colors.textFaint}
+                  maxFontSizeMultiplier={META_MAX_FONT_SCALE}
+                  numberOfLines={1}
+                  style={styles.cornerUnit}
+                >
+                  {unit}
+                </AppText>
+              </View>
+            </View>
+          )}
+        </View>
+
+        <View testID={`${mode}-figure`} style={styles.figure}>
+          <View testID={`${mode}-digits`} style={styles.number}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={MIN_NUMBER_SCALE}
+              style={[styles.numberText, { color }]}
+            >
+              {shownOf(mode, value)}
+            </Text>
+          </View>
+          {showInlineUnit ? (
+            <View testID={`${mode}-unit`} style={styles.inlineUnit}>
+              <AppText
+                variant="label"
+                color={colors.textMuted}
+                maxFontSizeMultiplier={META_MAX_FONT_SCALE}
+                style={styles.inlineUnitText}
+              >
                 {unit}
               </AppText>
             </View>
-          </Pressable>
-        )}
-      </View>
-      {under === undefined ? null : (
+          ) : null}
+        </View>
+
+        {under === undefined ? (
+          <View style={styles.sublineRoom}>
+            <AppText
+              variant="caption"
+              color={colors.textFaint}
+              numberOfLines={1}
+              style={styles.sublineText}
+            >
+              {SUBLINE[mode]}
+            </AppText>
+          </View>
+        ) : null}
+      </Pressable>
+
+      {under !== undefined ? (
         <View testID={`${mode}-line`} style={styles.line}>
           {under}
         </View>
-      )}
+      ) : selector ? (
+        <Pressable
+          testID={`${mode}-measure`}
+          accessibilityRole="button"
+          accessibilityLabel={`Medida desta série: ${mode === 'seconds' ? 'tempo' : 'repetições'}`}
+          onPress={onPressUnit}
+          hitSlop={FOOTER_HIT_SLOP}
+          style={({ pressed }) => [styles.footerButton, pressed && styles.footerPressed]}
+        >
+          <AppText
+            variant="caption"
+            color={colors.textSecondary}
+            numberOfLines={1}
+            maxFontSizeMultiplier={FOOTER_MAX_FONT_SCALE}
+            style={styles.footerText}
+          >
+            {mode === 'seconds' ? 'tempo' : 'reps'}
+          </AppText>
+          <Icon name="chevron-down" size={13} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  // Half of the card, its contents centred in it; `minWidth: 0` lets the half be narrower than what it holds.
-  // Both halves have the same width whatever they hold: a wide number shrinks instead of pushing.
-  column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignItems: 'center' },
-  diffRoom: { minHeight: DIFF_ROOM, justifyContent: 'center', alignItems: 'center' },
-  diff: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'center',
-    gap: spacing.xs,
-  },
-  diffText: { fontFamily: fontFamilies.semiBold, fontSize: 15 },
-  // The number and its unit on one line, centred; the number shrinks before the unit does.
-  figure: {
-    alignSelf: 'stretch',
-    minHeight: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  numberPress: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
-  number: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
-  underline: {
-    borderBottomWidth: 2,
-    borderBottomColor: colors.textFaint,
-    borderStyle: 'dotted',
-  },
-  numberText: { ...typography.title, fontSize: 46, lineHeight: 52, flexShrink: 1 },
-  plainUnit: { marginLeft: 7, flexShrink: 0 },
-  plainUnitText: { fontSize: 16, lineHeight: 22 },
-  selectorBox: { marginLeft: 6, flexShrink: 0 },
-  // Under the number and its unit, centred on them.
-  line: { alignSelf: 'center', marginTop: spacing.sm },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    // Half of the card as a recessed tactile well; `minWidth: 0` lets a wide number shrink instead of pushing.
+    column: {
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
+      backgroundColor: colors.surface0,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+    },
+    body: {
+      flex: 1,
+      alignItems: 'center',
+      paddingHorizontal: 10,
+      paddingTop: 10,
+      paddingBottom: spacing.sm,
+    },
+    // When `under` provides the subline (load sum / "quilos"), keep a tight gap under the digits.
+    bodyWithUnder: { paddingBottom: 2 },
+    bodyPressed: { backgroundColor: colors.surface2 },
+    metaRow: {
+      alignSelf: 'stretch',
+      minHeight: META_HEIGHT,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.xs,
+      marginBottom: 2,
+    },
+    kicker: {
+      fontFamily: fontFamilies.medium,
+      fontSize: 11,
+      lineHeight: 15,
+      letterSpacing: 0.6,
+    },
+    diffRoom: { minHeight: META_HEIGHT, justifyContent: 'center', alignItems: 'flex-end' },
+    diff: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    diffText: { fontFamily: fontFamilies.semiBold, fontSize: 12, lineHeight: 16 },
+    cornerUnit: { fontSize: 11, lineHeight: 15 },
+    figure: {
+      alignSelf: 'stretch',
+      minHeight: 52,
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      justifyContent: 'center',
+      gap: spacing.xs,
+    },
+    number: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
+    numberText: { ...typography.title, fontSize: 46, lineHeight: 50, flexShrink: 1 },
+    inlineUnit: { flexShrink: 0 },
+    inlineUnitText: { fontSize: 14, lineHeight: 18 },
+    sublineRoom: { minHeight: 17, justifyContent: 'center', alignItems: 'center', marginTop: 2 },
+    sublineText: { textAlign: 'center' },
+    line: { alignSelf: 'stretch' },
+    footerButton: {
+      minHeight: 34,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 3,
+      paddingHorizontal: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+    },
+    footerText: { fontFamily: fontFamilies.medium },
+    footerPressed: { backgroundColor: colors.surface2 },
+  });

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 type Props = {
@@ -51,6 +52,8 @@ export function SetNumberField({
   onBlur,
   invalid = false,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -95,28 +98,35 @@ export function SetNumberField({
   );
 }
 
-const styles = StyleSheet.create({
-  field: { flex: 1 },
-  input: {
-    height: FIELD_HEIGHT,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.surface3,
-    backgroundColor: colors.surface1,
-    fontFamily: fontFamilies.semiBold,
-    fontSize: 16,
-    textAlign: 'center',
-  },
-  // Room for the unit, so a long number still centres in the space that is left.
-  withSuffix: { paddingRight: 22 },
-  // "min" is 19,5 dp wide at 12 pt and the widest time, "44:44", 43,1 dp at 16 pt (Barlow SemiBold:
-  // "4" 0,585 em, ":" 0,355 em; "99:59" is only 39,4 dp): in a 76 dp column on a 360 dp screen that
-  // leaves 44 dp for the number (76 - 2 border - 4 - 26 padding), under 1 dp of slack. The unit sits
-  // closer to the edge and the left padding shrinks to keep the number centred in what is left.
-  withWideSuffix: { paddingLeft: spacing.xs, paddingRight: 26 },
-  focused: { borderColor: colors.accent },
-  invalid: { borderColor: colors.danger },
-  suffix: { position: 'absolute', right: spacing.sm, top: 0, bottom: 0, justifyContent: 'center' },
-  wideSuffix: { right: spacing.xs },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    field: { flex: 1 },
+    input: {
+      height: FIELD_HEIGHT,
+      paddingHorizontal: spacing.sm,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.surface3,
+      backgroundColor: colors.surface1,
+      fontFamily: fontFamilies.semiBold,
+      fontSize: 16,
+      textAlign: 'center',
+    },
+    // Room for the unit, so a long number still centres in the space that is left.
+    withSuffix: { paddingRight: 22 },
+    // "min" is 19,5 dp wide at 12 pt and the widest time, "44:44", 43,1 dp at 16 pt (Barlow SemiBold:
+    // "4" 0,585 em, ":" 0,355 em; "99:59" is only 39,4 dp): in a 76 dp column on a 360 dp screen that
+    // leaves 44 dp for the number (76 - 2 border - 4 - 26 padding), under 1 dp of slack. The unit sits
+    // closer to the edge and the left padding shrinks to keep the number centred in what is left.
+    withWideSuffix: { paddingLeft: spacing.xs, paddingRight: 26 },
+    focused: { borderColor: colors.accent },
+    invalid: { borderColor: colors.danger },
+    suffix: {
+      position: 'absolute',
+      right: spacing.sm,
+      top: 0,
+      bottom: 0,
+      justifyContent: 'center',
+    },
+    wideSuffix: { right: spacing.xs },
+  });

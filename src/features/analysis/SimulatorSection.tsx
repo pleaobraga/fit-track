@@ -26,7 +26,8 @@ import { formatWork } from '@/domain/analysis/work';
 import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
 import { reportError } from '@/errors/reportError';
-import { colors, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -65,6 +66,8 @@ function padText(field: SimulatorField, combination: Combination): string {
  * combination A. Nothing here is saved: the combinations only last while the app is open.
  */
 export function SimulatorSection() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const toast = useToast();
   const { items, update, add, remove, fill } = useSimulator();
@@ -236,34 +239,35 @@ export function SimulatorSection() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  list: { flex: 1 },
-  listContent: { paddingBottom: spacing.xl },
-  hint: { marginTop: 10 },
-  useLast: { marginTop: 10 },
-  // The sentence of mockup 09 ".verdict": the accent's tint and its dimmed line.
-  verdict: {
-    marginTop: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.accentDim,
-    backgroundColor: colors.accentSurface,
-  },
-  add: {
-    minHeight: 44,
-    marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    borderRadius: 11,
-  },
-  addPressed: { opacity: 0.8 },
-  // Full width, down to the tab bar: cancels the screen's side padding.
-  pad: { marginHorizontal: -spacing.xl },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    container: { flex: 1 },
+    list: { flex: 1 },
+    listContent: { paddingBottom: spacing.xl },
+    hint: { marginTop: 10 },
+    useLast: { marginTop: 10 },
+    // The sentence of mockup 09 ".verdict": the accent's tint and its dimmed line.
+    verdict: {
+      marginTop: 12,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.accentDim,
+      backgroundColor: colors.accentSurface,
+    },
+    add: {
+      minHeight: 44,
+      marginTop: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      borderWidth: 1,
+      borderColor: colors.accent,
+      borderRadius: 11,
+    },
+    addPressed: { opacity: 0.8 },
+    // Full width, down to the tab bar: cancels the screen's side padding.
+    pad: { marginHorizontal: -spacing.xl },
+  });

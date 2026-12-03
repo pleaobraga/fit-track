@@ -3,7 +3,8 @@ import { useReorderableDrag } from 'react-native-reorderable-list';
 
 import { describeSets } from '@/domain/routines/validate';
 import type { SetKind } from '@/domain/workouts/types';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
@@ -40,6 +41,8 @@ export function ReviewExerciseRow({
   onSwap,
   onRemove,
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const drag = useReorderableDrag();
   return (
     <View testID={`review-row-${exercise.exerciseName}`} style={styles.row}>
@@ -102,27 +105,28 @@ export function ReviewExerciseRow({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 68,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line1,
-    backgroundColor: colors.background,
-  },
-  handle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, gap: 6 },
-  title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  name: { fontFamily: fontFamilies.semiBold },
-  sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  action: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { backgroundColor: colors.surface1 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: {
+      minHeight: 68,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line1,
+      backgroundColor: colors.background,
+    },
+    handle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    text: { flex: 1, gap: 6 },
+    title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    name: { fontFamily: fontFamilies.semiBold },
+    sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    action: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.lg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pressed: { backgroundColor: colors.surface1 },
+  });

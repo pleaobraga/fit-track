@@ -4,7 +4,8 @@ import { Pressable, StyleSheet } from 'react-native';
 // touches from a core one (see the comment on the row).
 import { ScrollView } from 'react-native-gesture-handler';
 
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
@@ -26,6 +27,8 @@ type Props = {
  * row is one, so its own scrolling wins a sideways drag.
  */
 export function VariationTabs({ labels, selected, onSelect, onDuplicate, onRemove }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [removing, setRemoving] = useState<number | null>(null);
   // A routine without a name yet, or a name that was emptied, leaves the label blank.
   const label = (index: number) => labels[index]?.trim() || `Variação ${index + 1}`;
@@ -92,18 +95,19 @@ export function VariationTabs({ labels, selected, onSelect, onDuplicate, onRemov
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tab: {
-    minWidth: 44,
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selected: { backgroundColor: colors.surface3 },
-  textSelected: { fontFamily: fontFamilies.semiBold },
-  plus: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    tab: {
+      minWidth: 44,
+      minHeight: 44,
+      paddingHorizontal: spacing.lg,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    selected: { backgroundColor: colors.surface3 },
+    textSelected: { fontFamily: fontFamilies.semiBold },
+    plus: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  });

@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { spokenSeconds, type Diff } from '@/domain/analysis/comparison';
 import { formatWork } from '@/domain/analysis/work';
 import { formatSetTime } from '@/domain/measure';
-import { colors, fontFamilies } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { DiffValue } from './DiffValue';
@@ -31,6 +32,8 @@ function clampFraction(fraction: number): number {
  * with a footer "Quadríceps, 12.400 kg, 15 séries, 1.150 kg a mais que na semana anterior".
  */
 export function WorkBarRow({ label, work, fraction, timedSeconds, footer }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const hasWork = work > 0;
   const timed = !hasWork && timedSeconds !== undefined && timedSeconds !== null;
   const value = timed ? formatSetTime(timedSeconds) : formatWork(work);
@@ -77,23 +80,24 @@ export function WorkBarRow({ label, work, fraction, timedSeconds, footer }: Prop
   );
 }
 
-const styles = StyleSheet.create({
-  // The border is the baseline the bars grow from; rows that touch draw it as one line.
-  row: { paddingVertical: 6, borderLeftWidth: 1, borderLeftColor: colors.line2 },
-  line: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingLeft: 8 },
-  label: { flexShrink: 1 },
-  value: { fontFamily: fontFamilies.semiBold },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 4,
-    paddingLeft: 8,
-  },
-  bar: {
-    height: 10,
-    marginTop: 4,
-    borderTopRightRadius: 4,
-    borderBottomRightRadius: 4,
-    backgroundColor: colors.accent,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    // The border is the baseline the bars grow from; rows that touch draw it as one line.
+    row: { paddingVertical: 6, borderLeftWidth: 1, borderLeftColor: colors.line2 },
+    line: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingLeft: 8 },
+    label: { flexShrink: 1 },
+    value: { fontFamily: fontFamilies.semiBold },
+    footer: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 4,
+      paddingLeft: 8,
+    },
+    bar: {
+      height: 10,
+      marginTop: 4,
+      borderTopRightRadius: 4,
+      borderBottomRightRadius: 4,
+      backgroundColor: colors.accent,
+    },
+  });

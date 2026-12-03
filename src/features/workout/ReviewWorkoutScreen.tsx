@@ -17,7 +17,8 @@ import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { PlacePicker } from '@/features/places/PlacePicker';
-import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -49,6 +50,8 @@ function exerciseCount(count: number): string {
  * created, from where its sets are filled.
  */
 export default function ReviewWorkoutScreen() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -245,15 +248,12 @@ export default function ReviewWorkoutScreen() {
                       <AppText
                         variant="heading"
                         numberOfLines={1}
-                        color={on ? colors.background : colors.textSecondary}
+                        color={on ? colors.onAccent : colors.textSecondary}
                       >
                         {label}
                       </AppText>
                       {hint ? (
-                        <AppText
-                          variant="caption"
-                          color={on ? colors.background : colors.textMuted}
-                        >
+                        <AppText variant="caption" color={on ? colors.onAccent : colors.textMuted}>
                           {hint}
                         </AppText>
                       ) : null}
@@ -352,47 +352,53 @@ export default function ReviewWorkoutScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  date: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
-  heading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingTop: spacing.sm,
-  },
-  name: { flex: 1 },
-  tabsScroll: { flexGrow: 0, marginTop: spacing.lg },
-  // Short names share the width; long ones push the row past it, and it scrolls.
-  tabs: { flexGrow: 1, gap: spacing.sm },
-  tab: {
-    flexGrow: 1,
-    minWidth: 140,
-    paddingHorizontal: spacing.md,
-    minHeight: 52,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabOn: { backgroundColor: colors.accent },
-  facts: { flexDirection: 'row', gap: spacing.xl, marginTop: spacing.md, marginBottom: spacing.sm },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  placeLabel: { marginTop: spacing.md, marginBottom: spacing.xs },
-  place: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    height: 52,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.line2,
-    borderRadius: radius.md,
-    marginBottom: spacing.sm,
-  },
-  placeName: { flex: 1 },
-  add: { marginTop: spacing.lg, marginBottom: spacing.lg },
-  footer: { gap: spacing.md, paddingTop: spacing.md },
-  note: { textAlign: 'center', fontFamily: fontFamilies.regular },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    fill: { flex: 1 },
+    date: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
+    heading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      paddingTop: spacing.sm,
+    },
+    name: { flex: 1 },
+    tabsScroll: { flexGrow: 0, marginTop: spacing.lg },
+    // Short names share the width; long ones push the row past it, and it scrolls.
+    tabs: { flexGrow: 1, gap: spacing.sm },
+    tab: {
+      flexGrow: 1,
+      minWidth: 140,
+      paddingHorizontal: spacing.md,
+      minHeight: 52,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tabOn: { backgroundColor: colors.accentFill },
+    facts: {
+      flexDirection: 'row',
+      gap: spacing.xl,
+      marginTop: spacing.md,
+      marginBottom: spacing.sm,
+    },
+    fact: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    placeLabel: { marginTop: spacing.md, marginBottom: spacing.xs },
+    place: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      height: 52,
+      paddingHorizontal: spacing.md,
+      borderWidth: 1,
+      borderColor: colors.line2,
+      borderRadius: radius.md,
+      marginBottom: spacing.sm,
+    },
+    placeName: { flex: 1 },
+    add: { marginTop: spacing.lg, marginBottom: spacing.lg },
+    footer: { gap: spacing.md, paddingTop: spacing.md },
+    note: { textAlign: 'center', fontFamily: fontFamilies.regular },
+  });

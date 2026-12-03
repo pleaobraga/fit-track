@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { Recurrence } from '@/domain/routines/types';
-import { colors } from '@/theme/tokens';
+import { useColors } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Segmented } from '@/ui/Segmented';
 import { Stepper } from '@/ui/Stepper';
@@ -29,6 +29,7 @@ const returnText = (days: number) => (days === 0 ? 'todo dia' : `volta sempre no
 
 /** How the routine repeats: a number of rest days, or fixed days of the week. */
 export function RecurrenceSection({ value, onChange, onChangeType }: Props) {
+  const colors = useColors();
   const toggle = (weekday: number) => {
     if (value.type !== 'weekdays') return;
     const next = value.weekdays.includes(weekday)

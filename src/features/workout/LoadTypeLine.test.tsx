@@ -63,14 +63,19 @@ describe('LoadTypeLine', () => {
     ).toBeOnTheScreen();
   });
 
-  it('is a button that says the type and the sum', async () => {
+  it('is a full-width hairline footer button that says the type and the sum', async () => {
     const onPress = jest.fn();
     const { rerender } = await render(
       <LoadTypeLine loadType="per_side" loadGrams={20_000} onPress={onPress} />,
     );
 
     const button = screen.getByRole('button', { name: 'Tipo de carga: cada lado, 40 kg no total' });
-    expect(button).toHaveStyle({ borderWidth: 1, borderColor: colors.line3, paddingLeft: 8 });
+    expect(button).toHaveStyle({
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      minHeight: 34,
+    });
+    expect(button.props.hitSlop).toEqual({ top: 5, bottom: 5 });
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
 
@@ -78,25 +83,29 @@ describe('LoadTypeLine', () => {
     expect(screen.getByRole('button', { name: 'Tipo de carga: peso total' })).toBeOnTheScreen();
   });
 
-  it('puts the selector centred and the sum on a line of its own under it', async () => {
-    await render(<LoadTypeLine loadType="per_side" loadGrams={102_500} onPress={jest.fn()} />);
+  it('draws the sum above the footer button and tints it with accentColor when given', async () => {
+    await render(
+      <LoadTypeLine
+        loadType="per_side"
+        loadGrams={102_500}
+        accentColor={colors.warmup}
+        onPress={jest.fn()}
+      />,
+    );
 
-    // A column, centred: the sum is not beside the selector, whatever the room.
-    expect(screen.getByTestId('load-type-line')).toHaveStyle({
-      flexDirection: 'column',
-      alignItems: 'center',
-    });
+    expect(screen.getByTestId('load-type-line')).toHaveStyle({ alignSelf: 'stretch' });
     const sum = screen.getByTestId('load-type-sum');
-    expect(within(sum).getByText('205 kg')).toHaveStyle({ color: colors.accent });
+    expect(within(sum).getByText('205 kg')).toHaveStyle({ color: colors.warmup });
     expect(sum).toHaveTextContent('205 kg no total');
-    const parts = screen
-      .getByTestId('load-type-line')
-      .children.map((child) => (typeof child === 'string' ? child : child.props.testID));
-    expect(parts[parts.length - 1]).toBe('load-type-sum');
+    // The subline sits above the hairline footer button.
+    const children = screen.getByTestId('load-type-line').children;
+    expect(children).toHaveLength(2);
+    expect(within(children[0] as never).getByTestId('load-type-sum')).toBeOnTheScreen();
   });
 
-  it('has no sum line under "peso total"', async () => {
+  it('shows the quiet "quilos" subline instead of a sum under "peso total"', async () => {
     await render(<LoadTypeLine loadType="total" loadGrams={102_500} onPress={jest.fn()} />);
     expect(screen.queryByTestId('load-type-sum')).toBeNull();
+    expect(screen.getByText('quilos')).toBeOnTheScreen();
   });
 });

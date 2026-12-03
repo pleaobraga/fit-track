@@ -32,7 +32,8 @@ import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
 import { formatSetTime, type Measure } from '@/domain/measure';
 import { placeLabel } from '@/domain/places';
-import { colors, fontFamilies, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { BarChart } from './charts/BarChart';
@@ -73,6 +74,8 @@ function totalScale(points: readonly EvolutionPoint[], measure: Measure): Scale 
 
 /** The legend under a chart: the mark of a workout outside the usual position, and what it means. */
 function Legend({ usual, shape }: { usual: number; shape: 'dot' | 'bar' }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.legend}>
       {shape === 'dot' ? (
@@ -110,6 +113,8 @@ type BlockProps = {
 
 /** A chart with its title and the value of the latest workout above it (mockup 32, ".chart"). */
 function ChartBlock({ title, value, spokenValue, delta, spokenDelta, children }: BlockProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.chart}>
       <View style={styles.heading}>
@@ -144,6 +149,8 @@ function ChartBlock({ title, value, spokenValue, delta, spokenDelta, children }:
  * goes under them is `WorkoutRow`, which the screen puts in a virtualized list.
  */
 export function ChartsView({ evolution }: { evolution: Evolution }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { points, measure, period, usual, selectedId, select } = evolution;
   const titles = CHART_TITLES[measure];
 
@@ -251,6 +258,8 @@ type RowProps = {
  * changed has its own tinted background, and the list leaves a gap between one block and the next.
  */
 export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { point, changedFrom } = row;
   const changed = changedFrom !== null;
   return (
@@ -315,52 +324,54 @@ export function unbreakableSetsLine(sets: readonly SessionSet[]): string {
 
 /** The space between two blocks of the list: the tinted ones must not run into each other. */
 export function RowGap() {
+  const styles = useThemedStyles(createStyles);
   return <View testID="evolution-gap" style={styles.gap} />;
 }
 
-const styles = StyleSheet.create({
-  chart: { marginTop: 14 },
-  heading: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    marginBottom: 4,
-  },
-  title: { flexShrink: 1, paddingRight: spacing.sm },
-  delta: { textAlign: 'right', marginBottom: 6 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  legendText: { fontSize: 11.5, lineHeight: 16 },
-  // ".sq" of the drawing: 14 × 10, the outline of a bar without its base.
-  legendBar: {
-    width: 14,
-    height: 10,
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 3,
-    borderWidth: 1.8,
-    borderBottomWidth: 0,
-    borderColor: colors.accent,
-  },
-  note: { marginTop: spacing.md },
-  section: { marginTop: spacing.md, marginBottom: spacing.xs },
-  row: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 9,
-    // The block reaches 8 past the text on each side (mockup 29, ".v29-row.chg"); the list is wider
-    // by as much, so the tint is not cut off.
-    marginHorizontal: -8,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-  },
-  gap: { height: 10 },
-  rowChanged: { backgroundColor: colors.accentSurface },
-  pressed: { opacity: 0.6 },
-  // The left column keeps at least a third of the row, so a long list of sets never squeezes the
-  // title down to a few letters; the sets give way (breaking between sets) before it does.
-  rowText: { flex: 1, minWidth: '35%' },
-  rowDate: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
-  rowValues: { maxWidth: '50%', flexShrink: 1, alignItems: 'flex-end' },
-  rowSets: { fontSize: 13, lineHeight: 18, textAlign: 'right' },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    chart: { marginTop: 14 },
+    heading: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'baseline',
+      marginBottom: 4,
+    },
+    title: { flexShrink: 1, paddingRight: spacing.sm },
+    delta: { textAlign: 'right', marginBottom: 6 },
+    legend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+    legendText: { fontSize: 11.5, lineHeight: 16 },
+    // ".sq" of the drawing: 14 × 10, the outline of a bar without its base.
+    legendBar: {
+      width: 14,
+      height: 10,
+      borderTopLeftRadius: 3,
+      borderTopRightRadius: 3,
+      borderWidth: 1.8,
+      borderBottomWidth: 0,
+      borderColor: colors.accent,
+    },
+    note: { marginTop: spacing.md },
+    section: { marginTop: spacing.md, marginBottom: spacing.xs },
+    row: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingVertical: 9,
+      // The block reaches 8 past the text on each side (mockup 29, ".v29-row.chg"); the list is wider
+      // by as much, so the tint is not cut off.
+      marginHorizontal: -8,
+      paddingHorizontal: 8,
+      borderRadius: 10,
+    },
+    gap: { height: 10 },
+    rowChanged: { backgroundColor: colors.accentSurface },
+    pressed: { opacity: 0.6 },
+    // The left column keeps at least a third of the row, so a long list of sets never squeezes the
+    // title down to a few letters; the sets give way (breaking between sets) before it does.
+    rowText: { flex: 1, minWidth: '35%' },
+    rowDate: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
+    rowValues: { maxWidth: '50%', flexShrink: 1, alignItems: 'flex-end' },
+    rowSets: { fontSize: 13, lineHeight: 18, textAlign: 'right' },
+  });

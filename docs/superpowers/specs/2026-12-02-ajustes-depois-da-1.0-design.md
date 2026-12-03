@@ -105,7 +105,7 @@ Tela de referência: 36, opção B, e 39 para o alto da tela e o menu.
 - Nesta parte o menu tem três itens, "Comparar com a última vez", "Trocar exercício" e "Pular exercício"; "Ajustes do aparelho" e o ponto amarelo do botão chegam com os locais (parte 4). (proposta, do plano) (substituída pela linha seguinte)
 - "Comparar com a última vez" mantém a regra de hoje: abre desligada em cada exercício e nada é gravado. (proposta) O item some do menu quando não há treino anterior com que comparar, como o botão some hoje. (proposta)
 - A chave "Comparar com a última vez" muda com a folha do menu aberta; a folha só fecha em "Fechar" ou ao tocar no fundo. (decidido pelo usuário em 02/12/2026)
-- O botão ganha um ponto amarelo quando o aparelho tem ajustes anotados para o local do treino. (proposta, vista por ele no desenho aprovado)
+- O botão ganha um ponto amarelo quando o aparelho tem ajustes anotados para o local do treino. (proposta, vista por ele no desenho aprovado) (substituída pela seção 6)
 - Num treino encerrado aberto para correção, o menu não tem "Trocar exercício" nem "Pular exercício", como o lápis não aparece hoje. (proposta) (substituída pela linha seguinte)
 - O botão do menu não aparece quando o menu não tem nenhum item: um treino encerrado sem vez anterior com que comparar. (proposta, do plano) (substituída pela linha seguinte)
 - Com "Ajustes do aparelho" sempre no menu (parte 4), o botão do menu aparece sempre, também num treino encerrado sem vez anterior; o ponto amarelo segue a seção 6. (proposta, do plano)
@@ -199,7 +199,7 @@ Tela de referência: 39, imagens 1 e 2, e 40.
 - "Novo local" diz na própria folha que o nome já existe (sem diferença de maiúsculas, acentos ou espaços) e não salva um nome em branco. (proposta, do plano)
 - O local de um treino se troca num fato "Local", com o lápis, e "sem local" aparece nesse fato. (proposta, do plano)
 - O local no fato "Local" cabe numa linha só. (decidido ao construir, a mostrar ao usuário)
-- Se o nome do "Novo local" foi tomado nesse meio tempo, a folha continua aberta com o aviso do nome repetido; qualquer outro erro fecha a folha e a lista e mostra o aviso de erro de sempre, sem escolher nenhum local. (decidido ao construir, a mostrar ao usuário)
+- Se o nome do "Novo local" foi tomado nesse meio tempo, a folha continua aberta, com o nome digitado, e o aviso do nome repetido aparece embaixo do campo; qualquer outro erro também deixa a folha aberta, com o nome, e mostra o aviso de erro de sempre no alto da tela (desenho 47, opção B), sem escolher nenhum local. (decidido ao construir, a mostrar ao usuário)
 - Depois que a folha do local ou a da troca de ficha fecha, os botões de baixo ignoram toques por meio segundo, como o pé da tela de registrar série, para um toque duplo no "Cancelar" não cair em "Iniciar treino" ou "Salvar". Vale também para as linhas de edição do resumo, "Adicionar exercício", o campo "Local" e a folha dos horários. (decidido ao construir, a mostrar ao usuário)
 
 ### A carga por local

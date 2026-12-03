@@ -49,5 +49,7 @@ describe('ExerciseDoneCard', () => {
     );
 
     expect(screen.getByText('3 de 3 séries · tempo total 2:15')).toBeOnTheScreen();
+    // A screen reader would read the clock badly: it gets the time in words.
+    expect(screen.getByLabelText('3 de 3 séries · tempo total 2 min 15 s')).toBeOnTheScreen();
   });
 });

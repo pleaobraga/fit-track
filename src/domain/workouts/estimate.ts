@@ -13,9 +13,3 @@ export function formatMinutes(seconds: number): string {
   if (seconds <= 0) return '0 min';
   return `${Math.max(1, Math.round(seconds / 60))} min`;
 }
-
-/** "1:30": minutes and two-digit seconds. */
-export function formatClock(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}

@@ -2,6 +2,10 @@ import {
   CHART_TITLES,
   chartMarks,
   describeChange,
+  spokenChange,
+  spokenMax,
+  spokenSetsLine,
+  spokenTotal,
   evolutionPoints,
   formatMax,
   formatTotal,
@@ -427,5 +431,39 @@ describe('the evolution in a load type', () => {
       loadType: 'per_side',
       loadGrams: 20_000,
     });
+  });
+});
+
+describe('the same texts in words for a screen reader', () => {
+  it('says a maximum and a total by measure, a time in words', () => {
+    expect(spokenMax(72500, 'reps')).toBe('72,5 kg');
+    expect(spokenMax(50, 'time')).toBe('50 s');
+    expect(spokenTotal(1300000, 'reps')).toBe('1.300 kg');
+    expect(spokenTotal(95, 'time')).toBe('1 min 35 s');
+  });
+
+  it('says the change of the maximum with the amount in words', () => {
+    const earlier = evolutionPoints([session(10, [timeSet(1, 45)])], 'time', 'total');
+    const later = evolutionPoints(
+      [session(10, [timeSet(1, 45)]), session(20, [timeSet(1, 60)])],
+      'time',
+      'total',
+    );
+    expect(spokenChange(later, '3m', 'time')).toBe('15 s a mais em 3 meses');
+    expect(spokenChange([...earlier, ...earlier], '3m', 'time')).toBe('mesmo tempo em 3 meses');
+    expect(spokenChange(earlier, '3m', 'time')).toBe('primeiro registro');
+    const reps = evolutionPoints(bench, 'reps', 'total');
+    expect(spokenChange(reps, '3m', 'reps')).toBe(describeChange(reps, '3m', 'reps'));
+  });
+
+  it('says the sets of a line, the times in words', () => {
+    const plank = evolutionPoints(
+      [session(10, [timeSet(1, 50), timeSet(2, 75, 10000)])],
+      'time',
+      'total',
+    );
+    expect(spokenSetsLine(pointAt(0, plank).workSets, 'total')).toBe('50 s, 10 kg por 1 min 15 s');
+    const points = evolutionPoints(bench, 'reps', 'total');
+    expect(spokenSetsLine(pointAt(7, points).workSets, 'total')).toBe('70 × 10, 75 × 8');
   });
 });

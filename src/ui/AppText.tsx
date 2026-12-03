@@ -12,6 +12,10 @@ type Props = {
   /** What happens to the end of a line cut by `numberOfLines`; "clip" cuts without an ellipsis. */
   ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip';
   testID?: string;
+  /** What a screen reader says in place of the text, e.g. a time in words instead of a clock. */
+  accessibilityLabel?: string;
+  /** Caps how much a larger system font scale may grow this text; unset, it follows the scale. */
+  maxFontSizeMultiplier?: number;
   /** Tells how the text broke into lines, for a caller that has to know if it was cut. */
   onTextLayout?: (event: TextLayoutEvent) => void;
 };
@@ -24,6 +28,8 @@ export function AppText({
   numberOfLines,
   ellipsizeMode,
   testID,
+  accessibilityLabel,
+  maxFontSizeMultiplier,
   onTextLayout,
 }: Props) {
   return (
@@ -32,6 +38,8 @@ export function AppText({
       numberOfLines={numberOfLines}
       ellipsizeMode={ellipsizeMode}
       testID={testID}
+      accessibilityLabel={accessibilityLabel}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
       onTextLayout={onTextLayout}
     >
       {children}

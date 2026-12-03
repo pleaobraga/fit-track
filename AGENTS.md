@@ -48,6 +48,12 @@ The current release is `v1.3.2` (versionCode 12). See "Project status" in `READM
     - Tela 2 · Novo / Editar exercício (`94`): **decided** (**Option 2** — Card 1 groups `Nome` + `Grupo muscular` with `89` tinted chips and dashed `+ Outro`; Card 2 groups `Como se mede` + `Tipo de carga` in recessed `Segmented` controls; `UsedInNote` in `surface0` + `line1` with info icon when editing).
   - **Settings UI/UX redesign (`telas/95`)** is **fully decided**:
     - Configurações (`95`): **decided** (**Option 1** — grouped `surface1` + `line1` cards with colored icon tiles for `Treino`, `Aparência` (Theme opening sheet as today), and `Sobre` (`Copiar` on error log), plus `surface0` + `line1` local-data notice).
+  - **Analysis flow UI/UX redesign (`telas/96`–`100`)** is **fully decided**:
+    - Tela 1 · Aba Treinos (`96`): **decided** (**Option 2** — recessed 4-tab `Segmented`, global `89` tinted filter chips, workouts grouped by month inside unified `surface1` + `line1` cards with hairline dividers and `surface0` date badges).
+    - Tela 2 · Análise do treino (`97`): **decided** (**Option 1** — summary card mirroring `83` with `✓ Feito`, `Duração` & `Trabalho total` recessed blocks with colored icons, `Ver as séries deste treino ›` in card footer, and rounded progress bars on `surface0` tracks inside `surface1` cards).
+    - Tela 3 · Aba Exercícios e Evolução (`98`): **decided** (Exercises tab aligned with `93`; Evolution with recessed `Segmented` for mode/period, `89` place chips, `MAIOR CARGA` & `TRABALHO TOTAL` inside `surface1` cards, workouts list with position chips, and unified `surface1` `Números` table).
+    - Tela 4 · Aba Semana (`99`, refined in `100`): **decided** (**`100` Option 2** — tactile week selector card, 2 summary cards with colored icons, and `POR GRUPO MUSCULAR` inside a `surface1` card with rounded `surface0`-track bars, 12 dp vertical padding per row, and subtle `line1` dividers).
+    - Tela 5 · Aba Simulador (`99`): **decided** (load-last-session card with icon, color-coded combination badges/bars on `surface0` tracks, recessed `surface0` input blocks, bolt-icon verdict box, and dashed `+ Adicionar combinação` button).
 
 ## How the user works (keep to it)
 

@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>96 · Análises — Tela 1: Treinos (Histórico)</title><style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1175px}
+h1{font-family:B6;font-size:18px;margin:0 0 4px}
+.intro{color:#9BB1C2;font-size:13px;margin:0 0 22px;line-height:1.4}
+.grid{display:flex;gap:22px;flex-wrap:nowrap;align-items:flex-start}
+.col{width:360px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.35;min-height:42px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #1D394A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.sb{height:30px;padding:8px 18px 0;display:flex;justify-content:space-between;font-family:B5;font-size:11.5px;color:#7EA5BA;flex-shrink:0}
+.content{flex:1;padding:6px 18px 10px;display:flex;flex-direction:column;overflow:hidden}
+.num{font-family:BC6;font-variant-numeric:tabular-nums;letter-spacing:-0.015em}
+.row{display:flex;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:14px}
+.well{background:#0A1922;border:1px solid #1D394A;border-radius:10px}
+.sec-lbl{font-family:B6;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#7EA5BA;margin:12px 2px 6px}
+.tabs{height:52px;border-top:1px solid #1D394A;background:#0A1922;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-family:B5;font-size:10px;color:#7EA5BA;flex-shrink:0}
+.tabs .on{color:#38BDF8;font-family:B6}
+</style></head><body>
+  <h1>96 · Fluxo de Análises — Tela 1: Aba Treinos (HistorySection)</h1>
+  <p class="intro">Abas rebaixadas (padrão 87/94) + filtros tingidos (padrão 89). Antes (v1.3.2) lado a lado com 2 opções para o histórico mensal.</p>
+  <div class="grid">
+    
+  <div class="col">
+    <div class="ct">Antes · Atual (v1.3.2)</div>
+    <div class="cs">Abas e filtros azuis sólidos brigando visualmente; histórico plano com linhas finas e datas soltas.</div>
+    <div class="phone">
+      <div class="sb"><span>10:32</span><span>5G · 91%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Análises</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border-radius:11px;background:#10232E">
+      <div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;background:#0284C7;color:#FFFFFF;font-family:B6;">Treinos</div><div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;color:#7EA5BA;">Exercícios</div><div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;color:#7EA5BA;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;color:#7EA5BA;">Simulador</div>
+    </div><div class="row" style="gap:6px;margin-top:10px">
+    <span style="padding:5px 11px;border-radius:99px;font-size:11.5px;white-space:nowrap;background:#0284C7;color:#FFFFFF;font-family:B6;">Todos</span><span style="padding:5px 11px;border-radius:99px;font-size:11.5px;white-space:nowrap;background:#10232E;color:#C8E3F2;">Concluídos</span><span style="padding:5px 11px;border-radius:99px;font-size:11.5px;white-space:nowrap;background:#10232E;color:#C8E3F2;">Não concluídos</span>
+  </div>
+      <div style="font-size:11.5px;color:#7EA5BA;margin:12px 0 4px">Dezembro 2026</div>
+      
+        <div class="row" style="gap:10px;padding:9px 0;border-bottom:1px solid #1D394A">
+          <div style="width:36px;text-align:center;flex-shrink:0"><div class="num" style="font-size:20px;line-height:1">03</div><div style="font-size:10.5px;color:#7EA5BA">qui</div></div>
+          <div style="flex:1;min-width:0"><div class="trunc" style="font-family:B6;font-size:13px">Ficha B · Pernas (B1)</div><div style="font-size:11px;color:#7EA5BA;margin-top:2px">48 min · Academia Centro</div></div>
+          <div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">6.420 kg</div><div style="font-size:10px;color:#7EA5BA">trabalho</div></div>
+        </div>
+        <div class="row" style="gap:10px;padding:9px 0;border-bottom:1px solid #1D394A">
+          <div style="width:36px;text-align:center;flex-shrink:0"><div class="num" style="font-size:20px;line-height:1">01</div><div style="font-size:10.5px;color:#7EA5BA">ter</div></div>
+          <div style="flex:1;min-width:0"><div class="trunc" style="font-family:B6;font-size:13px">Ficha A · Peito e tríceps (A2)</div><div style="font-size:11px;color:#7EA5BA;margin-top:2px">44 min · Academia Centro</div></div>
+          <div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">5.180 kg</div><div style="font-size:10px;color:#7EA5BA">trabalho</div></div>
+        </div>
+      <div style="font-size:11.5px;color:#7EA5BA;margin:12px 0 4px">Novembro 2026</div>
+      
+        <div class="row" style="gap:10px;padding:9px 0;border-bottom:1px solid #1D394A">
+          <div style="width:36px;text-align:center;flex-shrink:0"><div class="num" style="font-size:20px;line-height:1">29</div><div style="font-size:10.5px;color:#7EA5BA">dom</div></div>
+          <div style="flex:1;min-width:0"><div class="trunc" style="font-family:B6;font-size:13px">Ficha C · Costas e bíceps</div><div style="font-size:11px;color:#38BDF8;margin-top:2px">32 min · não concluído</div></div>
+          <div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">3.940 kg</div><div style="font-size:10px;color:#7EA5BA">trabalho</div></div>
+        </div>
+        <div class="row" style="gap:10px;padding:9px 0;border-bottom:1px solid #1D394A">
+          <div style="width:36px;text-align:center;flex-shrink:0"><div class="num" style="font-size:20px;line-height:1">27</div><div style="font-size:10.5px;color:#7EA5BA">sex</div></div>
+          <div style="flex:1;min-width:0"><div class="trunc" style="font-family:B6;font-size:13px">Ficha B · Pernas (B2)</div><div style="font-size:11px;color:#7EA5BA;margin-top:2px">51 min · Academia Centro</div></div>
+          <div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">6.150 kg</div><div style="font-size:10px;color:#7EA5BA">trabalho</div></div>
+        </div>
+        <div class="row" style="gap:10px;padding:9px 0;border-bottom:1px solid #1D394A">
+          <div style="width:36px;text-align:center;flex-shrink:0"><div class="num" style="font-size:20px;line-height:1">25</div><div style="font-size:10.5px;color:#7EA5BA">qua</div></div>
+          <div style="flex:1;min-width:0"><div class="trunc" style="font-family:B6;font-size:13px">Ficha A · Peito e tríceps (A1)</div><div style="font-size:11px;color:#7EA5BA;margin-top:2px">46 min · Academia Centro</div></div>
+          <div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:16px">5.020 kg</div><div style="font-size:10px;color:#7EA5BA">trabalho</div></div>
+        </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span>Agenda</span><span class="on">Análises</span></div>
+    </div>
+  </div>
+
+    
+  <div class="col">
+    <div class="ct">1 · Cartões individuais + bloco de data (Recomendada)</div>
+    <div class="cs">Segue o padrão de cartões das listas 89 e 93, com bloco de calendário `surface0` (dia + semana) à esquerda e trabalho à direita.</div>
+    <div class="phone">
+      <div class="sb"><span>10:32</span><span>5G · 91%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Análises</div>
+        <div class="well" style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border-radius:11px">
+    <div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;background:#193342;color:#38BDF8;font-family:B6;">Treinos</div><div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;color:#7EA5BA;">Exercícios</div><div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;color:#7EA5BA;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;color:#7EA5BA;">Simulador</div>
+  </div><div class="row" style="gap:6px;margin-top:10px">
+    <span style="padding:5px 11px;border-radius:99px;font-size:11.5px;white-space:nowrap;background:#0E3145;border:1px solid #38BDF8;color:#38BDF8;font-family:B6;">Todos</span><span style="padding:5px 11px;border-radius:99px;font-size:11.5px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Concluídos</span><span style="padding:5px 11px;border-radius:99px;font-size:11.5px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Não concluídos</span>
+  </div>
+      <div class="sec-lbl">Dezembro 2026</div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <div class="card row" style="padding:9px 11px;gap:10px">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">03</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">QUI</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha B · Pernas (B1)</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>48 min</span></span>
+    <span class="row trunc" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="trunc">Academia Centro</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">6.420 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div><div class="card row" style="padding:9px 11px;gap:10px">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">01</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">TER</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha A · Peito e tríceps (A2)</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>44 min</span></span>
+    <span class="row trunc" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="trunc">Academia Centro</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">5.180 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div>
+      </div>
+      <div class="sec-lbl">Novembro 2026</div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <div class="card row" style="padding:9px 11px;gap:10px">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">29</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">DOM</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha C · Costas e bíceps</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>32 min</span></span>
+    <span class="row" style="gap:3px;color:#38BDF8;font-family:B5"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>não concluído</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">3.940 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div><div class="card row" style="padding:9px 11px;gap:10px">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">27</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">SEX</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha B · Pernas (B2)</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>51 min</span></span>
+    <span class="row trunc" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="trunc">Academia Centro</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">6.150 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div><div class="card row" style="padding:9px 11px;gap:10px">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">25</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">QUA</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha A · Peito e tríceps (A1)</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>46 min</span></span>
+    <span class="row trunc" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="trunc">Academia Centro</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">5.020 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div>
+      </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span>Agenda</span><span class="on">Análises</span></div>
+    </div>
+  </div>
+
+    
+  <div class="col">
+    <div class="ct">2 · Painel agrupado por mês (Mais compacto)</div>
+    <div class="cs">Agrupa os treinos do mês num único cartão `surface1` + `line1` com divisórias finas (igual a Configurações 95).</div>
+    <div class="phone">
+      <div class="sb"><span>10:32</span><span>5G · 91%</span></div>
+      <div class="content">
+        <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Análises</div>
+        <div class="well" style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border-radius:11px">
+    <div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;background:#193342;color:#38BDF8;font-family:B6;">Treinos</div><div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;color:#7EA5BA;">Exercícios</div><div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;color:#7EA5BA;">Semana</div><div style="padding:6px 2px;text-align:center;font-size:11.5px;border-radius:8px;color:#7EA5BA;">Simulador</div>
+  </div><div class="row" style="gap:6px;margin-top:10px">
+    <span style="padding:5px 11px;border-radius:99px;font-size:11.5px;white-space:nowrap;background:#0E3145;border:1px solid #38BDF8;color:#38BDF8;font-family:B6;">Todos</span><span style="padding:5px 11px;border-radius:99px;font-size:11.5px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Concluídos</span><span style="padding:5px 11px;border-radius:99px;font-size:11.5px;white-space:nowrap;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;">Não concluídos</span>
+  </div>
+      <div class="sec-lbl">Dezembro 2026</div>
+      <div class="card" style="overflow:hidden">
+        <div class="row" style="padding:9px 11px;gap:10px;border-bottom:1px solid #1D394A;">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">03</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">QUI</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha B · Pernas (B1)</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>48 min</span></span>
+    <span class="row trunc" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="trunc">Academia Centro</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">6.420 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div><div class="row" style="padding:9px 11px;gap:10px;">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">01</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">TER</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha A · Peito e tríceps (A2)</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>44 min</span></span>
+    <span class="row trunc" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="trunc">Academia Centro</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">5.180 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div>
+      </div>
+      <div class="sec-lbl">Novembro 2026</div>
+      <div class="card" style="overflow:hidden">
+        <div class="row" style="padding:9px 11px;gap:10px;border-bottom:1px solid #1D394A;">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">29</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">DOM</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha C · Costas e bíceps</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>32 min</span></span>
+    <span class="row" style="gap:3px;color:#38BDF8;font-family:B5"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>não concluído</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">3.940 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div><div class="row" style="padding:9px 11px;gap:10px;border-bottom:1px solid #1D394A;">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">27</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">SEX</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha B · Pernas (B2)</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>51 min</span></span>
+    <span class="row trunc" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="trunc">Academia Centro</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">6.150 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div><div class="row" style="padding:9px 11px;gap:10px;">
+  
+  <div class="well" style="width:40px;height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+    <div class="num" style="font-size:19px;line-height:1;color:#F0F9FF">25</div>
+    <div style="font-family:B6;font-size:9px;letter-spacing:.04em;color:#7EA5BA;margin-top:1px">QUA</div>
+  </div>
+  <div style="flex:1;min-width:0">
+    <div class="trunc" style="font-family:B6;font-size:13px;line-height:1.2">Ficha A · Peito e tríceps (A1)</div>
+    
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:3px;font-size:11px;color:#7EA5BA">
+    <span class="row" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7EA5BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>46 min</span></span>
+    <span class="row trunc" style="gap:3px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="trunc">Academia Centro</span></span>
+  </div>
+  </div>
+  <div style="text-align:right;flex-shrink:0">
+    <div class="num" style="font-size:16.5px;line-height:1.1;color:#F0F9FF">5.020 kg</div>
+    <div style="font-size:10px;color:#7EA5BA">trabalho</div>
+  </div></div>
+      </div>
+      </div>
+      <div class="tabs"><span>Hoje</span><span>Fichas</span><span>Exercícios</span><span>Agenda</span><span class="on">Análises</span></div>
+    </div>
+  </div>
+  </div>
+</body></html>

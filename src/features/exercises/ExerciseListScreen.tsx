@@ -34,6 +34,7 @@ export default function ExerciseListScreen() {
       <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" />
       <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
+        showsVerticalScrollIndicator={false}
         testID="exercise-list"
         data={visible}
         keyExtractor={(item) => item.id}

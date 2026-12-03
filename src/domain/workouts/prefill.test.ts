@@ -568,3 +568,101 @@ describe('the load type of the card', () => {
     expect(lastTimeIn(null, 'per_side')).toBeNull();
   });
 });
+
+describe('prefill of the first workout at a place', () => {
+  const planned = { loadGrams: 80_000, reps: 10, seconds: null };
+
+  it('starts a first workout at a place from the last time elsewhere, before the planned load', () => {
+    const elsewhere = lastTime(past('work', 70, 8));
+    expect(prefill({ planned, lastAnywhere: null, lastElsewhere: elsewhere })).toEqual({
+      loadGrams: 70_000,
+      reps: 8,
+    });
+  });
+
+  it('takes nothing from elsewhere once the exercise was done here, even without that set', () => {
+    const same = { plannedLoadGrams: 80_000, plannedReps: 10 };
+    const here = lastTime(
+      past('warmup', 20, 12, same),
+      past('work', null, null, { done: false, ...same }),
+    );
+    const elsewhere = lastTime(past('warmup', 20, 12), past('work', 70, 8));
+    expect(prefill({ planned, lastAnywhere: here, lastElsewhere: elsewhere })).toEqual({
+      loadGrams: 80_000,
+      reps: 10,
+    });
+    expect(
+      prefill({ planned, lastSameVariation: here, lastAnywhere: here, lastElsewhere: elsewhere }),
+    ).toEqual({ loadGrams: 80_000, reps: 10 });
+  });
+
+  it('keeps the last time here before the last time elsewhere', () => {
+    const here = lastTime(past('work', 60, 10, { plannedLoadGrams: 80_000, plannedReps: 10 }));
+    const elsewhere = lastTime(past('work', 70, 8));
+    expect(prefill({ planned, lastAnywhere: here, lastElsewhere: elsewhere })).toEqual({
+      loadGrams: 60_000,
+      reps: 10,
+    });
+    expect(
+      prefill({ planned, lastSameVariation: here, lastAnywhere: here, lastElsewhere: elsewhere }),
+    ).toEqual({ loadGrams: 60_000, reps: 10 });
+  });
+
+  it('keeps a changed plan before the last time elsewhere', () => {
+    const here = lastTime(past('work', 60, 10, { plannedLoadGrams: 50_000, plannedReps: 10 }));
+    const elsewhere = lastTime(past('work', 70, 8));
+    expect(
+      prefill({
+        planned,
+        lastSameVariation: here,
+        lastAnywhere: here,
+        lastElsewhere: elsewhere,
+      }),
+    ).toEqual({ loadGrams: 80_000, reps: 10 });
+  });
+
+  it("applies today's difference to a load that came from elsewhere", () => {
+    const elsewhere = lastTime(past('work', 70, 8), past('work', 70, 8));
+    expect(
+      prefill({
+        sets: [done('work', 75, 8), pending('work')],
+        ordinal: 2,
+        planned,
+        lastElsewhere: elsewhere,
+      }),
+    ).toEqual({ loadGrams: 75_000, reps: 8 });
+  });
+
+  it('opens the time pad of a first workout at a place on the time done elsewhere', () => {
+    const elsewhere = lastTime(pastTimed('work', 0, 45));
+    const timePlan = { loadGrams: null, reps: null, seconds: 30 };
+    expect(seconds({ planned: timePlan, lastElsewhere: elsewhere })).toBe(45);
+    expect(
+      seconds({
+        planned: timePlan,
+        lastAnywhere: lastTime(past('work', 60, 10)),
+        lastElsewhere: elsewhere,
+      }),
+    ).toBe(30);
+    expect(
+      seconds({
+        planned: timePlan,
+        lastAnywhere: lastTime(pastTimed('work', 0, 40)),
+        lastElsewhere: elsewhere,
+      }),
+    ).toBe(40);
+  });
+
+  it('reads an input without lastElsewhere as before', () => {
+    const timedPlan = { loadGrams: null, reps: null, seconds: 45 };
+    for (const absent of [{}, { lastElsewhere: null }]) {
+      expect(prefill({ planned, lastSameVariation: null, lastAnywhere: null, ...absent })).toEqual({
+        loadGrams: 80_000,
+        reps: 10,
+      });
+      expect(
+        seconds({ planned: timedPlan, lastSameVariation: null, lastAnywhere: null, ...absent }),
+      ).toBe(45);
+    }
+  });
+});

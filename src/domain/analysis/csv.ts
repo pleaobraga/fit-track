@@ -1,5 +1,6 @@
 import { formatIsoDate } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
+import { placeLabel } from '@/domain/places';
 import { normalizeText } from '@/domain/text';
 
 import type { ExerciseSession } from './evolution';
@@ -8,6 +9,7 @@ export const CSV_HEADER: readonly string[] = [
   'data',
   'ficha',
   'variacao',
+  'local',
   'posicao_no_treino',
   'exercicio',
   'serie',
@@ -30,6 +32,7 @@ function textCell(value: string): string {
 /**
  * Header plus one row per done set, newest workout first, sets in list order. A session already
  * has a done work set; its done warm-up sets are written too, with the kind in the `tipo` column.
+ * The `local` column is the name of the workout's place, or "sem local".
  */
 export function csvTable(sessions: readonly ExerciseSession[], exerciseName: string): string[][] {
   const newestFirst = [...sessions].sort((a, b) => b.startedAt - a.startedAt);
@@ -40,6 +43,7 @@ export function csvTable(sessions: readonly ExerciseSession[], exerciseName: str
         formatIsoDate(session.date),
         textCell(session.routineName),
         textCell(session.variationLabel),
+        textCell(placeLabel(session.placeName)),
         String(session.position),
         textCell(exerciseName),
         String(index + 1),

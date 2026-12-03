@@ -1,14 +1,11 @@
 import type { ReactElement } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
 import { LOAD_TYPE_WORDS, workLoadGrams, type LoadType } from '@/domain/loadType';
-import { colors, fontFamilies, radius } from '@/theme/tokens';
+import { colors, fontFamilies } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Icon } from '@/ui/Icon';
-
-/** The selector is under the touch size: this much more is touchable on every side. */
-const HIT_SLOP = 8;
+import { LoadTypeSelector } from '@/ui/LoadTypeSelector';
 
 type Props = {
   loadType: LoadType;
@@ -32,18 +29,11 @@ export function LoadTypeLine({ loadType, loadGrams, onPress }: Props): ReactElem
   return (
     <View style={styles.row}>
       {onPress ? (
-        <Pressable
-          accessibilityRole="button"
+        <LoadTypeSelector
+          text={word}
           accessibilityLabel={`Tipo de carga: ${word}${sum === null ? '' : `, ${sum} no total`}`}
           onPress={onPress}
-          hitSlop={HIT_SLOP}
-          style={({ pressed }) => [styles.selector, pressed && styles.pressed]}
-        >
-          <AppText variant="label" color={colors.textSecondary}>
-            {word}
-          </AppText>
-          <Icon name="chevron-down" size={14} color={colors.textSecondary} />
-        </Pressable>
+        />
       ) : (
         <AppText variant="label" color={colors.textSecondary}>
           {word}
@@ -63,19 +53,5 @@ export function LoadTypeLine({ loadType, loadGrams, onPress }: Props): ReactElem
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  // The drawing of the unit selector of the numbers, but with its own insets: the line is not
-  // aligned with any column, so it does not take the inset of the unit text.
-  selector: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 1,
-    paddingVertical: 3,
-    paddingLeft: 8,
-    paddingRight: 4,
-    borderWidth: 1,
-    borderColor: colors.line3,
-    borderRadius: radius.sm,
-  },
-  pressed: { backgroundColor: colors.surface2 },
   sum: { fontFamily: fontFamilies.semiBold },
 });

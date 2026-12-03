@@ -107,6 +107,7 @@ describe('workout tables', () => {
       elapsedAtLastSetMs: 0,
       currentPosition: 0,
       timesKnown: true,
+      placeId: null,
     });
     expect(db.select().from(workoutExercises).get()).toMatchObject({
       workoutId: 'workout-1',

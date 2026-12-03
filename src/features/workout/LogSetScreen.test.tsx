@@ -5,12 +5,16 @@ import { BackHandler, StyleSheet } from 'react-native';
 
 import { getWorkoutAnalysis } from '@/db/repositories/analysisQueries';
 import { setExerciseLoadType } from '@/db/repositories/exercises';
+import * as machineSettingsRepository from '@/db/repositories/machineSettings';
+import { getMachineSettings, saveMachineSettings } from '@/db/repositories/machineSettings';
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { applyWorkoutEdits, completeSet, getWorkout } from '@/db/repositories/workouts';
 import * as workouts from '@/db/repositories/workouts';
 import { exercises } from '@/db/schema';
 import type { Db } from '@/db/types';
 import type { SetDraft } from '@/domain/routines/types';
+import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { answerMeasureInWindow, deferMeasureInWindow } from '@/testing/measureInWindow';
 import { renderWithProviders } from '@/testing/renderWithProviders';
@@ -159,6 +163,9 @@ const conclude = () => fireEvent.press(screen.getByRole('button', { name: 'Concl
 const column = (setId: string) => within(screen.getByTestId(`plate-bar-item-${setId}`));
 
 const COMPARE = 'Comparar com a última vez';
+const SETTINGS = 'Ajustes do aparelho';
+/** The exercise of the first position of `fixture()`. */
+const FIRST_EXERCISE = 'Remada curvada com barra';
 const openMenu = () => press('Menu do exercício');
 /** Turns the comparison on from the switch of the menu, then closes the menu. */
 async function showComparison() {
@@ -945,7 +952,7 @@ describe('LogSetScreen', () => {
       expect(screen.getByText('4 séries: 1 aquec. + 3 trab.')).toBeOnTheScreen();
     });
 
-    it('opens the menu from the button of the set count, with the name, the three items in order and "Fechar"', async () => {
+    it('opens the menu from the button of the set count, with the name, the four items in order and "Fechar"', async () => {
       await renderLogSet(fixture({ afterEarlier: true }));
       expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
 
@@ -953,13 +960,16 @@ describe('LogSetScreen', () => {
 
       // The name is on the screen twice now: the heading and the sheet title.
       expect(screen.getAllByText('Remada curvada com barra')).toHaveLength(2);
-      const names = [COMPARE, 'Trocar exercício', 'Pular exercício'];
+      const names = [SETTINGS, COMPARE, 'Trocar exercício', 'Pular exercício'];
       const rows = screen.getAllByRole(/^(switch|button)$/, { name: new RegExp(names.join('|')) });
       expect(rows.map((row) => row.props.accessibilityRole)).toEqual([
+        'button',
         'switch',
         'button',
         'button',
       ]);
+      expect(screen.getByRole('button', { name: SETTINGS })).toBeOnTheScreen();
+      expect(screen.getByText('nenhum ajuste anotado')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Trocar exercício' })).toBeOnTheScreen();
       expect(screen.getByRole('switch', { name: COMPARE })).not.toBeChecked();
       expect(screen.getByText('Fechar')).toBeOnTheScreen();
@@ -1003,7 +1013,7 @@ describe('LogSetScreen', () => {
       expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
     });
 
-    it('offers only the comparison in an ended workout, and no menu button when there is nothing to compare', async () => {
+    it('offers the machine settings and the comparison in an ended workout, never the swap or the skip', async () => {
       const withEarlier = fixture({ afterEarlier: true });
       const [first] = setsOf(withEarlier.db, withEarlier.workoutId);
       completeSet(withEarlier.db, first?.id ?? '', { kind: 'warmup', loadGrams: 20_000, reps: 12 });
@@ -1011,19 +1021,261 @@ describe('LogSetScreen', () => {
       const ended = await renderLogSet(withEarlier);
 
       await openMenu();
+      expect(screen.getByRole('button', { name: SETTINGS })).toBeOnTheScreen();
       expect(screen.getByRole('switch', { name: COMPARE })).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
       await ended.unmount();
 
-      // Nothing was done before, so there is no last time and nothing for the menu to offer.
+      // Nothing was done before, so there is no last time: the menu button is there all the same,
+      // with the machine settings only.
       const alone = fixture();
       const [set] = setsOf(alone.db, alone.workoutId);
       completeSet(alone.db, set?.id ?? '', { kind: 'warmup', loadGrams: 20_000, reps: 12 });
       finishWorkout(alone.db, alone.workoutId);
       await renderLogSet(alone);
       expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: 'Menu do exercício' })).not.toBeOnTheScreen();
+      await openMenu();
+      expect(screen.getByRole('button', { name: SETTINGS })).toBeOnTheScreen();
+      expect(screen.queryByRole('switch', { name: COMPARE })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
+    });
+
+    it('heads the menu with the place of the workout under the exercise name, and nothing without place', async () => {
+      const setup = fixture();
+      const place = createPlace(setup.db, 'Smart Fit Centro').id;
+      const withoutPlace = await renderLogSet(setup);
+      await openMenu();
+      expect(screen.queryByText('Smart Fit Centro')).not.toBeOnTheScreen();
+      await withoutPlace.unmount();
+
+      setWorkoutPlace(setup.db, setup.workoutId, place);
+      await renderLogSet(setup);
+      // The place is not on the screen until the menu opens.
+      expect(screen.queryByText('Smart Fit Centro')).not.toBeOnTheScreen();
+      await openMenu();
+      expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
+    });
+
+    it('opens "Ajustes do aparelho" from the menu, closing the menu', async () => {
+      const setup = fixture();
+      const place = createPlace(setup.db, 'Smart Fit Centro').id;
+      setWorkoutPlace(setup.db, setup.workoutId, place);
+      saveMachineSettings(setup.db, {
+        exerciseId: exerciseId(setup.db, FIRST_EXERCISE),
+        placeId: place,
+        settings: [{ name: 'Altura do banco', value: '4' }],
+      });
+      await renderLogSet(setup);
+      await openMenu();
+
+      await fireEvent.press(screen.getByRole('button', { name: SETTINGS }));
+
+      expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
+      expect(screen.getByText(`${FIRST_EXERCISE} · Smart Fit Centro`)).toBeOnTheScreen();
+      expect(screen.getByText('Altura do banco')).toBeOnTheScreen();
+      expect(screen.getByText('4')).toBeOnTheScreen();
+      expect(screen.getByText('Fechar')).toBeOnTheScreen();
+      expect(screen.getByText('Editar')).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByText('Fechar'));
+      expect(screen.queryByText('Editar')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Altura do banco')).not.toBeOnTheScreen();
+    });
+
+    it('saves the first settings of the exercise at the place, and they become its default', async () => {
+      const setup = fixture();
+      const place = createPlace(setup.db, 'Smart Fit Centro').id;
+      setWorkoutPlace(setup.db, setup.workoutId, place);
+      const id = exerciseId(setup.db, FIRST_EXERCISE);
+      await renderLogSet(setup);
+      await openMenu();
+      await fireEvent.press(screen.getByRole('button', { name: SETTINGS }));
+
+      // Nothing noted: the sheet opens straight on the fields.
+      await fireEvent.changeText(screen.getByLabelText('Valor de Altura do banco'), '4');
+      await fireEvent.press(screen.getByText('Salvar'));
+
+      const seat = [{ name: 'Altura do banco', value: '4' }];
+      expect(getMachineSettings(setup.db, id, null).settings).toEqual(seat);
+      expect(getMachineSettings(setup.db, id, place)).toEqual({
+        settings: seat,
+        fromDefault: false,
+        leftEmpty: false,
+      });
+      // The sheet went back to reading what was saved, and the screen stays where it was.
+      expect(screen.getByText('Editar')).toBeOnTheScreen();
+      expect(screen.getByText('4')).toBeOnTheScreen();
+      expect(listErrors(setup.db)).toEqual([]);
+    });
+
+    describe('the yellow dot of the menu button', () => {
+      const DOT = 'exercise-menu-dot';
+      const seat = { name: 'Altura do banco', value: '4' };
+      const back = { name: 'Encosto', value: '2' };
+
+      /** The workout of the fixture at a new place; the exercise on the screen is `FIRST_EXERCISE`. */
+      function atPlace(setup: Fixture, name = 'Smart Fit Centro') {
+        const placeId = createPlace(setup.db, name).id;
+        setWorkoutPlace(setup.db, setup.workoutId, placeId);
+        return { placeId, id: exerciseId(setup.db, FIRST_EXERCISE) };
+      }
+
+      it('is not there for an exercise with nothing noted, and the button speaks only its name', async () => {
+        await renderLogSet(fixture());
+
+        const button = screen.getByRole('button', { name: 'Menu do exercício' });
+        expect(screen.queryByTestId(DOT, hidden)).not.toBeOnTheScreen();
+        expect(button.props.accessibilityValue?.text).toBeUndefined();
+      });
+
+      it('shows when the place has settings, on the button, 8 by 8 in the accent colour', async () => {
+        const setup = fixture();
+        const { placeId, id } = atPlace(setup);
+        saveMachineSettings(setup.db, { exerciseId: id, placeId, settings: [seat] });
+        await renderLogSet(setup);
+
+        const button = screen.getByRole('button', { name: 'Menu do exercício' });
+        const dot = within(button).getByTestId(DOT, hidden);
+        expect(dot).toHaveStyle({
+          position: 'absolute',
+          top: 7,
+          right: 7,
+          width: 8,
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: colors.accent,
+        });
+        expect(button.props.accessibilityValue).toEqual({ text: 'com ajustes do aparelho' });
+        expect(screen.getByRole('button', { name: 'Menu do exercício' })).toBeOnTheScreen();
+      });
+
+      it('shows at a place that never saved, on the default that another place made', async () => {
+        const setup = fixture();
+        const other = createPlace(setup.db, 'Bluefit Savassi').id;
+        const id = exerciseId(setup.db, FIRST_EXERCISE);
+        saveMachineSettings(setup.db, { exerciseId: id, placeId: other, settings: [seat, back] });
+        atPlace(setup);
+        await renderLogSet(setup);
+
+        expect(screen.getByTestId(DOT, hidden)).toBeOnTheScreen();
+        await openMenu();
+        expect(screen.getByText('2 ajustes do padrão')).toBeOnTheScreen();
+      });
+
+      it('shows in a workout without place, when the exercise has a default', async () => {
+        const setup = fixture();
+        const id = exerciseId(setup.db, FIRST_EXERCISE);
+        saveMachineSettings(setup.db, { exerciseId: id, placeId: null, settings: [seat] });
+        await renderLogSet(setup);
+
+        expect(screen.getByTestId(DOT, hidden)).toBeOnTheScreen();
+        await openMenu();
+        expect(screen.getByText('1 ajuste')).toBeOnTheScreen();
+      });
+
+      it('goes away at a place left empty, even with a default, and comes back with the first setting', async () => {
+        const setup = fixture();
+        const { placeId, id } = atPlace(setup);
+        saveMachineSettings(setup.db, { exerciseId: id, placeId: null, settings: [seat] });
+        await renderLogSet(setup);
+        expect(screen.getByTestId(DOT, hidden)).toBeOnTheScreen();
+
+        // The place takes every row off.
+        await openMenu();
+        await fireEvent.press(screen.getByRole('button', { name: SETTINGS }));
+        await fireEvent.press(screen.getByText('Editar'));
+        await fireEvent.press(screen.getByLabelText('Tirar Altura do banco'));
+        await fireEvent.press(screen.getByText('Salvar'));
+
+        expect(getMachineSettings(setup.db, id, placeId).leftEmpty).toBe(true);
+        expect(getMachineSettings(setup.db, id, null).settings).toEqual([seat]);
+        await fireEvent.press(screen.getByText('Fechar'));
+        expect(screen.queryByTestId(DOT, hidden)).not.toBeOnTheScreen();
+        expect(
+          screen.getByRole('button', { name: 'Menu do exercício' }).props.accessibilityValue?.text,
+        ).toBeUndefined();
+      });
+
+      it('appears on the button as soon as the first settings are saved from the sheet', async () => {
+        await renderLogSet(fixture());
+        expect(screen.queryByTestId(DOT, hidden)).not.toBeOnTheScreen();
+
+        await openMenu();
+        await fireEvent.press(screen.getByRole('button', { name: SETTINGS }));
+        await fireEvent.changeText(screen.getByLabelText('Valor de Encosto'), '2');
+        await fireEvent.press(screen.getByText('Salvar'));
+        await fireEvent.press(screen.getByText('Fechar'));
+
+        expect(screen.getByTestId(DOT, hidden)).toBeOnTheScreen();
+      });
+    });
+
+    it('says under "Ajustes do aparelho" how many settings there are and from where', async () => {
+      const setup = fixture();
+      const id = exerciseId(setup.db, FIRST_EXERCISE);
+      const other = createPlace(setup.db, 'Bluefit Savassi').id;
+      const here = createPlace(setup.db, 'Smart Fit Centro').id;
+      saveMachineSettings(setup.db, {
+        exerciseId: id,
+        placeId: other,
+        settings: [
+          { name: 'Altura do banco', value: '4' },
+          { name: 'Encosto', value: '2' },
+        ],
+      });
+      setWorkoutPlace(setup.db, setup.workoutId, here);
+      const onDefault = await renderLogSet(setup);
+      await openMenu();
+      expect(screen.getByText('2 ajustes do padrão')).toBeOnTheScreen();
+      await onDefault.unmount();
+
+      // The place with a list of its own.
+      saveMachineSettings(setup.db, {
+        exerciseId: id,
+        placeId: here,
+        settings: [{ name: 'Encosto', value: '3' }],
+      });
+      const own = await renderLogSet(setup);
+      await openMenu();
+      expect(screen.getByText('1 ajuste neste local')).toBeOnTheScreen();
+      await own.unmount();
+
+      // The place left empty on purpose.
+      saveMachineSettings(setup.db, { exerciseId: id, placeId: here, settings: [] });
+      await renderLogSet(setup);
+      await openMenu();
+      expect(screen.getByText('nenhum ajuste neste local')).toBeOnTheScreen();
+    });
+
+    it('reports a read of the settings that fails, shows nothing for it and does not block the workout', async () => {
+      const setup = fixture();
+      const spies = [
+        jest.spyOn(console, 'error').mockImplementation(() => undefined),
+        jest.spyOn(machineSettingsRepository, 'getMachineSettings').mockImplementation(() => {
+          throw new Error('The stored machine settings are not valid JSON.');
+        }),
+      ];
+      try {
+        await renderLogSet(setup);
+
+        expect(screen.getByTestId('toast').props['data-kind']).toBe('error');
+        expect(listErrors(setup.db)).toHaveLength(1);
+        expect(listErrors(setup.db)[0]).toMatchObject({
+          screen: 'Registrar série',
+          action: 'ler os ajustes do aparelho',
+        });
+        expect(screen.queryByTestId('exercise-menu-dot', hidden)).not.toBeOnTheScreen();
+        await openMenu();
+        expect(screen.getByText('nenhum ajuste anotado')).toBeOnTheScreen();
+        await fireEvent.press(screen.getByText('Fechar'));
+        await conclude();
+        expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
+      } finally {
+        // Not left to the next tests of this file, which read the real settings.
+        spies.forEach((spy) => spy.mockRestore());
+      }
     });
   });
 
@@ -1694,7 +1946,7 @@ describe('LogSetScreen', () => {
       expect(mockDismissAll).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledWith(`/workout/${setup.workoutId}`);
-      expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
+      expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
     });
 
     it('shows the number pad in place of the foot, with no "Concluir série", and the action again after OK', async () => {
@@ -1772,6 +2024,50 @@ describe('LogSetScreen', () => {
         const clock = await openPastTheGuard(setup);
         await openMenu();
 
+        await fireEvent.press(screen.getByText('Fechar'));
+        clock.wait(100);
+        await conclude();
+        expect(written(setup)).toBe(false);
+
+        clock.wait(ACTION_CHANGE_GUARD_MS - 100);
+        await conclude();
+        expect(written(setup)).toBe(true);
+      });
+
+      it('ignores a tap on "Concluir série" 100 ms after "Fechar" of the machine settings sheet', async () => {
+        const setup = fixture();
+        saveMachineSettings(setup.db, {
+          exerciseId: exerciseId(setup.db, FIRST_EXERCISE),
+          placeId: null,
+          settings: [{ name: 'Altura do banco', value: '4' }],
+        });
+        const clock = await openPastTheGuard(setup);
+        await openMenu();
+        await fireEvent.press(screen.getByRole('button', { name: SETTINGS }));
+        // The sheet is read: the guard that the closing menu started is over by now.
+        clock.wait(ACTION_CHANGE_GUARD_MS);
+
+        await fireEvent.press(screen.getByText('Fechar'));
+        clock.wait(100);
+        await conclude();
+        expect(written(setup)).toBe(false);
+
+        clock.wait(ACTION_CHANGE_GUARD_MS - 100);
+        await conclude();
+        expect(written(setup)).toBe(true);
+      });
+
+      it('ignores a tap on "Concluir série" 100 ms after "Salvar" of the machine settings sheet', async () => {
+        const setup = fixture();
+        const clock = await openPastTheGuard(setup);
+        await openMenu();
+        await fireEvent.press(screen.getByRole('button', { name: SETTINGS }));
+        await fireEvent.changeText(screen.getByLabelText('Valor de Encosto'), '2');
+        clock.wait(ACTION_CHANGE_GUARD_MS);
+
+        await fireEvent.press(screen.getByText('Salvar'));
+        // The sheet's own buttons ignore a press for a moment after the mode changes.
+        clock.wait(ACTION_CHANGE_GUARD_MS);
         await fireEvent.press(screen.getByText('Fechar'));
         clock.wait(100);
         await conclude();

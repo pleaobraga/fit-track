@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
@@ -6,12 +5,9 @@ import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
 import type { FootAction } from './footAction';
+import { useFootGuard } from './useFootGuard';
 
-/** How long the foot ignores presses after its action changed type: a double tap would land on the new one. */
-export const ACTION_CHANGE_GUARD_MS = 500;
-
-/** The clock the guard reads, apart from `Date.now` so a test can move it by itself. */
-export const footClock = { now: (): number => Date.now() };
+export { ACTION_CHANGE_GUARD_MS, footClock } from './useFootGuard';
 
 type ButtonProps = {
   action: Exclude<FootAction, { type: 'pad' }>;
@@ -63,24 +59,11 @@ const ICONS = {
  * tap of a double tap on its "Fechar" or "Cancelar" lands on the foot.
  */
 export function LogSetFoot({ action, covered = false, onPress, ...rest }: Props) {
-  // When the guard last started: the mount, a change of the action's type, or a sheet over the
-  // foot closing.
-  const [tracked, setTracked] = useState(() => ({
-    type: action.type,
-    covered,
-    changedAt: footClock.now(),
-  }));
-  if (tracked.type !== action.type || tracked.covered !== covered) {
-    const restarts = tracked.type !== action.type || tracked.covered;
-    setTracked({
-      type: action.type,
-      covered,
-      changedAt: restarts ? footClock.now() : tracked.changedAt,
-    });
-  }
+  // The guard starts at the mount, when the action's type changes and when a sheet over the foot closes.
+  const guarded = useFootGuard(action.type, covered);
 
   const press = () => {
-    if (footClock.now() - tracked.changedAt < ACTION_CHANGE_GUARD_MS) return;
+    if (guarded()) return;
     onPress();
   };
 

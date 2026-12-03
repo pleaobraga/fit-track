@@ -1,15 +1,18 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
-import type { ReactNode } from 'react';
-import { StyleSheet, type Insets, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Modal, StyleSheet, Text, type Insets, type ViewStyle } from 'react-native';
 import { GestureHandlerRootView, State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 
 import { formatErrorLog, type ErrorEntry } from '@/errors/errorLog';
-import { colors } from '@/theme/tokens';
-import { Button } from '@/ui/Button';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { ToastProvider } from './ToastProvider';
+import { colors, spacing } from '@/theme/tokens';
+import { Button } from '@/ui/Button';
+import { TAB_BAR_HEIGHT } from '@/ui/layout';
+
+import { ToastLayer, ToastProvider } from './ToastProvider';
 import { useToast } from './useToast';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
@@ -375,5 +378,186 @@ describe('useToast', () => {
       'useToast must be used inside a ToastProvider',
     );
     spy.mockRestore();
+  });
+});
+
+describe('with a sheet open', () => {
+  const INSETS = { top: 30, bottom: 20, left: 0, right: 0 };
+
+  /** A sheet is a Modal with the toast layer last; `testID` tells which one a toast was drawn in. */
+  function Sheet({ name, visible }: { name: string; visible: boolean }) {
+    return (
+      <Modal testID={name} visible={visible} transparent statusBarTranslucent>
+        <Text>{`conteúdo de ${name}`}</Text>
+        <ToastLayer />
+      </Modal>
+    );
+  }
+
+  function Sheets() {
+    const [first, setFirst] = useState(false);
+    const [second, setSecond] = useState(false);
+    return (
+      <>
+        <Triggers />
+        <Button label="alternar primeira" variant="tonal" onPress={() => setFirst((v) => !v)} />
+        <Button label="alternar segunda" variant="tonal" onPress={() => setSecond((v) => !v)} />
+        <Sheet name="primeira" visible={first} />
+        <Sheet name="segunda" visible={second} />
+      </>
+    );
+  }
+
+  async function renderSheets() {
+    return render(
+      <GestureHandlerRootView>
+        <SafeAreaInsetsContext.Provider value={INSETS}>
+          <ToastProvider>
+            <Sheets />
+          </ToastProvider>
+        </SafeAreaInsetsContext.Provider>
+      </GestureHandlerRootView>,
+    );
+  }
+
+  function hostStyle(): ViewStyle {
+    return StyleSheet.flatten(screen.getByTestId('toast-host').props.style as ViewStyle) ?? {};
+  }
+
+  it('keeps the toast at the bottom, above the tab bar, with no sheet open', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('mostrar'));
+
+    expect(screen.getAllByTestId('toast')).toHaveLength(1);
+    expect(hostStyle()).toMatchObject({ bottom: INSETS.bottom + TAB_BAR_HEIGHT + spacing.sm });
+    expect(hostStyle().top).toBeUndefined();
+  });
+
+  it('draws the toast once, inside the sheet, at the top below the status bar', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('alternar primeira'));
+    await fireEvent.press(screen.getByText('mostrar erro'));
+
+    expect(screen.getAllByTestId('toast')).toHaveLength(1);
+    expect(within(screen.getByTestId('primeira')).getByTestId('toast')).toBeOnTheScreen();
+    expect(hostStyle()).toMatchObject({
+      top: INSETS.top + spacing.sm,
+      left: spacing.md,
+      right: spacing.md,
+    });
+    expect(hostStyle().bottom).toBeUndefined();
+  });
+
+  it('moves a toast already showing into the sheet that opens, still once', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('mostrar aviso'));
+    await fireEvent.press(screen.getByText('alternar primeira'));
+
+    expect(screen.getAllByTestId('toast')).toHaveLength(1);
+    expect(within(screen.getByTestId('primeira')).getByText('Nada mudou')).toBeOnTheScreen();
+  });
+
+  it('shows a toast raised while the sheet is open inside it, whatever its kind', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('alternar primeira'));
+
+    for (const [trigger, text] of [
+      ['mostrar', 'Ficha C arquivada'],
+      ['mostrar aviso', 'Nada mudou'],
+      ['mostrar erro', 'Aconteceu um erro'],
+    ] as const) {
+      await fireEvent.press(screen.getByText(trigger));
+      expect(screen.getAllByTestId('toast')).toHaveLength(1);
+      expect(within(screen.getByTestId('primeira')).getByText(text)).toBeOnTheScreen();
+    }
+  });
+
+  it('draws the toast only in the topmost of two sheets, and in the one below when it closes', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('alternar primeira'));
+    await fireEvent.press(screen.getByText('alternar segunda'));
+    await fireEvent.press(screen.getByText('mostrar erro'));
+
+    expect(screen.getAllByTestId('toast')).toHaveLength(1);
+    expect(within(screen.getByTestId('segunda')).getByTestId('toast')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('primeira')).queryByTestId('toast')).toBeNull();
+
+    await fireEvent.press(screen.getByText('alternar segunda'));
+
+    expect(screen.getAllByTestId('toast')).toHaveLength(1);
+    expect(within(screen.getByTestId('primeira')).getByTestId('toast')).toBeOnTheScreen();
+  });
+
+  it('brings the toast back to the bottom, once, when the sheet closes', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('alternar primeira'));
+    await fireEvent.press(screen.getByText('mostrar erro'));
+    await fireEvent.press(screen.getByText('alternar primeira'));
+
+    expect(screen.getAllByTestId('toast')).toHaveLength(1);
+    expect(screen.queryByTestId('primeira')).toBeNull();
+    expect(hostStyle()).toMatchObject({ bottom: INSETS.bottom + TAB_BAR_HEIGHT + spacing.sm });
+  });
+
+  it('keeps the remaining time of a toast through the sheet closing', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('mostrar aviso'));
+    await advance(2000);
+    await fireEvent.press(screen.getByText('alternar primeira'));
+    await advance(2000);
+    await fireEvent.press(screen.getByText('alternar primeira'));
+
+    // 6 s in all: 2 s before the sheet, 2 s over it, 2 s left; the countdown did not restart.
+    await advance(1900);
+    expect(screen.getByText('Nada mudou')).toBeOnTheScreen();
+    await advance(100);
+    expect(screen.queryByText('Nada mudou')).not.toBeOnTheScreen();
+  });
+
+  it('draws nothing in a sheet that is closed', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('mostrar erro'));
+
+    expect(screen.queryByTestId('primeira')).toBeNull();
+    expect(screen.getAllByTestId('toast')).toHaveLength(1);
+  });
+
+  it('copies the log from the error toast inside the sheet', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('alternar primeira'));
+    await fireEvent.press(screen.getByText('mostrar erro'));
+    await fireEvent.press(within(screen.getByTestId('primeira')).getByText('Copiar log'));
+
+    expect(setStringAsync).toHaveBeenCalledWith(formatErrorLog([entry]));
+  });
+
+  it('dismisses the toast inside the sheet by swiping it', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('alternar primeira'));
+    await fireEvent.press(screen.getByText('mostrar'));
+    await swipe(-140);
+    await advance(200);
+
+    expect(screen.queryByTestId('toast')).not.toBeOnTheScreen();
+  });
+
+  it('dismisses the toast inside the sheet from the "Fechar" accessibility action', async () => {
+    await renderSheets();
+    await fireEvent.press(screen.getByText('alternar primeira'));
+    await fireEvent.press(screen.getByText('mostrar aviso'));
+    await act(async () => {
+      screen.getByTestId('toast').props.onAccessibilityAction({
+        nativeEvent: { actionName: 'dismiss' },
+      });
+    });
+
+    expect(screen.queryByTestId('toast')).not.toBeOnTheScreen();
+  });
+
+  it('draws nothing, and does not fail, outside a ToastProvider', async () => {
+    await render(<Sheet name="sozinha" visible />);
+
+    expect(screen.getByText('conteúdo de sozinha')).toBeOnTheScreen();
+    expect(screen.queryByTestId('toast')).toBeNull();
   });
 });

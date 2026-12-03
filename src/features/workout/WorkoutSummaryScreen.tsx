@@ -20,6 +20,7 @@ import type { Workout, WorkoutExercise } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
+import { WorkoutPlaceField } from '@/features/places/WorkoutPlaceField';
 import { colors, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -31,6 +32,7 @@ import { OutlinedAction } from '../routines/OutlinedAction';
 import { positionInProgress } from './exerciseOrder';
 import { ReviewExerciseRow } from './ReviewExerciseRow';
 import { useFinishWorkout } from './useFinishWorkout';
+import { useFootGuard } from './useFootGuard';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { useWorkoutEditDraft } from './useWorkoutEditDraft';
@@ -79,6 +81,11 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   const { editing, discard } = draft;
   const { finish } = useFinishWorkout(workout);
   const [endAsked, setEndAsked] = useState(false);
+  const [pickingPlace, setPickingPlace] = useState(false);
+  // "Cancelar" of the sheet of the places is drawn where the foot and the exercises are: the second
+  // tap of a double tap on it, or on a place, must not act on what lies under it once it closes.
+  // Nothing guards a screen just opened: the button that opened it is on another screen.
+  const guarded = useFootGuard('summary', pickingPlace, { atMount: false });
 
   // The row whose exercise the picker is going to replace.
   const swapping = useRef<string | null>(null);
@@ -140,6 +147,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
 
   // Remembers the exercise as the one in progress, then opens it.
   const open = (position: number) => {
+    if (guarded()) return;
     if (!attempt('guardar o exercício atual', () => setCurrentPosition(db, workout.id, position))) {
       return;
     }
@@ -147,6 +155,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   };
 
   const press = (exercise: WorkoutExercise, position: number) => {
+    if (guarded()) return;
     if (!exercise.skipped) {
       open(position);
       return;
@@ -166,7 +175,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   };
 
   const save = () => {
-    if (saving.current) return;
+    if (guarded() || saving.current) return;
     saving.current = true;
     if (!draft.changed) {
       discard();
@@ -186,6 +195,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
 
   const rowIds = draft.rows.map((row) => row.exerciseId);
   const openPicker = (open: () => void) => {
+    if (guarded()) return;
     pickerOpen.current = true;
     open();
   };
@@ -225,6 +235,14 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           </Fact>
           <Fact label="Descanso">{formatClock(workout.restSeconds)}</Fact>
         </View>
+        <View style={styles.place}>
+          <WorkoutPlaceField
+            workout={workout}
+            screen={SCREEN}
+            onOpenChange={setPickingPlace}
+            guarded={guarded}
+          />
+        </View>
 
         {editing ? (
           <ReorderableList
@@ -243,15 +261,18 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
                 onSwap={
                   item.hasDoneSet
                     ? undefined
-                    : () => {
-                        swapping.current = item.key;
-                        openPicker(() => swapPicker.open({ mode: 'single', exclude: rowIds }));
-                      }
+                    : () =>
+                        openPicker(() => {
+                          swapping.current = item.key;
+                          swapPicker.open({ mode: 'single', exclude: rowIds });
+                        })
                 }
                 onRemove={
                   item.hasDoneSet || draft.rows.length <= 1
                     ? undefined
-                    : () => draft.remove(item.key)
+                    : () => {
+                        if (!guarded()) draft.remove(item.key);
+                      }
                 }
               />
             )}
@@ -315,7 +336,9 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
               label="Encerrar treino"
               icon="finish"
               variant="primary"
-              onPress={() => setEndAsked(true)}
+              onPress={() => {
+                if (!guarded()) setEndAsked(true);
+              }}
             />
           </View>
         ) : inProgress !== null && inProgressExercise ? (
@@ -355,6 +378,12 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line1,
   },
   fact: { gap: 2 },
+  // Under the three facts, with the same bottom border: the four do not fit in a row of 360 dp.
+  place: {
+    paddingVertical: spacing.xs,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line1,
+  },
   list: { flex: 1 },
   listContent: { paddingBottom: spacing.lg },
   add: { marginTop: spacing.lg, alignItems: 'flex-start' },

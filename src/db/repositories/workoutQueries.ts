@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, lt, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 
 import { setsWork, type WorkCandidate } from '@/domain/analysis/work';
@@ -10,6 +10,7 @@ import type { WorkoutStatus } from '@/domain/workouts/types';
 
 import { exercises, muscleGroups, workoutExercises, workouts, workoutSets } from '../schema';
 import type { Db } from '../types';
+import { placeNames } from './places';
 import { getRoutineDraft, listRoutines } from './routines';
 import { getSettings } from './settings';
 import { nextVariationIndex } from './workouts';
@@ -39,6 +40,8 @@ export type WorkoutListItem = {
   /** False for a workout launched afterwards for a past day, whose start and end are placeholders. */
   timesKnown: boolean;
   groups: string[];
+  /** The place's name now; null for "sem local". */
+  placeName: string | null;
 };
 
 function unique(values: string[]): string[] {
@@ -110,6 +113,10 @@ function toListItems(db: Db, rows: WorkoutRow[]): WorkoutListItem[] {
     )
     .orderBy(asc(workoutExercises.position))
     .all();
+  const names = placeNames(
+    db,
+    rows.map((row) => row.placeId),
+  );
 
   return rows.map((row) => ({
     id: row.id,
@@ -125,6 +132,7 @@ function toListItems(db: Db, rows: WorkoutRow[]): WorkoutListItem[] {
     groups: unique(
       groupRows.filter((item) => item.workoutId === row.id).map((item) => item.groupName),
     ),
+    placeName: row.placeId === null ? null : (names.get(row.placeId) ?? null),
   }));
 }
 
@@ -167,6 +175,11 @@ export function placedBefore(place: WorkoutPlace): SQL | undefined {
     lt(workouts.date, place.date),
     and(eq(workouts.date, place.date), lt(workouts.startedAt, place.startedAt)),
   );
+}
+
+/** Workouts at that place, for `where`: `isNull(workouts.placeId)` for null ("sem local"). */
+export function atPlace(placeId: string | null): SQL {
+  return placeId === null ? isNull(workouts.placeId) : eq(workouts.placeId, placeId);
 }
 
 /**
@@ -279,7 +292,9 @@ function findLastTime(
 
 /**
  * The exercise in the latest earlier workout of the same routine and variation, and in the
- * latest earlier workout of any routine. Only ended workouts where it had a done set count.
+ * latest earlier workout of any routine, both at the place of the workout (or both without place);
+ * and, only when there is none at that place, in the latest earlier workout of any routine at any
+ * place. Only ended workouts where it had a done set count.
  * With `before`, only workouts that come before that place in time count: a finished workout
  * opened to be corrected does not take a newer one for its last time. Without it, every other
  * ended workout counts (the one in progress is the latest).
@@ -292,17 +307,28 @@ export function getLastTimes(
     variationIndex: number;
     excludeWorkoutId: string;
     before?: WorkoutPlace;
+    /** The place of the workout: only workouts there count. Absent or null: only the workouts without place. */
+    placeId?: string | null;
   },
-): { sameVariation: LastTime | null; anywhere: LastTime | null } {
+): {
+  sameVariation: LastTime | null; // same routine and variation, same place
+  anywhere: LastTime | null; // any routine, same place
+  /** Any routine, any place, read only when `anywhere` is null: the first time of the exercise at this place. */
+  elsewhere: LastTime | null;
+} {
   const { exerciseId, routineId, variationIndex, excludeWorkoutId, before } = query;
+  const here = atPlace(query.placeId ?? null);
+  const anywhere = findLastTime(db, exerciseId, excludeWorkoutId, before, here);
   return {
     sameVariation: findLastTime(
       db,
       exerciseId,
       excludeWorkoutId,
       before,
-      and(eq(workouts.routineId, routineId), eq(workouts.variationIndex, variationIndex)),
+      and(here, eq(workouts.routineId, routineId), eq(workouts.variationIndex, variationIndex)),
     ),
-    anywhere: findLastTime(db, exerciseId, excludeWorkoutId, before, undefined),
+    anywhere,
+    elsewhere:
+      anywhere === null ? findLastTime(db, exerciseId, excludeWorkoutId, before, undefined) : null,
   };
 }

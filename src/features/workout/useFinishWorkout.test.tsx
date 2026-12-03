@@ -84,10 +84,10 @@ describe('useFinishWorkout', () => {
     expect(getWorkout(db, workoutId)?.status).toBe('completed');
     expect(order).toEqual(['dismiss', 'notify', 'push']);
     expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}`);
-    expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
+    expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
   });
 
-  it('opens the incomplete workout too, with "Treino encerrado"', async () => {
+  it('opens the incomplete workout too, with no toast', async () => {
     const { db, workoutId } = await renderEnder(1);
 
     await finishNow();
@@ -95,7 +95,7 @@ describe('useFinishWorkout', () => {
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
     expect(order).toEqual(['dismiss', 'notify', 'push']);
     expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}`);
-    expect(screen.getByText('Treino encerrado')).toBeOnTheScreen();
+    expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
   });
 
   it('stays on Today with "Treino descartado" when no set was done', async () => {

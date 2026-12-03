@@ -20,6 +20,7 @@ import {
   listWorkSetsBetween,
 } from './analysisQueries';
 import { archiveExercise, saveExercise } from './exercises';
+import { createPlace, setWorkoutPlace } from './places';
 import { finishWorkout } from './workoutLifecycle';
 import {
   addCompletedSet,
@@ -186,6 +187,103 @@ describe('getWorkoutAnalysis', () => {
     expect(getWorkoutAnalysis(db, first)?.previousWork).toBeNull();
   });
 
+  describe('the previous time at the same place', () => {
+    const legPress = (db: Db, routineId: string, day: number, loadGrams: number) =>
+      finishTestWorkout(db, {
+        routineId,
+        start: at(day),
+        done: [{ exercise: LEG_PRESS, sets: [{ kind: 'work', loadGrams, reps: 10 }] }],
+      });
+
+    it('compares the work with the previous time of the variation at the same place', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const smartFit = createPlace(db, 'Smart Fit Centro');
+      const bluefit = createPlace(db, 'Bluefit Savassi');
+      const first = legPress(db, routineId, 20, 100_000);
+      const second = legPress(db, routineId, 22, 80_000);
+      const third = legPress(db, routineId, 24, 90_000);
+      setWorkoutPlace(db, first, smartFit.id);
+      setWorkoutPlace(db, second, bluefit.id);
+      setWorkoutPlace(db, third, smartFit.id);
+
+      const analysis = getWorkoutAnalysis(db, third);
+
+      expect(analysis?.previousWork).toBe(1_000_000);
+      expect(analysis?.firstWhere).toBeNull();
+    });
+
+    it('compares a workout without place with the previous one without place', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const smartFit = createPlace(db, 'Smart Fit Centro');
+      legPress(db, routineId, 20, 100_000);
+      const second = legPress(db, routineId, 22, 80_000);
+      const third = legPress(db, routineId, 24, 90_000);
+      setWorkoutPlace(db, second, smartFit.id);
+
+      const analysis = getWorkoutAnalysis(db, third);
+
+      // The one at Smart Fit in between is not taken: 100 kg × 10 of the first, without place.
+      expect(analysis?.previousWork).toBe(1_000_000);
+      expect(analysis?.firstWhere).toBeNull();
+    });
+
+    it('gives no previous work, and says the variation was done elsewhere, at a place where it never was', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const smartFit = createPlace(db, 'Smart Fit Centro');
+      const bluefit = createPlace(db, 'Bluefit Savassi');
+      const first = legPress(db, routineId, 20, 100_000);
+      const second = legPress(db, routineId, 22, 80_000);
+      const unplaced = legPress(db, routineId, 24, 90_000);
+      setWorkoutPlace(db, first, smartFit.id);
+      setWorkoutPlace(db, second, bluefit.id);
+
+      const atBluefit = getWorkoutAnalysis(db, second);
+      expect(atBluefit?.previousWork).toBeNull();
+      expect(atBluefit?.firstWhere).toBe('place');
+      // A workout without place does not take one at a place as its previous time either.
+      const without = getWorkoutAnalysis(db, unplaced);
+      expect(without?.previousWork).toBeNull();
+      expect(without?.firstWhere).toBe('none');
+      // The very first workout was done nowhere before.
+      const veryFirst = getWorkoutAnalysis(db, first);
+      expect(veryFirst?.previousWork).toBeNull();
+      expect(veryFirst?.firstWhere).toBeNull();
+    });
+
+    it('gives no previous work at a place when the only previous time has no place', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const smartFit = createPlace(db, 'Smart Fit Centro');
+      legPress(db, routineId, 20, 100_000);
+      const second = legPress(db, routineId, 24, 90_000);
+      setWorkoutPlace(db, second, smartFit.id);
+
+      const analysis = getWorkoutAnalysis(db, second);
+
+      expect(analysis?.previousWork).toBeNull();
+      expect(analysis?.firstWhere).toBe('place');
+    });
+
+    it('follows a change of the place of the previous workout', () => {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db);
+      const smartFit = createPlace(db, 'Smart Fit Centro');
+      const first = legPress(db, routineId, 20, 100_000);
+      const second = legPress(db, routineId, 24, 90_000);
+      setWorkoutPlace(db, second, smartFit.id);
+      expect(getWorkoutAnalysis(db, second)?.previousWork).toBeNull();
+
+      setWorkoutPlace(db, first, smartFit.id);
+
+      const analysis = getWorkoutAnalysis(db, second);
+      expect(analysis?.previousWork).toBe(1_000_000);
+      expect(analysis?.firstWhere).toBeNull();
+    });
+  });
+
   it('keeps the list order for a past-day workout whose sets were done afterwards', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
@@ -266,6 +364,30 @@ function finishWithAdded(
 }
 
 describe('listExerciseSessions', () => {
+  it('gives the place of each session of an exercise, null for one without', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const smartFit = createPlace(db, 'Smart Fit Centro');
+    const make = (day: number) =>
+      finishTestWorkout(db, {
+        routineId,
+        start: at(day),
+        done: [{ exercise: ROSCA, sets: [work(30_000, 10)] }],
+      });
+    const placed = make(20);
+    const unplaced = make(24);
+    setWorkoutPlace(db, placed, smartFit.id);
+
+    const sessions = listExerciseSessions(db, exerciseId(db, ROSCA));
+
+    expect(
+      sessions.map((session) => [session.workoutId, session.placeId, session.placeName]),
+    ).toEqual([
+      [placed, smartFit.id, 'Smart Fit Centro'],
+      [unplaced, null, null],
+    ]);
+  });
+
   it('gives one session per ended workout, oldest first, with the position it was done in', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
@@ -303,6 +425,8 @@ describe('listExerciseSessions', () => {
       title: 'Ficha A, variação A1',
       routineName: 'Ficha A',
       variationLabel: 'A1',
+      placeId: null,
+      placeName: null,
       position: 1,
       sets: [
         {

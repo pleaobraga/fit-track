@@ -2,6 +2,7 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
+import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { finishWorkout, markWorkoutCompleted } from '@/db/repositories/workoutLifecycle';
 import {
@@ -15,6 +16,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, saveTestRoutine, seededDb, warmupSet } from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
+import { ACTION_CHANGE_GUARD_MS, footClock } from './useFootGuard';
 import WorkoutScreen from './WorkoutScreen';
 
 const mockPush = jest.fn();
@@ -119,6 +121,19 @@ describe('WorkoutDetailScreen', () => {
     const ways = ['Continuar treino', 'Marcar como concluído', 'Excluir treino'];
     expect(buttonsAmong(ways)).toEqual(ways);
     expect(screen.queryByLabelText('Pausar treino')).not.toBeOnTheScreen();
+  });
+
+  it('lets a tap on a button of a sheet with a field go through while the keyboard is open', async () => {
+    // The place sheets are Modals inside this ScrollView in the React tree, and the responder
+    // system walks that tree: with the default keyboardShouldPersistTaps ('never') the ScrollView
+    // captures the first tap on anything that is not a text input, only to close the keyboard,
+    // so "Salvar" of "Novo local" needs a second tap. Jest mocks the ScrollView and cannot show
+    // the capture, so this checks the prop that turns it off.
+    await renderDetail(completedWorkout);
+
+    expect(screen.getByTestId('workout-detail-scroll').props.keyboardShouldPersistTaps).toBe(
+      'handled',
+    );
   });
 
   it('shows "Nenhum exercício feito." and every exercise in the card when only a warm-up was done', async () => {
@@ -407,6 +422,17 @@ describe('WorkoutDetailScreen', () => {
       expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
     });
 
+    it('puts a launched past workout with no times at a place too', async () => {
+      const { db, id } = await renderDetail(launchedWorkout);
+      const bluefit = createPlace(db, 'Bluefit Savassi');
+
+      await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+
+      expect(getWorkout(db, id)).toMatchObject({ placeId: bluefit.id, timesKnown: false });
+      expect(screen.getByText('não informado')).toBeOnTheScreen();
+    });
+
     it('shows "Nenhum exercício feito." for a workout launched for a past day, with every exercise in the card', async () => {
       const { id } = await renderDetail(launchedWorkout);
 
@@ -522,6 +548,161 @@ describe('WorkoutDetailScreen', () => {
 
       expect(getWorkout(db, id)?.elapsedMs).toBe(40 * MINUTE);
       expect(screen.getByText('18:00 a 18:40')).toBeOnTheScreen();
+    });
+  });
+  describe('the place of the workout', () => {
+    it('shows the fact "Local" as "sem local" for a workout without a place', async () => {
+      await renderDetail(completedWorkout);
+
+      expect(screen.getByText('Local')).toBeOnTheScreen();
+      expect(screen.getByText('sem local')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /^Local/ })).toBeOnTheScreen();
+    });
+
+    it('shows the place of the workout', async () => {
+      await renderDetail((db) => {
+        const id = completedWorkout(db);
+        setWorkoutPlace(db, id, createPlace(db, 'Smart Fit Centro').id);
+        return id;
+      });
+
+      expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
+      expect(screen.queryByText('sem local')).not.toBeOnTheScreen();
+    });
+
+    it('changes the place of an ended workout without touching its status or times', async () => {
+      const { db, id } = await renderDetail(incompleteWorkout);
+      const bluefit = createPlace(db, 'Bluefit Savassi');
+      const before = getWorkout(db, id);
+
+      await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+
+      const after = getWorkout(db, id);
+      expect(after?.placeId).toBe(bluefit.id);
+      expect(after).toMatchObject({
+        status: 'incomplete',
+        startedAt: before?.startedAt,
+        endedAt: before?.endedAt,
+        timesKnown: true,
+        elapsedMs: before?.elapsedMs,
+        date: before?.date,
+      });
+      expect(screen.getByText('Local salvo')).toBeOnTheScreen();
+      expect(screen.getByText('Bluefit Savassi')).toBeOnTheScreen();
+      expect(screen.getByText('Treino não concluído')).toBeOnTheScreen();
+      expect(screen.getByText('18:05 a 18:41')).toBeOnTheScreen();
+      expect(mockBack).not.toHaveBeenCalled();
+    });
+
+    describe('after the sheet of the places closes over the ways out', () => {
+      // "Cancelar" of the sheet is drawn at the bottom of the screen, where "Continuar treino" and
+      // "Marcar como concluído" may be: the second tap of a double tap on it must not act on them.
+      let now = 0;
+      beforeEach(() => {
+        now = 50_000;
+        jest.spyOn(footClock, 'now').mockImplementation(() => now);
+      });
+      afterEach(() => jest.restoreAllMocks());
+
+      const wait = (ms: number) => {
+        now += ms;
+      };
+
+      it('ignores "Marcar como concluído" 100 ms after "Cancelar", then lets it through', async () => {
+        const { db, id } = await renderDetail(incompleteWorkout);
+
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Marcar como concluído');
+        expect(getWorkout(db, id)?.status).toBe('incomplete');
+        expect(mockBack).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Marcar como concluído');
+        expect(getWorkout(db, id)?.status).toBe('completed');
+      });
+
+      it('ignores "Continuar treino" 100 ms after a place is chosen, then lets it through', async () => {
+        const { db, id } = await renderDetail(incompleteWorkout);
+        createPlace(db, 'Bluefit Savassi');
+
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        await fireEvent.press(screen.getByRole('radio', { name: 'Bluefit Savassi' }));
+        wait(100);
+        await press('Continuar treino');
+        expect(getWorkout(db, id)?.status).toBe('incomplete');
+        expect(mockPush).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Continuar treino');
+        expect(getWorkout(db, id)?.status).toBe('in_progress');
+      });
+
+      it('ignores "Excluir treino" 100 ms after "Cancelar", then lets it through', async () => {
+        await renderDetail(completedWorkout);
+
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Excluir treino');
+        expect(screen.queryByText('Excluir treino?')).not.toBeOnTheScreen();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Excluir treino');
+        expect(screen.getByText('Excluir treino?')).toBeOnTheScreen();
+      });
+
+      it('ignores a done exercise 100 ms after "Cancelar", then lets it through', async () => {
+        await renderDetail(completedWorkout);
+
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await fireEvent.press(screen.getByTestId(/^workout-exercise-/));
+        expect(mockPush).not.toHaveBeenCalled();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await fireEvent.press(screen.getByTestId(/^workout-exercise-/));
+        expect(mockPush).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not reopen the sheet when the field is pressed 100 ms after "Cancelar", then lets it through', async () => {
+        await renderDetail(completedWorkout);
+
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
+        expect(screen.getByText('Local do treino')).toBeOnTheScreen();
+      });
+
+      it('ignores "Marcar como concluído" 100 ms after "Cancelar" of the sheet of the times, then lets it through', async () => {
+        const { db, id } = await renderDetail(incompleteWorkout);
+
+        await fireEvent.press(screen.getByRole('button', { name: /^Horário/ }));
+        await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+        wait(100);
+        await press('Marcar como concluído');
+        expect(getWorkout(db, id)?.status).toBe('incomplete');
+
+        wait(ACTION_CHANGE_GUARD_MS - 100);
+        await press('Marcar como concluído');
+        expect(getWorkout(db, id)?.status).toBe('completed');
+      });
+
+      it('works at once when no sheet was opened before', async () => {
+        const { db, id } = await renderDetail(incompleteWorkout);
+
+        await press('Marcar como concluído');
+
+        expect(getWorkout(db, id)?.status).toBe('completed');
+      });
     });
   });
 });

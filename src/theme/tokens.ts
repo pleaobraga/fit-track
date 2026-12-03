@@ -24,6 +24,10 @@ export const colors = {
   // Repetitions are written in the text colour; the name stays so the choice lives in one place.
   reps: '#F2F0EA',
   danger: '#F08A7B',
+  // The red area uncovered by swiping a row of the routine editor, and the white written on it
+  // (mockup 45); `danger` stays the red of text and borders.
+  dangerStrong: '#C8403C',
+  onDangerStrong: '#FFFFFF',
   // The app's only green: the triangle of a value that went up on the set card's "last time" line.
   up: '#5FD4A8',
   // The error toast is tinted like the aviso (mockup 23).

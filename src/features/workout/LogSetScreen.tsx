@@ -11,7 +11,7 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatLoad } from '@/domain/load';
-import type { LoadType } from '@/domain/loadType';
+import { settingsSummary } from '@/domain/machineSettings';
 import type { Measure } from '@/domain/measure';
 import { isDone, isExerciseDone } from '@/domain/workouts/progress';
 import { workoutShortTitle } from '@/domain/workouts/titles';
@@ -19,10 +19,13 @@ import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
+import { MachineSettingsSheet } from '@/features/places/MachineSettingsSheet';
+import { useMachineSettings } from '@/features/places/useMachineSettings';
 import { colors, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
+import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
 import { OptionSheet, type Option } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
@@ -54,16 +57,6 @@ const SCREEN = 'Registrar série';
 const MEASURE_OPTIONS: Option<Measure>[] = [
   { value: 'reps', label: 'Repetições', icon: 'repeat' },
   { value: 'time', label: 'Tempo (segundos)', icon: 'clock' },
-];
-
-/** How the sheet of "Tipo de carga" names the two types, with what each one means for the work. */
-const LOAD_TYPE_OPTIONS: Option<LoadType>[] = [
-  { value: 'total', label: 'Peso total', description: 'o número é a soma: conta uma vez' },
-  {
-    value: 'per_side',
-    label: 'Cada lado',
-    description: 'o número é o peso de um lado: conta em dobro',
-  },
 ];
 
 /** The number pad open for one field: what is typed, and whether the next key starts it over. */
@@ -128,6 +121,14 @@ export default function LogSetScreen() {
   const [endAsked, setEndAsked] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
   const [loadTypeOpen, setLoadTypeOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // The machine settings of the exercise at the place of the workout (null: without place), read with the
+  // screen so the dot and the menu line are ready before the sheet opens.
+  const machine = useMachineSettings(
+    exercise?.exerciseId ?? null,
+    workout?.placeId ?? null,
+    SCREEN,
+  );
   // The plate held to remove its set, and where it is in the window once it is measured.
   const [armed, setArmed] = useState<{ key: string; anchor: PlateAnchor | null } | null>(null);
 
@@ -313,6 +314,7 @@ export default function LogSetScreen() {
     ended,
     canCompare: logSet.canToggleLast,
     comparing: logSet.showLast,
+    settingsLine: settingsSummary(machine.shown, workout.placeId !== null),
   });
   const chooseMenuItem = (item: ExerciseMenuAction) => {
     // The switch changes at once and the sheet stays open to show it.
@@ -321,6 +323,10 @@ export default function LogSetScreen() {
       return;
     }
     setMenuOpen(false);
+    if (item === 'settings') {
+      setSettingsOpen(true);
+      return;
+    }
     if (item === 'skip') {
       setSkipAsked(true);
       return;
@@ -336,8 +342,9 @@ export default function LogSetScreen() {
       exclude: workout.exercises.map((item) => item.exerciseId),
     });
   };
-  // The three sheets and the two questions of this screen draw their bottom button over the foot.
-  const overFoot = menuOpen || measureOpen || loadTypeOpen || skipAsked || endAsked;
+  // The four sheets and the two questions of this screen draw their bottom button over the foot.
+  const overFoot = menuOpen || settingsOpen || measureOpen || loadTypeOpen || skipAsked || endAsked;
+  const hasSettings = machine.shown.settings.length > 0;
   const confirmSkip = () => {
     setSkipAsked(false);
     skip();
@@ -403,6 +410,9 @@ export default function LogSetScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Menu do exercício"
+                    accessibilityValue={
+                      hasSettings ? { text: 'com ajustes do aparelho' } : undefined
+                    }
                     onPress={() => setMenuOpen(true)}
                     style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
                   >
@@ -412,6 +422,9 @@ export default function LogSetScreen() {
                       color={colors.text}
                       testID="exercise-menu-icon"
                     />
+                    {hasSettings ? (
+                      <View testID="exercise-menu-dot" style={styles.menuDot} />
+                    ) : null}
                   </Pressable>
                 ) : null}
               </View>
@@ -511,10 +524,20 @@ export default function LogSetScreen() {
       <OptionSheet
         visible={menuOpen}
         title={exercise.exerciseName}
+        subtitle={workout.placeName ?? undefined}
         options={menuItems}
         closeLabel="Fechar"
         onSelect={chooseMenuItem}
         onClose={() => setMenuOpen(false)}
+      />
+
+      <MachineSettingsSheet
+        visible={settingsOpen}
+        exerciseName={exercise.exerciseName}
+        placeName={workout.placeName}
+        shown={machine.shown}
+        onSave={machine.save}
+        onClose={() => setSettingsOpen(false)}
       />
 
       {ended ? null : (
@@ -571,6 +594,15 @@ const styles = StyleSheet.create({
     borderColor: colors.line2,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  menuDot: {
+    position: 'absolute',
+    top: 7,
+    right: 7,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.accent,
   },
   bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
   card: { marginTop: spacing.md },

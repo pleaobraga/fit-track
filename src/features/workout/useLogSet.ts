@@ -20,7 +20,7 @@ import {
   MIN_SET_SECONDS,
   type Measure,
 } from '@/domain/measure';
-import { lastTimeLine, type LastTimeLine } from '@/domain/workouts/lastTimeLine';
+import { lastTimeLine, type LastTimeLead, type LastTimeLine } from '@/domain/workouts/lastTimeLine';
 import {
   lastTimeIn,
   lastTimeValues,
@@ -192,10 +192,12 @@ function usableSelection(
 type LastRead = {
   sameVariation: LastTime | null;
   anywhere: LastTime | null;
+  /** The first time of the exercise at this place, done at another place (or at none): read only when `anywhere` is null. */
+  elsewhere: LastTime | null;
   error: unknown;
 };
 
-const NO_LAST: LastRead = { sameVariation: null, anywhere: null, error: null };
+const NO_LAST: LastRead = { sameVariation: null, anywhere: null, elsewhere: null, error: null };
 
 export function useLogSet(workoutId: string, position: number): LogSet {
   const db = useDb();
@@ -265,17 +267,20 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const variationIndex = workout?.variationIndex;
   const workoutDate = workout?.date;
   const workoutStartedAt = workout?.startedAt;
+  // Changing the place of the workout changes the last time at once.
+  const workoutPlaceId = workout?.placeId ?? null;
   const running = workout?.status === 'in_progress';
   const lastRead = useMemo((): LastRead => {
     if (exerciseId === undefined || routineId === undefined || variationIndex === undefined) {
       return NO_LAST;
     }
     try {
-      const { sameVariation, anywhere } = getLastTimes(db, {
+      const { sameVariation, anywhere, elsewhere } = getLastTimes(db, {
         exerciseId,
         routineId,
         variationIndex,
         excludeWorkoutId: workoutId,
+        placeId: workoutPlaceId,
         // A finished workout opened to be corrected is compared with the one before it, not with
         // a newer one. The one in progress is the latest, so nothing bounds it.
         before:
@@ -283,7 +288,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
             ? undefined
             : { date: workoutDate, startedAt: workoutStartedAt },
       });
-      return { sameVariation, anywhere, error: null };
+      return { sameVariation, anywhere, elsewhere, error: null };
     } catch (error) {
       return { ...NO_LAST, error };
     }
@@ -293,6 +298,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     routineId,
     variationIndex,
     workoutId,
+    workoutPlaceId,
     running,
     workoutDate,
     workoutStartedAt,
@@ -302,9 +308,18 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       reportError(lastRead.error, { screen: SCREEN, action: 'ler a última vez' });
     }
   }, [lastRead]);
-  // The comparison row shows the same variation when there is one, else the last time anywhere.
+  // The comparison row shows the same variation when there is one, else the last time anywhere,
+  // both at the place of the workout (none, for a workout without place): the first workout at a
+  // place has no comparison.
   const last = lastRead.sameVariation ?? lastRead.anywhere;
-  const lastLabel = last && view.showLast ? formatDayMonth(last.startedAt) : undefined;
+  // With no last time the comparison cannot be turned off from the menu, so it goes off by itself
+  // (the place of the workout can change with the screen open) and stays off when a last time
+  // exists again: only the user turns it on.
+  const showLast = view.showLast && last !== null;
+  if (view.showLast && last === null && stored.scope === scope) {
+    setStored({ ...stored, showLast: false });
+  }
+  const lastLabel = last && showLast ? formatDayMonth(last.startedAt) : undefined;
   const todayLabel = workoutDate ? dayColumnLabel(workoutDate, todayIsoDate()) : 'hoje';
 
   const selection = usableSelection(sets, view.selection, view.preferKind);
@@ -347,6 +362,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     },
     lastSameVariation: lastTimeIn(lastRead.sameVariation, loadType),
     lastAnywhere: lastTimeIn(lastRead.anywhere, loadType),
+    lastElsewhere: lastTimeIn(lastRead.elsewhere, loadType),
   };
   const prefilled = prefillSet(prefillInput);
   const base =
@@ -398,8 +414,13 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     measure === 'time' && seconds === null ? (stopwatchRunning ? 'running' : 'start') : 'fields';
 
   const lastValues = lastTimeValues(slots, last);
+  // The line reads the last time here; the first workout at a place reads the one done elsewhere,
+  // as a reference with no arrows.
+  const lineLead: LastTimeLead =
+    last === null && lastRead.elsewhere !== null ? 'elsewhere' : 'here';
+  const lineValues = lineLead === 'here' ? lastValues : lastTimeValues(slots, lastRead.elsewhere);
   // The set of the turn against the same set of the last time, whatever the card shows now.
-  const currentLast = current ? (lastValues[slots.indexOf(current)] ?? null) : null;
+  const currentLast = current ? (lineValues[slots.indexOf(current)] ?? null) : null;
   const lastTimeFor = (
     load: number | null,
     repetitions: number | null,
@@ -414,6 +435,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         seconds: measure === 'time' ? markedSeconds : null,
       },
       currentLast,
+      lineLead,
     );
   // Every set done and none chosen: the screen opens, or comes back after the last set, with
   // nothing to do. The provisional set that `initialSelection` puts at the end is no plate then.
@@ -423,7 +445,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     grams === null ? null : convertLoad(grams, from, exerciseLoadType);
   const lastItem = (values: LastValues | null): LastValues | 'none' => {
     if (values === null) return 'none';
-    return view.showLast ? valuesIn(values, exerciseLoadType) : values;
+    return showLast ? valuesIn(values, exerciseLoadType) : values;
   };
   const items: PlateBarItem[] = slots.map((slot, index) => {
     const set = slot.setId === null ? null : (sets.find((item) => item.id === slot.setId) ?? null);
@@ -443,7 +465,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         ? {
             // The comparison puts every load in the type of the exercise: a side is never
             // compared with a total.
-            loadGrams: view.showLast
+            loadGrams: showLast
               ? doneLoadIn(doneSet.loadGrams, doneSet.loadType)
               : doneSet.loadGrams,
             reps: doneSet.reps,
@@ -514,8 +536,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     lastLabel,
     todayLabel,
     canToggleLast: last !== null,
-    showLast: view.showLast,
-    toggleLast: () => update({ showLast: !view.showLast }),
+    showLast,
+    toggleLast: () => update({ showLast: !showLast }),
     kind,
     ordinal,
     mode,

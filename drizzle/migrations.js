@@ -6,6 +6,7 @@ import m0002 from './20261201105230_planning/migration.sql';
 import m0003 from './20261201141032_variation_names/migration.sql';
 import m0004 from './20261201151152_timed_sets/migration.sql';
 import m0005 from './20261202195218_load_type/migration.sql';
+import m0006 from './20261202224406_places/migration.sql';
 
   export default {
     migrations: {
@@ -14,7 +15,8 @@ import m0005 from './20261202195218_load_type/migration.sql';
 "20261201105230_planning": m0002,
 "20261201141032_variation_names": m0003,
 "20261201151152_timed_sets": m0004,
-"20261202195218_load_type": m0005
+"20261202195218_load_type": m0005,
+"20261202224406_places": m0006
 }
   }
   

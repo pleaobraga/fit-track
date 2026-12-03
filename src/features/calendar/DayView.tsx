@@ -30,6 +30,7 @@ import { IconButton } from '@/ui/IconButton';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 
+import { PlaceLine } from '../places/PlaceLine';
 import { PlannedCard } from '../today/PlannedCard';
 import { openWorkoutExercise } from '../today/useToday';
 import { RoutineGroups } from '../routines/RoutineGroups';
@@ -148,6 +149,11 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
           />
         )}
       </View>
+      {entry.placeName === null ? null : (
+        <View style={styles.place}>
+          <PlaceLine name={entry.placeName} />
+        </View>
+      )}
       {inProgress ? (
         workout ? (
           <View style={styles.action}>
@@ -406,6 +412,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   section: { marginTop: spacing.md },
   line: { marginTop: spacing.xs },
+  place: { marginTop: spacing.xs },
   markRow: { flexDirection: 'row', marginTop: spacing.sm },
   action: { marginTop: spacing.lg },
   launch: { marginTop: spacing.sm },

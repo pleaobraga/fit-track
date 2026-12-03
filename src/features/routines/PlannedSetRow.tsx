@@ -2,12 +2,14 @@ import { useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatLoad, parseLoad } from '@/domain/load';
-import type { LoadType } from '@/domain/loadType';
+import { LOAD_TYPE_WORDS, type LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import type { SetDraft } from '@/domain/routines/types';
 import { colors, fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { LoadTypeSelector } from '@/ui/LoadTypeSelector';
+import { LOAD_TYPE_TITLES } from '@/ui/loadTypeOptions';
 
 import type { SetPatch } from './routineDraftOps';
 import { SetNumberField } from './SetNumberField';
@@ -100,15 +102,18 @@ export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemov
 }
 
 /**
- * The column titles above the rows, lined up with the marker, the two fields and the X. The load
- * column reads "Cada lado" for an exercise whose load is written per side.
+ * The column titles above the rows, lined up with the marker, the two fields and the X. The title
+ * of the load column is the selector of the load type: "Peso total" or "Cada lado", which opens
+ * the choice.
  */
 export function PlannedSetsColumns({
   measure,
   loadType,
+  onPressLoadType,
 }: {
   measure: Measure;
   loadType: LoadType;
+  onPressLoadType: () => void;
 }): ReactElement {
   return (
     <View style={styles.columns}>
@@ -118,9 +123,14 @@ export function PlannedSetsColumns({
         </AppText>
       </View>
       <View style={styles.fieldColumn}>
-        <AppText variant="caption" color={colors.textMuted}>
-          {loadType === 'per_side' ? 'Cada lado' : 'Carga'}
-        </AppText>
+        <View style={styles.loadSelector}>
+          <LoadTypeSelector
+            compact
+            text={LOAD_TYPE_TITLES[loadType]}
+            accessibilityLabel={`Tipo de carga: ${LOAD_TYPE_WORDS[loadType]}`}
+            onPress={onPressLoadType}
+          />
+        </View>
       </View>
       <View style={styles.fieldColumn}>
         <AppText variant="caption" color={colors.textMuted}>
@@ -168,5 +178,8 @@ const styles = StyleSheet.create({
   },
   markerColumn: { width: MARKER_WIDTH },
   fieldColumn: { flex: 1, alignItems: 'center' },
+  // A column is about 76 dp wide on a 360 dp screen and the selector is a little wider than that
+  // with "Peso total": the negative margins let it take the gaps beside the column.
+  loadSelector: { marginHorizontal: -spacing.xs },
   removeColumn: { width: REMOVE_WIDTH },
 });

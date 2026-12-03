@@ -35,6 +35,8 @@ function benchSession(
     date: `2026-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
     startedAt,
     title: 'Ficha A, Foco peito',
+    placeId: null,
+    placeName: null,
     routineName: 'Ficha A',
     variationLabel: 'Foco peito',
     position,

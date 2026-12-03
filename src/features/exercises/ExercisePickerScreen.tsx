@@ -106,6 +106,7 @@ export default function ExercisePickerScreen() {
       <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" autoFocus />
       <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
+        showsVerticalScrollIndicator={false}
         testID="picker-list"
         style={styles.list}
         data={visible}

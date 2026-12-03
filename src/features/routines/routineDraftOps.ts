@@ -177,17 +177,28 @@ export function appendExercises(
   }));
 }
 
-/** Swaps the exercise, keeping the planned sets. */
-export function replaceExerciseAt(
+/**
+ * Gives the exercise this load type in every variation that has it, keeping the planned numbers.
+ * The draft itself comes back when nothing changes. The type is not part of `draftKey`: it is
+ * written on the exercise, not on the routine, so this never makes the draft dirty.
+ */
+export function setLoadTypeFor(
   draft: RoutineDraft,
-  variationIndex: number,
-  exerciseIndex: number,
-  replacement: RoutineExerciseDraft,
+  exerciseId: string,
+  loadType: LoadType,
 ): RoutineDraft {
-  return withExercise(draft, variationIndex, exerciseIndex, (current) => ({
-    ...replacement,
-    sets: current.sets,
-  }));
+  const changes = (exercise: RoutineExerciseDraft) =>
+    exercise.exerciseId === exerciseId && exercise.loadType !== loadType;
+  if (!draft.variations.some((variation) => variation.exercises.some(changes))) return draft;
+  return {
+    ...draft,
+    variations: draft.variations.map((variation) => ({
+      ...variation,
+      exercises: variation.exercises.map((exercise) =>
+        changes(exercise) ? { ...exercise, loadType } : exercise,
+      ),
+    })),
+  };
 }
 
 export function removeExerciseAt(

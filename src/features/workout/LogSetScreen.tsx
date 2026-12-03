@@ -41,7 +41,7 @@ import {
 } from './exerciseOrder';
 import { exerciseMenuOptions, type ExerciseMenuAction } from './exerciseMenu';
 import { footAction } from './footAction';
-import { LogSetFoot } from './LogSetFoot';
+import { ACTION_CHANGE_GUARD_MS, footClock, LogSetFoot } from './LogSetFoot';
 import {
   digitsFromSeconds,
   parsePadValue,
@@ -169,13 +169,23 @@ export default function LogSetScreen() {
     }
   });
 
+  // When the set screen and the edit screen last swapped places, either way. The second tap of a
+  // double tap lands on whatever the other screen has under the finger (a key of the pad, the
+  // "‹" that sits where "Resumo do treino" is), so for a moment after a swap touches are ignored.
+  const switchedAt = useRef(-Infinity);
+  const justSwitched = () => footClock.now() - switchedAt.current < ACTION_CHANGE_GUARD_MS;
+  const switchScreens = (next: Pad | null) => {
+    switchedAt.current = footClock.now();
+    setPad(next);
+  };
+
   const padOpen = pad !== null;
   useFocusEffect(
     useCallback(() => {
       if (!padOpen) return undefined;
       // The hardware back button leaves the edit screen without writing the number.
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        setPad(null);
+        switchScreens(null);
         return true;
       });
       return () => subscription.remove();
@@ -207,26 +217,31 @@ export default function LogSetScreen() {
     field === 'load' ? logSet.loadGrams : field === 'reps' ? logSet.reps : logSet.seconds;
   // Tapping a number of the card opens the edit screen for it; nothing reaches the card until OK.
   const openPad = (field: PadMode) => {
+    if (justSwitched()) return;
     // A time not marked yet opens on the time of the last time, else the planned one.
     const value = field === 'seconds' ? (logSet.seconds ?? logSet.prefillSeconds) : valueOf(field);
-    setPad({ field, text: value === null ? '' : padText(field, value), fresh: true });
+    switchScreens({ field, text: value === null ? '' : padText(field, value), fresh: true });
   };
-  const pressPadKey = (key: PadKey) =>
+  const pressPadKey = (key: PadKey) => {
+    if (justSwitched()) return;
     setPad((open) =>
       open
         ? { ...open, text: pressKey(open.text, key, open.field, open.fresh), fresh: false }
         : open,
     );
+  };
   const padValue = pad ? parsePadValue(pad.text, pad.field) : null;
   const confirmPad = () => {
-    if (!pad || padValue === null) return;
+    if (!pad || padValue === null || justSwitched()) return;
     writeField(pad.field, padValue);
-    setPad(null);
+    switchScreens(null);
   };
   // The step buttons of the edit screen act on the number being typed, and the next digit then
   // starts over; nothing is written to the field until OK.
-  const stepPad = (value: number) =>
+  const stepPad = (value: number) => {
+    if (justSwitched()) return;
     setPad((open) => (open ? { ...open, text: padText(open.field, value), fresh: true } : open));
+  };
   // The held plate, while its set is still one that can be removed.
   const armedItem = armed
     ? logSet.items.find((item) => item.key === armed.key && item.removable)
@@ -261,6 +276,10 @@ export default function LogSetScreen() {
     ? 'Nenhuma série de trabalho foi feita neste exercício.'
     : 'Nenhuma série foi feita neste exercício.';
 
+  // "Resumo do treino" sits where the back button of the edit screen is: not right after a swap.
+  const goBack = () => {
+    if (!justSwitched()) router.back();
+  };
   // Another exercise takes the place of this screen, so the way back stays the summary.
   const goTo = (target: number) => router.replace(`/workout/${workoutId}/exercise/${target}`);
   const pressFoot = () => {
@@ -360,7 +379,7 @@ export default function LogSetScreen() {
   return (
     <Screen>
       {pad && workout.pausedAt === null ? null : ended ? (
-        <TopBar title={workoutShortTitle(workout)} onBack={() => router.back()} />
+        <TopBar title={workoutShortTitle(workout)} onBack={goBack} />
       ) : (
         <WorkoutTopBar
           workout={workout}
@@ -368,7 +387,7 @@ export default function LogSetScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Resumo do treino"
-              onPress={() => router.back()}
+              onPress={goBack}
               style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
             >
               <Icon name="back" size={17} />
@@ -389,7 +408,9 @@ export default function LogSetScreen() {
             onStep={stepPad}
             onKey={pressPadKey}
             onConfirm={confirmPad}
-            onBack={() => setPad(null)}
+            onBack={() => {
+              if (!justSwitched()) switchScreens(null);
+            }}
           />
         ) : (
           <ScrollView
@@ -412,7 +433,9 @@ export default function LogSetScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Menu do exercício"
                   accessibilityValue={hasSettings ? { text: 'com ajustes do aparelho' } : undefined}
-                  onPress={() => setMenuOpen(true)}
+                  onPress={() => {
+                    if (!justSwitched()) setMenuOpen(true);
+                  }}
                   style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
                 >
                   <Icon
@@ -434,9 +457,13 @@ export default function LogSetScreen() {
                   size="large"
                   lastLabel={logSet.lastLabel}
                   todayLabel={logSet.todayLabel}
-                  onPressItem={logSet.pressItem}
+                  onPressItem={(key) => {
+                    if (!justSwitched()) logSet.pressItem(key);
+                  }}
                   armedKey={armedItem?.key}
-                  onLongPressItem={holdPlate}
+                  onLongPressItem={(key, anchor) => {
+                    if (!justSwitched()) holdPlate(key, anchor);
+                  }}
                   onRemoveItem={logSet.removeSet}
                 />
               </View>
@@ -449,8 +476,12 @@ export default function LogSetScreen() {
                 <SetCard
                   logSet={logSet}
                   onPressValue={openPad}
-                  onPressMeasure={() => setMeasureOpen(true)}
-                  onPressLoadType={() => setLoadTypeOpen(true)}
+                  onPressMeasure={() => {
+                    if (!justSwitched()) setMeasureOpen(true);
+                  }}
+                  onPressLoadType={() => {
+                    if (!justSwitched()) setLoadTypeOpen(true);
+                  }}
                 />
               )}
             </View>

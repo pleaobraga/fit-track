@@ -8,7 +8,7 @@ import { Icon } from '@/ui/Icon';
 
 import { NumberPad } from './NumberPad';
 import type { PadKey, PadMode } from './numberPadInput';
-import { limitsOf, typedOf, WORDS } from './valueFields';
+import { limitsOf, spokenOf, typedOf, WORDS } from './valueFields';
 
 type Props = {
   field: PadMode;
@@ -79,7 +79,9 @@ export function ValueEditScreen({
   onBack,
 }: Props) {
   const { min, max, step } = limitsOf(field, stepGrams);
-  const { noun, unit } = WORDS[field];
+  const { noun, title, unit } = WORDS[field];
+  // The figure is one thing to a screen reader, and says the number as it stands.
+  const spoken = `${title}, ${text === '' ? 'sem valor' : spokenOf(field, value)}`;
   const stepWord = stepText(field, stepGrams);
 
   // From an empty field "+" lands on the step and "−" on the lowest value.
@@ -105,7 +107,12 @@ export function ValueEditScreen({
           disabled={value !== null && value <= min}
           onPress={decrease}
         />
-        <View style={styles.figure}>
+        <View
+          accessible
+          accessibilityLabel={spoken}
+          accessibilityLiveRegion="polite"
+          style={styles.figure}
+        >
           <View style={styles.numberBox}>
             <Text
               testID="edit-number"

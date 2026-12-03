@@ -11,16 +11,18 @@ type Props = {
   /** The height of the icon; the bars scale with it (18 draws them 6 wide, the notice's 16 a bit thinner). */
   size: number;
   color: string;
+  /** Defaults to "pause-icon". */
+  testID?: string;
 };
 
 /**
  * The pause icon, filled. lucide's `Pause` is two outlined rectangles; the mockups ask for two solid
  * bars, thinner than that outline, so this one is drawn here instead.
  */
-export function PauseIcon({ size, color }: Props) {
+export function PauseIcon({ size, color, testID = 'pause-icon' }: Props) {
   const scale = size / HEIGHT;
   return (
-    <Svg testID="pause-icon" width={WIDTH * scale} height={size} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
+    <Svg testID={testID} width={WIDTH * scale} height={size} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
       <Rect
         testID="pause-bar-left"
         x={0}

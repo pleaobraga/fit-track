@@ -115,6 +115,12 @@ describe('Icon: pause', () => {
     expect(svg.width).toBeCloseTo((16 * 16) / 18, 5);
   });
 
+  it('keeps the testID it is given, like every other icon', async () => {
+    await render(<Icon name="pause" testID="my-pause" />);
+    expect(screen.getByTestId('my-pause')).toBeOnTheScreen();
+    expect(screen.queryByTestId('pause-icon')).toBeNull();
+  });
+
   it('is not the outlined lucide pause', async () => {
     const { toJSON } = await render(<Icon name="pause" />);
     expect(JSON.stringify(toJSON())).not.toContain('lucide-pause');

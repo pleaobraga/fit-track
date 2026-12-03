@@ -7,6 +7,8 @@ import { colors } from '@/theme/tokens';
 import { SetValue } from './SetValue';
 
 const noop = () => undefined;
+/** The difference is hidden from the screen reader (it is in the label of the number), so these queries look at hidden elements too. */
+const hidden = { includeHiddenElements: true };
 
 describe('SetValue: the number of the card', () => {
   it('shows the load with "kg" and tells it to screen readers, opening the edit screen on a press', async () => {
@@ -55,10 +57,26 @@ describe('SetValue: the number of the card', () => {
     expect(number.props.minimumFontScale).toBeLessThanOrEqual(0.7);
   });
 
+  it('gives both halves of the card the same width, so a wide number shrinks instead of pushing', async () => {
+    await render(<SetValue mode="seconds" value={2684} onPressValue={noop} onPressUnit={noop} />);
+    expect(screen.getByTestId('seconds-column')).toHaveStyle({
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
+    });
+  });
+
+  it('keeps the unit selector at its drawn size when the system font grows, so the number has room', async () => {
+    await render(<SetValue mode="seconds" value={2684} onPressValue={noop} onPressUnit={noop} />);
+    const unit = within(screen.getByLabelText('Medida desta série: tempo')).getByText('min');
+    expect(unit.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.15);
+  });
+
   it('centres the column on its half, with the number and its unit on one line', async () => {
     await render(<SetValue mode="load" value={42500} onPressValue={noop} />);
 
-    expect(screen.getByTestId('load-column')).toHaveStyle({ flex: 1, alignItems: 'center' });
+    expect(screen.getByTestId('load-column')).toHaveStyle({ alignItems: 'center' });
     expect(screen.getByTestId('load-figure')).toHaveStyle({
       flexDirection: 'row',
       justifyContent: 'center',
@@ -154,9 +172,11 @@ describe('SetValue: the difference to last time', () => {
 
   it('shows a green triangle and the amount above the number, centred', async () => {
     await render(<SetValue mode="load" value={14000} onPressValue={noop} diff={up} />);
-    const diff = screen.getByTestId('load-diff');
-    expect(within(diff).getByTestId('diff-up')).toHaveStyle({ borderBottomColor: colors.up });
-    expect(within(diff).getByText('1 kg')).toHaveStyle({ color: colors.up });
+    const diff = screen.getByTestId('load-diff', hidden);
+    expect(within(diff).getByTestId('diff-up', hidden)).toHaveStyle({
+      borderBottomColor: colors.up,
+    });
+    expect(within(diff).getByText('1 kg', hidden)).toHaveStyle({ color: colors.up });
     expect(diff).toHaveStyle({ flexDirection: 'row', alignSelf: 'center' });
     // Above the number: it comes before it in the column.
     const column = screen.getByTestId('load-column');
@@ -168,9 +188,11 @@ describe('SetValue: the difference to last time', () => {
 
   it('shows a red triangle for a value that went down', async () => {
     await render(<SetValue mode="load" value={100000} onPressValue={noop} diff={down} />);
-    const diff = screen.getByTestId('load-diff');
-    expect(within(diff).getByTestId('diff-down')).toHaveStyle({ borderTopColor: colors.danger });
-    expect(within(diff).getByText('2,5 kg')).toHaveStyle({ color: colors.danger });
+    const diff = screen.getByTestId('load-diff', hidden);
+    expect(within(diff).getByTestId('diff-down', hidden)).toHaveStyle({
+      borderTopColor: colors.danger,
+    });
+    expect(within(diff).getByText('2,5 kg', hidden)).toHaveStyle({ color: colors.danger });
   });
 
   it('shows nothing when there is no difference, but keeps its room so the two numbers stay level', async () => {
@@ -180,12 +202,12 @@ describe('SetValue: the difference to last time', () => {
     expect(screen.queryByTestId('load-diff')).toBeNull();
     expect(screen.queryByTestId('diff-up')).toBeNull();
     expect(screen.queryByTestId('diff-down')).toBeNull();
-    const room = screen.getByTestId('load-diff-room');
+    const room = screen.getByTestId('load-diff-room', hidden);
     expect(room).toBeOnTheScreen();
     const height = (StyleSheet.flatten(room.props.style) as { minHeight: number }).minHeight;
 
     await rerender(<SetValue mode="load" value={14000} onPressValue={noop} diff={up} />);
-    expect(screen.getByTestId('load-diff-room')).toHaveStyle({ minHeight: height });
+    expect(screen.getByTestId('load-diff-room', hidden)).toHaveStyle({ minHeight: height });
   });
 
   it('tells the difference to screen readers in the label of the value, and nowhere else', async () => {
@@ -225,12 +247,27 @@ describe('SetValue: the difference to last time', () => {
         'Tempo, 1 min 5 s, 5 segundos a mais que na última vez, toque para digitar',
       ),
     ).toBeOnTheScreen();
-    expect(within(screen.getByTestId('seconds-diff')).getByText('0:05')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('seconds-diff', hidden)).getByText('0:05', hidden),
+    ).toBeOnTheScreen();
+  });
+
+  it('hides the difference from the screen reader, which has it in the label of the number', async () => {
+    await render(<SetValue mode="load" value={14000} onPressValue={noop} diff={up} />);
+    expect(screen.queryByText('1 kg')).toBeNull();
+    expect(screen.getByText('1 kg', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByTestId('load-diff-room', { includeHiddenElements: true })).toHaveProp(
+      'accessibilityElementsHidden',
+      true,
+    );
+    expect(
+      screen.getByLabelText('Carga, 14 kg, 1 kg a mais que na última vez, toque para digitar'),
+    ).toBeOnTheScreen();
   });
 
   it('keeps the difference at its drawn size when the system font grows', async () => {
     await render(<SetValue mode="load" value={14000} onPressValue={noop} diff={up} />);
-    expect(within(screen.getByTestId('load-diff')).getByText('1 kg')).toHaveProp(
+    expect(within(screen.getByTestId('load-diff', hidden)).getByText('1 kg', hidden)).toHaveProp(
       'maxFontSizeMultiplier',
       1,
     );

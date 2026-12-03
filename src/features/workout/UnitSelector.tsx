@@ -6,6 +6,8 @@ import { Icon } from '@/ui/Icon';
 
 /** The selector is 30 × 56 dp, under the touch size: this much more is touchable on every side. */
 const UNIT_HIT_SLOP = 8;
+/** The selector grows with the system font only up to this much, so the number beside it keeps its room (see `MIN_NUMBER_SCALE`). */
+const UNIT_MAX_FONT_SCALE = 1.15;
 
 type Props = { unit: 'reps' | 'min'; onPress: () => void };
 
@@ -19,7 +21,12 @@ export function UnitSelector({ unit, onPress }: Props) {
       hitSlop={UNIT_HIT_SLOP}
       style={({ pressed }) => [styles.selector, pressed && styles.pressed]}
     >
-      <AppText variant="label" color={colors.textSecondary} style={styles.unit}>
+      <AppText
+        variant="label"
+        color={colors.textSecondary}
+        style={styles.unit}
+        maxFontSizeMultiplier={UNIT_MAX_FONT_SCALE}
+      >
         {unit}
       </AppText>
       <Icon name="chevron-down" size={14} color={colors.textSecondary} />

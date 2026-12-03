@@ -77,6 +77,20 @@ describe('ValueEditScreen: what it shows', () => {
   });
 });
 
+describe('ValueEditScreen: the spoken number', () => {
+  it('names the field and says the number as it is typed, in a polite live region', async () => {
+    const { rerender } = await render(edit('load', 30500, '30,5'));
+    const figure = screen.getByLabelText('Carga, 30,5 kg');
+    expect(figure).toHaveProp('accessibilityLiveRegion', 'polite');
+    await rerender(edit('reps', 12, '12'));
+    expect(screen.getByLabelText('Repetições, 12')).toBeOnTheScreen();
+    await rerender(edit('seconds', 62, '102'));
+    expect(screen.getByLabelText('Tempo, 1 min 2 s')).toBeOnTheScreen();
+    await rerender(edit('seconds', 62, ''));
+    expect(screen.getByLabelText('Tempo, sem valor')).toBeOnTheScreen();
+  });
+});
+
 describe('ValueEditScreen: the step buttons', () => {
   const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 

@@ -104,7 +104,7 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByText('Duração')).toBeOnTheScreen();
     // Twelve sets, one a minute: 18:20 to 18:31. The estimate: 12 × 60 s of sets and 11 × 60 s of rest.
     expect(screen.getByText('11 min')).toBeOnTheScreen();
-    expect(screen.getByText('18:20 a 18:31, previsto 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('18:20 – 18:31, previsto 23 min')).toBeOnTheScreen();
     expect(screen.getByText('Trabalho total')).toBeOnTheScreen();
     expect(screen.getByText('4.200 kg')).toBeOnTheScreen();
     expect(screen.getByText('420 kg a mais que na A1 anterior')).toBeOnTheScreen();
@@ -444,7 +444,7 @@ describe('WorkoutAnalysisScreen', () => {
     await act(async () => notifyWorkoutsChanged());
 
     expect(screen.getByText('42 min')).toBeOnTheScreen();
-    expect(screen.getByText('18:20 a 19:02, previsto 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('18:20 – 19:02, previsto 23 min')).toBeOnTheScreen();
   });
 
   it('reads once on mount and reports a failed read once, keeping the way back', async () => {

@@ -19,7 +19,7 @@ describe('Fact', () => {
     const onPress = jest.fn();
     await render(
       <Fact label="Horário" icon="clock" onPress={onPress}>
-        18:05 a 18:41
+        18:05 – 18:41
       </Fact>,
     );
 

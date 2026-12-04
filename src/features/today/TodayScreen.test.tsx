@@ -118,8 +118,11 @@ describe('TodayScreen', () => {
     expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('Ficha C')).toBeOnTheScreen();
     expect(
-      screen.getByText(`cerca de ${formatMinutes(first?.estimatedSeconds ?? 0)}`),
+      within(screen.getByTestId('planned-card')).getByText(
+        formatMinutes(first?.estimatedSeconds ?? 0),
+      ),
     ).toBeOnTheScreen();
+    expect(screen.queryByText(/cerca de/)).not.toBeOnTheScreen();
     expect(screen.getByText(formatMinutes(second?.estimatedSeconds ?? 0))).toBeOnTheScreen();
     expect(screen.queryByText('Em andamento')).not.toBeOnTheScreen();
     expect(screen.queryByText('Feito hoje')).not.toBeOnTheScreen();
@@ -277,17 +280,22 @@ describe('TodayScreen', () => {
     finishWorkout(db, partial);
     await renderWithProviders(<TodayScreen />, { db });
 
-    expect(screen.getByText('Feito hoje')).toBeOnTheScreen();
+    expect(screen.getByText('segunda, 30 de novembro')).toBeOnTheScreen();
+    expect(screen.queryByText('Feito hoje')).not.toBeOnTheScreen();
     const completed = within(screen.getByTestId(`workout-card-${done}`));
+    expect(completed.getByText('Feito')).toBeOnTheScreen();
     expect(completed.getByText('Ficha A')).toBeOnTheScreen();
     expect(completed.getByText('A1')).toBeOnTheScreen();
-    expect(completed.getByText('17:38 a 17:50, 12 min')).toBeOnTheScreen();
+    expect(completed.getByText('12 min')).toBeOnTheScreen();
+    expect(completed.getByText('17:38 – 17:50')).toBeOnTheScreen();
+    expect(completed.queryByText(/,/)).not.toBeOnTheScreen();
     expect(completed.queryByText('não concluído')).not.toBeOnTheScreen();
 
     const incomplete = within(screen.getByTestId(`workout-card-${partial}`));
     expect(incomplete.getByText('Ficha A')).toBeOnTheScreen();
     expect(incomplete.getByText('A2')).toBeOnTheScreen();
-    expect(incomplete.getByText('18:18 a 18:19, 1 min')).toBeOnTheScreen();
+    expect(incomplete.getByText('1 min')).toBeOnTheScreen();
+    expect(incomplete.getByText('18:18 – 18:19')).toBeOnTheScreen();
     expect(incomplete.getByText('não concluído')).toBeOnTheScreen();
     // The routines to start are still offered after a workout.
     expect(screen.getByText('Fichas')).toBeOnTheScreen();
@@ -583,9 +591,8 @@ describe('TodayScreen with the planning', () => {
     expect(card.getByText('A1')).toBeOnTheScreen();
     expect(card.getByText('4 exercícios')).toBeOnTheScreen();
     const option = listStartOptions(db)[0];
-    expect(
-      card.getByText(`cerca de ${formatMinutes(option?.estimatedSeconds ?? 0)}`),
-    ).toBeOnTheScreen();
+    expect(card.getByText(formatMinutes(option?.estimatedSeconds ?? 0))).toBeOnTheScreen();
+    expect(card.queryByText(/cerca de/)).not.toBeOnTheScreen();
     expect(card.getByText('Quadríceps')).toBeOnTheScreen();
     expect(card.getByText('Costas')).toBeOnTheScreen();
     expect(card.getByText('Bíceps')).toBeOnTheScreen();
@@ -642,11 +649,12 @@ describe('TodayScreen with the planning', () => {
     const toast = within(screen.getByTestId('toast'));
     expect(toast.getByText('Falta registrada')).toBeOnTheScreen();
     expect(toast.getByText('Desfazer')).toBeOnTheScreen();
-    expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
+    expect(screen.queryByText('Programada para hoje')).not.toBeOnTheScreen();
     const card = within(screen.getByTestId('absence-card'));
     expect(card.getByText('Ficha A')).toBeOnTheScreen();
     expect(card.getByText('A1')).toBeOnTheScreen();
-    expect(card.getByText('não fui hoje')).toBeOnTheScreen();
+    expect(card.getByText('Não fui hoje')).toBeOnTheScreen();
+    expect(card.getByText('Passou para o próximo dia')).toBeOnTheScreen();
     expect(screen.queryByTestId('planned-card')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Não fui hoje' })).not.toBeOnTheScreen();
     // Every routine can still be started.
@@ -696,7 +704,7 @@ describe('TodayScreen with the planning', () => {
     await renderWithProviders(<TodayScreen />, { db });
 
     await fireEvent.press(
-      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer' }),
+      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer falta' }),
     );
 
     expect(absenceRows(db)[0]?.dismissedAt).not.toBeNull();
@@ -722,7 +730,7 @@ describe('TodayScreen with the planning', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
     expect(screen.getByText('Falta registrada')).toBeOnTheScreen();
     await fireEvent.press(
-      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer' }),
+      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer falta' }),
     );
 
     expect(screen.queryByText('Falta registrada')).not.toBeOnTheScreen();
@@ -741,7 +749,7 @@ describe('TodayScreen with the planning', () => {
     });
 
     await fireEvent.press(
-      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer' }),
+      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer falta' }),
     );
 
     expect(screen.queryByText('Falta desfeita')).not.toBeOnTheScreen();
@@ -798,7 +806,8 @@ describe('TodayScreen with the planning', () => {
     doSets(trained, id, startedAt);
     finishWorkout(trained, id);
     const second = await renderWithProviders(<TodayScreen />, { db: trained });
-    expect(screen.getByText('Feito hoje')).toBeOnTheScreen();
+    expect(screen.getByTestId(`workout-card-${id}`)).toBeOnTheScreen();
+    expect(screen.queryByText('Feito hoje')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('planned-card')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('rest-card')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Não fui hoje' })).not.toBeOnTheScreen();
@@ -834,7 +843,8 @@ describe('TodayScreen with the planning', () => {
     finishWorkout(db, id);
     await renderWithProviders(<TodayScreen />, { db });
 
-    expect(screen.getByText('Feito hoje')).toBeOnTheScreen();
+    expect(screen.getByTestId(`workout-card-${id}`)).toBeOnTheScreen();
+    expect(screen.queryByText('Feito hoje')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('absence-card')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('rest-card')).not.toBeOnTheScreen();
   });
@@ -847,7 +857,8 @@ describe('TodayScreen with the planning', () => {
     finishWorkout(db, id);
     await renderWithProviders(<TodayScreen />, { db });
 
-    expect(screen.getByText('Feito hoje')).toBeOnTheScreen();
+    expect(screen.getByTestId(`workout-card-${id}`)).toBeOnTheScreen();
+    expect(screen.queryByText('Feito hoje')).not.toBeOnTheScreen();
     expect(screen.getByText('Fichas')).toBeOnTheScreen();
     const [first, second, third] = listStartOptions(db);
     const rowA = within(screen.getByTestId(`start-row-${first?.routineId}`));

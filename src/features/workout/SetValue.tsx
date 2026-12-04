@@ -228,8 +228,8 @@ const createStyles = (colors: ColorPalette) =>
       flex: 1,
       alignItems: 'center',
       paddingHorizontal: 10,
-      paddingTop: 10,
-      paddingBottom: spacing.sm,
+      paddingTop: 8,
+      paddingBottom: 6,
     },
     // When `under` provides the subline (load sum / "quilos"), keep a tight gap under the digits.
     bodyWithUnder: { paddingBottom: 2 },
@@ -255,7 +255,7 @@ const createStyles = (colors: ColorPalette) =>
     cornerUnit: { fontSize: 11, lineHeight: 15 },
     figure: {
       alignSelf: 'stretch',
-      minHeight: 52,
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'baseline',
       justifyContent: 'center',

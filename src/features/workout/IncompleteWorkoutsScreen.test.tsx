@@ -68,9 +68,9 @@ describe('IncompleteWorkoutsScreen', () => {
     expect(screen.getByText('Treinos não concluídos')).toBeOnTheScreen();
     expect(screen.getAllByText('Ficha A')).toHaveLength(2);
     expect(screen.getByText('A1')).toBeOnTheScreen();
-    expect(screen.getByText('sexta, 27/11, 18:05 a 18:41')).toBeOnTheScreen();
+    expect(screen.getByText('sexta, 27/11, 18:05 – 18:41')).toBeOnTheScreen();
     expect(screen.getByText('A2')).toBeOnTheScreen();
-    expect(screen.getByText('quarta, 25/11, 19:02 a 19:38')).toBeOnTheScreen();
+    expect(screen.getByText('quarta, 25/11, 19:02 – 19:38')).toBeOnTheScreen();
     // Newest first.
     const rows = screen.getAllByTestId(/^incomplete-row-/);
     expect(rows.map((row) => row.props.testID)).toEqual([
@@ -91,8 +91,8 @@ describe('IncompleteWorkoutsScreen', () => {
     setWorkoutPlace(db, placed, createPlace(db, 'Smart Fit Centro').id);
     await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
 
-    expect(screen.getByText('sexta, 27/11, 18:05 a 18:41 · Smart Fit Centro')).toBeOnTheScreen();
-    expect(screen.getByText('quarta, 25/11, 19:02 a 19:38')).toBeOnTheScreen();
+    expect(screen.getByText('sexta, 27/11, 18:05 – 18:41 · Smart Fit Centro')).toBeOnTheScreen();
+    expect(screen.getByText('quarta, 25/11, 19:02 – 19:38')).toBeOnTheScreen();
   });
 
   it('adds the place after "horário não informado" for a launched workout that had one', async () => {
@@ -116,7 +116,7 @@ describe('IncompleteWorkoutsScreen', () => {
     await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
 
     expect(name).toHaveLength(40);
-    const line = screen.getByText(`sexta, 27/11, 18:05 a 18:41 · ${name}`);
+    const line = screen.getByText(`sexta, 27/11, 18:05 – 18:41 · ${name}`);
     expect(line.props.numberOfLines).toBe(1);
   });
 
@@ -130,7 +130,7 @@ describe('IncompleteWorkoutsScreen', () => {
     expect(
       screen.getByText('quarta, 25/11, horário não informado').props.numberOfLines,
     ).toBeUndefined();
-    expect(screen.getByText('sexta, 27/11, 18:05 a 18:41').props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('sexta, 27/11, 18:05 – 18:41').props.numberOfLines).toBeUndefined();
   });
 
   it('says the time was not informed for a launched workout, and shows the times of the others', async () => {
@@ -140,7 +140,7 @@ describe('IncompleteWorkoutsScreen', () => {
     launchTestPastWorkout(db, { routineId, date: '2026-11-25', today: '2026-11-30' });
     await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
 
-    expect(screen.getByText('sexta, 27/11, 18:05 a 18:41')).toBeOnTheScreen();
+    expect(screen.getByText('sexta, 27/11, 18:05 – 18:41')).toBeOnTheScreen();
     expect(screen.getByText('quarta, 25/11, horário não informado')).toBeOnTheScreen();
     expect(screen.queryByText(/12:00/)).not.toBeOnTheScreen();
   });

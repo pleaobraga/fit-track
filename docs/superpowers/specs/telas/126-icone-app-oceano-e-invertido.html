@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>126 · Ícone do app — Cores do tema Oceano e versão invertida (haltere azul + aro amarelo)</title>
+<style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:BS6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1180px}
+h1{font-family:BS6;font-size:20px;margin:0 0 6px}
+.intro{color:#9BB1C2;font-size:13.5px;margin:0 0 20px;line-height:1.45}
+.sec-lbl{font-family:BS6;font-size:13px;letter-spacing:0.6px;text-transform:uppercase;color:#7EA5BA;margin:18px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3, 1fr);gap:20px}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:18px;padding:18px 16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.ct{font-family:BS6;font-size:15.5px;color:#F0F9FF;text-align:center}
+.cs{color:#9BB1C2;font-size:12px;line-height:1.4;text-align:center;min-height:36px}
+.big-wrap{padding:16px;border-radius:24px;background:#09141C;border:1px solid #1D394A;display:flex;align-items:center;justify-content:center}
+.squircle{width:152px;height:152px;border-radius:36px;overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,0.52)}
+.row-small{display:flex;align-items:center;justify-content:center;gap:14px;width:100%}
+.launcher-box{flex:1;border-radius:14px;padding:12px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.launcher-box.dark{background:linear-gradient(155deg,#132234,#09121C);border:1px solid #1E3346}
+.launcher-box.light{background:linear-gradient(155deg,#DCE9F4,#C4D7E8);border:1px solid #B0C6DA}
+.ic-sm{width:56px;height:56px;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.32)}
+.ic-sm.circle{border-radius:999px}
+.lbl-sm{font-size:11px;font-family:B5}
+.launcher-box.dark .lbl-sm{color:#E6F2FA}
+.launcher-box.light .lbl-sm{color:#172836}
+.swatches{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.sw{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#9BB1C2;background:#0A1922;border:1px solid #1D394A;border-radius:6px;padding:2px 7px}
+.dot{width:8px;height:8px;border-radius:99px;border:1px solid rgba(255,255,255,0.2)}
+</style>
+</head>
+<body>
+  <h1>126 · Ícone do app — Paleta Oceano e versão invertida (haltere azul + aro amarelo)</h1>
+  <p class="intro">Todas as cores vêm direto da paleta <strong>Oceano</strong> em <code>src/theme/themes.ts</code>: fundo <code>#07131A</code>, azul-oceano <code>#38BDF8</code>, turquesa-água <code>#5EEAD4</code> e amarelo das séries de trabalho <code>#F2B824</code>.</p>
+
+  <div class="sec-lbl">Linha 1 · Somente cores do tema Oceano</div>
+  <div class="grid" id="row1"></div>
+
+  <div class="sec-lbl">Linha 2 · Azul do tema + Amarelo do tema (#F2B824)</div>
+  <div class="grid" id="row2"></div>
+
+<script>
+function iconSvg(opt) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="100%" height="100%">
+    <rect width="108" height="108" fill="${opt.bg}"/>
+    <circle cx="54" cy="54" r="31" fill="none" stroke="${opt.track}" stroke-width="6"/>
+    <circle cx="54" cy="54" r="31" fill="none" stroke="${opt.ring}" stroke-width="6" stroke-linecap="round" stroke-dasharray="146 195" transform="rotate(-90 54 54)"/>
+    <g transform="translate(54 54) scale(.64) translate(-54 -54)">
+      <rect x="21" y="52" width="66" height="4" rx="2" fill="${opt.bar}"/>
+      <g fill="${opt.plates}">
+        <rect x="63" y="35" width="7" height="38" rx="2.5"/><rect x="72" y="40" width="6" height="28" rx="2.5"/><rect x="80" y="45" width="5" height="18" rx="2"/>
+        <rect x="38" y="35" width="7" height="38" rx="2.5"/><rect x="30" y="40" width="6" height="28" rx="2.5"/><rect x="23" y="45" width="5" height="18" rx="2"/>
+      </g>
+    </g>
+  </svg>`;
+}
+
+const row1 = [
+  {
+    title: 'Opção 1 · Oceano monocromático',
+    desc: 'Fundo Oceano (#07131A), aro azul-oceano (#38BDF8) e haltere azul-oceano (#38BDF8).',
+    bg: '#07131A', track: '#1D394A', ring: '#38BDF8', bar: '#C8E3F2', plates: '#38BDF8',
+    swatches: [['Fundo', '#07131A'], ['Aro', '#38BDF8'], ['Haltere', '#38BDF8']],
+  },
+  {
+    title: 'Opção 2 · Aro azul + Haltere turquesa',
+    desc: 'Duas cores do tema Oceano: aro azul (#38BDF8) e haltere turquesa-água (#5EEAD4).',
+    bg: '#07131A', track: '#1D394A', ring: '#38BDF8', bar: '#C8E3F2', plates: '#5EEAD4',
+    swatches: [['Fundo', '#07131A'], ['Aro', '#38BDF8'], ['Haltere', '#5EEAD4']],
+  },
+  {
+    title: 'Opção 3 · Aro turquesa + Haltere azul',
+    desc: 'Aro turquesa-água (#5EEAD4) envolvendo o haltere azul-oceano (#38BDF8).',
+    bg: '#07131A', track: '#1D394A', ring: '#5EEAD4', bar: '#C8E3F2', plates: '#38BDF8',
+    swatches: [['Fundo', '#07131A'], ['Aro', '#5EEAD4'], ['Haltere', '#38BDF8']],
+  },
+];
+
+const row2 = [
+  {
+    title: 'Opção 4 · Referência (125 · Opção 1)',
+    desc: 'Aro azul-oceano (#38BDF8) + haltere amarelo do tema (#F2B824) sobre fundo Oceano.',
+    bg: '#07131A', track: '#1D394A', ring: '#38BDF8', bar: '#C8E3F2', plates: '#F2B824',
+    swatches: [['Fundo', '#07131A'], ['Aro', '#38BDF8'], ['Haltere', '#F2B824']],
+  },
+  {
+    title: 'Opção 5 · Invertido (Fundo Oceano)',
+    desc: 'Haltere azul-oceano (#38BDF8) + aro amarelo do tema (#F2B824) sobre fundo Oceano.',
+    bg: '#07131A', track: '#1D394A', ring: '#F2B824', bar: '#C8E3F2', plates: '#38BDF8',
+    swatches: [['Fundo', '#07131A'], ['Aro', '#F2B824'], ['Haltere', '#38BDF8']],
+  },
+  {
+    title: 'Opção 6 · Invertido (Fundo preto)',
+    desc: 'Haltere azul-oceano (#38BDF8) + aro amarelo do tema (#F2B824) sobre fundo preto.',
+    bg: '#000000', track: '#2A2C2F', ring: '#F2B824', bar: '#B9BBBF', plates: '#38BDF8',
+    swatches: [['Fundo', '#000000'], ['Aro', '#F2B824'], ['Haltere', '#38BDF8']],
+  },
+];
+
+function render(targetId, list) {
+  const el = document.getElementById(targetId);
+  for (const o of list) {
+    el.innerHTML += `
+      <div class="card">
+        <div class="ct">${o.title}</div>
+        <div class="big-wrap">
+          <div class="squircle">${iconSvg(o)}</div>
+        </div>
+        <div class="cs">${o.desc}</div>
+        <div class="row-small">
+          <div class="launcher-box dark">
+            <div class="ic-sm">${iconSvg(o)}</div>
+            <span class="lbl-sm">Fit Track</span>
+          </div>
+          <div class="launcher-box light">
+            <div class="ic-sm circle">${iconSvg(o)}</div>
+            <span class="lbl-sm">Fit Track</span>
+          </div>
+        </div>
+        <div class="swatches">
+          ${o.swatches.map(([k, v]) => `<span class="sw"><span class="dot" style="background:${v}"></span>${k} ${v}</span>`).join('')}
+        </div>
+      </div>`;
+  }
+}
+
+render('row1', row1);
+render('row2', row2);
+</script>
+</body>
+</html>

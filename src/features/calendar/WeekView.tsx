@@ -101,7 +101,7 @@ function EntryContent({ entry, isToday }: { entry: DayEntry; isToday: boolean })
           <View style={styles.detail}>
             {isToday ? <Detail>hoje</Detail> : null}
             <Icon name="clock" size={13} color={colors.textMuted} />
-            <Detail>{`cerca de ${formatMinutes(entry.estimatedSeconds)}`}</Detail>
+            <Detail>{formatMinutes(entry.estimatedSeconds)}</Detail>
           </View>
         ) : null}
       </View>

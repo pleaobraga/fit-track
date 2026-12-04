@@ -40,7 +40,7 @@ export function StartRow({ option, nextDate, onStart }: Props) {
         <View style={styles.estimate}>
           {nextDate ? (
             <View testID="next-day" style={styles.info}>
-              <Icon name="calendar" size={13} color={colors.warmup} />
+              <Icon name="calendar" size={13} color={colors.textMuted} />
               <AppText variant="caption" color={colors.textMuted}>
                 {relativeDayLabel(nextDate, todayIsoDate())}
               </AppText>

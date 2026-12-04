@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>123 · Treinos — Lista de fichas sem o ícone verde na data</title>
+<style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 28px 36px;width:804px}
+h1{font-family:B6;font-size:19px;margin:0 0 6px}
+.intro{color:#9BB1C2;font-size:13.5px;margin:0 0 22px;line-height:1.45}
+.grid{display:grid;grid-template-columns:repeat(2, 360px);gap:28px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:8px;width:360px}
+.ct{font-family:B6;font-size:15.5px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.4;min-height:36px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #2B5066;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 16px 40px rgba(0,0,0,0.45)}
+.status{height:24px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#7EA5BA;font-family:B5;flex-shrink:0}
+.body{flex:1;padding:10px 16px 12px;display:flex;flex-direction:column;overflow:hidden}
+.page-title{font-family:BC6;font-size:32px;line-height:36px;color:#F0F9FF;margin-bottom:10px}
+.sec{font-size:13px;color:#7EA5BA;font-family:B5;margin-top:8px;margin-bottom:8px}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column}
+.title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.title-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0;flex-wrap:wrap}
+.card-title{font-family:BC6;font-size:27px;line-height:30px;color:#F0F9FF}
+.vtag{padding:3px 9px;border-radius:8px;background:#0E3145;border:1px solid #1E6B94;color:#38BDF8;font-family:B6;font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:8px;font-family:B6;font-size:11.5px;white-space:nowrap;flex-shrink:0;margin-top:2px;background:#0F332B;color:#4ADE80}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{padding:3px 9px;border-radius:9px;background:#193342;color:#F0F9FF;font-size:11.5px}
+.dwell{margin-top:10px;padding:8px 11px;border-radius:12px;background:#0A1922;border:1px solid #1D394A;display:flex;align-items:center;gap:8px;font-size:13px;color:#C8E3F2}
+.dwell-vals{display:flex;align-items:center;gap:16px}
+.list-sec{font-size:13.5px;color:#7EA5BA;font-family:B5;margin-top:18px;margin-bottom:8px}
+.row-card{background:#10232E;border:1px solid #1D394A;border-radius:14px;padding:11px 12px;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.row-ico{width:42px;height:42px;border-radius:12px;background:#0A1922;border:1px solid #1D394A;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.row-mid{flex:1;min-width:0}
+.row-t{display:flex;align-items:center;gap:7px}
+.row-name{font-family:B6;font-size:16px;color:#F0F9FF}
+.row-vtag{padding:2px 8px;border-radius:7px;background:#0E3145;border:1px solid #1E6B94;color:#38BDF8;font-family:B6;font-size:11.5px}
+.row-sub{display:flex;align-items:center;gap:12px;margin-top:3px;font-size:12.5px;color:#7EA5BA}
+.row-sub.tight{gap:7px}
+.row-sub .info{display:inline-flex;align-items:center;gap:5px}
+.row-sub .dot{color:#4D7388}
+.chev{color:#7EA5BA;font-size:18px;flex-shrink:0}
+.tabbar{height:64px;background:#07131A;border-top:1px solid #1D394A;display:grid;grid-template-columns:repeat(6, 1fr);padding:0 2px 6px;flex-shrink:0}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7EA5BA;font-family:B5;font-size:10px;position:relative;padding-top:6px}
+.tab.on{color:#38BDF8;font-family:B6}
+.ind{position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:3px;border-bottom-left-radius:2px;border-bottom-right-radius:2px;background:#38BDF8}
+</style>
+</head>
+<body>
+  <h1>123 · Treinos — Lista de fichas sem o ícone verde na data (360 × 699 dp)</h1>
+  <p class="intro">Comparação do antes (ícone de calendário em verde-turquesa) com 3 alternativas mais limpas na lista de <strong>Fichas / Outras fichas</strong> da aba Treinos.</p>
+
+  <div class="grid" id="grid"></div>
+
+<script>
+const icons = {
+  lifter: '<path d="M2 7h20"/><rect x="4" y="4" width="2.4" height="6" rx="1"/><rect x="17.6" y="4" width="2.4" height="6" rx="1"/><circle cx="12" cy="11.5" r="2.2"/><path d="M8.5 7v4.5a3.5 3.5 0 0 0 7 0V7"/><path d="M7.5 20a4.5 4.5 0 0 1 9 0"/>',
+  calendar: '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>',
+  routines: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  dumbbell: '<path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  gear: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+};
+function ico(p, s = 18, col = 'currentColor') {
+  return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+}
+
+const routines = [
+  { name: 'Ficha A', v: 'A1', day: 'quinta', min: '41 min' },
+  { name: 'Ficha B', v: '', day: 'terça', min: '42 min' },
+  { name: 'Ficha C', v: 'Superiores', day: 'amanhã', min: '35 min' },
+];
+
+const modes = [
+  {
+    title: 'Antes (como está agora)',
+    desc: 'Ícone de calendário em verde-turquesa ao lado do relógio cinza.',
+    renderSub: (r) => `<div class="row-sub">
+      <span class="info">${ico(icons.calendar, 13, '#5EEAD4')}${r.day}</span>
+      <span class="info">${ico(icons.clock, 13, '#7EA5BA')}${r.min}</span>
+    </div>`,
+  },
+  {
+    title: 'Opção 1 · Sem ícone na data (mantém o relógio)',
+    desc: 'Tira o ícone de calendário, deixando só o dia da semana seguido do relógio e tempo.',
+    renderSub: (r) => `<div class="row-sub tight">
+      <span>${r.day}</span>
+      <span class="dot">·</span>
+      <span class="info">${ico(icons.clock, 13, '#7EA5BA')}${r.min}</span>
+    </div>`,
+  },
+  {
+    title: 'Opção 2 · Ícone de calendário neutro (igual ao relógio)',
+    desc: 'Mantém os dois ícones na linha, mas ambos em cinza discreto, sem verde.',
+    renderSub: (r) => `<div class="row-sub">
+      <span class="info">${ico(icons.calendar, 13, '#7EA5BA')}${r.day}</span>
+      <span class="info">${ico(icons.clock, 13, '#7EA5BA')}${r.min}</span>
+    </div>`,
+  },
+  {
+    title: 'Opção 3 · Sem nenhum ícone na linha (só texto)',
+    desc: 'Linha secundária totalmente limpa: apenas o dia e a duração separados por ponto.',
+    renderSub: (r) => `<div class="row-sub tight">
+      <span>${r.day}</span>
+      <span class="dot">·</span>
+      <span>${r.min}</span>
+    </div>`,
+  },
+];
+
+const grid = document.getElementById('grid');
+for (const m of modes) {
+  const rowsHtml = routines.map((r) => `
+    <div class="row-card">
+      <div class="row-ico">${ico(icons.routines, 18, '#38BDF8')}</div>
+      <div class="row-mid">
+        <div class="row-t">
+          <span class="row-name">${r.name}</span>
+          ${r.v ? `<span class="row-vtag">${r.v}</span>` : ''}
+        </div>
+        ${m.renderSub(r)}
+      </div>
+      <span class="chev">›</span>
+    </div>`).join('');
+
+  grid.innerHTML += `
+    <div class="col">
+      <div class="ct">${m.title}</div>
+      <div class="cs">${m.desc}</div>
+      <div class="phone">
+        <div class="status"><span>12:30</span><span>5G · 92%</span></div>
+        <div class="body">
+          <div class="page-title">Treinos</div>
+          <div class="sec">sexta, 4 de dezembro</div>
+          <div class="card">
+            <div class="title-row">
+              <div class="title-left">
+                <div class="card-title">Ficha A</div>
+                <span class="vtag">Inferiores</span>
+              </div>
+              <span class="pill">${ico(icons.check, 12, '#4ADE80')}Feito</span>
+            </div>
+            <div class="tags">
+              <span class="tag">Quadríceps</span>
+              <span class="tag">Posterior de coxa</span>
+              <span class="tag">Panturrilha</span>
+            </div>
+            <div class="dwell">
+              ${ico(icons.clock, 15, '#5EEAD4')}
+              <div class="dwell-vals"><span>63 min</span><span>06:45 – 11:02</span></div>
+            </div>
+          </div>
+          <div class="list-sec">Fichas</div>
+          ${rowsHtml}
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><span class="ind"></span>${ico(icons.lifter, 20, '#38BDF8')}<span>Treinos</span></div>
+          <div class="tab">${ico(icons.calendar, 20, '#7EA5BA')}<span>Agenda</span></div>
+          <div class="tab">${ico(icons.routines, 20, '#7EA5BA')}<span>Fichas</span></div>
+          <div class="tab">${ico(icons.dumbbell, 20, '#7EA5BA')}<span>Exerc.</span></div>
+          <div class="tab">${ico(icons.chart, 20, '#7EA5BA')}<span>Análises</span></div>
+          <div class="tab">${ico(icons.gear, 20, '#7EA5BA')}<span>Config.</span></div>
+        </div>
+      </div>
+    </div>`;
+}
+</script>
+</body>
+</html>

@@ -141,9 +141,8 @@ describe('ReviewWorkoutScreen', () => {
     expect(a1).not.toBeSelected();
     expect(within(a1).getByText('próxima')).toBeOnTheScreen();
     expect(screen.getByText('1 exercício')).toBeOnTheScreen();
-    expect(
-      screen.getByText(`cerca de ${formatMinutes(option?.estimatedSeconds ?? 0)}`),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(formatMinutes(option?.estimatedSeconds ?? 0))).toBeOnTheScreen();
+    expect(screen.queryByText(/cerca de/)).not.toBeOnTheScreen();
     expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
     expect(screen.queryByText('Leg press 45°')).not.toBeOnTheScreen();
     expect(
@@ -157,7 +156,7 @@ describe('ReviewWorkoutScreen', () => {
     await renderReview(db, routineId);
 
     expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
-    expect(screen.getByText('cerca de 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('23 min')).toBeOnTheScreen();
     const row = rowOf('Leg press 45°');
     expect(row.getByText('Quadríceps')).toBeOnTheScreen();
     expect(row.getByText('1 aquec. + 2 trab.')).toBeOnTheScreen();
@@ -460,7 +459,7 @@ describe('ReviewWorkoutScreen', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     await renderReview(db, routineId);
-    expect(screen.getByText('cerca de 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('23 min')).toBeOnTheScreen();
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Tirar Rosca direta com barra do treino de hoje' }),
@@ -468,7 +467,7 @@ describe('ReviewWorkoutScreen', () => {
 
     expect(screen.getByText('3 exercícios')).toBeOnTheScreen();
     // 9 sets: 9 minutes of sets and 8 of rest.
-    expect(screen.getByText('cerca de 17 min')).toBeOnTheScreen();
+    expect(screen.getByText('17 min')).toBeOnTheScreen();
     expect(screen.queryByText('Rosca direta com barra')).not.toBeOnTheScreen();
   });
 
@@ -879,7 +878,7 @@ describe('ReviewWorkoutScreen launching a workout for a past day', () => {
     expect(screen.getByText('quarta, 25 de novembro')).toBeOnTheScreen();
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
     expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
-    expect(screen.queryByText(/cerca de/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/\d+ min/)).not.toBeOnTheScreen();
     expect(
       screen.getByText(
         'O treino é criado sem horário. Depois você preenche as séries e, se quiser, o início e o fim.',

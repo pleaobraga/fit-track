@@ -132,10 +132,11 @@ describe('WeekView', () => {
 
     const today = screen.getByTestId('week-day-2026-12-03');
     expect(within(today).getByText('hoje')).toBeOnTheScreen();
-    expect(within(today).getByText('cerca de 50 min')).toBeOnTheScreen();
+    expect(within(today).getByText('50 min')).toBeOnTheScreen();
+    expect(within(today).queryByText(/cerca de/)).not.toBeOnTheScreen();
     expect(within(today).getByTestId('day-mark-planned')).toHaveTextContent('C');
     const later = screen.getByTestId('week-day-2026-12-05');
-    expect(within(later).getByText('cerca de 50 min')).toBeOnTheScreen();
+    expect(within(later).getByText('50 min')).toBeOnTheScreen();
     expect(within(later).queryByText('hoje')).not.toBeOnTheScreen();
     expect(screen.getAllByText('hoje')).toHaveLength(1);
   });
@@ -279,7 +280,7 @@ describe('WeekView', () => {
 
       expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
       expect(screen.getByText('não fui')).toBeOnTheScreen();
-      expect(screen.getByText('cerca de 50 min')).toBeOnTheScreen();
+      expect(screen.getByText('50 min')).toBeOnTheScreen();
     });
   });
 

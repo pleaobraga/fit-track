@@ -80,3 +80,8 @@ export function formatTime(timestamp: number): string {
   const date = new Date(timestamp);
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+/** `hh:mm – hh:mm` in the device's local time, falling back to `startedAt` when `endedAt` is missing. */
+export function formatTimeRange(startedAt: number, endedAt: number | null): string {
+  return `${formatTime(startedAt)} – ${formatTime(endedAt ?? startedAt)}`;
+}

@@ -4,7 +4,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { listIncompleteWorkouts, type WorkoutListItem } from '@/db/repositories/workoutQueries';
-import { formatTime, parseIsoDate, weekdayName } from '@/domain/dates';
+import { formatTimeRange, parseIsoDate, weekdayName } from '@/domain/dates';
 import { reportError } from '@/errors/reportError';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
@@ -16,13 +16,12 @@ import { TopBar } from '@/ui/TopBar';
 
 import { useReloadOnWorkoutsChanged } from './useWorkout';
 
-/** "sexta, 27/11, 18:05 a 18:41"; "quarta, 25/11, horário não informado" when the times were never set. */
+/** "sexta, 27/11, 18:05 – 18:41"; "quarta, 25/11, horário não informado" when the times were never set. */
 function dayText(item: WorkoutListItem): string {
   const [, month, day] = item.date.split('-');
   const weekday = weekdayName(parseIsoDate(item.date));
   if (!item.timesKnown) return `${weekday}, ${day}/${month}, horário não informado`;
-  const end = formatTime(item.endedAt ?? item.startedAt);
-  return `${weekday}, ${day}/${month}, ${formatTime(item.startedAt)} a ${end}`;
+  return `${weekday}, ${day}/${month}, ${formatTimeRange(item.startedAt, item.endedAt)}`;
 }
 
 /** The day line, with " · " and the place's name after it when the workout had a place. */

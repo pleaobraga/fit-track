@@ -144,7 +144,7 @@ describe('CalendarScreen', () => {
       expect(within(row('2026-11-30')).getByText(plannedParts.variation)).toBeOnTheScreen();
     }
     expect(
-      within(row('2026-11-30')).getByText(`cerca de ${formatMinutes(planned.estimatedSeconds)}`),
+      within(row('2026-11-30')).getByText(formatMinutes(planned.estimatedSeconds)),
     ).toBeOnTheScreen();
     expect(within(row('2026-11-30')).getByTestId('day-mark-planned')).toBeOnTheScreen();
 

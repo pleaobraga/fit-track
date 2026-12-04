@@ -99,7 +99,7 @@ describe('ReviewExerciseRow', () => {
         (node) => StyleSheet.flatten(node.props.style)?.backgroundColor === colors.accent,
         { includeSelf: true },
       ).length;
-    expect(painted(done)).toBe(3);
-    expect(painted(pending)).toBe(0);
+    expect(painted(done)).toBe(5);
+    expect(painted(pending)).toBe(1);
   });
 });

@@ -278,4 +278,24 @@ describe('OptionSheet', () => {
     );
     expect(screen.getByTestId('option-icon-skip', hidden).props.stroke).toBe(colors.textSecondary);
   });
+
+  it('draws a danger option in danger colour, with the danger surface tile', async () => {
+    await render(
+      <OptionSheet
+        visible
+        title="Opções"
+        options={[
+          { value: 'times', label: 'Ajustar horário', icon: 'clock' },
+          { value: 'delete', label: 'Excluir treino', icon: 'trash', danger: true },
+        ]}
+        onSelect={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Excluir treino')).toHaveStyle({ color: colors.danger });
+    const tile = screen.getByTestId('option-icon-trash', hidden).parent;
+    expect(tile).toHaveStyle({ backgroundColor: colors.dangerSurface });
+    expect(screen.getByTestId('option-icon-trash', hidden).props.stroke).toBe(colors.danger);
+  });
 });

@@ -13,8 +13,8 @@ import { Icon } from '@/ui/Icon';
 import { ExerciseRow } from './ExerciseRow';
 
 type Props = {
-  /** Everything above the exercises: the routine's fields and the variation tabs. */
-  header: ReactElement;
+  /** Optional header above the exercises (the variation bar and name when variations are on). */
+  header?: ReactElement;
   /** The list, so the screen can scroll it back to the top. */
   listRef: RefObject<FlatList<RoutineExerciseDraft> | null>;
   exercises: RoutineExerciseDraft[];
@@ -110,15 +110,17 @@ const createStyles = (colors: ColorPalette) =>
     list: { flex: 1 },
     content: { paddingBottom: spacing.xl },
     add: {
-      minHeight: 44,
+      minHeight: 46,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
-      marginTop: 14,
+      marginTop: 10,
       borderWidth: 1,
+      borderStyle: 'dashed',
       borderColor: colors.accent,
       borderRadius: radius.md,
+      backgroundColor: colors.surface0,
     },
     pressed: { opacity: 0.8 },
   });

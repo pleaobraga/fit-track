@@ -81,26 +81,30 @@ export function ReviewExerciseRow({
           </AppText>
         </View>
       </View>
-      {onSwap ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Trocar ${exercise.exerciseName}`}
-          onPress={onSwap}
-          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        >
-          <Icon name="swap" size={19} color={colors.textMuted} />
-        </Pressable>
-      ) : null}
-      {onRemove ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Tirar ${exercise.exerciseName} ${launching ? 'deste treino' : 'do treino de hoje'}`}
-          onPress={onRemove}
-          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        >
-          <Icon name="close" size={19} color={colors.textMuted} />
-        </Pressable>
-      ) : null}
+      <View style={styles.actions}>
+        {onSwap ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Trocar ${exercise.exerciseName}`}
+            onPress={onSwap}
+            hitSlop={4}
+            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+          >
+            <Icon name="swap" size={17} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
+        {onRemove ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Tirar ${exercise.exerciseName} ${launching ? 'deste treino' : 'do treino de hoje'}`}
+            onPress={onRemove}
+            hitSlop={4}
+            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+          >
+            <Icon name="close" size={17} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -111,22 +115,30 @@ const createStyles = (colors: ColorPalette) =>
       minHeight: 68,
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
-      backgroundColor: colors.background,
+      marginBottom: spacing.sm,
+      paddingVertical: spacing.md,
+      paddingLeft: spacing.xs,
+      paddingRight: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
-    handle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    text: { flex: 1, gap: 6 },
+    handle: { width: 38, height: 48, alignItems: 'center', justifyContent: 'center' },
+    text: { flex: 1, gap: 6, paddingRight: spacing.xs },
     title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
     name: { fontFamily: fontFamilies.semiBold },
-    sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    sets: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     action: {
-      width: 44,
-      height: 44,
-      borderRadius: radius.lg,
+      width: 40,
+      height: 40,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    pressed: { backgroundColor: colors.surface1 },
+    pressed: { backgroundColor: colors.surface2 },
   });

@@ -21,6 +21,8 @@ type Props = {
   stepGrams: number;
   /** False while what is typed is not a number. */
   canConfirm: boolean;
+  /** Optional header context showing what field, set and exercise are being edited (mockup 79 3+). */
+  context?: { title: string; subtitle?: string };
   /** A step button was pressed: the number it lands on. */
   onStep: (value: number) => void;
   onKey: (key: PadKey) => void;
@@ -66,9 +68,9 @@ function StepButton({ sign, text, label, disabled, onPress }: StepButtonProps) {
 }
 
 /**
- * The screen that edits one number of the set card (mockups 68 and 70): the back button on top,
- * "−step", the number big with its unit and "+step" in the middle, and the number pad under. It
- * holds nothing of the set: the caller keeps what is typed and decides what OK and back do.
+ * The screen that edits one number of the set card (mockup 79 3+): context header on top,
+ * full-width recessed display card in the middle, wide − / + bar above the tactile number pad.
+ * It holds nothing of the set: the caller keeps what is typed and decides what OK and back do.
  */
 export function ValueEditScreen({
   field,
@@ -76,6 +78,7 @@ export function ValueEditScreen({
   value,
   stepGrams,
   canConfirm,
+  context,
   onStep,
   onKey,
   onConfirm,
@@ -95,16 +98,57 @@ export function ValueEditScreen({
 
   return (
     <View style={styles.screen}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Voltar sem guardar"
-        onPress={onBack}
-        style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-      >
-        <Icon name="back" size={22} />
-      </Pressable>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar sem guardar"
+          onPress={onBack}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+        >
+          <Icon name="back" size={22} />
+        </Pressable>
+        {context ? (
+          <View style={styles.context}>
+            <AppText variant="heading" numberOfLines={1} style={styles.contextTitle}>
+              {context.title}
+            </AppText>
+            {context.subtitle ? (
+              <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+                {context.subtitle}
+              </AppText>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
 
       <View style={styles.room}>
+        <View
+          accessible
+          accessibilityLabel={spoken}
+          accessibilityLiveRegion="polite"
+          style={styles.display}
+        >
+          <View style={styles.figure}>
+            <View style={styles.numberBox}>
+              <Text
+                testID="edit-number"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.5}
+                style={styles.number}
+              >
+                {typedOf(field, text)}
+              </Text>
+              <View testID="edit-caret" style={styles.caret} />
+            </View>
+            <AppText variant="heading" color={colors.textMuted} style={styles.unit}>
+              {unit}
+            </AppText>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.stepRow}>
         <StepButton
           sign={MINUS}
           text={stepWord}
@@ -112,28 +156,6 @@ export function ValueEditScreen({
           disabled={value !== null && value <= min}
           onPress={decrease}
         />
-        <View
-          accessible
-          accessibilityLabel={spoken}
-          accessibilityLiveRegion="polite"
-          style={styles.figure}
-        >
-          <View style={styles.numberBox}>
-            <Text
-              testID="edit-number"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.5}
-              style={styles.number}
-            >
-              {typedOf(field, text)}
-            </Text>
-            <View testID="edit-caret" style={styles.caret} />
-          </View>
-          <AppText variant="heading" color={colors.textMuted} style={styles.unit}>
-            {unit}
-          </AppText>
-        </View>
         <StepButton
           sign={PLUS}
           text={stepWord}
@@ -153,37 +175,44 @@ export function ValueEditScreen({
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     screen: { flex: 1 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      marginTop: spacing.sm,
+    },
     back: {
       width: 44,
       height: 44,
-      marginTop: spacing.sm,
       borderRadius: radius.lg,
       borderWidth: 1.5,
       borderColor: colors.line2,
+      backgroundColor: colors.surface1,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    context: { flex: 1, gap: 1 },
+    contextTitle: { fontFamily: fontFamilies.semiBold },
     pressed: { backgroundColor: colors.surface2 },
-    // The room above the pad, with the number and its buttons on its middle.
-    room: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    step: {
-      width: 76,
-      height: 64,
-      borderRadius: radius.lg,
-      backgroundColor: colors.surface2,
+    // The room above the step bar and pad, holding the recessed full-width display card.
+    room: { flex: 1, justifyContent: 'center', paddingVertical: spacing.md },
+    display: {
+      minHeight: 132,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
       alignItems: 'center',
       justifyContent: 'center',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.lg,
     },
-    disabled: { opacity: 0.4 },
-    stepText: { fontFamily: fontFamilies.semiBold, fontSize: 20, lineHeight: 24 },
     figure: {
-      flex: 1,
       flexDirection: 'row',
       alignItems: 'baseline',
       justifyContent: 'center',
       gap: spacing.sm,
       minWidth: 0,
-      paddingHorizontal: spacing.xs,
     },
     numberBox: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
     number: {
@@ -195,6 +224,23 @@ const createStyles = (colors: ColorPalette) =>
     },
     caret: { width: 3, height: 48, marginLeft: 4, backgroundColor: colors.accent },
     unit: { fontFamily: fontFamilies.medium, fontSize: 20, lineHeight: 24 },
+    stepRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginBottom: spacing.md,
+    },
+    step: {
+      flex: 1,
+      minHeight: 54,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    disabled: { opacity: 0.4 },
+    stepText: { fontFamily: fontFamilies.semiBold, fontSize: 20, lineHeight: 24 },
     // The pad runs to the edges of the screen, outside the padding of the screen itself.
     pad: { marginHorizontal: -spacing.xl, marginBottom: -spacing.xl },
   });

@@ -138,10 +138,10 @@ describe('ValueEditScreen: the step buttons', () => {
     expect(onStep).toHaveBeenLastCalledWith(63);
   });
 
-  it('are 76 wide and 64 high, the size of mockup 68', async () => {
+  it('stretch symmetrically across the bar above the pad (mockup 79 3+)', async () => {
     await render(edit('load', 42500, '42,5'));
-    expect(screen.getByLabelText('Aumentar carga')).toHaveStyle({ width: 76, height: 64 });
-    expect(screen.getByLabelText('Diminuir carga')).toHaveStyle({ width: 76, height: 64 });
+    expect(screen.getByLabelText('Aumentar carga')).toHaveStyle({ flex: 1, minHeight: 54 });
+    expect(screen.getByLabelText('Diminuir carga')).toHaveStyle({ flex: 1, minHeight: 54 });
   });
 
   it('stop at the limits of a load: 0 and 999,9 kg', async () => {

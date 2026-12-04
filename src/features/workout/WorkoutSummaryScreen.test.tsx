@@ -118,6 +118,11 @@ describe('WorkoutSummaryScreen', () => {
     for (const name of NAMES) expect(screen.getByText(name)).toBeOnTheScreen();
     expect(screen.getAllByText('3 séries: 1 aquec. + 2 trab.')).toHaveLength(4);
     expect(screen.getAllByText('Costas').length).toBeGreaterThan(0);
+    await fireEvent.press(
+      within(screen.getByTestId('workout-exercise-Leg press 45°')).getByRole('button', {
+        name: 'Cargas',
+      }),
+    );
     const [done] = exerciseOf(db, workoutId, 0).sets;
     const doneColumn = within(
       screen.getByTestId(`plate-bar-${exerciseOf(db, workoutId, 0).id}-item-${done?.id}`),
@@ -145,6 +150,11 @@ describe('WorkoutSummaryScreen', () => {
 
     expect(screen.getByText('Puxada alta pela frente')).toHaveStyle({ color: colors.accent });
     expect(screen.getByText('Leg press 45°')).toHaveStyle({ color: colors.text });
+    await fireEvent.press(
+      within(screen.getByTestId('workout-exercise-Puxada alta pela frente')).getByRole('button', {
+        name: 'Cargas',
+      }),
+    );
     // The set of the turn is the one marked on the bar of the highlighted exercise.
     const turn = exerciseOf(db, workoutId, 2).sets[1];
     expect(
@@ -487,9 +497,9 @@ describe('WorkoutSummaryScreen', () => {
         plate?.queryAll((node) => StyleSheet.flatten(node.props.style)?.backgroundColor === color, {
           includeSelf: true,
         }).length;
-      // The done warm-up is filled in its colour; a pending work set is only outlined.
-      expect(painted(warmup, colors.warmup)).toBe(3);
-      expect(painted(work, colors.accent)).toBe(0);
+      // The done warm-up is filled in its colour; a pending work set is only outlined (5-part 19x12 dumbbell).
+      expect(painted(warmup, colors.warmup)).toBe(5);
+      expect(painted(work, colors.accent)).toBe(1);
     });
 
     it('shows only the handle on an exercise with a done set', async () => {

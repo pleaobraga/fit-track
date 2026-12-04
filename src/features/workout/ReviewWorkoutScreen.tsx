@@ -248,12 +248,12 @@ export default function ReviewWorkoutScreen() {
                       <AppText
                         variant="heading"
                         numberOfLines={1}
-                        color={on ? colors.onAccent : colors.textSecondary}
+                        color={on ? colors.accent : colors.textSecondary}
                       >
                         {label}
                       </AppText>
                       {hint ? (
-                        <AppText variant="caption" color={on ? colors.onAccent : colors.textMuted}>
+                        <AppText variant="caption" color={on ? colors.accent : colors.textMuted}>
                           {hint}
                         </AppText>
                       ) : null}
@@ -263,40 +263,45 @@ export default function ReviewWorkoutScreen() {
               </ScrollView>
             ) : null}
 
-            <View style={styles.facts}>
-              <View style={styles.fact}>
-                <Icon name="dumbbell" size={15} color={colors.textMuted} />
-                <AppText variant="label" color={colors.textSecondary}>
-                  {exerciseCount(review.list.length)}
-                </AppText>
-              </View>
-              {launching ? null : (
-                <View style={styles.fact}>
-                  <Icon name="clock" size={15} color={colors.textMuted} />
-                  <AppText variant="label" color={colors.textSecondary}>
-                    {`cerca de ${formatMinutes(draft.estimatedSeconds)}`}
-                  </AppText>
-                </View>
-              )}
-            </View>
-
-            <AppText variant="caption" color={colors.textMuted} style={styles.placeLabel}>
-              Local
-            </AppText>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Local: ${placeLabel(review.place?.name ?? null)}`}
               onPress={() => setChoosingPlace(true)}
-              style={styles.place}
+              style={({ pressed }) => [styles.place, pressed && styles.placePressed]}
             >
-              <Icon name="map-pin" size={16} color={colors.textSecondary} />
+              <View style={[styles.placeTile, { backgroundColor: colors.warmupTile }]}>
+                <Icon name="map-pin" size={16} color={colors.warmup} />
+              </View>
               <View style={styles.placeName}>
-                <AppText variant="body" numberOfLines={1}>
+                <AppText variant="caption" color={colors.textMuted}>
+                  Local
+                </AppText>
+                <AppText variant="body" numberOfLines={1} style={styles.placeValue}>
                   {review.place?.name ?? NO_PLACE_LABEL}
                 </AppText>
               </View>
               <Icon name="chevron-down" size={16} color={colors.textMuted} />
             </Pressable>
+
+            <View style={styles.facts}>
+              <View style={styles.fact}>
+                <Icon name="dumbbell" size={15} color={colors.accent} />
+                <AppText variant="label" color={colors.textSecondary}>
+                  {exerciseCount(review.list.length)}
+                </AppText>
+              </View>
+              {launching ? null : (
+                <>
+                  <View style={styles.factDivider} />
+                  <View style={styles.fact}>
+                    <Icon name="clock" size={15} color={colors.warmup} />
+                    <AppText variant="label" color={colors.textSecondary}>
+                      {`cerca de ${formatMinutes(draft.estimatedSeconds)}`}
+                    </AppText>
+                  </View>
+                </>
+              )}
+            </View>
           </View>
         }
         ListFooterComponent={
@@ -373,31 +378,50 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.md,
       minHeight: 52,
       borderRadius: radius.lg,
-      backgroundColor: colors.surface1,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tabOn: { backgroundColor: colors.accentFill },
-    facts: {
-      flexDirection: 'row',
-      gap: spacing.xl,
-      marginTop: spacing.md,
-      marginBottom: spacing.sm,
-    },
-    fact: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    placeLabel: { marginTop: spacing.md, marginBottom: spacing.xs },
+    tabOn: { backgroundColor: colors.accentTile, borderColor: colors.accent },
     place: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
-      height: 52,
+      gap: spacing.md,
+      minHeight: 56,
+      marginTop: spacing.md,
       paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
       borderWidth: 1,
-      borderColor: colors.line2,
-      borderRadius: radius.md,
-      marginBottom: spacing.sm,
+      borderColor: colors.line1,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surface1,
+    },
+    placePressed: { backgroundColor: colors.surface2 },
+    placeTile: {
+      width: 34,
+      height: 34,
+      borderRadius: radius.sm,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     placeName: { flex: 1 },
+    placeValue: { fontFamily: fontFamilies.semiBold },
+    facts: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: spacing.sm,
+      marginBottom: spacing.md,
+      paddingVertical: 10,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    fact: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+    factDivider: { width: 1, height: 18, backgroundColor: colors.line1 },
     add: { marginTop: spacing.lg, marginBottom: spacing.lg },
     footer: { gap: spacing.md, paddingTop: spacing.md },
     note: { textAlign: 'center', fontFamily: fontFamilies.regular },

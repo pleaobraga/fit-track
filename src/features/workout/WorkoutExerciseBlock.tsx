@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { describeSets } from '@/domain/routines/validate';
 import { isDone } from '@/domain/workouts/progress';
 import type { WorkoutExercise } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 
+import { MiniPlates } from './MiniPlates';
 import { PlateBar, type PlateBarItem } from './PlateBar';
 import { SetCountText } from './SetCountText';
 
@@ -18,7 +22,7 @@ type Props = {
   currentSetId?: string | null;
   /** False where a skip cannot be undone: the skipped exercise then does not react to a touch. */
   undoableSkip?: boolean;
-  /** False where the dumbbells say it already: the "N séries: ..." line is left out. */
+  /** False where the compact set description replaces the verbose "N séries: ..." line. */
   showSetCount?: boolean;
   onPress: () => void;
 };
@@ -42,9 +46,9 @@ function plateItems(exercise: WorkoutExercise, currentSetId: string | null): Pla
 }
 
 /**
- * One exercise of a workout: its name and group, how many sets it has, and a small row of sets
- * with the load and reps under each one done. A skipped exercise is struck through and offers to
- * undo the skip. Pressing it is up to the screen.
+ * One exercise of a workout (mockups 80, 82 and 83): tactile surface1 card collapsed by default,
+ * showing 77-style 19×12 lying-down dumbbells + set count + "Cargas ⌄" pill that expands the
+ * load/reps table in place. Tapping the card opens the exercise (or undoes a skip).
  */
 export function WorkoutExerciseBlock({
   exercise,
@@ -56,6 +60,7 @@ export function WorkoutExerciseBlock({
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const [expanded, setExpanded] = useState(false);
   const { skipped } = exercise;
   const inert = skipped && !undoableSkip;
   const swappedFrom =
@@ -63,86 +68,176 @@ export function WorkoutExerciseBlock({
       ? null
       : `trocado, era ${exercise.originalExerciseName}.`;
   const nameColor = skipped ? colors.textMuted : highlighted ? colors.accent : colors.text;
+  const currentIndex =
+    highlighted && currentSetId !== null
+      ? exercise.sets.findIndex((set) => set.id === currentSetId)
+      : -1;
+
   return (
-    <Pressable
-      testID={`workout-exercise-${exercise.exerciseName}`}
-      accessibilityRole="button"
-      accessibilityHint={
-        inert ? undefined : skipped ? 'Desfaz o pulo do exercício' : 'Abre o exercício'
-      }
-      disabled={inert}
-      onPress={onPress}
-      style={({ pressed }) => [styles.block, pressed && styles.pressed]}
-    >
-      <View style={styles.head}>
-        <AppText
-          // A text that only has its style changed in place keeps its old look on Android: the
-          // strike-through is not repainted when the skip is made or undone. A new key makes the
-          // name a new text each time.
-          key={skipped ? 'skipped' : 'active'}
-          variant="heading"
-          color={nameColor}
-          numberOfLines={2}
-          style={[styles.name, skipped && styles.struck]}
-        >
-          {exercise.exerciseName}
-        </AppText>
-        <Tag label={exercise.groupName} />
-      </View>
-      {skipped ? (
-        <View style={styles.skipped}>
-          <View style={styles.mark}>
-            <AppText variant="caption" color={colors.textSecondary}>
-              pulado
-            </AppText>
-          </View>
-          {undoableSkip ? (
-            <AppText variant="caption" color={colors.textMuted}>
-              toque para desfazer
-            </AppText>
-          ) : null}
+    <View style={[styles.card, highlighted && !skipped && styles.cardActive]}>
+      <Pressable
+        testID={`workout-exercise-${exercise.exerciseName}`}
+        accessibilityRole="button"
+        accessibilityHint={
+          inert ? undefined : skipped ? 'Desfaz o pulo do exercício' : 'Abre o exercício'
+        }
+        disabled={inert}
+        onPress={onPress}
+        style={({ pressed }) => [styles.body, pressed && styles.pressed]}
+      >
+        <View style={styles.head}>
+          <AppText
+            // A text that only has its style changed in place keeps its old look on Android: the
+            // strike-through is not repainted when the skip is made or undone. A new key makes the
+            // name a new text each time.
+            key={skipped ? 'skipped' : 'active'}
+            variant="heading"
+            color={nameColor}
+            numberOfLines={2}
+            style={[styles.name, skipped && styles.struck]}
+          >
+            {exercise.exerciseName}
+          </AppText>
+          <Tag label={exercise.groupName} />
         </View>
-      ) : (
-        <>
-          {showSetCount ? (
-            <SetCountText
-              sets={exercise.sets}
-              variant="caption"
-              prefix={swappedFrom === null ? undefined : `${swappedFrom} `}
-              style={styles.line}
-            />
-          ) : swappedFrom === null ? null : (
-            <AppText variant="caption" color={colors.textSecondary} style={styles.line}>
-              {swappedFrom}
-            </AppText>
-          )}
-          <View style={styles.bar}>
-            <PlateBar
-              testID={`plate-bar-${exercise.id}`}
-              items={plateItems(exercise, highlighted ? currentSetId : null)}
-              size="small"
-            />
+        {skipped ? (
+          <View style={styles.skipped}>
+            <View style={styles.mark}>
+              <AppText variant="caption" color={colors.textSecondary}>
+                pulado
+              </AppText>
+            </View>
+            {undoableSkip ? (
+              <AppText variant="caption" color={colors.textMuted}>
+                toque para desfazer
+              </AppText>
+            ) : null}
           </View>
-        </>
-      )}
-    </Pressable>
+        ) : (
+          <>
+            {showSetCount ? (
+              <SetCountText
+                sets={exercise.sets}
+                variant="caption"
+                prefix={swappedFrom === null ? undefined : `${swappedFrom} `}
+                style={styles.line}
+              />
+            ) : swappedFrom === null ? null : (
+              <AppText variant="caption" color={colors.textSecondary} style={styles.line}>
+                {swappedFrom}
+              </AppText>
+            )}
+            <View style={styles.summaryRow}>
+              <View style={styles.summaryLeft}>
+                <MiniPlates
+                  kinds={exercise.sets.map((set) => set.kind)}
+                  done={exercise.sets.map(isDone)}
+                  currentIndex={currentIndex >= 0 ? currentIndex : undefined}
+                />
+                {!showSetCount ? (
+                  <AppText variant="caption" color={colors.textMuted}>
+                    {describeSets(exercise.sets)}
+                  </AppText>
+                ) : null}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={expanded ? 'Ocultar cargas' : 'Cargas'}
+                accessibilityState={{ expanded }}
+                hitSlop={6}
+                onPress={() => setExpanded((open) => !open)}
+                style={({ pressed }) => [
+                  styles.toggle,
+                  expanded && styles.toggleOpen,
+                  pressed && styles.togglePressed,
+                ]}
+              >
+                <AppText
+                  variant="caption"
+                  color={expanded ? colors.accent : colors.textSecondary}
+                  style={styles.toggleText}
+                >
+                  {expanded ? 'Ocultar' : 'Cargas'}
+                </AppText>
+                <Icon
+                  name={expanded ? 'chevron-up' : 'chevron-down'}
+                  size={13}
+                  color={expanded ? colors.accent : colors.textSecondary}
+                />
+              </Pressable>
+            </View>
+          </>
+        )}
+      </Pressable>
+      {!skipped && expanded ? (
+        <View style={styles.expanded}>
+          <PlateBar
+            testID={`plate-bar-${exercise.id}`}
+            items={plateItems(exercise, highlighted ? currentSetId : null)}
+            size="small"
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    block: {
-      // Room between one exercise and the next: asked for by the user, who found them too close.
-      paddingVertical: spacing.xl,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+    card: {
+      marginTop: spacing.sm,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
     },
-    pressed: { backgroundColor: colors.surface0 },
+    cardActive: { borderColor: colors.accentDim },
+    body: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: 12,
+    },
+    pressed: { backgroundColor: colors.surface2 },
     head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     name: { flex: 1 },
     struck: { textDecorationLine: 'line-through' },
-    line: { marginTop: 2, fontFamily: fontFamilies.regular },
-    bar: { marginTop: spacing.sm },
+    line: { marginTop: 3, fontFamily: fontFamilies.regular },
+    summaryRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+    },
+    summaryLeft: {
+      flex: 1,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    toggle: {
+      minHeight: 32,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    toggleOpen: { borderColor: colors.accent, backgroundColor: colors.accentTile },
+    togglePressed: { opacity: 0.75 },
+    toggleText: { fontFamily: fontFamilies.semiBold },
+    expanded: {
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface0,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
     skipped: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
     mark: {
       paddingHorizontal: spacing.sm,

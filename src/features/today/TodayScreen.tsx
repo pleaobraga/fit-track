@@ -145,6 +145,10 @@ export default function TodayScreen() {
             detail={`início ${formatTime(active.startedAt)}, ${formatMinutes(
               elapsedNow(active, now.getTime()) / SECOND_MS,
             )}`}
+            setsProgress={`${active.exercises.reduce(
+              (sum, ex) => sum + ex.sets.filter((s) => s.completedAt !== null).length,
+              0,
+            )} / ${active.exercises.reduce((sum, ex) => sum + ex.sets.length, 0)}`}
             place={active.placeName}
             groups={[...new Set(active.exercises.map((item) => item.groupName))]}
           >
@@ -179,10 +183,12 @@ export default function TodayScreen() {
           ) : null}
 
           {planned ? (
-            <>
-              <SectionLabel>Programada para hoje</SectionLabel>
-              <PlannedCard entry={planned} onStart={() => startRoutine(planned.routineId)} />
-            </>
+            <PlannedCard
+              entry={planned}
+              headerLabel="Programada para hoje"
+              onStart={() => startRoutine(planned.routineId)}
+              onAbsence={markAbsence}
+            />
           ) : null}
           {!planned && absenceToday ? (
             <>
@@ -212,11 +218,6 @@ export default function TodayScreen() {
               />
             </View>
           ) : null}
-          {planned ? (
-            <View style={styles.absence}>
-              <Button label="Não fui hoje" icon="close" variant="outline" onPress={markAbsence} />
-            </View>
-          ) : null}
         </>
       )}
       <View style={styles.end} />
@@ -236,6 +237,5 @@ const styles = StyleSheet.create({
   section: { marginTop: spacing.xl },
   empty: { paddingVertical: spacing.xxl, gap: spacing.lg },
   emptyText: { textAlign: 'center' },
-  absence: { marginTop: spacing.xl },
   end: { height: spacing.xl },
 });

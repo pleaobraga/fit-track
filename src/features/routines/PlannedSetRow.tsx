@@ -78,11 +78,14 @@ export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemov
   const seconds = set.seconds ?? null;
   const timeText = timeDigits ?? (seconds === null ? '' : formatSetTime(seconds));
 
-  const markerBackground = set.kind === 'warmup' ? colors.warmupFill : colors.accentFill;
-  const markerTextColor = set.kind === 'warmup' ? colors.onWarmup : colors.onAccent;
+  const markerBackground = set.kind === 'warmup' ? colors.warmupTile : colors.accentTile;
+  const markerBorder = set.kind === 'warmup' ? colors.warmup : colors.accent;
+  const markerTextColor = set.kind === 'warmup' ? colors.warmup : colors.accent;
   return (
     <View style={styles.row}>
-      <View style={[styles.marker, { backgroundColor: markerBackground }]}>
+      <View
+        style={[styles.marker, { backgroundColor: markerBackground, borderColor: markerBorder }]}
+      >
         <AppText variant="label" color={markerTextColor} style={styles.markerText}>
           {label}
         </AppText>
@@ -191,10 +194,11 @@ const createStyles = (colors: ColorPalette) =>
     },
     marker: {
       width: MARKER_WIDTH,
-      height: 34,
+      height: 36,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: radius.sm,
+      borderWidth: 1,
     },
     markerText: { fontFamily: fontFamilies.semiBold },
     remove: {
@@ -204,12 +208,12 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'center',
       borderRadius: radius.md,
     },
-    pressed: { backgroundColor: colors.surface1 },
+    pressed: { backgroundColor: colors.surface2 },
     columns: {
       flexDirection: 'row',
+      alignItems: 'center',
       gap: spacing.sm,
-      paddingTop: spacing.md,
-      paddingBottom: spacing.xs,
+      paddingVertical: 8,
     },
     markerColumn: { width: MARKER_WIDTH },
     fieldColumn: { flex: 1, alignItems: 'center' },

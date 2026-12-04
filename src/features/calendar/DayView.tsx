@@ -23,11 +23,10 @@ import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
-import { IconButton } from '@/ui/IconButton';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -37,7 +36,6 @@ import { openWorkoutExercise } from '../today/useToday';
 import { RoutineGroups } from '../routines/RoutineGroups';
 import { MiniPlates } from '../workout/MiniPlates';
 import { NotDoneCard } from '../workout/NotDoneCard';
-import { StatusMark } from '../workout/StatusMark';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { WorkoutExerciseBlock } from '../workout/WorkoutExerciseBlock';
 
@@ -88,17 +86,11 @@ function timesLine(entry: WorkoutEntry): string {
   return `${formatTime(entry.startedAt)} a ${formatTime(entry.endedAt ?? entry.startedAt)}, ${formatMinutes(entry.durationMs / SECOND_MS)} de ${estimate} previstos`;
 }
 
-/**
- * What was done of an ended workout: the exercises with a work set done, each with its done sets,
- * and under them the card of the others. Without any done, a line says so and the card keeps
- * every exercise at hand.
- */
 function DoneExercises({
   workout,
   onOpen,
 }: {
   workout: Workout;
-  /** Receives the position of the exercise in the whole workout. */
   onOpen: (position: number) => void;
 }) {
   const colors = useColors();
@@ -129,71 +121,100 @@ function DoneExercises({
   );
 }
 
+/** Mirrors Tela 6 (mockup 83) + expandable blocks (mockup 82), per mockup 103. */
 function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workout | undefined }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const inProgress = entry.status === 'in_progress';
+  const completed = entry.status === 'completed';
   return (
     <View testID={`day-workout-${entry.workoutId}`} style={styles.block}>
-      <View style={styles.titleRow}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push(`/workout/${entry.workoutId}`)}
-          style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
-        >
-          <AppText variant="title" numberOfLines={2}>
-            {entry.title}
-          </AppText>
-        </Pressable>
-        {inProgress ? null : (
-          <IconButton
-            icon="chart"
-            accessibilityLabel="Ver análise deste treino"
-            onPress={() => router.push(`/analysis/workout/${entry.workoutId}`)}
-          />
-        )}
-      </View>
-      {entry.placeName === null ? null : (
-        <View style={styles.place}>
-          <PlaceLine name={entry.placeName} />
-        </View>
-      )}
-      {inProgress ? (
-        workout ? (
-          <View style={styles.action}>
-            <Button
-              label="Continuar treino"
-              icon="play"
-              variant="primary"
-              onPress={() => openWorkoutExercise(router, workout)}
-            />
-          </View>
-        ) : null
-      ) : (
-        <>
-          <AppText variant="label" color={colors.textSecondary} style={styles.line}>
-            {timesLine(entry)}
-          </AppText>
-          <View style={styles.markRow}>
-            {entry.status === 'completed' ? (
-              <StatusMark tone="done" label="concluído" />
+      <View style={styles.card}>
+        <View style={styles.cardBody}>
+          <View style={styles.titleRow}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(`/workout/${entry.workoutId}`)}
+              style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
+            >
+              <AppText variant="title" numberOfLines={2}>
+                {entry.title}
+              </AppText>
+            </Pressable>
+            {inProgress ? null : completed ? (
+              <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
+                <Icon name="check" size={12} color={colors.up} />
+                <AppText variant="caption" color={colors.up} style={styles.badgeText}>
+                  concluído
+                </AppText>
+              </View>
             ) : (
-              <StatusMark tone="incomplete" label="não concluído" />
+              <View style={[styles.badge, { backgroundColor: colors.accentTile }]}>
+                <Icon name="alert" size={12} color={colors.accent} />
+                <AppText variant="caption" color={colors.accent} style={styles.badgeText}>
+                  não concluído
+                </AppText>
+              </View>
             )}
           </View>
-          {workout ? (
-            <DoneExercises
-              workout={workout}
-              onOpen={(position) => router.push(`/workout/${entry.workoutId}/exercise/${position}`)}
-            />
-          ) : null}
-        </>
-      )}
+
+          {entry.placeName === null ? null : (
+            <View style={styles.wellRow}>
+              <PlaceLine name={entry.placeName} />
+            </View>
+          )}
+
+          {inProgress ? (
+            workout ? (
+              <View style={styles.action}>
+                <Button
+                  label="Continuar treino"
+                  icon="play"
+                  variant="primary"
+                  onPress={() => openWorkoutExercise(router, workout)}
+                />
+              </View>
+            ) : null
+          ) : (
+            <View style={styles.wellRow}>
+              <Icon name="clock" size={14} color={colors.warmup} />
+              <AppText variant="label" color={colors.textSecondary} style={styles.wellText}>
+                {timesLine(entry)}
+              </AppText>
+            </View>
+          )}
+        </View>
+
+        {inProgress ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ver análise deste treino"
+            onPress={() => router.push(`/analysis/workout/${entry.workoutId}`)}
+            style={({ pressed }) => [styles.cardFooter, pressed && styles.cardFooterPressed]}
+          >
+            <View style={styles.footerLeft}>
+              <Icon name="chart" size={15} color={colors.accent} />
+              <AppText variant="label" color={colors.accent} style={styles.footerText}>
+                Ver análise deste treino
+              </AppText>
+            </View>
+            <Icon name="chevron-right" size={16} color={colors.accent} />
+          </Pressable>
+        )}
+      </View>
+
+      {!inProgress && workout ? (
+        <DoneExercises
+          workout={workout}
+          onOpen={(position) => router.push(`/workout/${entry.workoutId}/exercise/${position}`)}
+        />
+      ) : null}
     </View>
   );
 }
 
+/** Planned future day (mockup 103): summary card inheriting 76/77 + exercise cards with 77 dumbbells. */
 function PlannedBlock({
   entry,
   exercises,
@@ -205,22 +226,49 @@ function PlannedBlock({
   const styles = useThemedStyles(createStyles);
   return (
     <View testID="day-planned" style={styles.block}>
-      <AppText variant="title" numberOfLines={2}>
-        {entry.title}
-      </AppText>
-      <View style={styles.markRow}>
-        <StatusMark tone="planned" label="planejado" />
+      <View style={styles.card}>
+        <View style={styles.cardBody}>
+          <View style={styles.titleRow}>
+            <AppText variant="title" numberOfLines={2} style={styles.titleText}>
+              {entry.title}
+            </AppText>
+            <View style={styles.plannedPill}>
+              <Icon name="calendar" size={12} color={colors.textSecondary} />
+              <AppText variant="caption" color={colors.textSecondary}>
+                planejado
+              </AppText>
+            </View>
+          </View>
+          <View style={styles.stats}>
+            <View style={styles.statBox}>
+              <View style={styles.statHead}>
+                <Icon name="dumbbell" size={12} color={colors.accent} />
+                <AppText variant="caption" color={colors.textMuted}>
+                  Exercícios
+                </AppText>
+              </View>
+              <AppText variant="number" style={styles.statValue}>
+                {String(exercises.length || entry.exerciseCount)}
+              </AppText>
+            </View>
+            <View style={styles.statBox}>
+              <View style={styles.statHead}>
+                <Icon name="clock" size={12} color={colors.warmup} />
+                <AppText variant="caption" color={colors.textMuted}>
+                  Estimativa
+                </AppText>
+              </View>
+              <AppText variant="label" color={colors.text} style={styles.statValueSmall}>
+                {`cerca de ${formatMinutes(entry.estimatedSeconds)}`}
+              </AppText>
+            </View>
+          </View>
+          <RoutineGroups groups={entry.groups} />
+        </View>
       </View>
-      <View style={styles.estimate}>
-        <Icon name="clock" size={16} color={colors.textSecondary} />
-        <AppText variant="label" color={colors.textSecondary}>
-          {`cerca de ${formatMinutes(entry.estimatedSeconds)}`}
-        </AppText>
-      </View>
-      <RoutineGroups groups={entry.groups} />
       <View style={styles.exercises}>
         {exercises.map((exercise, index) => (
-          <View key={`${exercise.exerciseId}-${index}`} style={styles.planned}>
+          <View key={`${exercise.exerciseId}-${index}`} style={styles.plannedCard}>
             <View style={styles.head}>
               <AppText variant="heading" numberOfLines={2} style={styles.name}>
                 {exercise.exerciseName}
@@ -229,7 +277,7 @@ function PlannedBlock({
             </View>
             <View style={styles.sets}>
               <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />
-              <AppText variant="caption" color={colors.textSecondary}>
+              <AppText variant="caption" color={colors.textMuted}>
                 {describeSets(exercise.sets)}
               </AppText>
             </View>
@@ -240,16 +288,23 @@ function PlannedBlock({
   );
 }
 
-/** "Lançar treino neste dia": opens the review of a workout done on that day without the phone at hand. */
+/** "Lançar treino neste dia" (mockup 103): dashed surface0 button opening review for a past day. */
 function LaunchButton({ date, routineId }: { date: string; routineId: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   return (
-    <Button
-      label="Lançar treino neste dia"
-      icon="plus"
-      variant="outline"
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Lançar treino neste dia"
       onPress={() => router.push({ pathname: '/workout/review', params: { date, routineId } })}
-    />
+      style={({ pressed }) => [styles.launchBtn, pressed && styles.pressed]}
+    >
+      <Icon name="plus" size={16} color={colors.accent} />
+      <AppText variant="label" color={colors.accent} style={styles.footerText}>
+        Lançar treino neste dia
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -260,7 +315,6 @@ function AbsenceBlock({
 }: {
   entry: AbsenceEntry;
   date: string;
-  /** The routine to launch a workout of on this day; `null` hides the button (today, or none active). */
   launchRoutineId: string | null;
 }) {
   const colors = useColors();
@@ -268,8 +322,6 @@ function AbsenceBlock({
   const db = useDb();
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
-  // Set from the first press: the day is read again after the undo and this block goes away, so a
-  // double tap undoes and says it once. A failed attempt lets the next press try again.
   const undoing = useRef(false);
 
   const undo = () => {
@@ -285,17 +337,35 @@ function AbsenceBlock({
 
   return (
     <View testID="day-absence" style={styles.block}>
-      <AppText variant="title" numberOfLines={2}>
-        {entry.title}
-      </AppText>
-      <View style={styles.markRow}>
-        <StatusMark tone="absence" label="não fui" />
-      </View>
-      <AppText variant="label" color={colors.textSecondary} style={styles.line}>
-        A ficha passou para o dia seguinte.
-      </AppText>
-      <View style={styles.action}>
-        <Button label="Desfazer falta" icon="undo" variant="outline" onPress={undo} />
+      <View style={styles.card}>
+        <View style={styles.cardBody}>
+          <View style={styles.titleRow}>
+            <AppText variant="title" numberOfLines={2} style={styles.titleText}>
+              {entry.title}
+            </AppText>
+            <View
+              style={[
+                styles.badge,
+                {
+                  backgroundColor: colors.dangerSurface,
+                  borderWidth: 1,
+                  borderColor: colors.danger,
+                },
+              ]}
+            >
+              <Icon name="close" size={12} color={colors.danger} />
+              <AppText variant="caption" color={colors.danger} style={styles.badgeText}>
+                não fui
+              </AppText>
+            </View>
+          </View>
+          <AppText variant="label" color={colors.textSecondary} style={styles.line}>
+            A ficha passou para o dia seguinte.
+          </AppText>
+          <View style={styles.action}>
+            <Button label="Desfazer falta" icon="undo" variant="outline" onPress={undo} />
+          </View>
+        </View>
       </View>
       {launchRoutineId !== null ? (
         <View style={styles.launch}>
@@ -318,12 +388,12 @@ function Rest({
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <View>
-      <View style={styles.rest}>
-        <View testID="rest-icon">
-          <Icon name="rest" size={40} color={colors.textFaint} />
+    <View style={styles.block}>
+      <View style={styles.restCard}>
+        <View testID="rest-icon" style={styles.restTile}>
+          <Icon name="rest" size={34} color={colors.warmup} />
         </View>
-        <AppText variant="heading" color={colors.textSecondary}>
+        <AppText variant="heading" color={colors.text}>
           descanso
         </AppText>
         {past ? (
@@ -342,17 +412,15 @@ function Rest({
 }
 
 /**
- * One day of the calendar: each workout of the day with its times, status and exercises; the
- * planned workout (a card to start it today, the exercises of the variation on a future day); an
- * absence, with the way to undo it; or rest. A past day shows only what happened, and offers to
- * launch a workout on it when it has an absence or nothing at all.
+ * One day of the calendar (mockup 103): inherits the approved cards across all 4 states
+ * (done workout mirrors 83 + 82; planned today uses 76 B2; planned future uses 76/77;
+ * absence card; rest card preserving BatteryCharging icon).
  */
 export function DayView({ day, today }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
-  // The day is a new object each time the calendar reads again, so this reads again with it.
   const data = useMemo(() => readDayData(db, day, today), [db, day, today]);
 
   useEffect(() => {
@@ -378,7 +446,6 @@ export function DayView({ day, today }: Props) {
           );
         }
         if (entry.kind === 'absence') {
-          // The routine that was missed, or the first active one when it was archived since.
           const launchRoutineId = data.activeRoutineIds.includes(entry.routineId)
             ? entry.routineId
             : (data.activeRoutineIds[0] ?? null);
@@ -420,31 +487,132 @@ export function DayView({ day, today }: Props) {
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     block: { marginTop: spacing.md },
-    // The title takes what the chart button leaves (it wraps in two lines, it is not pushed out).
+    card: {
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
+    },
+    cardBody: { padding: spacing.md, gap: spacing.sm },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     titleTap: { flex: 1, minHeight: 44, justifyContent: 'center' },
-    pressed: { opacity: 0.6 },
+    titleText: { flex: 1 },
+    badge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: radius.sm,
+    },
+    badgeText: { fontFamily: fontFamilies.semiBold },
+    plannedPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.line2,
+      backgroundColor: colors.surface0,
+    },
+    wellRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    wellText: { flex: 1 },
+    cardFooter: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    cardFooterPressed: { backgroundColor: colors.surface2 },
+    footerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    footerText: { fontFamily: fontFamilies.semiBold },
+    stats: { flexDirection: 'row', gap: spacing.sm },
+    statBox: {
+      flex: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      gap: 3,
+    },
+    statHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    statValue: { fontSize: 18, lineHeight: 22 },
+    statValueSmall: { fontFamily: fontFamilies.semiBold },
+    pressed: { opacity: 0.7 },
     section: { marginTop: spacing.md },
-    line: { marginTop: spacing.xs },
-    place: { marginTop: spacing.xs },
-    markRow: { flexDirection: 'row', marginTop: spacing.sm },
-    action: { marginTop: spacing.lg },
-    launch: { marginTop: spacing.sm },
-    exercises: { marginTop: spacing.md },
+    line: { marginTop: 2 },
+    action: { marginTop: spacing.xs },
+    launch: { marginTop: spacing.md },
+    launchBtn: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors.accent,
+      backgroundColor: colors.surface0,
+    },
+    exercises: { marginTop: spacing.xs },
     nothingDone: { marginTop: spacing.md },
-    estimate: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
-    planned: {
-      paddingVertical: spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+    plannedCard: {
+      marginTop: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 11,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
     head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     name: { flex: 1 },
-    sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
-    rest: {
+    sets: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       gap: spacing.sm,
-      paddingVertical: spacing.xxl,
-      marginTop: spacing.xxl,
+      marginTop: spacing.sm,
+    },
+    restCard: {
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: 30,
+      paddingHorizontal: spacing.lg,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
+    restTile: {
+      width: 64,
+      height: 64,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 4,
     },
   });

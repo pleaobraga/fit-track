@@ -103,7 +103,21 @@ export function WorkoutTopBar({ workout, left, actions }: Props) {
       <View style={styles.row}>
         <View style={styles.left}>{left}</View>
         {actions}
-        <TopBarIconButton icon="pause" label="Pausar treino" onPress={pause} />
+        {actions ? (
+          <TopBarIconButton icon="pause" label="Pausar treino" onPress={pause} />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Pausar treino"
+            onPress={pause}
+            style={({ pressed }) => [styles.pausePill, pressed && styles.pressed]}
+          >
+            <Icon name="pause" size={15} color={colors.textSecondary} />
+            <AppText variant="label" color={colors.textSecondary}>
+              Pausar
+            </AppText>
+          </Pressable>
+        )}
       </View>
     );
   }
@@ -167,8 +181,20 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.line2,
+      backgroundColor: colors.surface1,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    pausePill: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
     iconButtonOn: { borderColor: colors.accent },
     iconButtonFilled: { borderColor: colors.accentFill, backgroundColor: colors.accentFill },

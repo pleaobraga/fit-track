@@ -105,7 +105,19 @@ export default function ExercisePickerScreen() {
 
   return (
     <Screen>
-      <TopBar title={title} onBack={() => router.back()} />
+      <TopBar
+        title={title}
+        onBack={() => router.back()}
+        right={
+          mode === 'multiple' && checked.length > 0 ? (
+            <View style={styles.countBadge}>
+              <AppText variant="caption" color={colors.accent} style={styles.countText}>
+                {`${checked.length} sel.`}
+              </AppText>
+            </View>
+          ) : undefined
+        }
+      />
       <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" autoFocus />
       <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
@@ -170,6 +182,15 @@ export default function ExercisePickerScreen() {
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     list: { flex: 1 },
+    countBadge: {
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.full,
+      backgroundColor: colors.accentTile,
+      borderWidth: 1,
+      borderColor: colors.accent,
+    },
+    countText: { fontWeight: '600' },
     empty: { alignItems: 'center', marginTop: 70 },
     emptyText: { marginTop: spacing.xs, textAlign: 'center' },
     create: {

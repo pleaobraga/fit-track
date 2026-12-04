@@ -1,11 +1,11 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { exerciseDoneLine, spokenExerciseDoneLine } from '@/domain/workouts/progress';
 import type { WorkoutSet } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
 
 type Props = {
   sets: readonly WorkoutSet[];
@@ -13,15 +13,22 @@ type Props = {
 };
 
 /**
- * The card of an exercise with every set done: it stops asking for numbers, says how many were
- * done, and offers one more set.
+ * The card of an exercise with every set done (mockup 78 D2+): centered check badge,
+ * coloured warm-up/work set tags, summary line and wide surface0 "+ Mais uma série" button.
  */
 export function ExerciseDoneCard({ sets, onAddSet }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const doneSets = sets.filter((set) => set.completedAt !== null);
+  const warmupCount = doneSets.filter((set) => set.kind === 'warmup').length;
+  const workCount = doneSets.filter((set) => set.kind === 'work').length;
+
   return (
     <View style={styles.card}>
-      <AppText variant="body" color={colors.text} style={styles.title}>
+      <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
+        <Icon name="check" size={22} color={colors.up} />
+      </View>
+      <AppText variant="heading" color={colors.text} style={styles.title}>
         Séries deste exercício feitas
       </AppText>
       <AppText
@@ -32,9 +39,34 @@ export function ExerciseDoneCard({ sets, onAddSet }: Props) {
       >
         {exerciseDoneLine(sets)}
       </AppText>
-      <View style={styles.action}>
-        <Button label="+ Mais uma série" variant="outline" onPress={onAddSet} />
-      </View>
+      {warmupCount > 0 || workCount > 0 ? (
+        <View style={styles.tags}>
+          {warmupCount > 0 ? (
+            <View style={[styles.pill, { backgroundColor: colors.warmupTile }]}>
+              <AppText variant="caption" color={colors.warmup} style={styles.pillText}>
+                {`${warmupCount} aquec.`}
+              </AppText>
+            </View>
+          ) : null}
+          {workCount > 0 ? (
+            <View style={[styles.pill, { backgroundColor: colors.accentTile }]}>
+              <AppText variant="caption" color={colors.accent} style={styles.pillText}>
+                {`${workCount} trabalho`}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="+ Mais uma série"
+        onPress={onAddSet}
+        style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+      >
+        <AppText variant="label" color={colors.text} style={styles.actionText}>
+          + Mais uma série
+        </AppText>
+      </Pressable>
     </View>
   );
 }
@@ -44,11 +76,46 @@ const createStyles = (colors: ColorPalette) =>
     card: {
       alignItems: 'center',
       padding: spacing.lg,
-      paddingTop: 20,
+      paddingTop: 22,
       borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
-    title: { fontFamily: fontFamilies.semiBold },
-    line: { marginTop: 6 },
-    action: { marginTop: 14 },
+    badge: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.sm,
+    },
+    title: { fontFamily: fontFamilies.semiBold, textAlign: 'center' },
+    line: { marginTop: 4, textAlign: 'center' },
+    tags: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      marginTop: spacing.md,
+    },
+    pill: {
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.sm,
+    },
+    pillText: { fontFamily: fontFamilies.semiBold },
+    action: {
+      width: '100%',
+      minHeight: 48,
+      marginTop: spacing.lg,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    actionPressed: { backgroundColor: colors.surface2 },
+    actionText: { fontFamily: fontFamilies.semiBold },
   });

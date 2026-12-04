@@ -53,6 +53,7 @@ import {
 import { PlateBar, type PlateAnchor } from './PlateBar';
 import { RemoveSetOverlay } from './RemoveSetOverlay';
 import { kindColor, SetCard } from './SetCard';
+import { WORDS } from './valueFields';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
 import { useKeepAwakeWhile } from './useKeepAwakeWhile';
@@ -408,6 +409,10 @@ export default function LogSetScreen() {
             value={padValue ?? valueOf(pad.field)}
             stepGrams={stepGrams}
             canConfirm={padValue !== null}
+            context={{
+              title: `${WORDS[pad.field].title} · ${logSet.ordinal}ª série`,
+              subtitle: exercise.exerciseName,
+            }}
             onStep={stepPad}
             onKey={pressPadKey}
             onConfirm={confirmPad}
@@ -598,7 +603,8 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.md,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: colors.line2,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
     pressed: { backgroundColor: colors.surface2 },
     // The name and its menu button (mockup 71): the button is 44 high, the name has two lines to grow into.
@@ -623,6 +629,7 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.line2,
+      backgroundColor: colors.surface1,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -66,15 +66,16 @@ const KNOB_LEFT_ON = 21;
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     row: {
-      minHeight: 48,
-      paddingHorizontal: 12,
+      minHeight: 54,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,
-      borderRadius: radius.md,
+      borderRadius: radius.xl,
       borderWidth: 1,
-      borderColor: colors.surface3,
+      borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
     texts: { flex: 1 },

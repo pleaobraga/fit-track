@@ -26,7 +26,7 @@ export function SetCountText({ sets, variant, prefix = '', style }: Props) {
         <AppText
           key={part}
           variant={variant}
-          color={part.endsWith('aquec.') ? colors.warmup : colors.accent}
+          color={part.endsWith('aquec.') ? colors.warmupSet : colors.workSet}
         >
           {index > 0 ? ' + ' : ''}
           {part}

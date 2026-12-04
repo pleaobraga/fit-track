@@ -84,7 +84,7 @@ const REMOVE_ACTION = 'remove';
 const REMOVE_ACTIONS = [{ name: REMOVE_ACTION, label: 'Remover série' }];
 
 function kindColor(kind: SetKind, colors: ColorPalette): string {
-  return kind === 'warmup' ? colors.warmup : colors.accent;
+  return kind === 'warmup' ? colors.warmupSet : colors.workSet;
 }
 
 type Cell = { text: string; color: string; strong: boolean };

@@ -35,6 +35,15 @@ export type ColorPalette = {
   onWarmup: string;
   /** Soft tile behind warm-up/secondary icons and tags (mockups 76–104). */
   warmupTile: string;
+  /** Dedicated colour tokens for sets (mockups 112): only where sets are defined or displayed. */
+  warmupSet: string;
+  warmupSetFill: string;
+  onWarmupSet: string;
+  warmupSetTile: string;
+  workSet: string;
+  workSetFill: string;
+  onWorkSet: string;
+  workSetTile: string;
   /** Semantic name for the aviso toast highlight (matches `warmup`). */
   info: string;
   infoSurface: string;
@@ -83,6 +92,14 @@ const OCEAN_COLORS: ColorPalette = {
   warmupFill: '#0F766E',
   onWarmup: '#FFFFFF',
   warmupTile: '#0D3033',
+  warmupSet: '#38BDF8',
+  warmupSetFill: '#0284C7',
+  onWarmupSet: '#FFFFFF',
+  warmupSetTile: '#0E3145',
+  workSet: '#F2B824',
+  workSetFill: '#F2B824',
+  onWorkSet: '#FFFFFF',
+  workSetTile: '#2E250B',
   info: '#5EEAD4',
   infoSurface: '#0C282B',
   infoLine: '#1D6B68',
@@ -119,6 +136,14 @@ const CLASSIC_COLORS: ColorPalette = {
   warmupFill: '#5B9BF0',
   onWarmup: '#000000',
   warmupTile: '#12233B',
+  warmupSet: '#5B9BF0',
+  warmupSetFill: '#5B9BF0',
+  onWarmupSet: '#000000',
+  warmupSetTile: '#12233B',
+  workSet: '#F2B824',
+  workSetFill: '#F2B824',
+  onWorkSet: '#000000',
+  workSetTile: '#3A2E0A',
   info: '#5B9BF0',
   infoSurface: '#101827',
   infoLine: '#3D5F92',

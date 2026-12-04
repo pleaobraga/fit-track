@@ -21,7 +21,7 @@ export function MiniPlates({ kinds, done, currentIndex }: Props) {
     // The row already says "1 aquec. + 3 trab." in words; the drawing adds nothing for a screen reader.
     <View style={styles.row} importantForAccessibility="no-hide-descendants">
       {kinds.map((kind, index) => {
-        const color = kind === 'warmup' ? colors.warmup : colors.accent;
+        const color = kind === 'warmup' ? colors.warmupSet : colors.workSet;
         const filled = Boolean(done?.[index]);
         const current = currentIndex === index;
         const plateFill = filled ? { backgroundColor: color } : { backgroundColor: 'transparent' };
@@ -36,7 +36,7 @@ export function MiniPlates({ kinds, done, currentIndex }: Props) {
               current && [
                 styles.currentHalo,
                 {
-                  backgroundColor: kind === 'warmup' ? colors.warmupTile : colors.accentTile,
+                  backgroundColor: kind === 'warmup' ? colors.warmupSetTile : colors.workSetTile,
                   borderColor: color,
                 },
               ],

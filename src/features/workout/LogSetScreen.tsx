@@ -61,7 +61,7 @@ import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
 import { ValueEditScreen } from './ValueEditScreen';
-import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
+import { PausedDim, ResumeWorkoutFoot, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Registrar série';
 
@@ -495,6 +495,11 @@ export default function LogSetScreen() {
             </View>
           </ScrollView>
         )}
+      </PausedDim>
+
+      {workout.pausedAt !== null ? (
+        <ResumeWorkoutFoot workout={workout} />
+      ) : (
         <LogSetFoot
           action={action}
           color={kindColor(logSet.kind, colors)}
@@ -511,7 +516,7 @@ export default function LogSetScreen() {
           covered={overFoot}
           onPress={pressFoot}
         />
-      </PausedDim>
+      )}
 
       {armed && armedItem ? (
         <RemoveSetOverlay

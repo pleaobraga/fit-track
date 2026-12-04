@@ -152,8 +152,8 @@ export default function PlannedSetsScreen() {
             onPress={() => editor.addSet(index, 'warmup')}
             style={({ pressed }) => [styles.addButton, styles.addWarmup, pressed && styles.pressed]}
           >
-            <Icon name="plus" size={16} color={colors.warmup} />
-            <AppText variant="label" color={colors.warmup} style={styles.addText}>
+            <Icon name="plus" size={16} color={colors.warmupSet} />
+            <AppText variant="label" color={colors.warmupSet} style={styles.addText}>
               Aquecimento
             </AppText>
           </Pressable>
@@ -163,8 +163,8 @@ export default function PlannedSetsScreen() {
             onPress={() => editor.addSet(index, 'work')}
             style={({ pressed }) => [styles.addButton, styles.addWork, pressed && styles.pressed]}
           >
-            <Icon name="plus" size={16} color={colors.accent} />
-            <AppText variant="label" color={colors.accent} style={styles.addText}>
+            <Icon name="plus" size={16} color={colors.workSet} />
+            <AppText variant="label" color={colors.workSet} style={styles.addText}>
               Trabalho
             </AppText>
           </Pressable>
@@ -232,12 +232,12 @@ const createStyles = (colors: ColorPalette) =>
       borderWidth: 1,
     },
     addWarmup: {
-      backgroundColor: colors.warmupTile,
-      borderColor: colors.warmup,
+      backgroundColor: colors.warmupSetTile,
+      borderColor: colors.warmupSet,
     },
     addWork: {
-      backgroundColor: colors.accentTile,
-      borderColor: colors.accent,
+      backgroundColor: colors.workSetTile,
+      borderColor: colors.workSet,
     },
     addText: { fontFamily: fontFamilies.semiBold },
     pressed: { opacity: 0.75 },

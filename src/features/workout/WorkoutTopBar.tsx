@@ -4,19 +4,24 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { pauseWorkout, resumeWorkout } from '@/db/repositories/workoutLifecycle';
 import { formatTime } from '@/domain/dates';
+import { formatHoursMinutes } from '@/domain/duration';
+import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutShortTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { useFinishWorkout } from './useFinishWorkout';
+import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 
 const SCREEN = 'Treino';
+const CLOCK_REFRESH_MS = 20_000;
+const SECOND_MS = 1000;
 
 type Props = {
   workout: Workout;
@@ -81,10 +86,31 @@ export function TopBarIconButton({
   );
 }
 
+/** Pause pill on the exercise screen: pause icon beside the live HH:MM workout timer. */
+function PauseTimerPill({ workout, onPress }: { workout: Workout; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const now = useNow(CLOCK_REFRESH_MS);
+  const elapsed = formatHoursMinutes(elapsedNow(workout, now) / SECOND_MS);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Pausar treino"
+      onPress={onPress}
+      style={({ pressed }) => [styles.pausePill, pressed && styles.pressed]}
+    >
+      <Icon name="pause" size={15} color={colors.textSecondary} />
+      <AppText variant="label" color={colors.textSecondary} style={styles.pauseTimer}>
+        {elapsed}
+      </AppText>
+    </Pressable>
+  );
+}
+
 /**
  * The top of the workout screens. Running, it holds `left` and the button that pauses. Paused,
- * it holds the workout's name and the two ways out, "Encerrar" and "Continuar", with a note of
- * when it was paused.
+ * it holds the workout's name on the left and "Encerrar" in red on the right, with a note of
+ * when it was paused (resuming moves to `ResumeWorkoutFoot` at the bottom, mockup 106 option 1).
  */
 export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Props) {
   const colors = useColors();
@@ -96,30 +122,13 @@ export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Pro
   const pause = () => {
     if (attempt('pausar treino', () => pauseWorkout(db, workout.id))) notifyWorkoutsChanged();
   };
-  const resume = () => {
-    if (attempt('continuar treino', () => resumeWorkout(db, workout.id))) notifyWorkoutsChanged();
-  };
 
   if (workout.pausedAt === null) {
     return (
       <View style={styles.row}>
         <View style={styles.left}>{left}</View>
         {actions}
-        {hidePause ? null : actions ? (
-          <TopBarIconButton icon="pause" label="Pausar treino" onPress={pause} />
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Pausar treino"
-            onPress={pause}
-            style={({ pressed }) => [styles.pausePill, pressed && styles.pressed]}
-          >
-            <Icon name="pause" size={15} color={colors.textSecondary} />
-            <AppText variant="label" color={colors.textSecondary}>
-              Pausar
-            </AppText>
-          </Pressable>
-        )}
+        {hidePause ? null : <PauseTimerPill workout={workout} onPress={pause} />}
       </View>
     );
   }
@@ -131,8 +140,6 @@ export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Pro
           {workoutShortTitle(workout)}
         </AppText>
         <OutlinedAction label="Encerrar" icon="stop" color={colors.danger} onPress={finish} />
-        {/* Only the icon: with its word the button ran off a 360 dp screen. */}
-        <TopBarIconButton icon="play" label="Continuar" filled onPress={resume} />
       </View>
       <View style={styles.notice}>
         <Icon name="pause" size={16} color={colors.textSecondary} />
@@ -143,6 +150,44 @@ export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Pro
           </AppText>
         </View>
       </View>
+    </View>
+  );
+}
+
+/**
+ * Full-width active footer shown while the workout is paused (mockup 106 option 1):
+ * play icon + "Continuar treino" on the left and the frozen HH:MM elapsed time pill on the right.
+ */
+export function ResumeWorkoutFoot({ workout }: { workout: Workout }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const db = useDb();
+  const attempt = useAttempt(SCREEN);
+  const elapsed = formatHoursMinutes(workout.elapsedMs / SECOND_MS);
+  const resume = () => {
+    if (attempt('continuar treino', () => resumeWorkout(db, workout.id))) notifyWorkoutsChanged();
+  };
+  return (
+    <View style={styles.resumeFoot}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Continuar treino"
+        onPress={resume}
+        style={({ pressed }) => [styles.resumeButton, pressed && styles.pressedFilled]}
+      >
+        <View style={styles.resumeLeft}>
+          <Icon name="play" size={18} color={colors.onAccent} />
+          <AppText variant="heading" color={colors.onAccent} style={styles.resumeLabel}>
+            Continuar treino
+          </AppText>
+        </View>
+        <View style={styles.resumeTimePill}>
+          <Icon name="clock" size={13} color={colors.onAccent} />
+          <AppText variant="label" color={colors.onAccent} style={styles.resumeTimeText}>
+            {elapsed}
+          </AppText>
+        </View>
+      </Pressable>
     </View>
   );
 }
@@ -198,6 +243,10 @@ const createStyles = (colors: ColorPalette) =>
       borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
+    pauseTimer: {
+      fontFamily: fontFamilies.semiBold,
+      fontVariant: ['tabular-nums'],
+    },
     iconButtonOn: { borderColor: colors.accent },
     iconButtonFilled: { borderColor: colors.accentFill, backgroundColor: colors.accentFill },
     pressed: { backgroundColor: colors.surface2 },
@@ -211,6 +260,37 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface1,
     },
     noticeText: { flex: 1, gap: 2 },
+    resumeFoot: { paddingTop: spacing.md },
+    resumeButton: {
+      minHeight: 52,
+      paddingLeft: 18,
+      paddingRight: 14,
+      borderRadius: radius.lg,
+      backgroundColor: colors.accentFill,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    resumeLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    resumeLabel: { fontFamily: fontFamilies.semiBold, fontSize: 16 },
+    resumeTimePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: 9,
+      borderWidth: 1,
+      backgroundColor:
+        colors.onAccent === '#FFFFFF' ? 'rgba(7, 19, 26, 0.30)' : 'rgba(0, 0, 0, 0.14)',
+      borderColor:
+        colors.onAccent === '#FFFFFF' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.18)',
+    },
+    resumeTimeText: {
+      fontFamily: fontFamilies.semiBold,
+      fontVariant: ['tabular-nums'],
+    },
     dim: { flex: 1 },
     dimmed: { opacity: 0.35 },
   });

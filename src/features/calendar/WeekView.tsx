@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
 import { shortWeekday } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
+import { splitTitleVariation } from '@/domain/workouts/titles';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -74,12 +75,22 @@ function WorkoutDetail({ entry }: { entry: WorkoutEntry }) {
 function EntryContent({ entry, isToday }: { entry: DayEntry; isToday: boolean }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const { name, variation } = splitTitleVariation(entry.title);
   return (
     <View style={styles.entry}>
       <View style={styles.entryText}>
-        <AppText variant="heading" numberOfLines={1}>
-          {entry.title}
-        </AppText>
+        <View style={styles.titleRow}>
+          <AppText variant="heading" numberOfLines={1} style={styles.titleName}>
+            {name}
+          </AppText>
+          {variation !== null ? (
+            <View style={styles.variationPill}>
+              <AppText variant="caption" color={colors.accent} style={styles.variationText}>
+                {variation}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
         {entry.kind === 'workout' ? <WorkoutDetail entry={entry} /> : null}
         {entry.kind === 'absence' ? (
           <View style={styles.detail}>
@@ -216,6 +227,18 @@ const createStyles = (colors: ColorPalette) =>
       paddingVertical: 2,
     },
     entryText: { flex: 1 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    titleName: { flexShrink: 1 },
+    variationPill: {
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: colors.accent,
+      backgroundColor: colors.accentTile,
+      flexShrink: 0,
+    },
+    variationText: { fontFamily: fontFamilies.semiBold, fontSize: 11, lineHeight: 15 },
     detail: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     // The time text never shrinks; the place takes what is left and is cut with an ellipsis.
     workoutDetail: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },

@@ -41,7 +41,7 @@ import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { useWorkoutEditDraft } from './useWorkoutEditDraft';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
-import { PausedDim, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
+import { PausedDim, ResumeWorkoutFoot, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Resumo do treino';
 const CLOCK_REFRESH_MS = 20_000;
@@ -105,10 +105,11 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   const { finish } = useFinishWorkout(workout);
   const [endAsked, setEndAsked] = useState(false);
   const [pickingPlace, setPickingPlace] = useState(false);
-  // "Cancelar" of the sheet of the places is drawn where the foot and the exercises are: the second
-  // tap of a double tap on it, or on a place, must not act on what lies under it once it closes.
+  const paused = workout.pausedAt !== null;
+  // "Cancelar" of the sheet of the places and "Continuar treino" when paused are drawn where the
+  // foot is: the second tap of a double tap on them must not act on what lies under once closed.
   // Nothing guards a screen just opened: the button that opened it is on another screen.
-  const guarded = useFootGuard('summary', pickingPlace, { atMount: false });
+  const guarded = useFootGuard('summary', pickingPlace || paused, { atMount: false });
 
   // The row whose exercise the picker is going to replace.
   const swapping = useRef<string | null>(null);
@@ -224,6 +225,36 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   };
 
   const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
+  const summaryPanel = (
+    <View style={styles.panel}>
+      <AppText variant="title" numberOfLines={2}>
+        {workoutTitle(workout)}
+      </AppText>
+      <View style={styles.place}>
+        <WorkoutPlaceField
+          workout={workout}
+          screen={SCREEN}
+          well
+          onOpenChange={setPickingPlace}
+          guarded={guarded}
+        />
+      </View>
+      <View style={styles.facts}>
+        <Fact label="Início" icon="play" iconColor={colors.accent}>
+          {formatTime(workout.startedAt)}
+        </Fact>
+        <Fact label="Tempo" icon="clock" iconColor={colors.warmup}>
+          {formatMinutes(elapsedNow(workout, now) / SECOND_MS)}
+          <AppText variant="caption" color={colors.textMuted}>
+            {` de ${estimatedMinutes}`}
+          </AppText>
+        </Fact>
+        <Fact label="Descanso" icon="timer" iconColor={colors.accent}>
+          {formatClock(workout.restSeconds)}
+        </Fact>
+      </View>
+    </View>
+  );
 
   return (
     <Screen>
@@ -256,41 +287,13 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
       />
 
       <PausedDim paused={workout.pausedAt !== null}>
-        <View style={styles.panel}>
-          <AppText variant="title" numberOfLines={2}>
-            {workoutTitle(workout)}
-          </AppText>
-          <View style={styles.place}>
-            <WorkoutPlaceField
-              workout={workout}
-              screen={SCREEN}
-              well
-              onOpenChange={setPickingPlace}
-              guarded={guarded}
-            />
-          </View>
-          <View style={styles.facts}>
-            <Fact label="Início" icon="play" iconColor={colors.accent}>
-              {formatTime(workout.startedAt)}
-            </Fact>
-            <Fact label="Tempo" icon="clock" iconColor={colors.warmup}>
-              {formatMinutes(elapsedNow(workout, now) / SECOND_MS)}
-              <AppText variant="caption" color={colors.textMuted}>
-                {` de ${estimatedMinutes}`}
-              </AppText>
-            </Fact>
-            <Fact label="Descanso" icon="timer" iconColor={colors.accent}>
-              {formatClock(workout.restSeconds)}
-            </Fact>
-          </View>
-        </View>
-
         {editing ? (
           <ReorderableList
             testID="summary-edit-list"
             style={styles.list}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            ListHeaderComponent={summaryPanel}
             data={draft.rows}
             keyExtractor={(row) => row.key}
             onReorder={({ from, to }: ReorderableListReorderEvent) => draft.move(from, to)}
@@ -325,6 +328,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
           >
+            {summaryPanel}
             {exercises.map((exercise, position) => {
               const highlighted = position === inProgress;
               return (
@@ -354,44 +358,44 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
             </View>
           </ScrollView>
         )}
-
-        {editing ? (
-          <View style={styles.footer}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                openPicker(() => addPicker.open({ mode: 'multiple', exclude: rowIds }))
-              }
-              style={({ pressed }) => [styles.addFoot, pressed && styles.addFootPressed]}
-            >
-              <Icon name="plus" size={18} color={colors.accent} />
-              <AppText variant="heading" color={colors.accent}>
-                Adicionar exercício
-              </AppText>
-            </Pressable>
-          </View>
-        ) : isWorkoutComplete(exercises) ? (
-          <View style={styles.footer}>
-            <Button
-              label="Encerrar treino"
-              icon="finish"
-              variant="primary"
-              onPress={() => {
-                if (!guarded()) setEndAsked(true);
-              }}
-            />
-          </View>
-        ) : inProgress !== null && inProgressExercise ? (
-          <View style={styles.footer}>
-            <Button
-              label={`Continuar: ${inProgressExercise.exerciseName}`}
-              icon="play"
-              variant="primary"
-              onPress={() => open(inProgress)}
-            />
-          </View>
-        ) : null}
       </PausedDim>
+
+      {paused ? (
+        <ResumeWorkoutFoot workout={workout} />
+      ) : editing ? (
+        <View style={styles.footer}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => openPicker(() => addPicker.open({ mode: 'multiple', exclude: rowIds }))}
+            style={({ pressed }) => [styles.addFoot, pressed && styles.addFootPressed]}
+          >
+            <Icon name="plus" size={18} color={colors.accent} />
+            <AppText variant="heading" color={colors.accent}>
+              Adicionar exercício
+            </AppText>
+          </Pressable>
+        </View>
+      ) : isWorkoutComplete(exercises) ? (
+        <View style={styles.footer}>
+          <Button
+            label="Encerrar treino"
+            icon="finish"
+            variant="primary"
+            onPress={() => {
+              if (!guarded()) setEndAsked(true);
+            }}
+          />
+        </View>
+      ) : inProgress !== null && inProgressExercise ? (
+        <View style={styles.footer}>
+          <Button
+            label={`Continuar: ${inProgressExercise.exerciseName}`}
+            icon="play"
+            variant="primary"
+            onPress={() => open(inProgress)}
+          />
+        </View>
+      ) : null}
 
       <ConfirmDialog
         visible={endAsked}

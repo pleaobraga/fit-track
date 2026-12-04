@@ -52,11 +52,18 @@ describe('LogSetFoot', () => {
   });
 
   it('fills the set actions with the kind fill colour and writes them in the contrasting ink', async () => {
-    await renderFoot(conclude, { color: colors.warmup });
-    const button = screen.getByRole('button', { name: 'Concluir série' });
-    expect(button).toHaveStyle({ backgroundColor: colors.warmupFill });
-    expect(screen.getByText('Concluir série')).toHaveStyle({ color: colors.onWarmup });
-    expect(screen.getByTestId('foot-icon-check', hidden).props.stroke).toBe(colors.onWarmup);
+    const view = await renderFoot(conclude, { color: colors.warmupSet });
+    const warmupBtn = screen.getByRole('button', { name: 'Concluir série' });
+    expect(warmupBtn).toHaveStyle({ backgroundColor: colors.warmupSetFill });
+    expect(screen.getByText('Concluir série')).toHaveStyle({ color: colors.onWarmupSet });
+    expect(screen.getByTestId('foot-icon-check', hidden).props.stroke).toBe(colors.onWarmupSet);
+    await view.unmount();
+
+    await renderFoot(conclude, { color: colors.workSet });
+    const workBtn = screen.getByRole('button', { name: 'Concluir série' });
+    expect(workBtn).toHaveStyle({ backgroundColor: colors.workSetFill });
+    expect(screen.getByText('Concluir série')).toHaveStyle({ color: colors.onWorkSet });
+    expect(screen.getByTestId('foot-icon-check', hidden).props.stroke).toBe(colors.onWorkSet);
   });
 
   it('writes "Próximo exercício ›" with the name under it, and says both to the screen reader', async () => {

@@ -78,9 +78,9 @@ export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemov
   const seconds = set.seconds ?? null;
   const timeText = timeDigits ?? (seconds === null ? '' : formatSetTime(seconds));
 
-  const markerBackground = set.kind === 'warmup' ? colors.warmupTile : colors.accentTile;
-  const markerBorder = set.kind === 'warmup' ? colors.warmup : colors.accent;
-  const markerTextColor = set.kind === 'warmup' ? colors.warmup : colors.accent;
+  const markerBackground = set.kind === 'warmup' ? colors.warmupSetTile : colors.workSetTile;
+  const markerBorder = set.kind === 'warmup' ? colors.warmupSet : colors.workSet;
+  const markerTextColor = set.kind === 'warmup' ? colors.warmupSet : colors.workSet;
   return (
     <View style={styles.row}>
       <View

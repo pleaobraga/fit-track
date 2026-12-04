@@ -76,8 +76,8 @@ describe('with a lastLabel', () => {
     const current = screen.getByTestId('plate-bar-item-k2');
     expect(current).toBeSelected();
     expect(screen.getByTestId('plate-bar-item-k1')).not.toBeSelected();
-    expect(column('k2').getByText('hoje')).toHaveStyle({ color: colors.accent });
-    expect(column('k1').getByText('hoje')).not.toHaveStyle({ color: colors.accent });
+    expect(column('k2').getByText('hoje')).toHaveStyle({ color: colors.workSet });
+    expect(column('k1').getByText('hoje')).not.toHaveStyle({ color: colors.workSet });
     // Two dashes in "hoje"; last time's 65 and 7 are still there.
     expect(column('k2').getAllByText('–')).toHaveLength(2);
     expect(column('k2').getByText('65')).toBeOnTheScreen();
@@ -92,13 +92,13 @@ describe('with a lastLabel', () => {
       today: 'now',
     };
     await render(<PlateBar items={[warmupNow]} size="large" lastLabel="26/11" />);
-    expect(column('w1').getByText('hoje')).toHaveStyle({ color: colors.warmup });
+    expect(column('w1').getByText('hoje')).toHaveStyle({ color: colors.warmupSet });
   });
 
   it('writes the given label over the column of the open workout, in the colour of the current set', async () => {
     await render(<PlateBar items={items} size="large" lastLabel="10/11" todayLabel="24/11" />);
-    expect(column('k2').getByText('24/11')).toHaveStyle({ color: colors.accent });
-    expect(column('k1').getByText('24/11')).not.toHaveStyle({ color: colors.accent });
+    expect(column('k2').getByText('24/11')).toHaveStyle({ color: colors.workSet });
+    expect(column('k1').getByText('24/11')).not.toHaveStyle({ color: colors.workSet });
     expect(column('k2').getByText('10/11')).toBeOnTheScreen();
     expect(screen.queryByText('hoje')).not.toBeOnTheScreen();
   });
@@ -137,9 +137,9 @@ describe('without a lastLabel', () => {
     expect(column('k1').getByText('9')).toBeOnTheScreen();
     // Last time is not shown at all.
     expect(screen.queryByText('60')).toBeNull();
-    expect(column('k2').getByText('carga')).toHaveStyle({ color: colors.accent });
+    expect(column('k2').getByText('carga')).toHaveStyle({ color: colors.workSet });
     expect(column('k2').getAllByText('–')).toHaveLength(2);
-    expect(column('k1').getByText('carga')).not.toHaveStyle({ color: colors.accent });
+    expect(column('k1').getByText('carga')).not.toHaveStyle({ color: colors.workSet });
   });
 
   it('leaves the cells of a pending set empty at the small size and dashed at the large size', async () => {
@@ -200,7 +200,7 @@ describe('sets measured by time', () => {
     expect(column('t1').getByText('tempo')).toBeOnTheScreen();
     expect(column('t1').queryByText('reps')).toBeNull();
     // A set still to do is headed by its measure too, in the colour of the turn.
-    expect(column('t3').getByText('tempo')).toHaveStyle({ color: colors.accent });
+    expect(column('t3').getByText('tempo')).toHaveStyle({ color: colors.workSet });
     expect(screen.getAllByText('tempo')).toHaveLength(2);
     expect(screen.getAllByText('reps')).toHaveLength(1);
   });

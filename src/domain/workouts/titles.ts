@@ -50,3 +50,18 @@ export function workoutShortTitle(w: TitleSource): string {
   // The number alone says nothing in a top bar: the old form, the routine name and the number.
   return legacyAutomaticVariationLabel(w.routineName, w.variationIndex, w.variationCount);
 }
+
+/** Splits "Ficha A, variação A1" or "Ficha A, Foco peito" into routine name + compact variation tag. */
+export function splitTitleVariation(title: string): { name: string; variation: string | null } {
+  const autoSep = ', variação ';
+  const autoIdx = title.indexOf(autoSep);
+  if (autoIdx !== -1) {
+    return { name: title.slice(0, autoIdx), variation: title.slice(autoIdx + autoSep.length) };
+  }
+  const sep = ', ';
+  const idx = title.indexOf(sep);
+  if (idx !== -1) {
+    return { name: title.slice(0, idx), variation: title.slice(idx + sep.length) };
+  }
+  return { name: title, variation: null };
+}

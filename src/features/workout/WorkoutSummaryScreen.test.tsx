@@ -499,8 +499,8 @@ describe('WorkoutSummaryScreen', () => {
           includeSelf: true,
         }).length;
       // The done warm-up is filled in its colour; a pending work set is only outlined (5-part 19x12 dumbbell).
-      expect(painted(warmup, colors.warmup)).toBe(5);
-      expect(painted(work, colors.accent)).toBe(1);
+      expect(painted(warmup, colors.warmupSet)).toBe(5);
+      expect(painted(work, colors.workSet)).toBe(1);
     });
 
     it('shows only the handle on an exercise with a done set', async () => {
@@ -762,7 +762,7 @@ describe('WorkoutSummaryScreen', () => {
       expect(screen.queryByRole('button', { name: 'Salvar alterações' })).not.toBeOnTheScreen();
       expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
 
-      await press('Continuar');
+      await press('Continuar treino');
       expect(screen.getByRole('button', { name: 'Editar exercícios' })).toBeSelected();
       expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeOnTheScreen();
       expect(rowNames()).toEqual([NAMES[1], NAMES[0], NAMES[2], NAMES[3]]);

@@ -34,9 +34,9 @@ it('draws a done set filled in its colour, and a set not done outlined', async (
   const [warmup, doneWork, pendingWork] = screen.getAllByTestId('mini-plate', hidden);
   if (!warmup || !doneWork || !pendingWork) throw new Error('three dumbbells expected');
   // Filled: 4 plates + 1 center bar = 5 filled parts; outlined: only the center bar (1 part) is filled.
-  expect(paintedWith(warmup, colors.warmup)).toBe(5);
-  expect(paintedWith(doneWork, colors.accent)).toBe(5);
-  expect(paintedWith(pendingWork, colors.accent)).toBe(1);
+  expect(paintedWith(warmup, colors.warmupSet)).toBe(5);
+  expect(paintedWith(doneWork, colors.workSet)).toBe(5);
+  expect(paintedWith(pendingWork, colors.workSet)).toBe(1);
   expect(paintedWith(pendingWork, 'transparent')).toBe(4);
 });
 
@@ -44,7 +44,7 @@ it('draws every set outlined without `done`', async () => {
   await render(<MiniPlates kinds={['work', 'work']} />);
 
   for (const plate of screen.getAllByTestId('mini-plate', hidden)) {
-    expect(paintedWith(plate, colors.accent)).toBe(1);
+    expect(paintedWith(plate, colors.workSet)).toBe(1);
     expect(paintedWith(plate, 'transparent')).toBe(4);
   }
 });
@@ -56,8 +56,8 @@ it('highlights the active set with a tinted halo when `currentIndex` is given', 
 
   const plates = screen.getAllByTestId('mini-plate', hidden);
   expect(plates[1]).toHaveStyle({
-    backgroundColor: colors.accentTile,
-    borderColor: colors.accent,
+    backgroundColor: colors.workSetTile,
+    borderColor: colors.workSet,
   });
-  expect(plates[0]).not.toHaveStyle({ backgroundColor: colors.warmupTile });
+  expect(plates[0]).not.toHaveStyle({ backgroundColor: colors.warmupSetTile });
 });

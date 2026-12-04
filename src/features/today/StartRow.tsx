@@ -8,6 +8,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 type Props = {
   option: StartOption;
@@ -30,9 +31,12 @@ export function StartRow({ option, nextDate, onStart }: Props) {
         <Icon name="routines" size={18} color={colors.accent} />
       </View>
       <View style={styles.text}>
-        <AppText variant="heading" numberOfLines={1} style={styles.title}>
-          {option.title}
-        </AppText>
+        <RoutineTitle
+          title={option.title}
+          variant="heading"
+          numberOfLines={1}
+          textStyle={styles.title}
+        />
         <View style={styles.estimate}>
           {nextDate ? (
             <View testID="next-day" style={styles.info}>

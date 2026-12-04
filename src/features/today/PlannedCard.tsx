@@ -7,6 +7,7 @@ import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { RoutineGroups } from '../routines/RoutineGroups';
 
@@ -40,38 +41,36 @@ export function PlannedCard({ entry, onStart, onAbsence, headerLabel }: Props) {
             </AppText>
           </View>
         ) : null}
-        <AppText variant="title" numberOfLines={2}>
-          {entry.title}
-        </AppText>
+        <RoutineTitle title={entry.title} />
+        <RoutineGroups groups={entry.groups} />
         <View style={styles.stats}>
           <View style={styles.statBox}>
-            <View style={styles.statHead}>
+            <AppText variant="caption" color={colors.textMuted}>
+              Exercícios
+            </AppText>
+            <View style={styles.statValueRow}>
               <View style={[styles.statIcon, { backgroundColor: colors.accentTile }]}>
-                <Icon name="dumbbell" size={12} color={colors.accent} />
+                <Icon name="dumbbell" size={14} color={colors.accent} />
               </View>
-              <AppText variant="caption" color={colors.textMuted}>
-                Exercícios
+              <AppText variant="label" color={colors.text} style={styles.statValue}>
+                {exerciseCountText(entry.exerciseCount)}
               </AppText>
             </View>
-            <AppText variant="label" color={colors.text} style={styles.statValue}>
-              {exerciseCountText(entry.exerciseCount)}
-            </AppText>
           </View>
           <View style={styles.statBox}>
-            <View style={styles.statHead}>
+            <AppText variant="caption" color={colors.textMuted}>
+              Estimativa
+            </AppText>
+            <View style={styles.statValueRow}>
               <View style={[styles.statIcon, { backgroundColor: colors.warmupTile }]}>
-                <Icon name="clock" size={12} color={colors.warmup} />
+                <Icon name="clock" size={14} color={colors.warmup} />
               </View>
-              <AppText variant="caption" color={colors.textMuted}>
-                Estimativa
+              <AppText variant="label" color={colors.text} style={styles.statValue}>
+                {`cerca de ${formatMinutes(entry.estimatedSeconds)}`}
               </AppText>
             </View>
-            <AppText variant="label" color={colors.text} style={styles.statValue}>
-              {`cerca de ${formatMinutes(entry.estimatedSeconds)}`}
-            </AppText>
           </View>
         </View>
-        <RoutineGroups groups={entry.groups} />
         <View style={styles.action}>
           <Button label="Começar treino" icon="play" variant="primary" onPress={onStart} />
         </View>
@@ -130,22 +129,23 @@ const createStyles = (colors: ColorPalette) =>
     statBox: {
       flex: 1,
       paddingHorizontal: 10,
-      paddingVertical: 9,
+      paddingVertical: 10,
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.line1,
       backgroundColor: colors.surface0,
-      gap: 4,
+      gap: 6,
     },
-    statHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    statValueRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     statIcon: {
-      width: 22,
-      height: 22,
-      borderRadius: 6,
+      width: 24,
+      height: 24,
+      borderRadius: 7,
       alignItems: 'center',
       justifyContent: 'center',
+      flexShrink: 0,
     },
-    statValue: { fontFamily: fontFamilies.semiBold },
+    statValue: { flex: 1, fontFamily: fontFamilies.semiBold },
     action: { marginTop: spacing.lg },
     footer: {
       minHeight: 48,

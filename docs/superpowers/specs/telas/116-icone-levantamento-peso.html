@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>116 · Ícone de levantamento de peso para a aba Treinos</title>
+<style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1180px}
+h1{font-family:B6;font-size:19px;margin:0 0 6px}
+.intro{color:#9BB1C2;font-size:13.5px;margin:0 0 20px;line-height:1.45;max-width:1100px}
+.grid{display:grid;grid-template-columns:repeat(3, 360px);gap:24px;justify-content:center}
+.card{background:#0A1922;border:1px solid #1D394A;border-radius:16px;padding:14px 12px 12px;display:flex;flex-direction:column;gap:10px;width:360px}
+.card.ref{border-style:dashed;border-color:#2B5066}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ct{font-family:B6;font-size:14.5px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12px;line-height:1.35;min-height:34px}
+.zoom-pair{display:flex;gap:6px;flex-shrink:0}
+.zoom{width:42px;height:42px;border-radius:11px;background:#0E3145;border:1px solid #38BDF8;display:flex;align-items:center;justify-content:center;color:#38BDF8}
+.zoom.muted{background:#07131A;border-color:#1D394A;color:#7EA5BA}
+.bar-wrap{background:#07131A;border:1px solid #2B5066;border-radius:14px;overflow:hidden}
+.tabbar{width:334px;height:62px;background:#07131A;display:grid;grid-template-columns:repeat(6, 1fr);padding:0 2px 4px;margin:0 auto}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7EA5BA;font-family:B5;font-size:10px;position:relative;padding-top:6px}
+.tab.on{color:#38BDF8;font-family:B6}
+.ind{position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:3px;border-bottom-left-radius:2px;border-bottom-right-radius:2px;background:#38BDF8}
+.state-row{display:flex;gap:8px;font-size:11px;color:#7EA5BA;align-items:center}
+.tag{padding:2px 7px;border-radius:6px;background:#07131A;border:1px solid #1D394A;color:#C8E3F2;font-family:B5}
+</style>
+</head>
+<body>
+  <h1>116 · Ícones de levantamento de peso para "Treinos" (traço Lucide 1.8)</h1>
+  <p class="intro">A biblioteca Lucide não traz um ícone nativo de atleta erguendo barra, mas podemos desenhar um SVG leve no mesmo estilo de traço (como já fazemos no ícone de pausa). Compare as 4 opções de levantamento de peso ao lado do <em>BicepsFlexed</em> da 115, já com o haltere (<code>Dumbbell</code>) em <strong>Exerc.</strong> e a engrenagem em <strong>Ajustes</strong>.</p>
+
+  <div class="grid" id="grid"></div>
+
+<script>
+const shared = {
+  calendar: '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>',
+  routines: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  dumbbell: '<path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  gear: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+};
+
+const options = [
+  {
+    ref: true,
+    title: 'Referência (115 · Opção 1)',
+    desc: 'BicepsFlexed nativo da Lucide para comparar o peso visual lado a lado.',
+    tag: 'Lucide nativo',
+    svg: '<path d="M12.409 13.017A5 5 0 0 1 22 15c0 3.866-4 7-9 7-4.077 0-8.153-.82-10.371-2.462-.426-.316-.631-.832-.62-1.362C2.118 12.723 2.627 2 10 2a3 3 0 0 1 3 3 2 2 0 0 1-2 2c-1.105 0-1.64-.444-2-1"/><path d="M15 14a5 5 0 0 0-7.584 2"/><path d="M9.964 6.825C8.019 7.977 9.5 13 8 15"/>',
+  },
+  {
+    title: 'Opção 1 · Levantador corpo inteiro (LPO)',
+    desc: 'Atleta erguendo a barra com anilhas acima da cabeça — leitura direta de levantamento de peso.',
+    tag: 'SVG leve',
+    svg: '<path d="M2 6h20"/><path d="M5 3.5v5"/><path d="M19 3.5v5"/><circle cx="12" cy="9.5" r="2"/><path d="M7.5 6v2.5c0 1.4 1.1 2.5 2.5 2.5h4c1.4 0 2.5-1.1 2.5-2.5V6"/><path d="M12 11.5V16"/><path d="M9 21l3-5 3 5"/>',
+  },
+  {
+    title: 'Opção 2 · Levantador com barra (busto limpo)',
+    desc: 'Foco na barra + anilhas + braços erguidos e tronco (sem pernas finas), mais nítido em 20 dp.',
+    tag: 'SVG leve',
+    svg: '<path d="M2 7h20"/><rect x="4" y="4" width="2.4" height="6" rx="1"/><rect x="17.6" y="4" width="2.4" height="6" rx="1"/><circle cx="12" cy="11.5" r="2.2"/><path d="M8.5 7v4.5a3.5 3.5 0 0 0 7 0V7"/><path d="M7.5 20a4.5 4.5 0 0 1 9 0"/>',
+  },
+  {
+    title: 'Opção 3 · Barra olímpica frontal (2 anilhas)',
+    desc: 'Barra horizontal com 2 anilhas de cada lado — conversa com os halteres do app e difere do Dumbbell diagonal.',
+    tag: 'SVG leve',
+    svg: '<path d="M2 12h20"/><rect x="4.5" y="8" width="2.5" height="8" rx="1"/><rect x="7" y="6" width="2.8" height="12" rx="1"/><rect x="14.2" y="6" width="2.8" height="12" rx="1"/><rect x="17" y="8" width="2.5" height="8" rx="1"/>',
+  },
+  {
+    title: 'Opção 4 · Levantador agachamento / arranque',
+    desc: 'Silhueta dinâmica erguendo barra com anilhas duplas e postura firme de pernas.',
+    tag: 'SVG leve',
+    svg: '<path d="M2 5.5h20"/><path d="M4.5 3v5"/><path d="M7 3.8v3.4"/><path d="M17 3.8v3.4"/><path d="M19.5 3v5"/><circle cx="12" cy="9.2" r="2"/><path d="M8.5 5.5l1.5 6h4l1.5-6"/><path d="M10 11.5L8.5 20.5"/><path d="M14 11.5l1.5 9"/><path d="M9.6 15.5h4.8"/>',
+  },
+  {
+    title: 'Opção 5 · Kettlebell (Weight)',
+    desc: 'Ícone nativo de peso/kettlebell da Lucide, bem minimalista e limpo em tamanho pequeno.',
+    tag: 'Lucide nativo',
+    svg: '<circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"/>',
+  },
+];
+
+function icon(paths, size = 20) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+}
+
+const grid = document.getElementById('grid');
+for (const o of options) {
+  grid.innerHTML += `
+    <div class="card ${o.ref ? 'ref' : ''}">
+      <div class="card-head">
+        <div>
+          <div class="ct">${o.title}</div>
+          <div class="cs" style="margin-top:3px">${o.desc}</div>
+        </div>
+        <div class="zoom-pair">
+          <div class="zoom">${icon(o.svg, 24)}</div>
+        </div>
+      </div>
+      <div class="state-row"><span class="tag">${o.tag}</span><span>Na barra real de 360 dp (20 dp):</span></div>
+      <div class="bar-wrap">
+        <div class="tabbar">
+          <div class="tab on"><div class="ind"></div>${icon(o.svg)}Treinos</div>
+          <div class="tab">${icon(shared.calendar)}Agenda</div>
+          <div class="tab">${icon(shared.routines)}Fichas</div>
+          <div class="tab" style="color:#C8E3F2">${icon(shared.dumbbell)}Exerc.</div>
+          <div class="tab">${icon(shared.chart)}Análises</div>
+          <div class="tab">${icon(shared.gear)}Ajustes</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>

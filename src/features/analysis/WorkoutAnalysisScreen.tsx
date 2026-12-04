@@ -12,6 +12,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
 
@@ -72,9 +73,7 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
       <View style={styles.summaryCard}>
         <View style={styles.summaryBody}>
           <View style={styles.titleRow}>
-            <AppText variant="title" numberOfLines={2} style={styles.title}>
-              {workoutTitle(workout)}
-            </AppText>
+            <RoutineTitle title={workoutTitle(workout)} style={styles.title} />
             {completed ? (
               <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
                 <Icon name="check" size={12} color={colors.up} />

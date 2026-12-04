@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>117 · Rótulo "Configuração" na barra inferior de 6 abas (360 dp reais)</title>
+<style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC5;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/500Medium/BarlowCondensed_500Medium.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1180px}
+h1{font-family:B6;font-size:19px;margin:0 0 6px}
+.intro{color:#9BB1C2;font-size:13.5px;margin:0 0 22px;line-height:1.45;max-width:1100px}
+.grid{display:grid;grid-template-columns:repeat(2, 540px);gap:24px;justify-content:center}
+.card{background:#0A1922;border:1px solid #1D394A;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;width:540px}
+.card.ref{border-style:dashed;border-color:#2B5066}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF;display:flex;align-items:center;justify-content:space-between}
+.tag{font-size:11px;font-family:B6;padding:2px 8px;border-radius:999px;background:#0E3145;border:1px solid #38BDF8;color:#38BDF8}
+.tag.warn{background:#28131B;border-color:#FB7185;color:#FB7185}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.4;min-height:36px}
+.phone-slice{width:360px;margin:0 auto;background:#07131A;border:1px solid #2B5066;border-radius:18px;overflow:hidden}
+.fake-content{height:44px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;color:#567B90;font-size:11px;border-bottom:1px solid #1D394A;background:linear-gradient(180deg, #07131A, #0A1922)}
+.tabbar{width:360px;height:64px;background:#07131A;display:grid;grid-template-columns:repeat(6, 60px);padding:0}
+.tabbar.flex{display:flex;justify-content:space-between;padding:0 4px}
+.tabbar.flex .tab{flex:1;min-width:0}
+.tabbar.flex .tab.wide{flex:1.35}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7EA5BA;font-family:B5;font-size:10px;position:relative;padding-top:6px;white-space:nowrap}
+.tab.on{color:#38BDF8;font-family:B6}
+.tab.guides{border-right:1px dashed rgba(126,165,186,0.16)}
+.tab.guides:last-child{border-right:none}
+.tab.f9{font-size:9px}
+.tab.f85{font-size:8.5px}
+.tab.cond{font-family:BC5;font-size:11px;letter-spacing:0.1px}
+.tab.cond.on{font-family:BC6}
+.ind{position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:3px;border-bottom-left-radius:2px;border-bottom-right-radius:2px;background:#38BDF8}
+.note{font-size:11.5px;color:#C8E3F2;background:#07131A;border:1px solid #1D394A;border-radius:10px;padding:8px 10px;line-height:1.4}
+</style>
+</head>
+<body>
+  <h1>117 · Testando "Configuração" na barra inferior de 6 abas (largura real: 360 dp)</h1>
+  <p class="intro">Em 360 dp divididos por 6 abas iguais, cada aba tem exatamente <strong>60 dp</strong> de largura (linhas pontilhadas abaixo mostram os limites reais de cada coluna). Veja como <strong>Configuração</strong> se comporta em cada alternativa:</p>
+
+  <div class="grid" id="grid"></div>
+
+<script>
+const icons = {
+  lifter: '<path d="M2 7h20"/><rect x="4" y="4" width="2.4" height="6" rx="1"/><rect x="17.6" y="4" width="2.4" height="6" rx="1"/><circle cx="12" cy="11.5" r="2.2"/><path d="M8.5 7v4.5a3.5 3.5 0 0 0 7 0V7"/><path d="M7.5 20a4.5 4.5 0 0 1 9 0"/>',
+  calendar: '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>',
+  routines: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  dumbbell: '<path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  gear: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+};
+
+function ico(paths) {
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+}
+
+const cases = [
+  {
+    ref: true,
+    title: 'Atual · "Ajustes" (Barlow 10 pt)',
+    tag: 'Atual',
+    desc: 'Como está agora no emulador: todas as 6 abas em Barlow 10 pt com boa folga lateral em 60 dp.',
+    lastLabel: 'Ajustes',
+    cls: '',
+    barCls: '',
+    note: 'Folga confortável em todas as colunas (nenhuma palavra encosta na vizinha).',
+  },
+  {
+    title: 'Opção 1 · "Configuração" (Barlow 10 pt igual)',
+    tag: 'Estoura 60 dp',
+    warn: true,
+    desc: 'Mesma fonte Barlow 10 pt das outras abas — "Configuração" mede ~61 px, então encosta na borda direita e quase cola em "Análises".',
+    lastLabel: 'Configuração',
+    cls: '',
+    barCls: '',
+    note: 'No Android real com 60 dp fixos e numberOfLines=1, "Configuração" em 10 pt tende a truncar ("Configuraç…") ou colar em "Análises".',
+  },
+  {
+    title: 'Opção 2 · "Configuração" (Barlow Condensed 11 pt)',
+    tag: 'Cabe inteiro!',
+    desc: 'Usa Barlow Condensed (a mesma fonte dos títulos do app) nas 6 abas — texto maior na vertical (11 pt) e mais estreito na horizontal.',
+    lastLabel: 'Configuração',
+    cls: 'cond',
+    barCls: '',
+    note: '"Configuração" cabe inteiro dentro dos 60 dp com folga! Bônus: até "Exercícios" ou "Exerc." respira super bem.',
+  },
+  {
+    title: 'Opção 3 · "Config." (Barlow 10 pt, padrão de "Exerc.")',
+    tag: 'Simétrico',
+    desc: 'Mantém exatamente a fonte Barlow 10 pt atual e abrevia "Config." no mesmo estilo de "Exerc.".',
+    lastLabel: 'Config.',
+    cls: '',
+    barCls: '',
+    note: 'Mesma fonte e peso visual de hoje, com respiro amplo e sem reduzir o tamanho da letra.',
+  },
+  {
+    title: 'Opção 4 · "Configuração" (Barlow 8.5 pt nas 6 abas)',
+    tag: 'Fonte pequena',
+    warn: true,
+    desc: 'Mantém Barlow normal, mas reduz o tamanho da letra para 8.5 pt para caber dentro de 60 dp sem truncar.',
+    lastLabel: 'Configuração',
+    cls: 'f85',
+    barCls: '',
+    note: 'Cabe sem cortar, mas fica bem pequeno para leitura rápida durante o treino.',
+  },
+  {
+    title: 'Opção 5 · "Configuração" (Barlow 9.5 pt + coluna mais larga)',
+    tag: 'Flex proporcional',
+    desc: 'Dá ~72 dp para a aba "Configuração" (tirando um pouco da sobra das outras 5) com Barlow 9.5 pt.',
+    lastLabel: 'Configuração',
+    cls: 'f9',
+    barCls: 'flex',
+    wideLast: true,
+    note: 'Cabe inteiro em Barlow normal sem truncar, apenas deixando o espaçamento entre os ícones levemente assimétrico no canto direito.',
+  },
+];
+
+const grid = document.getElementById('grid');
+for (const c of cases) {
+  grid.innerHTML += `
+    <div class="card ${c.ref ? 'ref' : ''}">
+      <div class="ct"><span>${c.title}</span><span class="tag ${c.warn ? 'warn' : ''}">${c.tag}</span></div>
+      <div class="cs">${c.desc}</div>
+      <div class="phone-slice">
+        <div class="fake-content"><span>Largura real da tela: 360 dp</span><span>6 abas</span></div>
+        <div class="tabbar ${c.barCls}">
+          <div class="tab guides ${c.cls}">${ico(icons.lifter)}Treinos</div>
+          <div class="tab guides ${c.cls}">${ico(icons.calendar)}Agenda</div>
+          <div class="tab guides ${c.cls}">${ico(icons.routines)}Fichas</div>
+          <div class="tab guides ${c.cls}">${ico(icons.dumbbell)}Exerc.</div>
+          <div class="tab guides ${c.cls}">${ico(icons.chart)}Análises</div>
+          <div class="tab guides on ${c.cls} ${c.wideLast ? 'wide' : ''}"><div class="ind"></div>${ico(icons.gear)}${c.lastLabel}</div>
+        </div>
+      </div>
+      <div class="note">${c.note}</div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>

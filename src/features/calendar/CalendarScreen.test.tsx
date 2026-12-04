@@ -316,7 +316,8 @@ describe('CalendarScreen', () => {
 
     await fireEvent.press(row('2026-11-30'));
     expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Próximo dia' }));
     expect(screen.getByText('terça, 1 de dezembro')).toBeOnTheScreen();

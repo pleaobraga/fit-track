@@ -6,8 +6,9 @@ import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { SetDraft } from '@/domain/routines/types';
 import { workoutTitle } from '@/domain/workouts/titles';
 import { useDb } from '@/db/DbProvider';
-import { setExerciseLoadType } from '@/db/repositories/exercises';
+import { setExerciseLoadType, setExerciseMeasure } from '@/db/repositories/exercises';
 import type { LoadType } from '@/domain/loadType';
+import type { Measure } from '@/domain/measure';
 import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
@@ -15,7 +16,7 @@ import { AppText } from '@/ui/AppText';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon } from '@/ui/Icon';
 import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
-import { OptionSheet } from '@/ui/OptionSheet';
+import { OptionSheet, type Option } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
 import { TopBar } from '@/ui/TopBar';
@@ -28,6 +29,11 @@ const PLANNED_REPS_HINT =
   'Carga e repetições previstas são opcionais: servem de ponto de partida no primeiro treino.';
 const PLANNED_TIME_HINT =
   'Carga e tempo previstos são opcionais: servem de ponto de partida no primeiro treino.';
+
+const MEASURE_OPTIONS: Option<Measure>[] = [
+  { value: 'reps', label: 'Repetições', icon: 'repeat' },
+  { value: 'time', label: 'Tempo', icon: 'clock' },
+];
 
 /** "Aquecimento 1", "Trabalho 1", "Trabalho 2": each kind is numbered on its own. */
 function setLabels(sets: SetDraft[]): string[] {
@@ -64,6 +70,7 @@ export default function PlannedSetsScreen() {
   const db = useDb();
   const attempt = useAttempt(PLANNED_SETS_SCREEN);
   const [loadTypeOpen, setLoadTypeOpen] = useState(false);
+  const [measureOpen, setMeasureOpen] = useState(false);
 
   // Going back is asked for once, however many times the screen renders on its way out.
   const leaving = useRef(false);
@@ -99,6 +106,15 @@ export default function PlannedSetsScreen() {
     if (stored) editor.setLoadType(exercise.exerciseId, next);
   };
 
+  const chooseMeasure = (next: Measure) => {
+    setMeasureOpen(false);
+    if (next === measure) return;
+    const stored = attempt('trocar a medida', () =>
+      setExerciseMeasure(db, exercise.exerciseId, next),
+    );
+    if (stored) editor.setMeasure(exercise.exerciseId, next);
+  };
+
   return (
     <Screen>
       <TopBar
@@ -122,6 +138,7 @@ export default function PlannedSetsScreen() {
             measure={measure}
             loadType={loadType}
             onPressLoadType={() => setLoadTypeOpen(true)}
+            onPressMeasure={() => setMeasureOpen(true)}
           />
         </View>
         <ScrollView
@@ -179,6 +196,16 @@ export default function PlannedSetsScreen() {
         value={loadType}
         onSelect={chooseLoadType}
         onClose={() => setLoadTypeOpen(false)}
+      />
+
+      <OptionSheet
+        visible={measureOpen}
+        title="Como se mede"
+        subtitle="Como você registra as séries deste exercício."
+        options={MEASURE_OPTIONS}
+        value={measure}
+        onSelect={chooseMeasure}
+        onClose={() => setMeasureOpen(false)}
       />
     </Screen>
   );

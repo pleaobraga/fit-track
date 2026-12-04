@@ -13,7 +13,7 @@ import { getActiveWorkout } from '@/db/repositories/workouts';
 import { formatDayMonth, formatTime, weekdayName } from '@/domain/dates';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { workoutShortTitle } from '@/domain/workouts/titles';
+import { workoutShortTitle, workoutTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import type { Db } from '@/db/types';
 import { reportError } from '@/errors/reportError';
@@ -26,6 +26,7 @@ import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
 import { OptionSheet, type Option } from '@/ui/OptionSheet';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
@@ -200,9 +201,7 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
         <View style={styles.panel}>
           <View style={styles.panelBody}>
             <View style={styles.titleRow}>
-              <AppText variant="title" numberOfLines={2} style={styles.title}>
-                {workoutShortTitle(workout)}
-              </AppText>
+              <RoutineTitle title={workoutTitle(workout)} style={styles.title} />
               {completed ? (
                 <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
                   <Icon name="check" size={12} color={colors.up} />

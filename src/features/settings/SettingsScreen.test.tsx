@@ -11,13 +11,9 @@ import appConfig from '../../../app.json';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
 
-const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack }) }));
-
 const setStringAsync = jest.mocked(Clipboard.setStringAsync);
 
 beforeEach(() => {
-  mockBack.mockReset();
   setStringAsync.mockReset();
   setStringAsync.mockResolvedValue(true);
 });
@@ -241,9 +237,9 @@ describe('SettingsScreen', () => {
     expect(screen.getByTestId('screen-safe-area')).toHaveStyle({ backgroundColor: '#000000' });
   });
 
-  it('goes back', async () => {
+  it('renders as a tab with its title and no back button', async () => {
     await renderWithProviders(<SettingsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Configurações')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeOnTheScreen();
   });
 });

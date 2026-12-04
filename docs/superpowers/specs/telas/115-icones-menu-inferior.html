@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>115 · Menu inferior — Treinos + Exerc. (haltere) + Ajustes</title>
+<style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+@font-face{font-family:B6R;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1180px}
+h1{font-family:B6R;font-size:19px;margin:0 0 6px}
+.intro{color:#9BB1C2;font-size:13.5px;margin:0 0 20px;line-height:1.45;max-width:1100px}
+.section-lbl{font-family:B6R;font-size:11.5px;text-transform:uppercase;letter-spacing:0.7px;color:#7EA5BA;margin:18px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(3, 360px);gap:24px;justify-content:center}
+.card{background:#0A1922;border:1px solid #1D394A;border-radius:16px;padding:14px 12px 12px;display:flex;flex-direction:column;gap:10px;width:360px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ct{font-family:B6R;font-size:14.5px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12px;line-height:1.35}
+.zoom{width:40px;height:40px;border-radius:11px;background:#0E3145;border:1px solid #38BDF8;display:flex;align-items:center;justify-content:center;color:#38BDF8;flex-shrink:0}
+.bar-wrap{background:#07131A;border:1px solid #2B5066;border-radius:14px;overflow:hidden}
+.tabbar{width:334px;height:62px;background:#07131A;display:grid;grid-template-columns:repeat(6, 1fr);padding:0 2px 4px;margin:0 auto}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7EA5BA;font-family:B5;font-size:10px;position:relative;padding-top:6px}
+.tab.on{color:#38BDF8;font-family:B6R}
+.ind{position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:3px;border-bottom-left-radius:2px;border-bottom-right-radius:2px;background:#38BDF8}
+.before-row{display:flex;gap:24px;align-items:stretch;justify-content:center;margin-bottom:8px}
+.before-card{background:#0A1922;border:1px dashed #2B5066;border-radius:16px;padding:12px;width:552px;display:flex;flex-direction:column;gap:8px}
+.mini-pair{display:flex;gap:12px;align-items:center}
+.pill-opt{flex:1;background:#07131A;border:1px solid #1D394A;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+</style>
+</head>
+<body>
+  <h1>115 · Menu inferior — Treinos + Exerc. (haltere) + Ajustes (360 dp)</h1>
+  <p class="intro">A 1ª aba passa a se chamar <strong>Treinos</strong> e o ícone de haltere (<code>Dumbbell</code>) passa para a 4ª aba <strong>Exerc.</strong> (no lugar do disco antigo). Escolha abaixo qual ícone real da biblioteca Lucide fica melhor para <strong>Treinos</strong> — e, se quiser, qual ícone prefere em <strong>Ajustes</strong>.</p>
+
+  <div class="before-row">
+    <div class="before-card">
+      <div class="ct" style="color:#9BB1C2">Antes (como estava em 113)</div>
+      <div class="cs">Haltere em <em>Hoje</em> e disco (<code>Disc</code>) em <em>Exerc.</em></div>
+      <div class="bar-wrap">
+        <div class="tabbar" style="width:360px">
+          <div class="tab on"><div class="ind"></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/></svg>Hoje</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>Agenda</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Fichas</div>
+          <div class="tab" style="color:#FB7185"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/></svg>Exerc.</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>Análises</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>Ajustes</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="before-card">
+      <div class="ct">Ícone da aba Ajustes (bônus)</div>
+      <div class="cs">O app hoje usa <code>Settings2</code> (sliders), mas também temos a engrenagem clássica <code>Settings</code>.</div>
+      <div class="mini-pair">
+        <div class="pill-opt">
+          <div class="zoom" style="width:36px;height:36px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <div><div class="ct" style="font-size:13px">A · Engrenagem</div><div class="cs"><code>Settings</code> (clássica)</div></div>
+        </div>
+        <div class="pill-opt">
+          <div class="zoom" style="width:36px;height:36px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></div>
+          <div><div class="ct" style="font-size:13px">B · Sliders</div><div class="cs"><code>Settings2</code> (atual)</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-lbl">Opções para o ícone da 1ª aba ("Treinos") — com o haltere movido para "Exerc."</div>
+  <div class="grid" id="grid"></div>
+
+<script>
+const shared = {
+  calendar: '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>',
+  routines: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  dumbbell: '<path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  gear: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+};
+
+const options = [
+  {
+    title: 'Opção 1 · Bíceps (BicepsFlexed)',
+    desc: 'Direto ao ponto para musculação e treino de força; conversa muito bem com o haltere em Exerc.',
+    svg: '<path d="M12.409 13.017A5 5 0 0 1 22 15c0 3.866-4 7-9 7-4.077 0-8.153-.82-10.371-2.462-.426-.316-.631-.832-.62-1.362C2.118 12.723 2.627 2 10 2a3 3 0 0 1 3 3 2 2 0 0 1-2 2c-1.105 0-1.64-.444-2-1"/><path d="M15 14a5 5 0 0 0-7.584 2"/><path d="M9.964 6.825C8.019 7.977 9.5 13 8 15"/>',
+  },
+  {
+    title: 'Opção 2 · Chama (Flame)',
+    desc: 'Energia, constância e treino ativo — muito usado em apps de treino.',
+    svg: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+  },
+  {
+    title: 'Opção 3 · Play (CirclePlay)',
+    desc: 'Remete direto à ação principal da aba: iniciar ou continuar o treino.',
+    svg: '<path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/><circle cx="12" cy="12" r="10"/>',
+  },
+  {
+    title: 'Opção 4 · Raio (Zap)',
+    desc: 'Limpo, leve e esportivo — passa sensação de energia e execução rápida.',
+    svg: '<path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/>',
+  },
+  {
+    title: 'Opção 5 · Atividade (Activity)',
+    desc: 'Clássico de atividade física / esforço, traço bem geométrico e nítido em 20 dp.',
+    svg: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+  },
+  {
+    title: 'Opção 6 · Casa (House)',
+    desc: 'Clássico de tela inicial (onde começa o treino do dia e o resumo de hoje).',
+    svg: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  },
+];
+
+function icon(paths, size = 20) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+}
+
+const grid = document.getElementById('grid');
+for (const o of options) {
+  grid.innerHTML += `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="ct">${o.title}</div>
+          <div class="cs" style="margin-top:3px">${o.desc}</div>
+        </div>
+        <div class="zoom">${icon(o.svg, 22)}</div>
+      </div>
+      <div class="bar-wrap">
+        <div class="tabbar">
+          <div class="tab on"><div class="ind"></div>${icon(o.svg)}Treinos</div>
+          <div class="tab">${icon(shared.calendar)}Agenda</div>
+          <div class="tab">${icon(shared.routines)}Fichas</div>
+          <div class="tab" style="color:#C8E3F2">${icon(shared.dumbbell)}Exerc.</div>
+          <div class="tab">${icon(shared.chart)}Análises</div>
+          <div class="tab">${icon(shared.gear)}Ajustes</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>

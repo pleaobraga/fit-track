@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>120 · Tela do exercício — Subir SetCard para "Remover série" não cortar</title>
+<style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 20px 36px;width:1180px}
+h1{font-family:B6;font-size:19px;margin:0 0 6px}
+.intro{color:#9BB1C2;font-size:13.5px;margin:0 0 22px;line-height:1.45;max-width:1120px}
+.grid{display:grid;grid-template-columns:repeat(3, 360px);gap:24px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:10px;width:360px}
+.ct{font-family:B6;font-size:15.5px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.4;min-height:48px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #2B5066;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 16px 40px rgba(0,0,0,0.45)}
+.status{height:24px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#7EA5BA;font-family:B5;flex-shrink:0}
+.content{flex:1;padding:6px 16px 0;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.topbar{height:44px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.pill-btn{height:42px;padding:0 13px;border-radius:12px;background:#10232E;border:1px solid #1D394A;display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-family:B5;color:#F0F9FF}
+.name-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;min-height:42px;flex-shrink:0}
+.ex-name{font-family:BC6;font-size:30px;line-height:34px;color:#F0F9FF}
+.dots{width:42px;height:42px;border-radius:12px;background:#10232E;border:1px solid #2B5066;display:flex;align-items:center;justify-content:center;color:#F0F9FF;font-size:18px;letter-spacing:2px}
+.subline{display:flex;align-items:center;gap:10px;margin-top:4px;flex-shrink:0}
+.gtag{padding:3px 9px;border-radius:8px;background:#0A1922;border:1px solid #1D394A;font-size:12px;color:#C8E3F2}
+.scnt{font-size:12.5px;color:#C8E3F2}
+.pbar{display:flex;gap:6px;margin-top:8px;flex-shrink:0}
+.pcol{width:76px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pbox{width:64px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center}
+.pbox.cur{background:#2E250B;border:1.5px solid #F2B824}
+.plbl{font-size:11px;font-family:B6;color:#F2B824}
+.plbl.muted{color:#7EA5BA;font-family:B5}
+.ptbl{width:100%;border:1px solid #1D394A;border-radius:8px;overflow:hidden;font-size:11px}
+.ptbl-h{display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:3px 0;background:#0A1922;color:#7EA5BA;font-family:B5;border-bottom:1px solid #1D394A}
+.ptbl-h.cur{color:#F2B824;font-family:B6}
+.ptbl-v{display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:4px 0;color:#F0F9FF;font-family:B6;background:#07131A}
+.ptbl-v.muted{color:#567B90;font-family:B4}
+.gap-badge{align-self:center;font-size:10px;font-family:B6;padding:1px 7px;border-radius:999px;background:#28131B;border:1px solid #FB7185;color:#FB7185}
+.gap-badge.ok{background:#0F332B;border-color:#4ADE80;color:#4ADE80}
+.setcard{background:#10232E;border:1px solid #1D394A;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;flex-shrink:0}
+.setcard.tight{padding:12px 14px 8px;gap:10px}
+.sc-head{display:flex;align-items:center;gap:12px}
+.sc-ord{font-family:B6;font-size:16.5px;color:#F2B824;white-space:nowrap}
+.seg{flex:1;background:#0A1922;border:1px solid #1D394A;border-radius:10px;padding:3px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.seg-i{height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:#7EA5BA;font-family:B5}
+.seg-i.on{background:#193342;color:#F2B824;font-family:B6}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fbox{background:#0A1922;border:1px solid #1D394A;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.fbox-top{padding:8px 11px 9px;display:flex;flex-direction:column;align-items:center}
+.fbox-hdr{width:100%;display:flex;justify-content:space-between;font-size:10.5px;color:#7EA5BA;font-family:B5}
+.fnum{font-family:BC6;font-size:44px;line-height:48px;color:#F0F9FF;margin:2px 0}
+.fsub{font-size:11.5px;color:#7EA5BA}
+.fbox-foot{height:32px;border-top:1px solid #1D394A;display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;color:#C8E3F2;font-family:B5}
+.rem{height:38px;display:flex;align-items:center;justify-content:center;gap:7px;color:#FB7185;font-family:B6;font-size:13.5px}
+.rem-out{margin-top:10px;height:40px;border-radius:12px;border:1px solid #75293E;background:#28131B;display:flex;align-items:center;justify-content:center;gap:7px;color:#FB7185;font-family:B6;font-size:13px;flex-shrink:0}
+.foot{padding:10px 16px 14px;background:#07131A;flex-shrink:0}
+.fbtn{height:54px;border-radius:14px;background:#F2B824;opacity:0.4;color:#FFFFFF;font-family:B6;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
+.db{display:inline-flex;align-items:center;justify-content:center}
+.clip-line{position:absolute;bottom:0;left:0;right:0;height:2px;background:#FB7185}
+</style>
+</head>
+<body>
+  <h1>120 · Tela do exercício — Subir o cartão de Carga/Reps para "Remover série" caber inteiro (360 × 699 dp)</h1>
+  <p class="intro">No emulador real, o vão entre a tabela de halteres e o cartão de série somava <strong>32 dp</strong> (<code>bar.marginBottom: 20</code> + <code>card.marginTop: 12</code>), empurrando o botão <strong>✕ Remover série</strong> para baixo até cortar a borda inferior do cartão. Compare o <strong>Antes</strong> com duas soluções:</p>
+
+  <div class="grid" id="grid"></div>
+
+<script>
+function db(filled) {
+  const s = filled ? 'background:#F2B824' : 'border:1.8px solid #F2B824';
+  return `<div class="db">
+    <div style="width:5px;height:15px;border-radius:1.5px;${s}"></div><div style="width:1px"></div>
+    <div style="width:6.5px;height:21px;border-radius:2px;${s}"></div>
+    <div style="width:13px;height:3.4px;background:#F2B824"></div>
+    <div style="width:6.5px;height:21px;border-radius:2px;${s}"></div><div style="width:1px"></div>
+    <div style="width:5px;height:15px;border-radius:1.5px;${s}"></div>
+  </div>`;
+}
+function addDb() {
+  return `<div style="width:36px;height:22px;border:1.5px dashed #567B90;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#7EA5BA;font-size:14px">+</div>`;
+}
+
+const frames = [
+  {
+    title: 'Antes (como está hoje — corta no fim)',
+    desc: 'Vão de 32 dp abaixo da tabela: ao corrigir uma série já feita, "✕ Remover série" fica colado e a borda inferior do card some atrás do rodapé.',
+    gap: 32,
+    gapTxt: '32 dp de vão',
+    gapOk: false,
+    tight: false,
+    outside: false,
+    clipped: true,
+  },
+  {
+    title: 'Opção 1 · Sobe o card (10 dp) + Remover inteiro dentro',
+    desc: 'Aproxima o card da tabela (10 dp de vão) e ajusta o respiro interno no modo correção: o card inteiro com borda arredondada e "✕ Remover série" cabem com folga.',
+    gap: 10,
+    gapTxt: '10 dp de vão',
+    gapOk: true,
+    tight: true,
+    outside: false,
+    clipped: false,
+  },
+  {
+    title: 'Opção 2 · Sobe o card (10 dp) + pílula Remover fora do card',
+    desc: 'Mantém o card sempre na mesma altura compacta e coloca "✕ Remover série" numa pílula tátil vermelha discreta logo abaixo do card.',
+    gap: 10,
+    gapTxt: '10 dp de vão',
+    gapOk: true,
+    tight: false,
+    outside: true,
+    clipped: false,
+  },
+];
+
+const grid = document.getElementById('grid');
+for (const f of frames) {
+  grid.innerHTML += `
+    <div class="col">
+      <div class="ct">${f.title}</div>
+      <div class="cs">${f.desc}</div>
+      <div class="phone">
+        <div class="status"><span>11:22</span><span>5G · 92%</span></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="pill-btn">‹ Resumo do treino</div>
+            <div class="pill-btn"><span style="font-weight:700">❚❚</span> 01:10</div>
+          </div>
+          <div class="name-row">
+            <div class="ex-name">Mesa flexora</div>
+            <div class="dots">•••</div>
+          </div>
+          <div class="subline">
+            <span class="gtag">Posterior de coxa</span>
+            <span class="scnt">3 séries: <strong style="color:#F2B824">3 trab.</strong></span>
+          </div>
+          <div class="pbar">
+            <div class="pcol">
+              <div class="pbox cur">${db(true)}</div>
+              <div class="plbl">trab. 1</div>
+              <div class="ptbl"><div class="ptbl-h cur"><span>carga</span><span>reps</span></div><div class="ptbl-v"><span>42,6</span><span>12</span></div></div>
+            </div>
+            <div class="pcol">
+              <div class="pbox">${db(false)}</div>
+              <div class="plbl">trab. 2</div>
+              <div class="ptbl"><div class="ptbl-h"><span>carga</span><span>reps</span></div><div class="ptbl-v muted"><span>–</span><span>–</span></div></div>
+            </div>
+            <div class="pcol">
+              <div class="pbox">${db(false)}</div>
+              <div class="plbl">trab. 3</div>
+              <div class="ptbl"><div class="ptbl-h"><span>carga</span><span>reps</span></div><div class="ptbl-v muted"><span>–</span><span>–</span></div></div>
+            </div>
+            <div class="pcol" style="width:52px">
+              <div class="pbox" style="width:48px">${addDb()}</div>
+              <div class="plbl muted">série</div>
+            </div>
+          </div>
+
+          <div style="height:${f.gap}px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <span class="gap-badge ${f.gapOk ? 'ok' : ''}">${f.gapTxt}</span>
+          </div>
+
+          <div class="setcard ${f.tight ? 'tight' : ''}">
+            <div class="sc-head">
+              <div class="sc-ord">1ª série</div>
+              <div class="seg">
+                <div class="seg-i">Aquecimento</div>
+                <div class="seg-i on">Trabalho</div>
+              </div>
+            </div>
+            <div class="fields">
+              <div class="fbox">
+                <div class="fbox-top">
+                  <div class="fbox-hdr"><span>CARGA</span><span>kg</span></div>
+                  <div class="fnum">21,3</div>
+                  <div class="fsub"><strong style="color:#F2B824">42,6 kg</strong> no total</div>
+                </div>
+                <div class="fbox-foot">cada lado ⌄</div>
+              </div>
+              <div class="fbox">
+                <div class="fbox-top">
+                  <div class="fbox-hdr"><span>REPS</span><span>reps</span></div>
+                  <div class="fnum">12</div>
+                  <div class="fsub">repetições</div>
+                </div>
+                <div class="fbox-foot">reps ⌄</div>
+              </div>
+            </div>
+            ${!f.outside ? '<div class="rem">✕ Remover série</div>' : ''}
+          </div>
+          ${f.outside ? '<div class="rem-out">✕ Remover série</div>' : ''}
+          ${f.clipped ? '<div class="clip-line"></div>' : ''}
+        </div>
+        <div class="foot">
+          <div class="fbtn">✓ Salvar correção</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>

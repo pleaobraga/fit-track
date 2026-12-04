@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>113 · Acesso às Configurações em todas as abas</title>
+<style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 20px 36px;width:1180px}
+h1{font-family:B6;font-size:19px;margin:0 0 6px}
+.intro{color:#9BB1C2;font-size:13.5px;margin:0 0 22px;line-height:1.45;max-width:1120px}
+.grid{display:grid;grid-template-columns:repeat(3, 360px);gap:24px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:10px;width:360px}
+.ct{font-family:B6;font-size:16px;color:#F0F9FF;display:flex;align-items:center;gap:8px}
+.badge{background:#0E3145;border:1px solid #38BDF8;color:#38BDF8;border-radius:999px;padding:2px 8px;font-size:11px;font-family:B6}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.4;min-height:54px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #2B5066;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 16px 40px rgba(0,0,0,0.45)}
+.status{height:24px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#7EA5BA;font-family:B5;flex-shrink:0}
+.appbar{height:44px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1D394A;background:#0A1922;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-icon{width:24px;height:24px;border-radius:7px;background:#0E3145;border:1px solid #2B5066;display:flex;align-items:center;justify-content:center}
+.brand-name{font-family:BC6;font-size:17px;letter-spacing:0.4px;color:#F0F9FF}
+.body{flex:1;padding:0 16px 12px;display:flex;flex-direction:column;overflow:hidden}
+.header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 0 12px}
+.header.compact{padding:12px 0 10px}
+.title{font-family:BC6;font-size:32px;line-height:36px;color:#F0F9FF;letter-spacing:0.2px}
+.header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.hbtn{height:40px;padding:0 13px;border-radius:11px;background:#0284C7;color:#FFFFFF;font-family:B6;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.gear{width:40px;height:40px;border-radius:11px;background:#10232E;border:1px solid #1D394A;display:inline-flex;align-items:center;justify-content:center;color:#C8E3F2;flex-shrink:0}
+.gear.sm{width:34px;height:34px;border-radius:9px;background:#10232E;border:1px solid #2B5066}
+.gear.hl{border-color:#38BDF8;background:#0E3145;color:#38BDF8}
+.rcard{background:#10232E;border:1px solid #1D394A;border-radius:16px;overflow:hidden;margin-bottom:12px}
+.rcard-top{padding:13px 14px 11px;display:flex;flex-direction:column;gap:9px}
+.rcard-head{display:flex;align-items:center;gap:11px}
+.rtile{width:36px;height:36px;border-radius:10px;background:#0A1922;border:1px solid #1D394A;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rname{font-family:B6;font-size:16px;color:#F0F9FF}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.vchip{padding:2px 8px;border-radius:6px;background:#0E3145;border:1px solid #1E6B94;color:#38BDF8;font-family:B6;font-size:11.5px}
+.gtag{padding:3px 8px;border-radius:7px;background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;font-family:B5;font-size:11.5px}
+.rfoot{padding:9px 14px;background:#0A1922;border-top:1px solid #1D394A;display:flex;align-items:center;gap:7px;font-size:12.5px;color:#C8E3F2}
+.preview-box{margin-top:auto;background:#0A1922;border:1px dashed #2B5066;border-radius:14px;padding:10px 11px;display:flex;flex-direction:column;gap:8px}
+.preview-label{font-family:B6;font-size:10.5px;letter-spacing:0.6px;text-transform:uppercase;color:#7EA5BA}
+.mini-hdr{display:flex;align-items:center;justify-content:space-between;background:#07131A;border:1px solid #1D394A;border-radius:10px;padding:6px 10px}
+.mini-title{font-family:BC6;font-size:18px;color:#F0F9FF}
+.mini-sub{font-size:10.5px;color:#7EA5BA}
+.mini-hbtn{height:28px;padding:0 9px;border-radius:8px;background:#0284C7;color:#FFFFFF;font-family:B6;font-size:11px;display:inline-flex;align-items:center;gap:4px}
+.mini-gear{width:28px;height:28px;border-radius:8px;background:#0E3145;border:1px solid #38BDF8;display:inline-flex;align-items:center;justify-content:center;color:#38BDF8}
+.tabbar{height:64px;background:#07131A;border-top:1px solid #1D394A;display:grid;flex-shrink:0;padding:6px 2px 8px}
+.tabbar.t5{grid-template-columns:repeat(5, 1fr)}
+.tabbar.t6{grid-template-columns:repeat(6, 1fr)}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7EA5BA;font-family:B5;font-size:11px}
+.tabbar.t6 .tab{font-size:9.8px;gap:3px}
+.tab.on{color:#38BDF8;font-family:B6}
+.tab.hl{color:#38BDF8;background:#0E3145;border:1px solid #38BDF8;border-radius:10px;margin:0 2px;font-family:B6}
+.notes{margin-top:6px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:#C8E3F2;background:#0A1922;border:1px solid #1D394A;border-radius:12px;padding:10px 12px}
+.pro{color:#4ADE80}
+.con{color:#FB7185}
+</style>
+</head>
+<body>
+  <h1>113 · Acesso às Configurações em todas as abas (360 × 699 dp)</h1>
+  <p class="intro">Hoje a engrenagem de Configurações só aparece na aba <strong>Hoje</strong>. Abaixo estão 3 caminhos para deixá-la acessível de qualquer aba — mostrando a tela <strong>Fichas</strong> (o caso mais apertado, pois já tem o botão <code>+ Nova ficha</code>) e como ficam os demais topos.</p>
+
+  <div class="grid">
+    <!-- OPÇÃO 1 -->
+    <div class="col">
+      <div class="ct">Opção 1 · Engrenagem ⚙ em todas as abas</div>
+      <div class="cs">O mesmo botão tátil <strong>⚙</strong> no canto superior direito das 5 abas. Em <em>Fichas</em> e <em>Exercícios</em>, o botão <code>+ Nova</code> / <code>+ Novo</code> fica logo à esquerda dele.</div>
+
+      <div class="phone">
+        <div class="status"><span>10:40</span><span>5G · 92%</span></div>
+        <div class="body">
+          <div class="header">
+            <div class="title">Fichas</div>
+            <div class="header-actions">
+              <div class="hbtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                Nova ficha
+              </div>
+              <div class="gear hl">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="rcard">
+            <div class="rcard-top">
+              <div class="rcard-head">
+                <div class="rtile">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                </div>
+                <div class="rname">Ficha A</div>
+              </div>
+              <div class="chips"><span class="vchip">A1</span><span class="vchip">A2</span></div>
+              <div class="chips"><span class="gtag">Peito</span><span class="gtag">Ombro</span><span class="gtag">Tríceps</span></div>
+            </div>
+            <div class="rfoot">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              Seg, qua e sex
+            </div>
+          </div>
+
+          <div class="rcard">
+            <div class="rcard-top">
+              <div class="rcard-head">
+                <div class="rtile">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                </div>
+                <div class="rname">Ficha B</div>
+              </div>
+              <div class="chips"><span class="vchip">B1</span><span class="vchip">B2</span></div>
+              <div class="chips"><span class="gtag">Costas</span><span class="gtag">Bíceps</span></div>
+            </div>
+            <div class="rfoot">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              A cada 3 dias
+            </div>
+          </div>
+
+          <div class="preview-box">
+            <div class="preview-label">Topos das outras abas</div>
+            <div class="mini-hdr">
+              <span class="mini-title">Calendário</span>
+              <div class="mini-gear"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+            </div>
+            <div class="mini-hdr">
+              <span class="mini-title">Exercícios</span>
+              <div style="display:flex;gap:6px;align-items:center">
+                <div class="mini-hbtn">+ Novo</div>
+                <div class="mini-gear"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+              </div>
+            </div>
+            <div class="mini-hdr">
+              <span class="mini-title">Análises</span>
+              <div class="mini-gear"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar t5">
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Hoje</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendário</div>
+          <div class="tab on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Fichas</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Exercícios</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M7 16v-5M12 16V8M17 16v-8"/></svg>Análises</div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <div><span class="pro">+</span> Barra inferior segue folgada (5 abas, 72 dp cada).</div>
+        <div><span class="pro">+</span> Não gasta altura extra no topo; 1 toque em qualquer aba.</div>
+        <div><span class="con">−</span> Em Fichas e Exercícios divide o canto com o botão <code>+</code>.</div>
+      </div>
+    </div>
+
+    <!-- OPÇÃO 2 -->
+    <div class="col">
+      <div class="ct">Opção 2 · Barra fixa do app no topo</div>
+      <div class="cs">Uma faixa fina fixa no alto das 5 abas (<strong>Fit Track</strong> à esquerda + <strong>⚙</strong> à direita). Cada tela mantém o próprio cabeçalho intacto abaixo dela.</div>
+
+      <div class="phone">
+        <div class="status" style="background:#0A1922"><span>10:40</span><span>5G · 92%</span></div>
+        <div class="appbar">
+          <div class="brand">
+            <div class="brand-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>
+            </div>
+            <span class="brand-name">Fit Track</span>
+          </div>
+          <div class="gear sm hl">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </div>
+        </div>
+        <div class="body">
+          <div class="header compact">
+            <div class="title">Fichas</div>
+            <div class="header-actions">
+              <div class="hbtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                Nova ficha
+              </div>
+            </div>
+          </div>
+
+          <div class="rcard">
+            <div class="rcard-top">
+              <div class="rcard-head">
+                <div class="rtile">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                </div>
+                <div class="rname">Ficha A</div>
+              </div>
+              <div class="chips"><span class="vchip">A1</span><span class="vchip">A2</span></div>
+              <div class="chips"><span class="gtag">Peito</span><span class="gtag">Ombro</span><span class="gtag">Tríceps</span></div>
+            </div>
+            <div class="rfoot">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              Seg, qua e sex
+            </div>
+          </div>
+
+          <div class="rcard">
+            <div class="rcard-top">
+              <div class="rcard-head">
+                <div class="rtile">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                </div>
+                <div class="rname">Ficha B</div>
+              </div>
+              <div class="chips"><span class="vchip">B1</span><span class="vchip">B2</span></div>
+              <div class="chips"><span class="gtag">Costas</span><span class="gtag">Bíceps</span></div>
+            </div>
+            <div class="rfoot">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              A cada 3 dias
+            </div>
+          </div>
+
+          <div class="preview-box">
+            <div class="preview-label">Cabeçalhos ficam livres abaixo da barra</div>
+            <div class="mini-hdr">
+              <div>
+                <div class="mini-title">Hoje</div>
+                <div class="mini-sub">sexta, 4 de dezembro</div>
+              </div>
+              <span style="font-size:11px;color:#7EA5BA">sem ⚙ duplicado</span>
+            </div>
+            <div class="mini-hdr">
+              <span class="mini-title">Exercícios</span>
+              <div class="mini-hbtn">+ Novo</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar t5">
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Hoje</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Calendário</div>
+          <div class="tab on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Fichas</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Exercícios</div>
+          <div class="tab"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M7 16v-5M12 16V8M17 16v-8"/></svg>Análises</div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <div><span class="pro">+</span> ⚙ fica sempre no mesmo lugar e nunca disputa espaço com <code>+ Nova ficha</code>.</div>
+        <div><span class="pro">+</span> Barra inferior segue folgada (5 abas).</div>
+        <div><span class="con">−</span> Ocupa ~44 dp de altura vertical no topo das 5 telas.</div>
+      </div>
+    </div>
+
+    <!-- OPÇÃO 3 -->
+    <div class="col">
+      <div class="ct">Opção 3 · 6ª aba "Ajustes" no rodapé</div>
+      <div class="cs">Remove a engrenagem do topo de <em>Hoje</em> e coloca <strong>Ajustes</strong> direto na barra inferior (6 abas em 360 dp = 60 dp cada).</div>
+
+      <div class="phone">
+        <div class="status"><span>10:40</span><span>5G · 92%</span></div>
+        <div class="body">
+          <div class="header">
+            <div class="title">Fichas</div>
+            <div class="header-actions">
+              <div class="hbtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                Nova ficha
+              </div>
+            </div>
+          </div>
+
+          <div class="rcard">
+            <div class="rcard-top">
+              <div class="rcard-head">
+                <div class="rtile">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                </div>
+                <div class="rname">Ficha A</div>
+              </div>
+              <div class="chips"><span class="vchip">A1</span><span class="vchip">A2</span></div>
+              <div class="chips"><span class="gtag">Peito</span><span class="gtag">Ombro</span><span class="gtag">Tríceps</span></div>
+            </div>
+            <div class="rfoot">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              Seg, qua e sex
+            </div>
+          </div>
+
+          <div class="rcard">
+            <div class="rcard-top">
+              <div class="rcard-head">
+                <div class="rtile">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                </div>
+                <div class="rname">Ficha B</div>
+              </div>
+              <div class="chips"><span class="vchip">B1</span><span class="vchip">B2</span></div>
+              <div class="chips"><span class="gtag">Costas</span><span class="gtag">Bíceps</span></div>
+            </div>
+            <div class="rfoot">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              A cada 3 dias
+            </div>
+          </div>
+
+          <div class="preview-box">
+            <div class="preview-label">Topos ficam totalmente limpos</div>
+            <div class="mini-hdr">
+              <div>
+                <div class="mini-title">Hoje</div>
+                <div class="mini-sub">sexta, 4 de dezembro</div>
+              </div>
+              <span style="font-size:11px;color:#7EA5BA">sem botão no topo</span>
+            </div>
+            <div class="mini-hdr">
+              <span class="mini-title">Calendário</span>
+              <span style="font-size:11px;color:#7EA5BA">topo limpo</span>
+            </div>
+            <div class="mini-hdr">
+              <span class="mini-title">Análises</span>
+              <span style="font-size:11px;color:#7EA5BA">topo limpo</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar t6">
+          <div class="tab"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Hoje</div>
+          <div class="tab"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Agenda</div>
+          <div class="tab on"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Fichas</div>
+          <div class="tab"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Exerc.</div>
+          <div class="tab"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M7 16v-5M12 16V8M17 16v-8"/></svg>Análises</div>
+          <div class="tab hl"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Ajustes</div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <div><span class="pro">+</span> Alcance direto no polegar, 1 toque de qualquer lugar, topos limpos.</div>
+        <div><span class="con">−</span> 6 abas em 360 dp apertam a barra e obrigam a abreviar rótulos (<code>Agenda</code>, <code>Exerc.</code>).</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

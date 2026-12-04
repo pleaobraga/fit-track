@@ -35,15 +35,21 @@ export function Fact({
   const content = (
     <>
       <View style={styles.label}>
-        <Icon name={icon} size={13} color={iconColor ?? colors.textMuted} />
         <AppText variant="caption" color={colors.textMuted}>
           {label}
         </AppText>
         {onPress ? <Icon name="edit" size={11} color={colors.textMuted} /> : null}
       </View>
-      <AppText variant="number" numberOfLines={numberOfLines} style={well && styles.wellValue}>
-        {children}
-      </AppText>
+      <View style={styles.valueRow}>
+        <Icon name={icon} size={14} color={iconColor ?? colors.textMuted} />
+        <AppText
+          variant="number"
+          numberOfLines={numberOfLines}
+          style={[styles.valueText, well && styles.wellValue]}
+        >
+          {children}
+        </AppText>
+      </View>
     </>
   );
   if (!onPress) return <View style={[styles.fact, well && styles.well]}>{content}</View>;
@@ -65,7 +71,7 @@ export function Fact({
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    fact: { gap: 2 },
+    fact: { gap: 4 },
     touch: { minHeight: 44, justifyContent: 'center' },
     well: {
       flex: 1,
@@ -76,6 +82,8 @@ const createStyles = (colors: ColorPalette) =>
       borderColor: colors.line1,
       backgroundColor: colors.surface0,
     },
+    valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    valueText: { flexShrink: 1 },
     wellValue: { fontSize: 16, lineHeight: 20 },
     label: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     pressed: { opacity: 0.7 },

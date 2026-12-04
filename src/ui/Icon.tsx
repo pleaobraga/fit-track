@@ -36,7 +36,7 @@ import {
   Repeat,
   Scale,
   Search,
-  Settings2,
+  Settings,
   SkipForward,
   SlidersHorizontal,
   Smartphone,
@@ -53,8 +53,9 @@ import {
 import { useColors } from '@/theme/ThemeProvider';
 
 import { PauseIcon } from './PauseIcon';
+import { WeightlifterIcon } from './WeightlifterIcon';
 
-/** The glyphs drawn by lucide; `pause` is the one that is not (see `PauseIcon`). */
+/** The glyphs drawn by lucide; `pause` and `weightlifter` are custom SVGs. */
 const icons = {
   back: ChevronLeft,
   more: EllipsisVertical,
@@ -96,7 +97,7 @@ const icons = {
   'chart-line': ChartLine,
   list: List,
   download: Download,
-  settings: Settings2,
+  settings: Settings,
   // The workout screens: resume, stop, skip an exercise, elapsed time. (The pause icon is drawn by PauseIcon.)
   play: Play,
   stop: CircleStop,
@@ -122,7 +123,7 @@ const icons = {
   lock: Lock,
 } satisfies Record<string, LucideIcon>;
 
-export type IconName = keyof typeof icons | 'pause';
+export type IconName = keyof typeof icons | 'pause' | 'weightlifter';
 
 type Props = {
   name: IconName;
@@ -135,6 +136,9 @@ export function Icon({ name, size = 22, color, testID }: Props) {
   const colors = useColors();
   const resolvedColor = color ?? colors.text;
   if (name === 'pause') return <PauseIcon size={size} color={resolvedColor} testID={testID} />;
+  if (name === 'weightlifter') {
+    return <WeightlifterIcon size={size} color={resolvedColor} testID={testID} />;
+  }
   const Glyph = icons[name];
   return <Glyph size={size} color={resolvedColor} strokeWidth={1.8} testID={testID} />;
 }

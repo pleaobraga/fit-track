@@ -97,7 +97,8 @@ describe('WorkoutAnalysisScreen', () => {
     await renderAnalysis(db, id);
 
     expect(screen.getByText('Análise do treino')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('concluído')).toBeOnTheScreen();
     expect(screen.getByText('quinta, 26 de novembro')).toBeOnTheScreen();
     expect(screen.getByText('Duração')).toBeOnTheScreen();
@@ -121,7 +122,8 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByLabelText('Local: Smart Fit Centro')).toBeOnTheScreen();
     expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
     // The title stays the workout's, without the place.
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     await first.unmount();
 
     await renderAnalysis(db, plain);
@@ -205,7 +207,8 @@ describe('WorkoutAnalysisScreen', () => {
 
     await renderAnalysis(db, id);
 
-    expect(screen.getByText('Ficha B, variação B2')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha B')).toBeOnTheScreen();
+    expect(screen.getByText('B2')).toBeOnTheScreen();
     expect(screen.getByText('primeira vez da B2')).toBeOnTheScreen();
   });
 

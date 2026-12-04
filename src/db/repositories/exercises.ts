@@ -259,6 +259,27 @@ export function setExerciseLoadType(db: Db, exerciseId: string, loadType: LoadTy
   });
 }
 
+/**
+ * How the exercise's sets are measured from now on (repetitions or time). Mirrors
+ * `setExerciseLoadType`: only updates the exercise default, leaving planned numbers, routine
+ * versions and past sets untouched. Throws for an unknown exercise.
+ */
+export function setExerciseMeasure(db: Db, exerciseId: string, measure: Measure): void {
+  db.transaction((tx) => {
+    const existing = tx
+      .select({ measure: exercises.measure })
+      .from(exercises)
+      .where(eq(exercises.id, exerciseId))
+      .get();
+    if (!existing) throw new Error(`Exercise not found: ${exerciseId}`);
+    if (existing.measure === measure) return;
+    tx.update(exercises)
+      .set({ measure, updatedAt: Date.now() })
+      .where(eq(exercises.id, exerciseId))
+      .run();
+  });
+}
+
 function setArchivedAt(db: Db, id: string, archivedAt: number | null): void {
   db.transaction((tx) => {
     const existing = tx

@@ -111,10 +111,11 @@ describe('TodayScreen', () => {
     await renderWithProviders(<TodayScreen />, { db });
 
     const [first, second] = listStartOptions(db);
-    expect(screen.getByText('Hoje')).toBeOnTheScreen();
+    expect(screen.getByText('Treinos')).toBeOnTheScreen();
     expect(screen.getByText('segunda, 30 de novembro')).toBeOnTheScreen();
     expect(screen.getByText('Outras fichas')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('Ficha C')).toBeOnTheScreen();
     expect(
       screen.getByText(`cerca de ${formatMinutes(first?.estimatedSeconds ?? 0)}`),
@@ -141,9 +142,11 @@ describe('TodayScreen', () => {
     });
     await renderWithProviders(<TodayScreen />, { db });
 
-    expect(screen.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha B, variação B1')).toBeOnTheScreen();
-    expect(screen.queryByText(/variação Foco peito/)).not.toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('Foco peito')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha B')).toBeOnTheScreen();
+    expect(screen.getByText('B1')).toBeOnTheScreen();
+    expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
   });
 
   it('shows the variation that comes next after a workout was done', async () => {
@@ -152,8 +155,9 @@ describe('TodayScreen', () => {
     incompleteWorkout(db, routineId, startedAt - day);
     await renderWithProviders(<TodayScreen />, { db });
 
-    expect(screen.getByText('Ficha A, variação A2')).toBeOnTheScreen();
-    expect(screen.queryByText('Ficha A, variação A1')).not.toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A2')).toBeOnTheScreen();
+    expect(screen.queryByText('A1')).not.toBeOnTheScreen();
   });
 
   it('opens the review of a routine from its play button', async () => {
@@ -174,12 +178,10 @@ describe('TodayScreen', () => {
     });
   });
 
-  it('opens the settings from the button at the top', async () => {
+  it('leaves the top header clean without a settings button (settings is its own tab)', async () => {
     await renderWithProviders(<TodayScreen />, { db: seededDb() });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Configurações' }));
-
-    expect(mockPush).toHaveBeenCalledWith('/settings');
+    expect(screen.queryByRole('button', { name: 'Configurações' })).not.toBeOnTheScreen();
   });
 
   it('offers to create a routine when there is none', async () => {
@@ -203,8 +205,10 @@ describe('TodayScreen', () => {
     mockPush.mockReset();
 
     expect(screen.getByText('Em andamento')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
-    expect(screen.getByText('início 18:18, 26 min')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
+    expect(screen.getByText('26 min')).toBeOnTheScreen();
+    expect(screen.queryByText(/início/)).not.toBeOnTheScreen();
     expect(screen.getByText('Quadríceps')).toBeOnTheScreen();
     expect(screen.getByText('Costas')).toBeOnTheScreen();
     expect(screen.getByText('Bíceps')).toBeOnTheScreen();
@@ -275,12 +279,14 @@ describe('TodayScreen', () => {
 
     expect(screen.getByText('Feito hoje')).toBeOnTheScreen();
     const completed = within(screen.getByTestId(`workout-card-${done}`));
-    expect(completed.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(completed.getByText('Ficha A')).toBeOnTheScreen();
+    expect(completed.getByText('A1')).toBeOnTheScreen();
     expect(completed.getByText('17:38 a 17:50, 12 min')).toBeOnTheScreen();
     expect(completed.queryByText('não concluído')).not.toBeOnTheScreen();
 
     const incomplete = within(screen.getByTestId(`workout-card-${partial}`));
-    expect(incomplete.getByText('Ficha A, variação A2')).toBeOnTheScreen();
+    expect(incomplete.getByText('Ficha A')).toBeOnTheScreen();
+    expect(incomplete.getByText('A2')).toBeOnTheScreen();
     expect(incomplete.getByText('18:18 a 18:19, 1 min')).toBeOnTheScreen();
     expect(incomplete.getByText('não concluído')).toBeOnTheScreen();
     // The routines to start are still offered after a workout.
@@ -327,7 +333,7 @@ describe('TodayScreen', () => {
 
     const card = within(screen.getByTestId(`workout-card-${id}`));
     expect(card.getByLabelText('Local: Bluefit Savassi')).toBeOnTheScreen();
-    expect(card.getByText('início 18:18, 26 min')).toBeOnTheScreen();
+    expect(card.getByText('26 min')).toBeOnTheScreen();
   });
 
   it('shows no place line on any card when no workout has a place', async () => {
@@ -573,7 +579,8 @@ describe('TodayScreen with the planning', () => {
 
     expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
     const card = within(screen.getByTestId('planned-card'));
-    expect(card.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(card.getByText('Ficha A')).toBeOnTheScreen();
+    expect(card.getByText('A1')).toBeOnTheScreen();
     expect(card.getByText('4 exercícios')).toBeOnTheScreen();
     const option = listStartOptions(db)[0];
     expect(
@@ -637,7 +644,8 @@ describe('TodayScreen with the planning', () => {
     expect(toast.getByText('Desfazer')).toBeOnTheScreen();
     expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
     const card = within(screen.getByTestId('absence-card'));
-    expect(card.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(card.getByText('Ficha A')).toBeOnTheScreen();
+    expect(card.getByText('A1')).toBeOnTheScreen();
     expect(card.getByText('não fui hoje')).toBeOnTheScreen();
     expect(screen.queryByTestId('planned-card')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Não fui hoje' })).not.toBeOnTheScreen();

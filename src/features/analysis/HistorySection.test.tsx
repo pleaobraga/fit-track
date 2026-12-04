@@ -98,7 +98,8 @@ describe('HistorySection', () => {
     const row = within(screen.getByTestId(`history-row-${completed}`));
     expect(row.getByText('28')).toBeOnTheScreen();
     expect(row.getByText('sáb')).toBeOnTheScreen();
-    expect(row.getByText('Ficha A, variação A2')).toBeOnTheScreen();
+    expect(row.getByText('Ficha A')).toBeOnTheScreen();
+    expect(row.getByText('A2')).toBeOnTheScreen();
     expect(row.getByText('42 min')).toBeOnTheScreen();
     expect(row.getByText('1.600 kg')).toBeOnTheScreen();
     expect(row.getByText('trabalho')).toBeOnTheScreen();
@@ -147,8 +148,8 @@ describe('HistorySection', () => {
     await renderWithProviders(<HistorySection />, { db });
 
     const row = screen.getByTestId(`history-row-${launched}`);
-    // The title's column holds the title and nothing else: the row under it is not even drawn.
-    const column = within(row).getByText('Ficha A, variação A1').parent;
+    // The title's column holds the title (RoutineTitle) and nothing else: the row under it is not even drawn.
+    const column = within(row).getByText('Ficha A').parent?.parent;
     expect(React.Children.toArray(column?.props.children)).toHaveLength(1);
     expect(within(row).queryByText('não concluído')).not.toBeOnTheScreen();
     expect(within(row).queryByLabelText(/^Local:/)).not.toBeOnTheScreen();

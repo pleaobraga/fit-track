@@ -66,9 +66,10 @@ describe('IncompleteWorkoutsScreen', () => {
     await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
 
     expect(screen.getByText('Treinos não concluídos')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A1')).toBeOnTheScreen();
+    expect(screen.getAllByText('Ficha A')).toHaveLength(2);
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('sexta, 27/11, 18:05 a 18:41')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A2')).toBeOnTheScreen();
+    expect(screen.getByText('A2')).toBeOnTheScreen();
     expect(screen.getByText('quarta, 25/11, 19:02 a 19:38')).toBeOnTheScreen();
     // Newest first.
     const rows = screen.getAllByTestId(/^incomplete-row-/);

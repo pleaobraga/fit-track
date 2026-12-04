@@ -6,13 +6,14 @@ import { pauseWorkout, resumeWorkout } from '@/db/repositories/workoutLifecycle'
 import { formatTime } from '@/domain/dates';
 import { formatHoursMinutes } from '@/domain/duration';
 import { elapsedNow } from '@/domain/workouts/timing';
-import { workoutShortTitle } from '@/domain/workouts/titles';
+import { workoutTitle } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { useFinishWorkout } from './useFinishWorkout';
@@ -136,9 +137,12 @@ export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Pro
   return (
     <View style={styles.column}>
       <View style={styles.row}>
-        <AppText variant="heading" numberOfLines={1} style={styles.title}>
-          {workoutShortTitle(workout)}
-        </AppText>
+        <RoutineTitle
+          title={workoutTitle(workout)}
+          variant="heading"
+          numberOfLines={1}
+          style={styles.title}
+        />
         <OutlinedAction label="Encerrar" icon="stop" color={colors.danger} onPress={finish} />
       </View>
       <View style={styles.notice}>

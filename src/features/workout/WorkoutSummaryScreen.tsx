@@ -29,6 +29,7 @@ import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon, type IconName } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -227,9 +228,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
   const summaryPanel = (
     <View style={styles.panel}>
-      <AppText variant="title" numberOfLines={2}>
-        {workoutTitle(workout)}
-      </AppText>
+      <RoutineTitle title={workoutTitle(workout)} />
       <View style={styles.place}>
         <WorkoutPlaceField
           workout={workout}

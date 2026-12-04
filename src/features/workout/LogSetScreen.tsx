@@ -647,6 +647,6 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: 4,
       backgroundColor: colors.accent,
     },
-    bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
-    card: { marginTop: spacing.md },
+    bar: { marginTop: spacing.sm, marginBottom: 0 },
+    card: { marginTop: 10 },
   });

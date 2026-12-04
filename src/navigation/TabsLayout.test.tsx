@@ -18,22 +18,24 @@ const renderTabs = () =>
     '(tabs)/routines': page('fichas'),
     '(tabs)/exercises': page('exercicios'),
     '(tabs)/analysis': page('analises'),
+    '(tabs)/settings': page('ajustes'),
   });
 
 // Jest runs as iOS, where the navigator gives the tabs the "button" role (Android: "tab").
 const getTabs = () => screen.getAllByRole('button');
 
 describe('TabsLayout', () => {
-  it('shows the five tabs in order, with Hoje first', async () => {
+  it('shows the six tabs in order, with Treinos first and Config. last', async () => {
     await renderTabs();
 
     const tabs = getTabs();
     expect(tabs.map((tab) => within(tab).getByText(/.+/).props.children)).toEqual([
-      'Hoje',
-      'Calendário',
+      'Treinos',
+      'Agenda',
       'Fichas',
-      'Exercícios',
+      'Exerc.',
       'Análises',
+      'Config.',
     ]);
     expect(screen.getByText('conteúdo hoje')).toBeOnTheScreen();
     // Only the tab in use carries the accent bar.
@@ -44,10 +46,10 @@ describe('TabsLayout', () => {
   it('moves to another tab when it is pressed', async () => {
     await renderTabs();
 
-    await fireEvent.press(screen.getByText('Análises'));
+    await fireEvent.press(screen.getByText('Config.'));
 
-    expect(screen.getByText('conteúdo analises')).toBeOnTheScreen();
-    expect(within(getTabs()[4]!).getByTestId('tab-indicator')).toBeOnTheScreen();
+    expect(screen.getByText('conteúdo ajustes')).toBeOnTheScreen();
+    expect(within(getTabs()[5]!).getByTestId('tab-indicator')).toBeOnTheScreen();
     expect(screen.getAllByTestId('tab-indicator')).toHaveLength(1);
   });
 });

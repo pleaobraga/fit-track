@@ -75,7 +75,8 @@ describe('WorkoutTopBar', () => {
     expect(pausedAt).not.toBeNull();
     expect(screen.getByText(`Treino pausado às ${formatTime(pausedAt ?? 0)}`)).toBeOnTheScreen();
     expect(screen.getByText('o tempo parado não entra na duração')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Encerrar' })).toBeOnTheScreen();
     // Resuming lives at the bottom as "Continuar treino" with the frozen HH:MM time pill.
     const resume = screen.getByRole('button', { name: 'Continuar treino' });

@@ -5,6 +5,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { PlaceLine } from '../places/PlaceLine';
 import { RoutineGroups } from '../routines/RoutineGroups';
@@ -12,7 +13,7 @@ import { RoutineGroups } from '../routines/RoutineGroups';
 type Props = {
   testID?: string;
   title: string;
-  /** The clock line under the title, such as "início 18:18, 26 min". */
+  /** Elapsed time text for an active workout (e.g. "26 min"), or clock summary for a finished workout. */
   detail: string;
   /** Optional completed/total sets text shown alongside elapsed time on an active workout (mockup 76 B2). */
   setsProgress?: string;
@@ -44,18 +45,29 @@ export function WorkoutCard({
   const content = (
     <>
       <View style={styles.titleRow}>
-        <AppText variant="title" numberOfLines={2} style={styles.title}>
-          {title}
-        </AppText>
-        {onPress && !notConcluded ? (
-          <View style={[styles.donePill, { backgroundColor: colors.upSurface }]}>
+        <RoutineTitle title={title} style={styles.title} />
+        {setsProgress ? (
+          <View
+            style={[
+              styles.statusPill,
+              { backgroundColor: colors.accentTile, borderColor: colors.accentDim, borderWidth: 1 },
+            ]}
+          >
+            <Icon name="play" size={11} color={colors.accent} />
+            <AppText variant="caption" color={colors.accent} style={styles.statusText}>
+              Em andamento
+            </AppText>
+          </View>
+        ) : onPress && !notConcluded ? (
+          <View style={[styles.statusPill, { backgroundColor: colors.upSurface }]}>
             <Icon name="check" size={12} color={colors.up} />
-            <AppText variant="caption" color={colors.up} style={styles.doneText}>
+            <AppText variant="caption" color={colors.up} style={styles.statusText}>
               Feito
             </AppText>
           </View>
         ) : null}
       </View>
+      <RoutineGroups groups={groups} />
       {place === null ? null : (
         <View style={styles.place}>
           <PlaceLine name={place} />
@@ -64,30 +76,30 @@ export function WorkoutCard({
       {setsProgress ? (
         <View style={styles.stats}>
           <View style={styles.statBox}>
-            <View style={styles.statHead}>
+            <AppText variant="caption" color={colors.textMuted}>
+              Séries feitas
+            </AppText>
+            <View style={styles.statValueRow}>
               <View style={[styles.statIcon, { backgroundColor: colors.accentTile }]}>
-                <Icon name="dumbbell" size={12} color={colors.accent} />
+                <Icon name="dumbbell" size={14} color={colors.accent} />
               </View>
-              <AppText variant="caption" color={colors.textMuted}>
-                Séries feitas
+              <AppText variant="heading" color={colors.text} style={styles.statValue}>
+                {setsProgress}
               </AppText>
             </View>
-            <AppText variant="label" color={colors.text} style={styles.statValue}>
-              {setsProgress}
-            </AppText>
           </View>
           <View style={styles.statBox}>
-            <View style={styles.statHead}>
+            <AppText variant="caption" color={colors.textMuted}>
+              Decorrido
+            </AppText>
+            <View style={styles.statValueRow}>
               <View style={[styles.statIcon, { backgroundColor: colors.warmupTile }]}>
-                <Icon name="clock" size={12} color={colors.warmup} />
+                <Icon name="clock" size={14} color={colors.warmup} />
               </View>
-              <AppText variant="caption" color={colors.textMuted}>
-                Decorrido
+              <AppText variant="heading" color={colors.text} style={styles.statValue}>
+                {detail}
               </AppText>
             </View>
-            <AppText variant="label" color={colors.text} style={styles.statValue}>
-              {detail}
-            </AppText>
           </View>
         </View>
       ) : (
@@ -98,7 +110,6 @@ export function WorkoutCard({
           </AppText>
         </View>
       )}
-      <RoutineGroups groups={groups} />
       {notConcluded ? (
         <View style={styles.flag}>
           <Icon name="alert" size={14} color={colors.accent} />
@@ -143,7 +154,7 @@ const createStyles = (colors: ColorPalette) =>
     pressed: { backgroundColor: colors.surface2 },
     titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
     title: { flex: 1 },
-    donePill: {
+    statusPill: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
@@ -152,24 +163,24 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: radius.sm,
       marginTop: 4,
     },
-    doneText: { fontFamily: fontFamilies.semiBold },
-    place: { marginTop: spacing.xs },
+    statusText: { fontFamily: fontFamilies.semiBold },
+    place: { marginTop: spacing.sm },
     stats: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
     statBox: {
       flex: 1,
-      paddingHorizontal: 10,
-      paddingVertical: 9,
+      paddingHorizontal: 11,
+      paddingVertical: 10,
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.line1,
       backgroundColor: colors.surface0,
-      gap: 4,
+      gap: 6,
     },
-    statHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    statValueRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     statIcon: {
-      width: 22,
-      height: 22,
-      borderRadius: 6,
+      width: 24,
+      height: 24,
+      borderRadius: 7,
       alignItems: 'center',
       justifyContent: 'center',
     },

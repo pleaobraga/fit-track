@@ -83,29 +83,29 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
   };
 
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <AppText variant="heading" color={color} style={styles.title}>
-          {`${logSet.ordinal}ª série`}
-        </AppText>
-        <View style={styles.kind}>
-          <Segmented
-            options={KIND_OPTIONS}
-            value={kind}
-            onChange={logSet.setKind}
-            selectedTextColor={color}
-            recessed
-            low
-          />
+    <View>
+      <View style={styles.card}>
+        <View style={styles.header}>
+          <AppText variant="heading" color={color} style={styles.title}>
+            {`${logSet.ordinal}ª série`}
+          </AppText>
+          <View style={styles.kind}>
+            <Segmented
+              options={KIND_OPTIONS}
+              value={kind}
+              onChange={logSet.setKind}
+              selectedTextColor={color}
+              recessed
+              low
+            />
+          </View>
         </View>
-      </View>
 
-      {step === 'start' ? (
-        <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
-      ) : step === 'running' ? (
-        <StopwatchRunning color={color} elapsedSeconds={logSet.stopwatch.elapsedSeconds} />
-      ) : (
-        <>
+        {step === 'start' ? (
+          <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
+        ) : step === 'running' ? (
+          <StopwatchRunning color={color} elapsedSeconds={logSet.stopwatch.elapsedSeconds} />
+        ) : (
           <View testID="set-fields" style={styles.fields}>
             <SetValue
               mode="load"
@@ -141,23 +141,27 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
               />
             )}
           </View>
+        )}
+      </View>
 
-          {logSet.mode === 'correct' ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={removable ? undefined : { disabled: true }}
-              disabled={!removable}
-              onPress={removeSelected}
-              style={[styles.remove, !removable && styles.removeDisabled]}
-            >
-              <Icon name="close" size={15} color={colors.danger} />
-              <AppText variant="label" color={colors.danger} style={styles.removeLabel}>
-                Remover série
-              </AppText>
-            </Pressable>
-          ) : null}
-        </>
-      )}
+      {step !== 'start' && step !== 'running' && logSet.mode === 'correct' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={removable ? undefined : { disabled: true }}
+          disabled={!removable}
+          onPress={removeSelected}
+          style={({ pressed }) => [
+            styles.remove,
+            pressed && removable && styles.removePressed,
+            !removable && styles.removeDisabled,
+          ]}
+        >
+          <Icon name="close" size={15} color={colors.danger} />
+          <AppText variant="label" color={colors.danger} style={styles.removeLabel}>
+            Remover série
+          </AppText>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -178,12 +182,18 @@ const createStyles = (colors: ColorPalette) =>
     // The two tactile metric blocks side by side, stretched to identical height.
     fields: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
     remove: {
+      marginTop: 10,
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: spacing.sm,
+      gap: 10,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.dangerLine,
+      backgroundColor: colors.dangerSurface,
     },
+    removePressed: { opacity: 0.78 },
     removeDisabled: { opacity: 0.4 },
     removeLabel: { fontFamily: fontFamilies.semiBold },
   });

@@ -79,7 +79,8 @@ describe('WorkoutSummaryScreen', () => {
     const estimate = Math.round((workout?.estimatedSeconds ?? 0) / 60);
 
     expect(screen.getByText('Resumo do treino')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('Início')).toBeOnTheScreen();
     expect(screen.getByText(formatTime(startedAt))).toBeOnTheScreen();
     expect(screen.getByText('Tempo')).toBeOnTheScreen();

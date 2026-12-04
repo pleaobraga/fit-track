@@ -10,6 +10,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
 
@@ -79,9 +80,7 @@ export default function IncompleteWorkoutsScreen() {
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           >
             <View style={styles.text}>
-              <AppText variant="title" numberOfLines={1} style={styles.title}>
-                {item.shortTitle}
-              </AppText>
+              <RoutineTitle title={item.title} numberOfLines={1} textStyle={styles.title} />
               <AppText
                 variant="caption"
                 color={colors.textMuted}

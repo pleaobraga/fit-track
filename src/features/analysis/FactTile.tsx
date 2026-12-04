@@ -43,19 +43,19 @@ export function FactTile({
   );
   return (
     <View style={[styles.tile, recessed && styles.recessed]}>
-      <View style={styles.head}>
+      <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={styles.label}>
+        {label}
+      </AppText>
+      <View style={styles.valueRow}>
         {icon ? (
           <View style={[styles.iconTile, { backgroundColor: iconBg ?? colors.accentTile }]}>
-            <Icon name={icon} size={12} color={iconColor ?? colors.accent} />
+            <Icon name={icon} size={14} color={iconColor ?? colors.accent} />
           </View>
         ) : null}
-        <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={styles.label}>
-          {label}
+        <AppText variant="number" style={styles.tileValue}>
+          {value}
         </AppText>
       </View>
-      <AppText variant="number" style={styles.tileValue}>
-        {value}
-      </AppText>
       {diff !== undefined && diff.direction !== 'same' ? (
         <View style={styles.noteRow}>
           <DiffValue diff={diff} />
@@ -84,16 +84,17 @@ const createStyles = (colors: ColorPalette) =>
       paddingVertical: 10,
       paddingHorizontal: 10,
     },
-    head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+    label: { marginBottom: 5 },
+    valueRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     iconTile: {
-      width: 22,
-      height: 22,
-      borderRadius: 6,
+      width: 24,
+      height: 24,
+      borderRadius: 7,
       alignItems: 'center',
       justifyContent: 'center',
+      flexShrink: 0,
     },
-    label: { flexShrink: 1 },
-    tileValue: { fontSize: 24, lineHeight: 28 },
+    tileValue: { fontSize: 24, lineHeight: 28, flexShrink: 1 },
     tileNote: { fontSize: 11, lineHeight: 15, marginTop: 2 },
     noteRow: {
       flexDirection: 'row',

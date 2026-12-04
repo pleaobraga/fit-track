@@ -1,5 +1,4 @@
 import * as Clipboard from 'expo-clipboard';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -26,7 +25,6 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { OptionSheet } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
-import { TopBar } from '@/ui/TopBar';
 
 import {
   DEFAULT_REST_OPTIONS,
@@ -81,10 +79,9 @@ const loadStep: ChoiceDefinition = {
   format: (grams) => `${formatLoad(grams)} kg`,
 };
 
-/** Settings screen (mockup 95 Option 1): grouped Treino, Aparência and Sobre cards + local-data notice. */
+/** Settings tab (mockups 95 Option 1 & 113 Option 3): grouped Treino, Aparência and Sobre cards + local-data notice. */
 export default function SettingsScreen() {
   const db = useDb();
-  const router = useRouter();
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
   const { themeId, colors, setThemeId } = useTheme();
@@ -138,8 +135,10 @@ export default function SettingsScreen() {
   );
 
   return (
-    <Screen scroll>
-      <TopBar title="Configurações" onBack={() => router.back()} />
+    <Screen inTab scroll>
+      <AppText variant="title" style={styles.title}>
+        Configurações
+      </AppText>
 
       <SectionTitle>Treino</SectionTitle>
       <View style={styles.card}>
@@ -249,6 +248,7 @@ function SectionTitle({ children }: { children: string }) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    title: { marginBottom: spacing.xs },
     section: {
       marginTop: spacing.lg,
       marginBottom: spacing.xs,

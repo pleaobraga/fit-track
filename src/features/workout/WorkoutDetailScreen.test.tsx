@@ -100,7 +100,8 @@ describe('WorkoutDetailScreen', () => {
     await renderDetail(incompleteWorkout);
 
     expect(screen.getByText('Treino não concluído')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('Dia')).toBeOnTheScreen();
     expect(screen.getByText('sexta, 27/11')).toBeOnTheScreen();
     expect(screen.getByText('Horário')).toBeOnTheScreen();
@@ -200,7 +201,8 @@ describe('WorkoutDetailScreen', () => {
     const estimate = Math.round((getWorkout(db, id)?.estimatedSeconds ?? 0) / 60);
 
     expect(screen.getByText('Treino concluído')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A2')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A2')).toBeOnTheScreen();
     expect(screen.getByText('sexta, 27/11')).toBeOnTheScreen();
     expect(screen.getByText('18:05 a 18:39')).toBeOnTheScreen();
     expect(screen.getByText('Duração')).toBeOnTheScreen();

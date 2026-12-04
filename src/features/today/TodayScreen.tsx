@@ -14,7 +14,6 @@ import { useColors } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -121,30 +120,20 @@ export default function TodayScreen() {
       <View style={styles.header}>
         <View style={styles.headerText}>
           <AppText variant="title" numberOfLines={1}>
-            Hoje
-          </AppText>
-          <AppText variant="body" color={colors.textSecondary}>
-            {formatLongDate(now)}
+            Treinos
           </AppText>
         </View>
-        <IconButton
-          icon="settings"
-          accessibilityLabel="Configurações"
-          onPress={() => router.push('/settings')}
-        />
       </View>
 
       <IncompleteBanner items={incomplete} today={now} onPress={openIncomplete} />
 
       {active ? (
         <>
-          <SectionLabel>Em andamento</SectionLabel>
+          <SectionLabel>{formatLongDate(now)}</SectionLabel>
           <WorkoutCard
             testID={`workout-card-${active.id}`}
             title={workoutTitle(active)}
-            detail={`início ${formatTime(active.startedAt)}, ${formatMinutes(
-              elapsedNow(active, now.getTime()) / SECOND_MS,
-            )}`}
+            detail={formatMinutes(elapsedNow(active, now.getTime()) / SECOND_MS)}
             setsProgress={`${active.exercises.reduce(
               (sum, ex) => sum + ex.sets.filter((s) => s.completedAt !== null).length,
               0,
@@ -162,6 +151,7 @@ export default function TodayScreen() {
         </>
       ) : (
         <>
+          <SectionLabel>{formatLongDate(now)}</SectionLabel>
           {doneToday.length > 0 ? (
             <>
               <SectionLabel>Feito hoje</SectionLabel>

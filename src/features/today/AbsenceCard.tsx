@@ -5,6 +5,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 type Props = { entry: AbsenceEntry; onUndo: () => void };
 
@@ -21,9 +22,7 @@ export function AbsenceCard({ entry, onUndo }: Props) {
           </AppText>
         </View>
         <View style={styles.title}>
-          <AppText variant="title" numberOfLines={2}>
-            {entry.title}
-          </AppText>
+          <RoutineTitle title={entry.title} />
         </View>
       </View>
       <View style={styles.footer}>

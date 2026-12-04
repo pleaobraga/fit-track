@@ -145,10 +145,12 @@ export function PlannedSetsColumns({
   measure,
   loadType,
   onPressLoadType,
+  onPressMeasure,
 }: {
   measure: Measure;
   loadType: LoadType;
   onPressLoadType: () => void;
+  onPressMeasure: () => void;
 }): ReactElement {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -170,9 +172,14 @@ export function PlannedSetsColumns({
         </View>
       </View>
       <View style={styles.fieldColumn}>
-        <AppText variant="caption" color={colors.textMuted}>
-          {measure === 'time' ? 'Tempo' : 'Repetições'}
-        </AppText>
+        <View style={styles.loadSelector}>
+          <LoadTypeSelector
+            compact
+            text={measure === 'time' ? 'Tempo' : 'Repetições'}
+            accessibilityLabel={`Medida: ${measure === 'time' ? 'tempo' : 'repetições'}`}
+            onPress={onPressMeasure}
+          />
+        </View>
       </View>
       <View style={styles.removeColumn} />
     </View>

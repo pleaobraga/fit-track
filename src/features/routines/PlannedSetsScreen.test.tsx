@@ -185,13 +185,32 @@ describe('PlannedSetsScreen', () => {
       expect(screen.queryByText('o trabalho conta os dois lados')).not.toBeOnTheScreen();
     });
 
-    it('leaves "Tipo" and the repetitions title as plain text', async () => {
+    it('leaves "Tipo" as plain text and makes both load type and measure column titles buttons', async () => {
       const db = seededDb();
       await renderPlannedSets(db, '0');
 
       expect(screen.getByText('Tipo')).toBeOnTheScreen();
-      expect(screen.getByText('Repetições')).toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: /^Tipo$|^Repetições$/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Tipo$/ })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Tipo de carga: peso total' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Medida: repetições' })).toBeOnTheScreen();
+    });
+
+    it('switches the exercise measure between Repetições and Tempo from the column title without marking the routine dirty', async () => {
+      const db = seededDb();
+      const id = await renderPlannedSets(db, '0');
+      const name = exercisesOfDraft()[0]?.exerciseName ?? '';
+      const before = getRoutineDraft(db, id)?.version;
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Medida: repetições' }));
+      expect(screen.getByText('Como se mede')).toBeOnTheScreen();
+      expect(screen.getByRole('radio', { name: 'Repetições' })).toBeChecked();
+      await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
+
+      expect(listExercises(db).find((item) => item.name === name)?.measure).toBe('time');
+      expect(screen.getByRole('button', { name: 'Medida: tempo' })).toBeOnTheScreen();
+      expect(screen.getByLabelText('Tempo do Trabalho 1')).toBeOnTheScreen();
+      expect(editor.dirty).toBe(false);
+      expect(getRoutineDraft(db, id)?.version).toBe(before);
     });
 
     it('opens the sheet "Tipo de carga" with both choices and the current one checked', async () => {

@@ -8,6 +8,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { PlaceLine } from '../places/PlaceLine';
 
@@ -46,9 +47,12 @@ export function HistoryRow({ item, first = false, last = false, onPress }: Props
         </AppText>
       </View>
       <View style={styles.main}>
-        <AppText variant="body" numberOfLines={2} style={styles.title}>
-          {item.title}
-        </AppText>
+        <RoutineTitle
+          title={item.title}
+          variant="body"
+          numberOfLines={2}
+          textStyle={styles.title}
+        />
         {item.timesKnown || item.status === 'incomplete' || item.placeName !== null ? (
           <View style={styles.meta}>
             {item.timesKnown ? (

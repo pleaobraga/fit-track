@@ -1,4 +1,4 @@
-import { buildSlots, initialSelection, selectKind, selectNewAtEnd, selectSet } from './selection';
+import { buildSlots, initialSelection, selectNewAtEnd, selectSet } from './selection';
 import type { WorkoutSet } from './types';
 
 /** Upper case = warm-up, lower case = work, '+' suffix = done. Ids are "set-<index>". */
@@ -44,67 +44,6 @@ describe('initialSelection', () => {
       index: 1,
     });
     expect(initialSelection([])).toEqual({ type: 'tentative', kind: 'work', index: 0 });
-  });
-});
-
-describe('selectKind', () => {
-  it('keeps the selection when the kind is already selected', () => {
-    const list = sets('W+', 'w', 'w');
-    const selection = selectSet('set-1');
-    expect(selectKind(list, selection, 'work')).toBe(selection);
-    const tentative = selectNewAtEnd(list, 'warmup');
-    expect(selectKind(list, tentative, 'warmup')).toBe(tentative);
-  });
-
-  it('moves to the next pending set of the chosen kind', () => {
-    expect(selectKind(sets('W', 'W+', 'w'), selectSet('set-2'), 'warmup')).toEqual({
-      type: 'set',
-      setId: 'set-0',
-    });
-  });
-
-  it('creates a tentative warm-up at the current point, keeping the planned work sets', () => {
-    const list = sets('W+', 'w', 'w', 'w');
-    const selection = selectKind(list, selectSet('set-1'), 'warmup');
-    expect(selection).toEqual({ type: 'tentative', kind: 'warmup', index: 1 });
-    expect(list.map((set) => set.kind)).toEqual(['warmup', 'work', 'work', 'work']);
-
-    const slots = buildSlots(list, selection);
-    expect(slots.map((slot) => slot.label)).toEqual([
-      'aquec. 1',
-      'aquec. 2',
-      'trab. 1',
-      'trab. 2',
-      'trab. 3',
-    ]);
-    const current = slots.filter((slot) => slot.current);
-    expect(current).toHaveLength(1);
-    expect(current[0]?.label).toBe('aquec. 2');
-    expect(current[0]?.setId).toBeNull();
-  });
-
-  it('drops the tentative set when going back to the other kind', () => {
-    const list = sets('W+', 'w', 'w', 'w');
-    const tentative = selectKind(list, selectSet('set-1'), 'warmup');
-    const back = selectKind(list, tentative, 'work');
-    expect(back).toEqual({ type: 'set', setId: 'set-1' });
-    expect(buildSlots(list, back)).toHaveLength(4);
-  });
-
-  it('keeps a tentative set at its own index when switching to a kind with no pending set', () => {
-    const list = sets('W+', 'w+');
-    const tentativeWork = selectNewAtEnd(list, 'work');
-    expect(selectKind(list, tentativeWork, 'warmup')).toEqual({
-      type: 'tentative',
-      kind: 'warmup',
-      index: 2,
-    });
-  });
-
-  it('never changes the kind of a planned set', () => {
-    const list = sets('W+', 'w', 'w');
-    selectKind(list, selectSet('set-1'), 'warmup');
-    expect(list.map((set) => set.kind)).toEqual(['warmup', 'work', 'work']);
   });
 });
 

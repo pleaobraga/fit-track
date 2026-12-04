@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 
@@ -20,6 +20,7 @@ export function Chip({ label, selected, onPress, dashed = false }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      hitSlop={CHIP_HIT_SLOP}
       onPress={onPress}
       style={[styles.base, selected && styles.selected, dashed && !selected && styles.dashed]}
     >
@@ -30,12 +31,16 @@ export function Chip({ label, selected, onPress, dashed = false }: Props) {
   );
 }
 
+// Visual pill stays compact (32 dp) per mockups 89/93/94/96 while keeping a 48 dp touch target.
+const CHIP_HIT_SLOP = { top: 8, bottom: 8 } as const;
+
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     base: {
-      minHeight: 44,
-      paddingHorizontal: spacing.lg,
-      borderRadius: radius.md,
+      minHeight: 32,
+      paddingVertical: 6,
+      paddingHorizontal: 13,
+      borderRadius: radius.full,
       borderWidth: 1,
       borderColor: colors.line1,
       backgroundColor: colors.surface0,

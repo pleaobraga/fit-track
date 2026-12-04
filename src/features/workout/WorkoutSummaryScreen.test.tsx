@@ -9,7 +9,7 @@ import {
   setCurrentPosition,
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
-import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { finishWorkout, pauseWorkout } from '@/db/repositories/workoutLifecycle';
 import * as workouts from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { formatTime } from '@/domain/dates';
@@ -455,6 +455,7 @@ describe('WorkoutSummaryScreen', () => {
       await edit();
 
       expect(screen.getByRole('button', { name: 'Editar exercícios' })).toBeSelected();
+      expect(screen.queryByRole('button', { name: 'Pausar treino' })).not.toBeOnTheScreen();
       expect(screen.getByTestId('summary-edit-list')).toBeOnTheScreen();
       expect(rowNames()).toEqual(NAMES);
       for (const name of NAMES) {
@@ -748,16 +749,22 @@ describe('WorkoutSummaryScreen', () => {
     });
 
     it('hides the pencil while paused and gives it back, with the draft, on continue', async () => {
-      await renderSummary();
+      const { db, workoutId } = await renderSummary();
       await edit();
       await reorder('summary-edit-list', 0, 1);
+      expect(screen.queryByRole('button', { name: 'Pausar treino' })).not.toBeOnTheScreen();
 
-      await press('Pausar treino');
+      await act(async () => {
+        pauseWorkout(db, workoutId);
+        notifyWorkoutsChanged();
+      });
       expect(screen.queryByRole('button', { name: 'Editar exercícios' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Salvar alterações' })).not.toBeOnTheScreen();
       expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
 
       await press('Continuar');
       expect(screen.getByRole('button', { name: 'Editar exercícios' })).toBeSelected();
+      expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeOnTheScreen();
       expect(rowNames()).toEqual([NAMES[1], NAMES[0], NAMES[2], NAMES[3]]);
     });
   });

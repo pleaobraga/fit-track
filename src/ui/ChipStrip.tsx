@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 0,
     marginHorizontal: -spacing.xl,
-    marginVertical: spacing.sm,
+    marginVertical: spacing.xs,
   },
-  content: { gap: 6, paddingHorizontal: spacing.xl },
+  content: { gap: 6, paddingHorizontal: spacing.xl, paddingVertical: 6 },
 });

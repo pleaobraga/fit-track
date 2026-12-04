@@ -296,7 +296,7 @@ export default function ReviewWorkoutScreen() {
                   <View style={styles.fact}>
                     <Icon name="clock" size={15} color={colors.warmup} />
                     <AppText variant="label" color={colors.textSecondary}>
-                      {`cerca de ${formatMinutes(draft.estimatedSeconds)}`}
+                      {formatMinutes(draft.estimatedSeconds)}
                     </AppText>
                   </View>
                 </>

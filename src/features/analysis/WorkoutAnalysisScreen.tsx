@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { WorkoutAnalysis } from '@/db/repositories/analysisQueries';
-import { formatTime } from '@/domain/dates';
+import { formatTimeRange } from '@/domain/dates';
 import { compareWorkText, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
@@ -60,7 +60,7 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
   const { workout, work, previousWork, firstWhere, byExercise, byGroup, hasTimedSets } = analysis;
   const estimate = formatMinutes(workout.estimatedSeconds);
   const durationNote = workout.timesKnown
-    ? `${formatTime(workout.startedAt)} a ${formatTime(workout.endedAt ?? workout.startedAt)}, previsto ${estimate}`
+    ? `${formatTimeRange(workout.startedAt, workout.endedAt)}, previsto ${estimate}`
     : `horário não informado, previsto ${estimate}`;
   const completed = workout.status === 'completed';
 

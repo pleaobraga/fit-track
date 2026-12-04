@@ -380,6 +380,14 @@ export default function LogSetScreen() {
     skip();
   };
 
+  // Only tighten the vertical spacing above the card when returning to a done set where
+  // "✕ Remover série" sits below it; otherwise keep the original generous gap below the table.
+  const showingRemove =
+    !logSet.exerciseComplete &&
+    logSet.timedStep !== 'start' &&
+    logSet.timedStep !== 'running' &&
+    logSet.mode === 'correct';
+
   return (
     <Screen>
       {pad && workout.pausedAt === null ? null : ended ? (
@@ -429,7 +437,10 @@ export default function LogSetScreen() {
             showsVerticalScrollIndicator={false}
           >
             <>
-              <View testID="exercise-name-row" style={styles.nameRow}>
+              <View
+                testID="exercise-name-row"
+                style={[styles.nameRow, showingRemove && styles.nameRowCompact]}
+              >
                 <AppText
                   variant="title"
                   numberOfLines={2}
@@ -459,7 +470,7 @@ export default function LogSetScreen() {
                 <Tag label={exercise.groupName} />
                 <SetCountText sets={exercise.sets} variant="label" />
               </View>
-              <View style={styles.bar}>
+              <View style={[styles.bar, showingRemove && styles.barCompact]}>
                 <PlateBar
                   items={logSet.items}
                   size="large"
@@ -477,7 +488,10 @@ export default function LogSetScreen() {
               </View>
             </>
 
-            <View style={styles.card}>
+            <View
+              testID="set-card-container"
+              style={[styles.card, showingRemove && styles.cardCompact]}
+            >
               {logSet.exerciseComplete ? (
                 <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
               ) : (
@@ -620,6 +634,7 @@ const createStyles = (colors: ColorPalette) =>
       marginTop: spacing.sm,
       minHeight: 44,
     },
+    nameRowCompact: { marginTop: spacing.xs },
     // The group tag, then the count of sets; they wrap onto a second line when they do not fit.
     subline: {
       flexDirection: 'row',
@@ -647,6 +662,8 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: 4,
       backgroundColor: colors.accent,
     },
-    bar: { marginTop: spacing.sm, marginBottom: 0 },
-    card: { marginTop: 10 },
+    bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
+    barCompact: { marginTop: spacing.xs, marginBottom: 0 },
+    card: { marginTop: spacing.md },
+    cardCompact: { marginTop: spacing.sm },
   });

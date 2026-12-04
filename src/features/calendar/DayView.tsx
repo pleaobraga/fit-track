@@ -14,7 +14,7 @@ import { getRoutineDraft } from '@/db/repositories/routines';
 import { listStartOptions } from '@/db/repositories/workoutQueries';
 import { getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
-import { formatTime } from '@/domain/dates';
+import { formatTimeRange } from '@/domain/dates';
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
@@ -213,7 +213,7 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
                     <Icon name="play" size={13} color={colors.warmup} />
                   </View>
                   <AppText variant="number" color={colors.textSecondary} style={styles.statRange}>
-                    {`${formatTime(entry.startedAt)} – ${formatTime(entry.endedAt ?? entry.startedAt)}`}
+                    {formatTimeRange(entry.startedAt, entry.endedAt)}
                   </AppText>
                 </View>
               </View>

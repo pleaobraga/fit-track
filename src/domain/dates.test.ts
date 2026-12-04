@@ -7,6 +7,7 @@ import {
   formatIsoDayMonth,
   formatLongDate,
   formatTime,
+  formatTimeRange,
   parseIsoDate,
   todayIsoDate,
   weekdayName,
@@ -69,6 +70,19 @@ describe('formatTime', () => {
   it('formats a timestamp as hh:mm with padding in local time', () => {
     expect(formatTime(new Date(2026, 10, 27, 8, 5).getTime())).toBe('08:05');
     expect(formatTime(new Date(2026, 10, 27, 18, 42).getTime())).toBe('18:42');
+  });
+});
+
+describe('formatTimeRange', () => {
+  it('separates start and end times with a dash', () => {
+    const start = new Date(2026, 10, 27, 18, 5).getTime();
+    const end = new Date(2026, 10, 27, 18, 42).getTime();
+    expect(formatTimeRange(start, end)).toBe('18:05 – 18:42');
+  });
+
+  it('falls back to start time when end is null', () => {
+    const start = new Date(2026, 10, 27, 18, 5).getTime();
+    expect(formatTimeRange(start, null)).toBe('18:05 – 18:05');
   });
 });
 

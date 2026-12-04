@@ -10,7 +10,7 @@ import {
   deleteWorkout,
 } from '@/db/repositories/workoutLifecycle';
 import { getActiveWorkout } from '@/db/repositories/workouts';
-import { formatDayMonth, formatTime, weekdayName } from '@/domain/dates';
+import { formatDayMonth, formatTimeRange, weekdayName } from '@/domain/dates';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { workoutShortTitle, workoutTitle } from '@/domain/workouts/titles';
@@ -171,8 +171,6 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
     else setConfirmingDelete(true);
   };
 
-  const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
-
   return (
     <Screen>
       <TopBar
@@ -236,7 +234,7 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
               </Fact>
               <Fact label="Horário" icon="clock" iconColor={colors.warmup} well onPress={openTimes}>
                 {workout.timesKnown
-                  ? `${formatTime(workout.startedAt)} a ${formatTime(workout.endedAt ?? workout.startedAt)}`
+                  ? formatTimeRange(workout.startedAt, workout.endedAt)
                   : 'não informado'}
               </Fact>
             </View>
@@ -245,9 +243,6 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
               <View style={styles.durationRow}>
                 <Fact label="Duração" icon="clock" iconColor={colors.accent} well>
                   {formatMinutes(workout.elapsedMs / SECOND_MS)}
-                  <AppText variant="caption" color={colors.textMuted}>
-                    {` de ${estimatedMinutes}`}
-                  </AppText>
                 </Fact>
               </View>
             ) : null}

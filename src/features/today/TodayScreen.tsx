@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { registerAbsence, undoAbsence } from '@/db/repositories/planning';
 import type { StartOption } from '@/db/repositories/workoutQueries';
-import { formatLongDate, formatTime, todayIsoDate } from '@/domain/dates';
+import { formatLongDate, formatTimeRange, todayIsoDate } from '@/domain/dates';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitle } from '@/domain/workouts/titles';
@@ -152,25 +152,21 @@ export default function TodayScreen() {
       ) : (
         <>
           <SectionLabel>{formatLongDate(now)}</SectionLabel>
-          {doneToday.length > 0 ? (
-            <>
-              <SectionLabel>Feito hoje</SectionLabel>
-              {doneToday.map((item) => (
+          {doneToday.length > 0
+            ? doneToday.map((item) => (
                 <WorkoutCard
                   key={item.id}
                   testID={`workout-card-${item.id}`}
                   title={item.title}
-                  detail={`${formatTime(item.startedAt)} a ${formatTime(
-                    item.endedAt ?? item.startedAt,
-                  )}, ${formatMinutes(item.durationMs / SECOND_MS)}`}
+                  detail={formatMinutes(item.durationMs / SECOND_MS)}
+                  detailSecondary={formatTimeRange(item.startedAt, item.endedAt)}
                   place={item.placeName}
                   groups={item.groups}
                   notConcluded={item.status === 'incomplete'}
                   onPress={() => router.push(`/workout/${item.id}`)}
                 />
-              ))}
-            </>
-          ) : null}
+              ))
+            : null}
 
           {planned ? (
             <PlannedCard
@@ -181,10 +177,7 @@ export default function TodayScreen() {
             />
           ) : null}
           {!planned && absenceToday ? (
-            <>
-              <SectionLabel>Programada para hoje</SectionLabel>
-              <AbsenceCard entry={absenceToday} onUndo={() => undoToday(todayIsoDate())} />
-            </>
+            <AbsenceCard entry={absenceToday} onUndo={() => undoToday(todayIsoDate())} />
           ) : null}
           {dayOpen && !planned && !absenceToday && options.length > 0 ? (
             <RestCard next={closestNext(options, nextDates)} />

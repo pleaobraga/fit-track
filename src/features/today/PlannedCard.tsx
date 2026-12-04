@@ -66,7 +66,7 @@ export function PlannedCard({ entry, onStart, onAbsence, headerLabel }: Props) {
                 <Icon name="clock" size={14} color={colors.warmup} />
               </View>
               <AppText variant="label" color={colors.text} style={styles.statValue}>
-                {`cerca de ${formatMinutes(entry.estimatedSeconds)}`}
+                {formatMinutes(entry.estimatedSeconds)}
               </AppText>
             </View>
           </View>

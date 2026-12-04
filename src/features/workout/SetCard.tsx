@@ -149,6 +149,7 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
           accessibilityRole="button"
           accessibilityState={removable ? undefined : { disabled: true }}
           disabled={!removable}
+          hitSlop={{ top: 4, bottom: 4 }}
           onPress={removeSelected}
           style={({ pressed }) => [
             styles.remove,
@@ -169,8 +170,8 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     card: {
-      gap: spacing.md,
-      padding: 14,
+      gap: 10,
+      padding: 12,
       borderRadius: radius.xl,
       backgroundColor: colors.surface1,
       borderWidth: 1,
@@ -182,8 +183,8 @@ const createStyles = (colors: ColorPalette) =>
     // The two tactile metric blocks side by side, stretched to identical height.
     fields: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
     remove: {
-      marginTop: 10,
-      minHeight: 44,
+      marginTop: 8,
+      minHeight: 40,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',

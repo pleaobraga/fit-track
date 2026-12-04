@@ -130,6 +130,7 @@ function FootButton({ action, color, onColor, enabled, nextName, onPress: press 
     : action.type === 'finish'
       ? colors.accent
       : colors.text;
+  const compact = action.type === 'saveCorrection';
   return (
     <Pressable
       accessibilityRole="button"
@@ -138,6 +139,7 @@ function FootButton({ action, color, onColor, enabled, nextName, onPress: press 
       onPress={press}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.buttonCompact,
         styles.row,
         filled && { backgroundColor: fillColor },
         action.type === 'finish' && styles.finish,
@@ -146,8 +148,12 @@ function FootButton({ action, color, onColor, enabled, nextName, onPress: press 
         !enabled && styles.disabled,
       ]}
     >
-      <Icon name={icon} size={20} color={textColor} testID={`foot-icon-${icon}`} />
-      <AppText variant="heading" color={textColor} style={styles.label}>
+      <Icon name={icon} size={compact ? 18 : 20} color={textColor} testID={`foot-icon-${icon}`} />
+      <AppText
+        variant="heading"
+        color={textColor}
+        style={[styles.label, compact && styles.labelCompact]}
+      >
         {label}
       </AppText>
     </Pressable>
@@ -163,11 +169,13 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    buttonCompact: { minHeight: 48 },
     row: { flexDirection: 'row', gap: 10 },
     next: { backgroundColor: colors.accentFill, paddingHorizontal: spacing.lg },
     finish: { borderWidth: 1.5, borderColor: colors.accent },
     back: { borderWidth: 1.5, borderColor: colors.line2 },
     label: { fontFamily: fontFamilies.semiBold, fontSize: 18 },
+    labelCompact: { fontSize: 16 },
     nextName: { opacity: 0.75 },
     pressed: { opacity: 0.85 },
     disabled: { opacity: 0.4 },

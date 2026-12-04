@@ -405,32 +405,41 @@ describe('LogSetScreen', () => {
     expect(screen.getByLabelText('Carga, 80 kg, toque para digitar')).toBeOnTheScreen();
   });
 
-  it('creates a second warm-up without consuming a planned work set', async () => {
+  it('changes the current pending set kind in place instead of jumping to another set', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    const [first] = setsOf(setup.db, setup.workoutId);
+
+    // Starts on aquec. 1 (set-0); switching to Trabalho changes this exact set in place.
+    await chooseKind('Trabalho');
+    expect(screen.getByText('1ª série')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+    for (const label of ['trab. 1', 'trab. 2', 'trab. 3', 'trab. 4']) {
+      expect(screen.getByText(label, hidden)).toBeOnTheScreen();
+    }
+    expect(screen.queryByText('aquec. 1', hidden)).not.toBeOnTheScreen();
+
+    await conclude();
+
+    const sets = setsOf(setup.db, setup.workoutId);
+    expect(sets[0]?.id).toBe(first?.id);
+    expect(sets.map((set) => set.kind)).toEqual(['work', 'work', 'work', 'work']);
+    expect(sets.map((set) => set.completedAt !== null)).toEqual([true, false, false, false]);
+    expect(screen.getByText('4 séries: 4 trab.')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+    expect(screen.getByText('2ª série')).toBeOnTheScreen();
+  });
+
+  it('reverts the current pending set kind when toggled back before concluding', async () => {
     const setup = fixture();
     await renderLogSet(setup);
     await conclude();
 
     await chooseKind('Aquecimento');
     expect(screen.getByText('2ª série')).toBeOnTheScreen();
-    for (const label of ['aquec. 1', 'aquec. 2', 'trab. 1', 'trab. 2', 'trab. 3']) {
+    for (const label of ['aquec. 1', 'aquec. 2', 'trab. 1', 'trab. 2']) {
       expect(screen.getByText(label, hidden)).toBeOnTheScreen();
     }
-    await conclude();
-
-    const sets = setsOf(setup.db, setup.workoutId);
-    expect(sets.map((set) => set.kind)).toEqual(['warmup', 'warmup', 'work', 'work', 'work']);
-    expect(sets.map((set) => set.completedAt !== null)).toEqual([true, true, false, false, false]);
-    expect(screen.getByText('5 séries: 2 aquec. + 3 trab.')).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
-    expect(screen.getByText('1ª série')).toBeOnTheScreen();
-  });
-
-  it('drops the tentative warm-up when going back to "Trabalho"', async () => {
-    const setup = fixture();
-    await renderLogSet(setup);
-    await conclude();
-    await chooseKind('Aquecimento');
-    expect(screen.getByText('aquec. 2', hidden)).toBeOnTheScreen();
 
     await chooseKind('Trabalho');
 

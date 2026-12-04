@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import { useDb } from '@/db/DbProvider';
@@ -27,6 +27,7 @@ import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
@@ -228,18 +229,29 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
     <Screen>
       <WorkoutTopBar
         workout={workout}
+        hidePause={editing}
         left={
           <AppText variant="heading" numberOfLines={1}>
             Resumo do treino
           </AppText>
         }
         actions={
-          <TopBarIconButton
-            icon="edit"
-            label="Editar exercícios"
-            active={editing}
-            onPress={toggleEditing}
-          />
+          <>
+            <TopBarIconButton
+              icon="edit"
+              label="Editar exercícios"
+              active={editing}
+              onPress={toggleEditing}
+            />
+            {editing ? (
+              <HeaderButton
+                label="Salvar"
+                accessibilityLabel="Salvar alterações"
+                icon="check"
+                onPress={save}
+              />
+            ) : null}
+          </>
         }
       />
 
@@ -305,18 +317,6 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
                 }
               />
             )}
-            ListFooterComponent={
-              <View style={styles.add}>
-                <OutlinedAction
-                  label="Adicionar exercício"
-                  icon="plus"
-                  color={colors.accent}
-                  onPress={() =>
-                    openPicker(() => addPicker.open({ mode: 'multiple', exclude: rowIds }))
-                  }
-                />
-              </View>
-            }
           />
         ) : (
           <ScrollView
@@ -357,7 +357,18 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
 
         {editing ? (
           <View style={styles.footer}>
-            <Button label="Salvar alterações" icon="check" variant="primary" onPress={save} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                openPicker(() => addPicker.open({ mode: 'multiple', exclude: rowIds }))
+              }
+              style={({ pressed }) => [styles.addFoot, pressed && styles.addFootPressed]}
+            >
+              <Icon name="plus" size={18} color={colors.accent} />
+              <AppText variant="heading" color={colors.accent}>
+                Adicionar exercício
+              </AppText>
+            </Pressable>
           </View>
         ) : isWorkoutComplete(exercises) ? (
           <View style={styles.footer}>
@@ -426,5 +437,18 @@ const createStyles = (colors: ColorPalette) =>
     list: { flex: 1 },
     listContent: { paddingBottom: spacing.lg },
     add: { marginTop: spacing.lg, alignItems: 'flex-start' },
+    addFoot: {
+      minHeight: 50,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors.accent,
+      backgroundColor: colors.surface0,
+    },
+    addFootPressed: { opacity: 0.8 },
     footer: { paddingTop: spacing.md },
   });

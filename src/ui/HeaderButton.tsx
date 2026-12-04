@@ -5,15 +5,16 @@ import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
-type Props = { label: string; icon: IconName; onPress: () => void };
+type Props = { label: string; accessibilityLabel?: string; icon: IconName; onPress: () => void };
 
 /** The small accent button at the top right of a screen: "Novo" on the list, "Salvar" on the form. */
-export function HeaderButton({ label, icon, onPress }: Props) {
+export function HeaderButton({ label, accessibilityLabel, icon, onPress }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >

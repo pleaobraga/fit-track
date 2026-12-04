@@ -26,11 +26,6 @@ function indexOfSet(sets: WorkoutSet[], setId: string): number {
   return index;
 }
 
-/** Position of the current set in `sets`, or where the tentative set would be inserted. */
-function selectionIndex(sets: WorkoutSet[], selection: Selection): number {
-  return selection.type === 'set' ? indexOfSet(sets, selection.setId) : selection.index;
-}
-
 export function selectionKind(sets: WorkoutSet[], selection: Selection): SetKind {
   if (selection.type === 'tentative') return selection.kind;
   const set = sets[indexOfSet(sets, selection.setId)];
@@ -52,17 +47,6 @@ export function selectSet(setId: string): Selection {
 
 export function selectNewAtEnd(sets: WorkoutSet[], kind: SetKind): Selection {
   return { type: 'tentative', kind, index: sets.length };
-}
-
-/**
- * Switches the kind of the set being done. It goes to the first pending set of that kind;
- * with none, to a tentative set of that kind at the current point. Planned sets keep their kind.
- */
-export function selectKind(sets: WorkoutSet[], selection: Selection, kind: SetKind): Selection {
-  if (selectionKind(sets, selection) === kind) return selection;
-  const pending = sets.find((set) => set.kind === kind && !isDone(set));
-  if (pending) return { type: 'set', setId: pending.id };
-  return { type: 'tentative', kind, index: selectionIndex(sets, selection) };
 }
 
 /** The sets in order, with the tentative set (if any) inserted at its index. */

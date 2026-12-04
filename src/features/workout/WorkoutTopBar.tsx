@@ -24,6 +24,8 @@ type Props = {
   left: ReactNode;
   /** Buttons drawn left of the pause button, only while the workout runs. */
   actions?: ReactNode;
+  /** Hides the pause button while the workout runs (e.g. summary edit mode). */
+  hidePause?: boolean;
 };
 
 /**
@@ -84,7 +86,7 @@ export function TopBarIconButton({
  * it holds the workout's name and the two ways out, "Encerrar" and "Continuar", with a note of
  * when it was paused.
  */
-export function WorkoutTopBar({ workout, left, actions }: Props) {
+export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const db = useDb();
@@ -103,7 +105,7 @@ export function WorkoutTopBar({ workout, left, actions }: Props) {
       <View style={styles.row}>
         <View style={styles.left}>{left}</View>
         {actions}
-        {actions ? (
+        {hidePause ? null : actions ? (
           <TopBarIconButton icon="pause" label="Pausar treino" onPress={pause} />
         ) : (
           <Pressable

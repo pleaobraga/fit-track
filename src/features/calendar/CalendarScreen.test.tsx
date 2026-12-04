@@ -10,6 +10,7 @@ import type { Db } from '@/db/types';
 import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
 import { listErrors } from '@/errors/errorLog';
 import { formatMinutes } from '@/domain/workouts/estimate';
+import { splitTitleVariation } from '@/domain/workouts/titles';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
@@ -137,14 +138,19 @@ describe('CalendarScreen', () => {
     if (planned?.kind !== 'planned') throw new Error('Expected a planned day today');
     await renderWithProviders(<CalendarScreen />, { db });
 
-    expect(within(row('2026-11-30')).getByText(planned.title)).toBeOnTheScreen();
+    const plannedParts = splitTitleVariation(planned.title);
+    expect(within(row('2026-11-30')).getByText(plannedParts.name)).toBeOnTheScreen();
+    if (plannedParts.variation !== null) {
+      expect(within(row('2026-11-30')).getByText(plannedParts.variation)).toBeOnTheScreen();
+    }
     expect(
       within(row('2026-11-30')).getByText(`cerca de ${formatMinutes(planned.estimatedSeconds)}`),
     ).toBeOnTheScreen();
     expect(within(row('2026-11-30')).getByTestId('day-mark-planned')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Semana anterior' }));
-    expect(within(row('2026-11-24')).getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(within(row('2026-11-24')).getByText('Ficha A')).toBeOnTheScreen();
+    expect(within(row('2026-11-24')).getByText('A1')).toBeOnTheScreen();
     expect(within(row('2026-11-24')).getByText('12 min')).toBeOnTheScreen();
     expect(within(row('2026-11-24')).getByTestId('day-mark-done')).toHaveTextContent('A');
     expect(within(row('2026-11-25')).getByText('não concluído, 1 min')).toBeOnTheScreen();
@@ -177,7 +183,8 @@ describe('CalendarScreen', () => {
     await renderWithProviders(<CalendarScreen />, { db });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Semana anterior' }));
-    expect(within(row('2026-11-24')).getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(within(row('2026-11-24')).getByText('Ficha A')).toBeOnTheScreen();
+    expect(within(row('2026-11-24')).getByText('A1')).toBeOnTheScreen();
     expect(within(row('2026-11-24')).getByText('Ficha C')).toBeOnTheScreen();
     expect(within(row('2026-11-24')).getByTestId('day-mark-done')).toHaveTextContent('A');
     expect(within(row('2026-11-24')).getByTestId('day-mark-incomplete')).toHaveTextContent('C');

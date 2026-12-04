@@ -117,6 +117,14 @@ Atualizado em 30/11/2026.
 | [102-calendario-ajustado](102-calendario-ajustado.html) | Ajuste nas visões Mês e Semana: topo adaptado (`Segmented` rebaixado + faixa de período em cartão tátil), grade escura limpa e legenda atual no Mês; Semana com quadradinhos de data e ícone atual de bateria no descanso | Decidido: Semana opção 1 (fundo escuro + quadradinhos); Mês refinado na 104 |
 | [103-calendario-dia](103-calendario-dia.html) | Fluxo de calendário · Visão Dia: os 4 estados (treino feito herdando 82/83, planejado futuro herdando 76/77, falta e descanso com bateria carregando) | Decidido (próxima entrega) |
 | [104-calendario-mes-cabecalho](104-calendario-mes-cabecalho.html) | Ajuste na visão Mês (102): aplica a faixa destacada `SEG–DOM` em maiúsculas da 101 sobre a grade escura limpa da 102 | Decidido (próxima entrega) |
+| [105-treino-pausado](105-treino-pausado.html) | Treino pausado: primeira proposta com `■ Encerrar` no topo e `▶ Continuar ficha` + tempo no rodapé ativo | Caminho até a 106 |
+| [106-treino-pausado-v2](106-treino-pausado-v2.html) | Treino pausado v2: título à esquerda, `■ Encerrar` em vermelho à direita e rodapé ativo `▶ Continuar treino` com pílula `⏱ HH:MM` à direita | Decidido: opção 1 (`feat/ui-ux-redesign`) |
+| [107-calendario-dia-tempo](107-calendario-dia-tempo.html) | Calendário do dia · Bloco de tempo do treino encerrado: duração primeiro e horário depois, sem vírgula e sem "previstos" | Decidido: opção 3 (`⏱ 42 min` + pílula `18:20 – 19:02`) |
+| [108-calendario-dia-icones](108-calendario-dia-icones.html) | Calendário do dia · Ícones ao lado do valor em Exercícios e Estimativa (dia planejado) e Duração/Horário | Decidido: opção 1 (ícone direto no valor, sem `~` na estimativa) |
+| [109-calendario-dia-final](109-calendario-dia-final.html) | Calendário do dia · Tag azul compacta de variação (`A1`) no lugar de "variação A1" por extenso + blocos Duração/Horário | Decidido: opção 2 (tiles coloridos no treino feito; tag `A1` também na Semana) |
+| [110-cores-aquecimento-trabalho](110-cores-aquecimento-trabalho.html) | Tema Oceano · Primeira rodada de cores para Aquecimento e Trabalho | Caminho até a 112 |
+| [111-cores-frio-quente](111-cores-frio-quente.html) | Tema Oceano · Aquecimento frio (azul-oceano) × Trabalho quente | Caminho até a 112 |
+| [112-cores-trabalho-igual-botao](112-cores-trabalho-igual-botao.html) | Tema Oceano · Aquecimento azul-oceano × Trabalho quente com haltere e botão na mesma cor, incluindo o amarelo clássico `#F2B824` | Decidido: opção 1 com texto branco (`#FFFFFF`) no botão, aplicado somente às séries (sem mudar Análises) |
 
 Os arquivos do ícone estão em [icone/](icone/): `icone.svg` (completo), `icone-frente.svg` (camada da frente, sem fundo), `icone-uma-cor.svg` (para ícones temáticos) e `icone-512.png`.
 

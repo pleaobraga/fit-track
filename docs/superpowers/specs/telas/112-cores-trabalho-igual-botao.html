@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>112 · Cores Aquecimento × Trabalho — Trabalho e botão com exatamente a mesma cor</title>
+<style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1560px}
+h1{font-family:B6;font-size:18px;margin:0 0 4px}
+.intro{color:#9BB1C2;font-size:13px;margin:0 0 22px;line-height:1.4}
+.grid{display:grid;grid-template-columns:repeat(3, 1fr);gap:22px}
+.col{display:flex;flex-direction:column;gap:8px}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF;display:flex;align-items:center;justify-content:space-between}
+.swatches{display:inline-flex;gap:6px;align-items:center}
+.sw{width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,0.2)}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.35;min-height:36px}
+.panel{background:#07131A;border:1px solid #1D394A;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:14px;padding:12px}
+.p-card{background:#0A1922;border:1px solid #1D394A;border-radius:10px;padding:7px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.db{display:inline-flex;align-items:center;justify-content:center;height:22px}
+.mini-db{width:19px;height:12px;display:inline-flex;align-items:center;justify-content:center}
+.seg{background:#0A1922;border:1px solid #1D394A;border-radius:9px;padding:3px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.seg-item{padding:5px 8px;border-radius:6px;font-size:11.5px;text-align:center;color:#7EA5BA;font-family:B5}
+.seg-item.on{background:#193342;font-family:B6}
+.btn{height:40px;border-radius:11px;font-family:B6;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:6px}
+.pill{padding:4px 9px;border-radius:7px;font-family:B6;font-size:11.5px;border:1px solid}
+</style>
+</head>
+<body>
+  <h1>112 · Aquecimento azul-oceano × Trabalho quente (haltere e botão na MESMA cor)</h1>
+  <p class="intro">Ajuste do 111: agora o haltere, o rótulo e o botão <strong>✓ Concluir série</strong> de Trabalho usam <strong>exatamente a mesma cor</strong> (sem escurecer para marrom). Compare o 111 anterior no primeiro quadro com as 5 opções abaixo.</p>
+
+  <div class="grid" id="grid"></div>
+
+<script>
+const palettes = [
+  {
+    title: 'Antes (111 Opção 1)',
+    desc: 'Haltere #FB923C e botão bem mais escuro #C2410C (davam sensação de duas cores diferentes).',
+    w: '#38BDF8', wFill: '#0284C7', wOn: '#FFFFFF', wTile: '#0E3145',
+    k: '#FB923C', kFill: '#C2410C', kOn: '#FFFFFF', kTile: '#381E0E',
+  },
+  {
+    title: '1 · Amarelo clássico (#F2B824) + Azul-oceano',
+    desc: 'O amarelo exato do tema antigo (#F2B824) no haltere e no botão (texto #07131A), sobre o marinho do Oceano com Aquecimento azul-oceano.',
+    w: '#38BDF8', wFill: '#0284C7', wOn: '#FFFFFF', wTile: '#0E3145',
+    k: '#F2B824', kFill: '#F2B824', kOn: '#07131A', kTile: '#2E250B',
+  },
+  {
+    title: '2 · Coral-laranja (#FB923C) + texto escuro',
+    desc: 'Haltere e botão idênticos em #FB923C (texto marinho #07131A para máximo contraste). Aquecimento em azul-oceano.',
+    w: '#38BDF8', wFill: '#0284C7', wOn: '#FFFFFF', wTile: '#0E3145',
+    k: '#FB923C', kFill: '#FB923C', kOn: '#07131A', kTile: '#381E0E',
+  },
+  {
+    title: '3 · Laranja-vivo (#F97316) + texto branco',
+    desc: 'Haltere e botão idênticos em #F97316 com texto branco #FFFFFF. Vibrante, esportivo e consistente.',
+    w: '#38BDF8', wFill: '#0284C7', wOn: '#FFFFFF', wTile: '#0E3145',
+    k: '#F97316', kFill: '#F97316', kOn: '#FFFFFF', kTile: '#3A1C0A',
+  },
+  {
+    title: '4 · Âmbar-dourado (#F59E0B) + texto escuro',
+    desc: 'Haltere e botão idênticos em âmbar quente #F59E0B (pouco mais alaranjado que o #F2B824) com texto escuro #07131A.',
+    w: '#38BDF8', wFill: '#0284C7', wOn: '#FFFFFF', wTile: '#0E3145',
+    k: '#F59E0B', kFill: '#F59E0B', kOn: '#07131A', kTile: '#332308',
+  },
+  {
+    title: '5 · Coral-rosado (#FB7185) + texto escuro',
+    desc: 'Haltere e botão idênticos em coral-rosado #FB7185 com texto escuro #07131A (contraste forte e moderno).',
+    w: '#38BDF8', wFill: '#0284C7', wOn: '#FFFFFF', wTile: '#0E3145',
+    k: '#FB7185', kFill: '#FB7185', kOn: '#07131A', kTile: '#3A1320',
+  },
+];
+
+function miniDb(color, filled) {
+  const s = filled ? `background:${color}` : `border:1.2px solid ${color}`;
+  return `<div class="mini-db">
+    <div style="width:2.5px;height:7px;border-radius:1px;${s}"></div>
+    <div style="width:3px;height:10px;border-radius:1px;margin-left:.6px;${s}"></div>
+    <div style="width:5px;height:1.6px;background:${color}"></div>
+    <div style="width:3px;height:10px;border-radius:1px;${s}"></div>
+    <div style="width:2.5px;height:7px;border-radius:1px;margin-left:.6px;${s}"></div>
+  </div>`;
+}
+
+function bigDb(color, filled, small) {
+  const ow = small ? 4 : 5, oh = small ? 12 : 15;
+  const iw = small ? 5 : 6.5, ih = small ? 17 : 21;
+  const bw = small ? 9 : 13, bh = small ? 2.8 : 3.4;
+  const s = filled ? `background:${color}` : `border:1.7px solid ${color}`;
+  return `<div class="db">
+    <div style="width:${ow}px;height:${oh}px;border-radius:1.5px;${s}"></div><div style="width:1px"></div>
+    <div style="width:${iw}px;height:${ih}px;border-radius:2px;${s}"></div>
+    <div style="width:${bw}px;height:${bh}px;background:${color}"></div>
+    <div style="width:${iw}px;height:${ih}px;border-radius:2px;${s}"></div><div style="width:1px"></div>
+    <div style="width:${ow}px;height:${oh}px;border-radius:1.5px;${s}"></div>
+  </div>`;
+}
+
+document.getElementById('grid').innerHTML = palettes.map(p => `
+  <div class="col">
+    <div class="ct">
+      <span>${p.title}</span>
+      <span class="swatches">
+        <span class="sw" style="background:${p.w}"></span>
+        <span class="sw" style="background:${p.k}"></span>
+      </span>
+    </div>
+    <div class="cs">${p.desc}</div>
+    <div class="panel">
+      <div class="card" style="padding:10px 12px">
+        <div class="between">
+          <span style="font-family:B6;font-size:14px">Agachamento livre</span>
+          <span style="font-size:11px;color:#7EA5BA">2 aquec. + 3 trab.</span>
+        </div>
+        <div class="row" style="gap:5px;margin-top:8px">
+          ${miniDb(p.w, true)}${miniDb(p.w, false)}${miniDb(p.k, true)}${miniDb(p.k, false)}${miniDb(p.k, false)}
+        </div>
+      </div>
+
+      <div class="row" style="gap:6px">
+        <div class="p-card">
+          ${bigDb(p.w, true, true)}
+          <span style="font-size:10.5px;font-family:B6;color:${p.w}">aquec. 1</span>
+          <span style="font-size:10.5px;color:#C8E3F2">20 × 12</span>
+        </div>
+        <div class="p-card" style="border-color:${p.w};background:#10232E">
+          ${bigDb(p.w, false, true)}
+          <span style="font-size:10.5px;font-family:B6;color:${p.w}">aquec. 2</span>
+          <span style="font-size:10.5px;color:#7EA5BA">– × –</span>
+        </div>
+        <div class="p-card">
+          ${bigDb(p.k, true, false)}
+          <span style="font-size:10.5px;font-family:B6;color:${p.k}">trab. 1</span>
+          <span style="font-size:10.5px;color:#C8E3F2">80 × 10</span>
+        </div>
+        <div class="p-card" style="border-color:${p.k};background:#10232E">
+          ${bigDb(p.k, false, false)}
+          <span style="font-size:10.5px;font-family:B6;color:${p.k}">trab. 2</span>
+          <span style="font-size:10.5px;color:#7EA5BA">– × –</span>
+        </div>
+      </div>
+
+      <div class="between" style="gap:8px">
+        <div class="row" style="gap:6px">
+          <span class="pill" style="background:${p.wTile};border-color:${p.w};color:${p.w}">Aquec. 1</span>
+          <span class="pill" style="background:${p.kTile};border-color:${p.k};color:${p.k}">Trab. 1</span>
+        </div>
+        <div class="seg" style="width:172px">
+          <div class="seg-item">Aquecimento</div>
+          <div class="seg-item on" style="color:${p.k}">Trabalho</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="btn" style="background:${p.wFill};color:${p.wOn}">✓ Aquecimento</div>
+        <div class="btn" style="background:${p.kFill};color:${p.kOn}">✓ Trabalho</div>
+      </div>
+    </div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>

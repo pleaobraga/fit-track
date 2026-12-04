@@ -136,7 +136,7 @@ type Props = {
 /** One set drawn as a lying-down 2-plate-per-side dumbbell (or dashed add slot). */
 export function Plate({ kind, state, current, size, held = false, testID }: Props) {
   const colors = useColors();
-  const kindColor = kind === 'warmup' ? colors.warmup : colors.accent;
+  const kindColor = kind === 'warmup' ? colors.warmupSet : colors.workSet;
 
   if (state === 'add') {
     const { width, height, weight } = ADD[size];

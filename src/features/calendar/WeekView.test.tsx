@@ -77,7 +77,8 @@ describe('WeekView', () => {
     );
 
     const done = screen.getByTestId('week-day-2026-11-30');
-    expect(within(done).getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(within(done).getByText('Ficha A')).toBeOnTheScreen();
+    expect(within(done).getByText('A1')).toBeOnTheScreen();
     expect(within(done).getByText('42 min')).toBeOnTheScreen();
     expect(within(done).getByTestId('day-mark-done')).toHaveTextContent('A');
 
@@ -115,7 +116,8 @@ describe('WeekView', () => {
     );
 
     const absent = screen.getByTestId('week-day-2026-12-01');
-    expect(within(absent).getByText('Ficha B, variação B1')).toBeOnTheScreen();
+    expect(within(absent).getByText('Ficha B')).toBeOnTheScreen();
+    expect(within(absent).getByText('B1')).toBeOnTheScreen();
     expect(within(absent).getByText('não fui')).toBeOnTheScreen();
     expect(within(absent).getByTestId('day-mark-absence')).toBeOnTheScreen();
   });
@@ -164,8 +166,10 @@ describe('WeekView', () => {
     );
 
     const day = screen.getByTestId('week-day-2026-12-01');
-    expect(within(day).getByText('Ficha A, variação A1')).toBeOnTheScreen();
-    expect(within(day).getByText('Ficha B, variação B1')).toBeOnTheScreen();
+    expect(within(day).getByText('Ficha A')).toBeOnTheScreen();
+    expect(within(day).getByText('A1')).toBeOnTheScreen();
+    expect(within(day).getByText('Ficha B')).toBeOnTheScreen();
+    expect(within(day).getByText('B1')).toBeOnTheScreen();
     expect(within(day).getByText('42 min')).toBeOnTheScreen();
     expect(within(day).getByText('não concluído, 18 min')).toBeOnTheScreen();
     expect(within(day).getByTestId('day-mark-done')).toHaveTextContent('A');

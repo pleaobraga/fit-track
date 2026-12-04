@@ -42,15 +42,15 @@ export function ExerciseDoneCard({ sets, onAddSet }: Props) {
       {warmupCount > 0 || workCount > 0 ? (
         <View style={styles.tags}>
           {warmupCount > 0 ? (
-            <View style={[styles.pill, { backgroundColor: colors.warmupTile }]}>
-              <AppText variant="caption" color={colors.warmup} style={styles.pillText}>
+            <View style={[styles.pill, { backgroundColor: colors.warmupSetTile }]}>
+              <AppText variant="caption" color={colors.warmupSet} style={styles.pillText}>
                 {`${warmupCount} aquec.`}
               </AppText>
             </View>
           ) : null}
           {workCount > 0 ? (
-            <View style={[styles.pill, { backgroundColor: colors.accentTile }]}>
-              <AppText variant="caption" color={colors.accent} style={styles.pillText}>
+            <View style={[styles.pill, { backgroundColor: colors.workSetTile }]}>
+              <AppText variant="caption" color={colors.workSet} style={styles.pillText}>
                 {`${workCount} trabalho`}
               </AppText>
             </View>

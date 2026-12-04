@@ -19,6 +19,7 @@ import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatMinutes } from '@/domain/workouts/estimate';
+import { splitTitleVariation } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -79,11 +80,24 @@ function readDayData(db: Db, day: CalendarDay, today: string): DayData {
   return data;
 }
 
-/** "18:20 a 19:02, 42 min de 44 previstos"; "horário não informado" when the times were never set. */
-function timesLine(entry: WorkoutEntry): string {
-  if (!entry.timesKnown) return 'horário não informado';
-  const estimate = formatMinutes(entry.estimatedSeconds).replace(/ min$/, '');
-  return `${formatTime(entry.startedAt)} a ${formatTime(entry.endedAt ?? entry.startedAt)}, ${formatMinutes(entry.durationMs / SECOND_MS)} de ${estimate} previstos`;
+function TitleWithVariation({ title }: { title: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const { name, variation } = splitTitleVariation(title);
+  return (
+    <View style={styles.titleWithVar}>
+      <AppText variant="title" numberOfLines={2}>
+        {name}
+      </AppText>
+      {variation !== null ? (
+        <View style={styles.variationPill}>
+          <AppText variant="caption" color={colors.accent} style={styles.variationText}>
+            {variation}
+          </AppText>
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 function DoneExercises({
@@ -135,12 +149,11 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
           <View style={styles.titleRow}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={entry.title}
               onPress={() => router.push(`/workout/${entry.workoutId}`)}
               style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
             >
-              <AppText variant="title" numberOfLines={2}>
-                {entry.title}
-              </AppText>
+              <TitleWithVariation title={entry.title} />
             </Pressable>
             {inProgress ? null : completed ? (
               <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
@@ -176,11 +189,40 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
                 />
               </View>
             ) : null
+          ) : entry.timesKnown ? (
+            <View style={styles.stats}>
+              <View style={styles.statBox}>
+                <AppText variant="caption" color={colors.textMuted}>
+                  Duração
+                </AppText>
+                <View style={styles.statValueRow}>
+                  <View style={[styles.statTile, { backgroundColor: colors.accentTile }]}>
+                    <Icon name="clock" size={14} color={colors.accent} />
+                  </View>
+                  <AppText variant="number" style={styles.statValue}>
+                    {formatMinutes(entry.durationMs / SECOND_MS)}
+                  </AppText>
+                </View>
+              </View>
+              <View style={[styles.statBox, styles.statBoxWide]}>
+                <AppText variant="caption" color={colors.textMuted}>
+                  Horário
+                </AppText>
+                <View style={styles.statValueRow}>
+                  <View style={[styles.statTile, { backgroundColor: colors.warmupTile }]}>
+                    <Icon name="play" size={13} color={colors.warmup} />
+                  </View>
+                  <AppText variant="number" color={colors.textSecondary} style={styles.statRange}>
+                    {`${formatTime(entry.startedAt)} – ${formatTime(entry.endedAt ?? entry.startedAt)}`}
+                  </AppText>
+                </View>
+              </View>
+            </View>
           ) : (
             <View style={styles.wellRow}>
               <Icon name="clock" size={14} color={colors.warmup} />
               <AppText variant="label" color={colors.textSecondary} style={styles.wellText}>
-                {timesLine(entry)}
+                horário não informado
               </AppText>
             </View>
           )}
@@ -229,9 +271,9 @@ function PlannedBlock({
       <View style={styles.card}>
         <View style={styles.cardBody}>
           <View style={styles.titleRow}>
-            <AppText variant="title" numberOfLines={2} style={styles.titleText}>
-              {entry.title}
-            </AppText>
+            <View style={styles.titleText}>
+              <TitleWithVariation title={entry.title} />
+            </View>
             <View style={styles.plannedPill}>
               <Icon name="calendar" size={12} color={colors.textSecondary} />
               <AppText variant="caption" color={colors.textSecondary}>
@@ -241,26 +283,26 @@ function PlannedBlock({
           </View>
           <View style={styles.stats}>
             <View style={styles.statBox}>
-              <View style={styles.statHead}>
-                <Icon name="dumbbell" size={12} color={colors.accent} />
-                <AppText variant="caption" color={colors.textMuted}>
-                  Exercícios
+              <AppText variant="caption" color={colors.textMuted}>
+                Exercícios
+              </AppText>
+              <View style={styles.statValueRow}>
+                <Icon name="dumbbell" size={15} color={colors.accent} />
+                <AppText variant="number" style={styles.statValue}>
+                  {String(exercises.length || entry.exerciseCount)}
                 </AppText>
               </View>
-              <AppText variant="number" style={styles.statValue}>
-                {String(exercises.length || entry.exerciseCount)}
-              </AppText>
             </View>
             <View style={styles.statBox}>
-              <View style={styles.statHead}>
-                <Icon name="clock" size={12} color={colors.warmup} />
-                <AppText variant="caption" color={colors.textMuted}>
-                  Estimativa
+              <AppText variant="caption" color={colors.textMuted}>
+                Estimativa
+              </AppText>
+              <View style={styles.statValueRow}>
+                <Icon name="clock" size={15} color={colors.warmup} />
+                <AppText variant="number" style={styles.statValue}>
+                  {formatMinutes(entry.estimatedSeconds)}
                 </AppText>
               </View>
-              <AppText variant="label" color={colors.text} style={styles.statValueSmall}>
-                {`cerca de ${formatMinutes(entry.estimatedSeconds)}`}
-              </AppText>
             </View>
           </View>
           <RoutineGroups groups={entry.groups} />
@@ -340,9 +382,9 @@ function AbsenceBlock({
       <View style={styles.card}>
         <View style={styles.cardBody}>
           <View style={styles.titleRow}>
-            <AppText variant="title" numberOfLines={2} style={styles.titleText}>
-              {entry.title}
-            </AppText>
+            <View style={styles.titleText}>
+              <TitleWithVariation title={entry.title} />
+            </View>
             <View
               style={[
                 styles.badge,
@@ -498,6 +540,16 @@ const createStyles = (colors: ColorPalette) =>
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     titleTap: { flex: 1, minHeight: 44, justifyContent: 'center' },
     titleText: { flex: 1 },
+    titleWithVar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
+    variationPill: {
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.accent,
+      backgroundColor: colors.accentTile,
+    },
+    variationText: { fontFamily: fontFamilies.semiBold },
     badge: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -554,9 +606,17 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface0,
       gap: 3,
     },
-    statHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    statValue: { fontSize: 18, lineHeight: 22 },
-    statValueSmall: { fontFamily: fontFamilies.semiBold },
+    statBoxWide: { flex: 1.25 },
+    statValueRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 2 },
+    statTile: {
+      width: 26,
+      height: 26,
+      borderRadius: radius.sm,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    statValue: { fontSize: 19, lineHeight: 22 },
+    statRange: { fontSize: 17, lineHeight: 21 },
     pressed: { opacity: 0.7 },
     section: { marginTop: spacing.md },
     line: { marginTop: 2 },

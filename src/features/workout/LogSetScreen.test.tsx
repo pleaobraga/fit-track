@@ -1485,21 +1485,18 @@ describe('LogSetScreen', () => {
   });
 
   describe('during the workout', () => {
-    // The set drawing is hidden while paused, like everything else on the screen.
-    const concludeWhenPaused = () =>
-      fireEvent.press(screen.getByRole('button', { name: 'Concluir série', ...hidden }));
-
-    it('does not record a set while paused', async () => {
+    it('replaces the foot button with "Continuar treino" while paused so no set is recorded', async () => {
       const setup = fixture();
       await renderLogSet(setup);
 
       await press('Pausar treino');
-      await concludeWhenPaused();
+      expect(screen.queryByRole('button', { name: 'Concluir série', ...hidden })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Continuar treino' })).toBeOnTheScreen();
 
       expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
       expect(screen.getByText(/Treino pausado às/)).toBeOnTheScreen();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Continuar treino' }));
       await conclude();
       expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).not.toBeNull();
     });
@@ -1527,7 +1524,7 @@ describe('LogSetScreen', () => {
       await fireEvent.press(menu);
       expect(screen.queryByRole('button', { name: 'Pular exercício' })).not.toBeOnTheScreen();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Continuar treino' }));
       expect(screen.getByRole('button', { name: 'Menu do exercício' })).toBeOnTheScreen();
     });
 
@@ -2362,7 +2359,7 @@ describe('LogSetScreen', () => {
       });
     });
 
-    it('dims the foot with the rest of the screen while paused, and it takes no touch', async () => {
+    it('dims the body while paused and replaces the foot with an active "Continuar treino" button', async () => {
       const setup = fixture();
       await renderLogSet(setup);
 
@@ -2374,10 +2371,10 @@ describe('LogSetScreen', () => {
         }
         return false;
       };
-      const footElement = screen.getByTestId('log-set-foot', hidden);
-      expect(dimmed(footElement)).toBe(true);
-      expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
-      await fireEvent.press(screen.getByRole('button', { name: 'Concluir série', ...hidden }));
+      expect(dimmed(screen.getByTestId('exercise-name-row', hidden))).toBe(true);
+      expect(screen.queryByRole('button', { name: 'Concluir série', ...hidden })).toBeNull();
+      const resume = screen.getByRole('button', { name: 'Continuar treino' });
+      expect(dimmed(resume)).toBe(false);
       expect(setsOf(setup.db, setup.workoutId)[0]?.completedAt).toBeNull();
     });
   });
@@ -2411,7 +2408,7 @@ describe('LogSetScreen', () => {
 
       // The first set is the warm-up of 20 kg: the total sum follows the warm-up colour.
       expect(typeButton('Tipo de carga: cada lado, 40 kg no total')).toBeOnTheScreen();
-      expect(screen.getByText('40 kg')).toHaveStyle({ color: colors.warmup });
+      expect(screen.getByText('40 kg')).toHaveStyle({ color: colors.warmupSet });
 
       await press('Carga, 20 kg, toque para digitar');
       await press('2');
@@ -3643,9 +3640,9 @@ describe('LogSetScreen: sets measured by time', () => {
 
     // Back on the exercise: the screen opens at the start, nothing was written.
     await screenOne.unmount();
-    // The redraw timer of the stopwatch is not left running behind the screen.
+    // The redraw timer of the stopwatch (and the top bar timer) are not left running behind the screen.
     await elapse(1_000);
-    expect(jest.getTimerCount()).toBe(timersAtRest);
+    expect(jest.getTimerCount()).toBeLessThanOrEqual(timersAtRest);
     await renderLogSet(setup);
     expect(screen.getByRole('button', { name: 'Iniciar cronômetro' })).toBeOnTheScreen();
     expect(screen.getByText('0:00')).toBeOnTheScreen();
@@ -3692,7 +3689,7 @@ describe('LogSetScreen: sets measured by time', () => {
 
       // Resuming does not bring the stopwatch back; starting it again does, and choosing another
       // set (the first, still pending) lets it go.
-      await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Continuar treino' }));
       expect(activate).toHaveBeenCalledTimes(2);
       await startStopwatch();
       expect(activate).toHaveBeenCalledTimes(3);

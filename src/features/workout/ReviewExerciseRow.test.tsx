@@ -96,7 +96,7 @@ describe('ReviewExerciseRow', () => {
     const [done, pending] = screen.getAllByTestId('mini-plate', hidden);
     const painted = (plate: typeof done) =>
       plate?.queryAll(
-        (node) => StyleSheet.flatten(node.props.style)?.backgroundColor === colors.accent,
+        (node) => StyleSheet.flatten(node.props.style)?.backgroundColor === colors.workSet,
         { includeSelf: true },
       ).length;
     expect(painted(done)).toBe(5);

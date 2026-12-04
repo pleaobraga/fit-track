@@ -10,7 +10,7 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { colors } from '@/theme/tokens';
 
-import { PausedDim, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
+import { PausedDim, ResumeWorkoutFoot, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 import { useReloadOnWorkoutsChanged, useWorkout } from './useWorkout';
 
 const mockDismissAll = jest.fn();
@@ -47,6 +47,7 @@ function Bar({ workoutId, actions }: { workoutId: string; actions?: ReactNode })
       <PausedDim paused={workout.pausedAt !== null}>
         <Text>Conteúdo</Text>
       </PausedDim>
+      {workout.pausedAt !== null ? <ResumeWorkoutFoot workout={workout} /> : null}
     </>
   );
 }
@@ -64,6 +65,8 @@ describe('WorkoutTopBar', () => {
   it('pauses from the icon button and shows when it was paused', async () => {
     const { db, workoutId } = await renderBar();
     expect(screen.getByText('Resumo do treino')).toBeOnTheScreen();
+    expect(screen.getByText('00:00')).toBeOnTheScreen();
+    expect(screen.queryByText('Pausar')).not.toBeOnTheScreen();
     expect(screen.queryByText('Encerrar')).not.toBeOnTheScreen();
 
     await press('Pausar treino');
@@ -74,10 +77,11 @@ describe('WorkoutTopBar', () => {
     expect(screen.getByText('o tempo parado não entra na duração')).toBeOnTheScreen();
     expect(screen.getByText('Ficha A1')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Encerrar' })).toBeOnTheScreen();
-    // "Continuar" is only its icon, filled: with the word it ran off a 360 dp screen.
-    const resume = screen.getByRole('button', { name: 'Continuar' });
-    expect(resume).toHaveStyle({ width: 44, height: 44, backgroundColor: colors.accentFill });
-    expect(screen.queryByText('Continuar')).not.toBeOnTheScreen();
+    // Resuming lives at the bottom as "Continuar treino" with the frozen HH:MM time pill.
+    const resume = screen.getByRole('button', { name: 'Continuar treino' });
+    expect(resume).toHaveStyle({ minHeight: 52, backgroundColor: colors.accentFill });
+    expect(screen.getByText('Continuar treino')).toBeOnTheScreen();
+    expect(screen.getByText('00:00')).toBeOnTheScreen();
     expect(screen.queryByText('Resumo do treino')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Pausar treino' })).not.toBeOnTheScreen();
   });
@@ -86,7 +90,7 @@ describe('WorkoutTopBar', () => {
     const { db, workoutId } = await renderBar();
     await press('Pausar treino');
 
-    await press('Continuar');
+    await press('Continuar treino');
 
     expect(getWorkout(db, workoutId)?.pausedAt).toBeNull();
     expect(screen.getByRole('button', { name: 'Pausar treino' })).toBeOnTheScreen();
@@ -105,7 +109,7 @@ describe('WorkoutTopBar', () => {
     // Screen readers could still act on a blocked element, so it is hidden from them too.
     expect(screen.queryByText('Conteúdo')).not.toBeOnTheScreen();
     expect(content()).toBeOnTheScreen();
-    await press('Continuar');
+    await press('Continuar treino');
     expect(screen.getByText('Conteúdo')).toBeOnTheScreen();
   });
 

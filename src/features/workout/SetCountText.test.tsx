@@ -23,18 +23,18 @@ describe('SetCountText', () => {
     expect(screen.getByText('1 série: 1 trab.')).toBeOnTheScreen();
   });
 
-  it('colours each count by its kind: warm-up in blue, work in the accent colour', async () => {
+  it('colours each count by its kind: warm-up in warmupSet, work in workSet', async () => {
     await render(<SetCountText sets={[warmup, work, work]} variant="label" />);
 
-    expect(screen.getByText('1 aquec.')).toHaveStyle({ color: colors.warmup });
-    expect(screen.getByText(/2 trab\.$/)).toHaveStyle({ color: colors.accent });
+    expect(screen.getByText('1 aquec.')).toHaveStyle({ color: colors.warmupSet });
+    expect(screen.getByText(/2 trab\.$/)).toHaveStyle({ color: colors.workSet });
     expect(screen.getByText(/^3 séries: /)).toHaveStyle({ color: colors.textSecondary });
   });
 
   it('keeps one kind alone in its own colour', async () => {
     await render(<SetCountText sets={[warmup]} variant="label" />);
 
-    expect(screen.getByText('1 aquec.')).toHaveStyle({ color: colors.warmup });
+    expect(screen.getByText('1 aquec.')).toHaveStyle({ color: colors.warmupSet });
     expect(screen.queryByText(/trab\./)).toBeNull();
   });
 

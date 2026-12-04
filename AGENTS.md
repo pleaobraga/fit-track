@@ -23,9 +23,9 @@ The current release is `v1.3.2` (versionCode 12). See "Project status" in `READM
 
 ## Next task
 
-- **Visual QA & review of the full-app UI/UX redesign (`docs/superpowers/specs/telas/76`–`104`) on branch `feat/ui-ux-redesign`:**
-  - All shared UI primitives (`src/ui/`, `src/theme/`) and all 6 flows (Workout `76`–`83`, Routines `85`–`92`, Exercises `93`–`94`, Settings `95`, Analysis `96`–`100`, Calendar `101`–`104`) are implemented on `feat/ui-ux-redesign` with `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test` passing (183 suites / 2,976 tests).
-  - Visually verify the redesigned screens on the `fit-track-s23` emulator (`360 × 699 dp`) in both **Oceano** and **Clássico** themes (backing up and restoring `dist/fit-track-1.3.2.apk` around any `x86_64` emulator build), adjust any visual details the user spots, and wait for user approval before merging to `main` or cutting a release.
+- **Visual QA & review of the full-app UI/UX redesign (`docs/superpowers/specs/telas/76`–`112`) on branch `feat/ui-ux-redesign`:**
+  - All shared UI primitives (`src/ui/`, `src/theme/`), all 6 flows (`76`–`104`), and post-QA refinements (`105`–`112`: compact filter chips, in-place set-kind toggle, summary edit bar, 2-plate dumbbell in `PlateBar`, live `HH:MM` pause timer pill, `106` paused footer `▶ Continuar treino` + `⏱ HH:MM`, scrollable summary top card, Calendar Day/Week variation tags & `108`/`109` stat blocks, and `112` dedicated set-kind colors with white ink leaving Análises untouched) are implemented on `feat/ui-ux-redesign` with `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test` passing (183 suites / 2,972 tests).
+  - Visually verify the latest refinements on the `fit-track-s23` emulator (`360 × 699 dp`) and phone in both **Oceano** and **Clássico** themes (backing up and restoring `dist/fit-track-1.3.2.apk` around any `x86_64` emulator build), adjust any visual details the user spots, and wait for user approval before merging to `main` or cutting a release.
 
 ## Where the decisions live
 
@@ -121,14 +121,14 @@ The emulator build writes the same file name as the release build, `dist/fit-tra
 
 To install on a phone, the user provides the wireless-debugging address. Do not scan the network for it.
 
-## Themes (mockup 75)
+## Themes (mockups 75 & 112)
 
 The app supports live theme switching from **Configurações → Aparência → Tema**, saved under the `theme` key of the existing `settings` table (no database migration):
 
-- **Oceano** (`ocean`, default): deep navy surfaces (`#07131A` / `#10232E` / `#0A1922`), ocean-blue work accent (`#38BDF8`, filled buttons `#0284C7` with `#FFFFFF` ink) and aqua-turquoise warm-up (`#5EEAD4`, filled buttons `#0F766E` with `#FFFFFF` ink).
-- **Clássico** (`classic`): the original black (`#000000`), yellow (`#F2B824`) and blue (`#5B9BF0`) palette, preserved as a selectable option.
+- **Oceano** (`ocean`, default): deep navy surfaces (`#07131A` / `#10232E` / `#0A1922`), ocean-blue general accent (`#38BDF8`, filled buttons `#0284C7` with `#FFFFFF` ink) and aqua-turquoise secondary accent (`#5EEAD4`, filled `#0F766E` with `#FFFFFF` ink). Dedicated set-kind tokens (`112 · Option 1`, applied **only** where sets are defined or displayed, leaving **Análises**, tabs, chips and general buttons untouched): warm-up sets use ocean blue (`warmupSet: '#38BDF8'`, `warmupSetFill: '#0284C7'`, `onWarmupSet: '#FFFFFF'`, `warmupSetTile: '#0E3145'`) and work sets use classic yellow (`workSet: '#F2B824'`, `workSetFill: '#F2B824'`, `onWorkSet: '#FFFFFF'`, `workSetTile: '#2E250B'`).
+- **Clássico** (`classic`): the original black (`#000000`), yellow (`#F2B824`) and blue (`#5B9BF0`) palette, preserved as a selectable option (with `warmupSet: '#5B9BF0'` / `onWarmupSet: '#000000'` and `workSet: '#F2B824'` / `onWorkSet: '#000000'`).
 
-Every UI component reads colours through `useColors()` and `useThemedStyles(createStyles)` from `src/theme/ThemeProvider.tsx` so switching themes repaints the whole app immediately without restarting. Filled primary and warm-up buttons/badges must use `accentFill`/`onAccent` and `warmupFill`/`onWarmup` for contrast in both themes; non-text highlights (dumbbells, chart lines, bars, carets, borders) use `accent`/`warmup`.
+Every UI component reads colours through `useColors()` and `useThemedStyles(createStyles)` from `src/theme/ThemeProvider.tsx` so switching themes repaints the whole app immediately without restarting. Filled buttons/badges must use `accentFill`/`onAccent`, `warmupFill`/`onWarmup`, `warmupSetFill`/`onWarmupSet`, or `workSetFill`/`onWorkSet` for contrast in both themes; set-specific components (`MiniPlates`, `Plate`, `PlateBar`, `SetCard`, `LogSetFoot`, `ExerciseDoneCard`, `SetCountText`, `PlannedSetRow`, `PlannedSetsScreen`) use `warmupSet*`/`workSet*`, while non-set highlights (chart lines, analysis bars, tabs, chips, carets, borders) use `accent`/`warmup`.
 
 ## The set screen (the most used screen, changed in 1.3.1 and refined in mockup 74)
 

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>107 · Calendário do dia — Duração e horário do treino</title>
+<style>
+@font-face{font-family:B4;src:url(../../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf)}
+@font-face{font-family:B5;src:url(../../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B6;src:url(../../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC6;src:url(../../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#111822;font-family:B4,Arial,sans-serif;color:#F0F9FF;padding:24px 24px 36px;width:1560px}
+h1{font-family:B6;font-size:18px;margin:0 0 4px}
+.intro{color:#9BB1C2;font-size:13px;margin:0 0 22px;line-height:1.4}
+.grid{display:flex;gap:22px;flex-wrap:nowrap;align-items:flex-start}
+.col{width:360px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.ct{font-family:B6;font-size:15px;color:#F0F9FF}
+.cs{color:#9BB1C2;font-size:12.5px;line-height:1.35;min-height:46px}
+.phone{width:360px;height:699px;background:#07131A;border:1px solid #1D394A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.sb{height:30px;padding:8px 18px 0;display:flex;justify-content:space-between;font-family:B5;font-size:11.5px;color:#7EA5BA;flex-shrink:0}
+.content{flex:1;padding:6px 18px 10px;display:flex;flex-direction:column;overflow:hidden}
+.num{font-family:BC6;font-variant-numeric:tabular-nums;letter-spacing:-0.015em}
+.tabnum{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center}
+.between{display:flex;align-items:center;justify-content:space-between}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:#10232E;border:1px solid #1D394A;border-radius:16px;overflow:hidden}
+.well{background:#0A1922;border:1px solid #1D394A;border-radius:12px}
+.tag{background:#0A1922;border:1px solid #1D394A;color:#C8E3F2;font-family:B5;font-size:10.5px;padding:2px 8px;border-radius:7px;white-space:nowrap}
+.seg{background:#0A1922;border:1px solid #1D394A;border-radius:11px;padding:3px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px}
+.seg-item{padding:6px 0;border-radius:8px;font-size:12.5px;text-align:center;color:#7EA5BA;font-family:B5}
+.seg-item.on{background:#193342;color:#38BDF8;font-family:B6}
+.period{background:#10232E;border:1px solid #1D394A;border-radius:14px;padding:6px;display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.arrow{width:34px;height:34px;border-radius:10px;background:#0A1922;border:1px solid #1D394A;display:flex;align-items:center;justify-content:center;color:#C8E3F2}
+.badge-done{background:#0F332B;color:#34D399;border-radius:99px;padding:3px 9px;font-family:B6;font-size:11px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.card-foot{background:#0A1922;border-top:1px solid #1D394A;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;color:#38BDF8;font-family:B6;font-size:13px}
+.tabs{height:52px;border-top:1px solid #1D394A;background:#0A1922;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-family:B5;font-size:10px;color:#7EA5BA;flex-shrink:0}
+.tabs .on{color:#38BDF8;font-family:B6}
+.db-filled{width:19px;height:12px;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+  <h1>107 · Calendário do dia — Duração primeiro e horário depois (sem vírgula e sem "previstos")</h1>
+  <p class="intro">Na visão Dia do calendário, o bloco de tempo do treino encerrado deixa de mostrar <em>"de X previstos"</em> e a vírgula, destacando primeiro o <strong>tempo total</strong> e depois o <strong>horário de início e fim</strong>.</p>
+
+  <div class="grid">
+    <!-- ANTES -->
+    <div class="col">
+      <div class="ct">Antes · Atual</div>
+      <div class="cs">Horário antes da duração, separado por vírgula e com texto longo ("de 68 previstos").</div>
+      <div class="phone">
+        <div class="sb"><span>09:38</span><span>5G · 92%</span></div>
+        <div class="content">
+          <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+          <div class="seg"><div class="seg-item on">Dia</div><div class="seg-item">Semana</div><div class="seg-item">Mês</div></div>
+          <div class="period">
+            <div class="arrow">‹</div>
+            <div style="font-family:B6;font-size:14.5px">Qui, 03 de dez</div>
+            <div class="arrow">›</div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div style="padding:14px;display:flex;flex-direction:column;gap:9px">
+              <div class="between" style="gap:8px">
+                <div class="num" style="font-size:28px;line-height:1.05">Ficha A, Inferiores</div>
+                <div class="badge-done">✓ concluído</div>
+              </div>
+              <div class="well row" style="padding:9px 11px;gap:7px;font-size:13px;color:#C8E3F2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Smart Fit Centro</span>
+              </div>
+              <div class="well row" style="padding:9px 11px;gap:7px;font-size:13px;color:#C8E3F2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>18:20 a 19:02, 42 min de 68 previstos</span>
+              </div>
+            </div>
+            <div class="card-foot">
+              <div class="row" style="gap:7px"><span>Ver análise deste treino</span></div>
+              <span>›</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;margin-top:10px">
+            <div class="between"><span style="font-family:B6;font-size:14.5px">Agachamento livre</span><span class="tag">Quadríceps</span></div>
+            <div class="between" style="margin-top:9px">
+              <div class="row" style="gap:4px">
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#5EEAD4;border-radius:1px"></div><div style="width:3px;height:10px;background:#5EEAD4;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#5EEAD4"></div><div style="width:3px;height:10px;background:#5EEAD4;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#5EEAD4;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+              </div>
+              <span style="padding:4px 9px;border-radius:99px;background:#0A1922;border:1px solid #1D394A;font-size:11px;color:#C8E3F2">Cargas ⌄</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;margin-top:8px">
+            <div class="between"><span style="font-family:B6;font-size:14.5px">Leg press 45°</span><span class="tag">Quadríceps</span></div>
+          </div>
+        </div>
+        <div class="tabs"><span>Hoje</span><span class="on">Calendário</span><span>Fichas</span><span>Exercícios</span><span>Análises</span></div>
+      </div>
+    </div>
+
+    <!-- OPCAO 1 -->
+    <div class="col">
+      <div class="ct">1 · Dois blocos: Duração + Horário (Recomendada)</div>
+      <div class="cs">Espelha Hoje (76), Resumo (80) e Treino encerrado (83): duração em destaque à esquerda e horário à direita, zero vírgula.</div>
+      <div class="phone">
+        <div class="sb"><span>09:38</span><span>5G · 92%</span></div>
+        <div class="content">
+          <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+          <div class="seg"><div class="seg-item on">Dia</div><div class="seg-item">Semana</div><div class="seg-item">Mês</div></div>
+          <div class="period">
+            <div class="arrow">‹</div>
+            <div style="font-family:B6;font-size:14.5px">Qui, 03 de dez</div>
+            <div class="arrow">›</div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div style="padding:14px;display:flex;flex-direction:column;gap:9px">
+              <div class="between" style="gap:8px">
+                <div class="num" style="font-size:28px;line-height:1.05">Ficha A, Inferiores</div>
+                <div class="badge-done">✓ concluído</div>
+              </div>
+              <div class="well row" style="padding:9px 11px;gap:7px;font-size:13px;color:#C8E3F2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Smart Fit Centro</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:8px">
+                <div class="well" style="padding:8px 11px">
+                  <div class="row" style="gap:5px;font-size:11px;color:#7EA5BA">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>Duração</span>
+                  </div>
+                  <div class="num" style="font-size:19px;margin-top:2px;color:#F0F9FF">42 min</div>
+                </div>
+                <div class="well" style="padding:8px 11px">
+                  <div class="row" style="gap:5px;font-size:11px;color:#7EA5BA">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <span>Horário</span>
+                  </div>
+                  <div class="num" style="font-size:19px;margin-top:2px;color:#C8E3F2">18:20 – 19:02</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-foot">
+              <div class="row" style="gap:7px"><span>Ver análise deste treino</span></div>
+              <span>›</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;margin-top:10px">
+            <div class="between"><span style="font-family:B6;font-size:14.5px">Agachamento livre</span><span class="tag">Quadríceps</span></div>
+            <div class="between" style="margin-top:9px">
+              <div class="row" style="gap:4px">
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#5EEAD4;border-radius:1px"></div><div style="width:3px;height:10px;background:#5EEAD4;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#5EEAD4"></div><div style="width:3px;height:10px;background:#5EEAD4;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#5EEAD4;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+              </div>
+              <span style="padding:4px 9px;border-radius:99px;background:#0A1922;border:1px solid #1D394A;font-size:11px;color:#C8E3F2">Cargas ⌄</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;margin-top:8px">
+            <div class="between"><span style="font-family:B6;font-size:14.5px">Leg press 45°</span><span class="tag">Quadríceps</span></div>
+          </div>
+        </div>
+        <div class="tabs"><span>Hoje</span><span class="on">Calendário</span><span>Fichas</span><span>Exercícios</span><span>Análises</span></div>
+      </div>
+    </div>
+
+    <!-- OPCAO 2 -->
+    <div class="col">
+      <div class="ct">2 · Barra dividida compacta (estilo tela 77)</div>
+      <div class="cs">Uma única faixa rebaixada com divisória vertical: 42 min em destaque à esquerda e 18:20 – 19:02 à direita, economizando altura.</div>
+      <div class="phone">
+        <div class="sb"><span>09:38</span><span>5G · 92%</span></div>
+        <div class="content">
+          <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+          <div class="seg"><div class="seg-item on">Dia</div><div class="seg-item">Semana</div><div class="seg-item">Mês</div></div>
+          <div class="period">
+            <div class="arrow">‹</div>
+            <div style="font-family:B6;font-size:14.5px">Qui, 03 de dez</div>
+            <div class="arrow">›</div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div style="padding:14px;display:flex;flex-direction:column;gap:9px">
+              <div class="between" style="gap:8px">
+                <div class="num" style="font-size:28px;line-height:1.05">Ficha A, Inferiores</div>
+                <div class="badge-done">✓ concluído</div>
+              </div>
+              <div class="well row" style="padding:9px 11px;gap:7px;font-size:13px;color:#C8E3F2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Smart Fit Centro</span>
+              </div>
+              <div class="well row" style="padding:9px 12px">
+                <div class="row" style="flex:1;gap:7px">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span class="tabnum" style="font-family:B6;font-size:14px;color:#F0F9FF">42 min</span>
+                </div>
+                <div style="width:1px;height:16px;background:#1D394A;margin:0 12px"></div>
+                <div class="row" style="flex:1.2;gap:6px;justify-content:flex-end">
+                  <span class="tabnum" style="font-family:B5;font-size:13px;color:#9BB1C2">18:20 – 19:02</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-foot">
+              <div class="row" style="gap:7px"><span>Ver análise deste treino</span></div>
+              <span>›</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;margin-top:10px">
+            <div class="between"><span style="font-family:B6;font-size:14.5px">Agachamento livre</span><span class="tag">Quadríceps</span></div>
+            <div class="between" style="margin-top:9px">
+              <div class="row" style="gap:4px">
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#5EEAD4;border-radius:1px"></div><div style="width:3px;height:10px;background:#5EEAD4;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#5EEAD4"></div><div style="width:3px;height:10px;background:#5EEAD4;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#5EEAD4;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+              </div>
+              <span style="padding:4px 9px;border-radius:99px;background:#0A1922;border:1px solid #1D394A;font-size:11px;color:#C8E3F2">Cargas ⌄</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;margin-top:8px">
+            <div class="between"><span style="font-family:B6;font-size:14.5px">Leg press 45°</span><span class="tag">Quadríceps</span></div>
+          </div>
+        </div>
+        <div class="tabs"><span>Hoje</span><span class="on">Calendário</span><span>Fichas</span><span>Exercícios</span><span>Análises</span></div>
+      </div>
+    </div>
+
+    <!-- OPCAO 3 -->
+    <div class="col">
+      <div class="ct">3 · Linha limpa com pílula de horário</div>
+      <div class="cs">Uma linha só sem divisória: ⏱ 42 min em destaque à esquerda e o intervalo 18:20 – 19:02 numa pílula discreta à direita.</div>
+      <div class="phone">
+        <div class="sb"><span>09:38</span><span>5G · 92%</span></div>
+        <div class="content">
+          <div class="num" style="font-size:30px;line-height:1;padding:6px 0 10px">Calendário</div>
+          <div class="seg"><div class="seg-item on">Dia</div><div class="seg-item">Semana</div><div class="seg-item">Mês</div></div>
+          <div class="period">
+            <div class="arrow">‹</div>
+            <div style="font-family:B6;font-size:14.5px">Qui, 03 de dez</div>
+            <div class="arrow">›</div>
+          </div>
+
+          <div class="card" style="margin-top:12px">
+            <div style="padding:14px;display:flex;flex-direction:column;gap:9px">
+              <div class="between" style="gap:8px">
+                <div class="num" style="font-size:28px;line-height:1.05">Ficha A, Inferiores</div>
+                <div class="badge-done">✓ concluído</div>
+              </div>
+              <div class="well row" style="padding:9px 11px;gap:7px;font-size:13px;color:#C8E3F2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Smart Fit Centro</span>
+              </div>
+              <div class="well between" style="padding:8px 10px 8px 12px">
+                <div class="row" style="gap:7px">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span class="tabnum" style="font-family:B6;font-size:14px;color:#F0F9FF">42 min</span>
+                </div>
+                <span class="tabnum" style="padding:3px 8px;border-radius:7px;background:#10232E;border:1px solid #1D394A;font-family:B5;font-size:12px;color:#9BB1C2">18:20 – 19:02</span>
+              </div>
+            </div>
+            <div class="card-foot">
+              <div class="row" style="gap:7px"><span>Ver análise deste treino</span></div>
+              <span>›</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;margin-top:10px">
+            <div class="between"><span style="font-family:B6;font-size:14.5px">Agachamento livre</span><span class="tag">Quadríceps</span></div>
+            <div class="between" style="margin-top:9px">
+              <div class="row" style="gap:4px">
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#5EEAD4;border-radius:1px"></div><div style="width:3px;height:10px;background:#5EEAD4;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#5EEAD4"></div><div style="width:3px;height:10px;background:#5EEAD4;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#5EEAD4;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+                <div class="db-filled"><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div><div style="width:5px;height:1.6px;background:#38BDF8"></div><div style="width:3px;height:10px;background:#38BDF8;border-radius:1px"></div><div style="width:2.5px;height:7px;background:#38BDF8;border-radius:1px;margin-left:.6px"></div></div>
+              </div>
+              <span style="padding:4px 9px;border-radius:99px;background:#0A1922;border:1px solid #1D394A;font-size:11px;color:#C8E3F2">Cargas ⌄</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;margin-top:8px">
+            <div class="between"><span style="font-family:B6;font-size:14.5px">Leg press 45°</span><span class="tag">Quadríceps</span></div>
+          </div>
+        </div>
+        <div class="tabs"><span>Hoje</span><span class="on">Calendário</span><span>Fichas</span><span>Exercícios</span><span>Análises</span></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

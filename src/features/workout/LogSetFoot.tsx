@@ -109,14 +109,24 @@ function FootButton({ action, color, onColor, enabled, nextName, onPress: press 
   const icon = ICONS[action.type];
   const filled = action.type !== 'finish' && action.type !== 'back';
   const fillColor =
-    color === colors.accent
-      ? colors.accentFill
-      : color === colors.warmup
-        ? colors.warmupFill
-        : color;
+    color === colors.workSet
+      ? colors.workSetFill
+      : color === colors.warmupSet
+        ? colors.warmupSetFill
+        : color === colors.accent
+          ? colors.accentFill
+          : color === colors.warmup
+            ? colors.warmupFill
+            : color;
   const textColor = filled
     ? (onColor ??
-      (color === colors.warmup || color === colors.warmupFill ? colors.onWarmup : colors.onAccent))
+      (color === colors.workSet || color === colors.workSetFill
+        ? colors.onWorkSet
+        : color === colors.warmupSet || color === colors.warmupSetFill
+          ? colors.onWarmupSet
+          : color === colors.warmup || color === colors.warmupFill
+            ? colors.onWarmup
+            : colors.onAccent))
     : action.type === 'finish'
       ? colors.accent
       : colors.text;

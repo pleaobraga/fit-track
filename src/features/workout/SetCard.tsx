@@ -27,7 +27,7 @@ const KIND_OPTIONS: { value: SetKind; label: string }[] = [
 
 /** The colour of a kind of set: warm-up vs work highlight. */
 export function kindColor(kind: SetKind, palette: ColorPalette = defaultColors): string {
-  return kind === 'warmup' ? palette.warmup : palette.accent;
+  return kind === 'warmup' ? palette.warmupSet : palette.workSet;
 }
 
 /** Filled button background and ink colour for a kind of set. */
@@ -36,8 +36,8 @@ export function kindFill(
   palette: ColorPalette = defaultColors,
 ): { bg: string; fg: string } {
   return kind === 'warmup'
-    ? { bg: palette.warmupFill, fg: palette.onWarmup }
-    : { bg: palette.accentFill, fg: palette.onAccent };
+    ? { bg: palette.warmupSetFill, fg: palette.onWarmupSet }
+    : { bg: palette.workSetFill, fg: palette.onWorkSet };
 }
 
 type Props = {

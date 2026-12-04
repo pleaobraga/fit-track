@@ -35,6 +35,7 @@ const exercise: WorkoutExercise = {
 };
 
 const column = (setId: string) => within(screen.getByTestId(`plate-bar-we1-item-${setId}`));
+const expandLoads = () => fireEvent.press(screen.getByRole('button', { name: 'Cargas' }));
 
 function timedSet(id: string, seconds: number | null): WorkoutSet {
   return {
@@ -56,6 +57,7 @@ describe('WorkoutExerciseBlock', () => {
       sets: [timedSet('p1', 50), timedSet('p2', 70), timedSet('p3', null)],
     };
     await render(<WorkoutExerciseBlock exercise={plank} highlighted={false} onPress={jest.fn()} />);
+    await expandLoads();
 
     const plankColumn = (setId: string) =>
       within(screen.getByTestId(`plate-bar-we2-item-${setId}`));
@@ -73,6 +75,7 @@ describe('WorkoutExerciseBlock', () => {
       sets: [set('s1', 'work', [30_000, 10]), timedSet('s2', 45)],
     };
     await render(<WorkoutExerciseBlock exercise={mixed} highlighted={false} onPress={jest.fn()} />);
+    await expandLoads();
     expect(column('s1').getByText('reps')).toBeOnTheScreen();
     expect(column('s2').getByText('tempo')).toBeOnTheScreen();
     expect(column('s2').getByText('0:45')).toBeOnTheScreen();
@@ -83,6 +86,8 @@ describe('WorkoutExerciseBlock', () => {
     await render(
       <WorkoutExerciseBlock exercise={exercise} highlighted currentSetId="s2" onPress={onPress} />,
     );
+    expect(screen.queryByTestId('plate-bar-we1')).toBeNull();
+    await expandLoads();
 
     // The set of the turn is marked and dashed; the done one has its values; a later pending set
     // keeps empty cells in the plain small table.
@@ -110,6 +115,7 @@ describe('WorkoutExerciseBlock', () => {
       <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
     );
     expect(screen.getByText('Remada curvada com barra')).toHaveStyle({ color: colors.text });
+    await expandLoads();
     // Without a current set, no plate is marked.
     expect(screen.getByTestId('plate-bar-we1-item-s2')).not.toBeSelected();
   });
@@ -140,7 +146,8 @@ describe('WorkoutExerciseBlock', () => {
     );
 
     expect(screen.queryByText(/séries/)).toBeNull();
-    // The plates and the table are still there.
+    // Collapsed by default, expanding reveals the plates and table (mockup 82).
+    await expandLoads();
     expect(screen.getByTestId('plate-bar-we1-item-s1')).toBeOnTheScreen();
 
     await rerender(
@@ -238,6 +245,7 @@ describe('WorkoutExerciseBlock', () => {
       ],
     };
     await render(<WorkoutExerciseBlock exercise={mixed} highlighted={false} onPress={jest.fn()} />);
+    await expandLoads();
 
     expect(column('s1').getByText('40')).toBeOnTheScreen();
     expect(column('s1').queryByText('20')).not.toBeOnTheScreen();

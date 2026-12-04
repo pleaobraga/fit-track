@@ -26,6 +26,8 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.sm,
       paddingVertical: 2,
       borderRadius: radius.sm,
-      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
     },
   });

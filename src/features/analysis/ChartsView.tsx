@@ -33,7 +33,7 @@ import { formatLoad } from '@/domain/load';
 import { formatSetTime, type Measure } from '@/domain/measure';
 import { placeLabel } from '@/domain/places';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { BarChart } from './charts/BarChart';
@@ -330,7 +330,14 @@ export function RowGap() {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    chart: { marginTop: 14 },
+    chart: {
+      marginTop: 12,
+      padding: spacing.md,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
     heading: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -354,19 +361,20 @@ const createStyles = (colors: ColorPalette) =>
     note: { marginTop: spacing.md },
     section: { marginTop: spacing.md, marginBottom: spacing.xs },
     row: {
-      minHeight: 48,
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      paddingVertical: 9,
-      // The block reaches 8 past the text on each side (mockup 29, ".v29-row.chg"); the list is wider
-      // by as much, so the tint is not cut off.
+      paddingVertical: 10,
       marginHorizontal: -8,
       paddingHorizontal: 8,
       borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
     gap: { height: 10 },
-    rowChanged: { backgroundColor: colors.accentSurface },
+    rowChanged: { backgroundColor: colors.accentSurface, borderColor: colors.accentDim },
     pressed: { opacity: 0.6 },
     // The left column keeps at least a third of the row, so a long list of sets never squeezes the
     // title down to a few letters; the sets give way (breaking between sets) before it does.

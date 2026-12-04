@@ -10,9 +10,8 @@ import {
 import type { AnalysisExerciseItem } from '@/db/repositories/analysisQueries';
 import { formatIsoDayMonth } from '@/domain/dates';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { spacing, type ColorPalette } from '@/theme/tokens';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 
 import { HighlightedName } from '../exercises/HighlightedName';
@@ -99,7 +98,6 @@ function MeasuredRow({ item, query, onPress }: Props) {
           />
         </View>
       </View>
-      <Icon name="chevron-right" size={17} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -110,14 +108,17 @@ const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     row: {
       minHeight: 56,
+      marginBottom: spacing.sm,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.md,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 11,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
-    pressed: { backgroundColor: colors.surface0 },
+    pressed: { backgroundColor: colors.surface2 },
     text: { flex: 1 },
     line: { flexDirection: 'row', alignItems: 'center', gap: TAG_GAP },
     meta: { marginTop: 5 },

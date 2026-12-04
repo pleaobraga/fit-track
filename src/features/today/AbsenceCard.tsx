@@ -50,6 +50,8 @@ const createStyles = (colors: ColorPalette) =>
       marginTop: spacing.sm,
       padding: spacing.lg,
       borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

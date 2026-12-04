@@ -16,8 +16,8 @@ import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
-import { useColors } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { HeaderButton } from '@/ui/HeaderButton';
@@ -69,6 +69,7 @@ function groupInput(choice: GroupChoice, newGroupName: string): SaveExerciseInpu
 
 export function ExerciseForm({ groups, exercise, initialName }: Props) {
   const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
@@ -181,47 +182,52 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
         }
       />
       <View style={styles.fields}>
-        <TextField
-          label="Nome"
-          value={name}
-          placeholder="Nome do exercício"
-          error={errors.name}
-          onChangeText={(text) => {
-            setName(text);
-            setErrors((current) => ({ ...current, name: undefined }));
-          }}
-        />
-        <View style={styles.measure}>
-          <AppText variant="caption" color={colors.textMuted}>
-            Como se mede
-          </AppText>
-          <Segmented options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
+        <View style={styles.card}>
+          <TextField
+            label="Nome"
+            value={name}
+            placeholder="Nome do exercício"
+            error={errors.name}
+            onChangeText={(text) => {
+              setName(text);
+              setErrors((current) => ({ ...current, name: undefined }));
+            }}
+          />
+          <GroupPicker
+            groups={groups}
+            choice={choice}
+            onChoose={(next) => {
+              setChoice(next);
+              setErrors((current) => ({ ...current, group: undefined }));
+            }}
+            newGroupName={newGroupName}
+            onChangeNewGroupName={(text) => {
+              setNewGroupName(text);
+              setErrors((current) => ({ ...current, group: undefined }));
+            }}
+            error={errors.group}
+          />
         </View>
-        <View style={styles.measure}>
-          <AppText variant="caption" color={colors.textMuted}>
-            Tipo de carga
-          </AppText>
-          <Segmented options={LOAD_TYPE_OPTIONS} value={loadType} onChange={setLoadType} />
-          {loadType === 'per_side' ? (
+
+        <View style={styles.card}>
+          <View style={styles.measure}>
             <AppText variant="caption" color={colors.textMuted}>
-              Você anota o peso de um lado só; o app conta em dobro no trabalho.
+              Como se mede
             </AppText>
-          ) : null}
+            <Segmented options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
+          </View>
+          <View style={styles.measure}>
+            <AppText variant="caption" color={colors.textMuted}>
+              Tipo de carga
+            </AppText>
+            <Segmented options={LOAD_TYPE_OPTIONS} value={loadType} onChange={setLoadType} />
+            {loadType === 'per_side' ? (
+              <AppText variant="caption" color={colors.textMuted}>
+                Você anota o peso de um lado só; o app conta em dobro no trabalho.
+              </AppText>
+            ) : null}
+          </View>
         </View>
-        <GroupPicker
-          groups={groups}
-          choice={choice}
-          onChoose={(next) => {
-            setChoice(next);
-            setErrors((current) => ({ ...current, group: undefined }));
-          }}
-          newGroupName={newGroupName}
-          onChangeNewGroupName={(text) => {
-            setNewGroupName(text);
-            setErrors((current) => ({ ...current, group: undefined }));
-          }}
-          error={errors.group}
-        />
       </View>
       {exercise ? (
         <>
@@ -254,8 +260,17 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  fields: { gap: spacing.lg, marginTop: spacing.md },
-  measure: { gap: 5 },
-  hint: { marginTop: 14, lineHeight: 17 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    fields: { gap: spacing.md, marginTop: spacing.md },
+    card: {
+      gap: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
+    measure: { gap: 5 },
+    hint: { marginTop: 14, lineHeight: 17 },
+  });

@@ -13,6 +13,7 @@ import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import {
+  fontFamilies,
   radius,
   spacing,
   THEMES,
@@ -21,7 +22,7 @@ import {
   type ThemeId,
 } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Icon } from '@/ui/Icon';
+import { Icon, type IconName } from '@/ui/Icon';
 import { OptionSheet } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
@@ -44,6 +45,8 @@ type ChoiceDefinition = {
   key: NumericSettingKey;
   label: string;
   hint: string;
+  icon: IconName;
+  tone: 'accent' | 'warmup';
   options: Option[];
   format: (value: number) => string;
 };
@@ -52,6 +55,8 @@ const secondsPerSet: ChoiceDefinition = {
   key: 'secondsPerSet',
   label: 'Tempo por série',
   hint: 'duração média de uma série',
+  icon: 'clock',
+  tone: 'accent',
   options: SECONDS_PER_SET_OPTIONS,
   format: formatSeconds,
 };
@@ -60,6 +65,8 @@ const defaultRest: ChoiceDefinition = {
   key: 'defaultRestSeconds',
   label: 'Descanso padrão',
   hint: 'quando a ficha não define',
+  icon: 'timer',
+  tone: 'warmup',
   options: DEFAULT_REST_OPTIONS,
   format: formatClockTime,
 };
@@ -68,10 +75,13 @@ const loadStep: ChoiceDefinition = {
   key: 'loadStepGrams',
   label: 'Passo da carga',
   hint: 'dos botões de mais e menos',
+  icon: 'scale',
+  tone: 'accent',
   options: LOAD_STEP_OPTIONS,
   format: (grams) => `${formatLoad(grams)} kg`,
 };
 
+/** Settings screen (mockup 95 Option 1): grouped Treino, Aparência and Sobre cards + local-data notice. */
 export default function SettingsScreen() {
   const db = useDb();
   const router = useRouter();
@@ -107,10 +117,14 @@ export default function SettingsScreen() {
     }
   };
 
-  const renderChoice = (definition: ChoiceDefinition) => (
+  const renderChoice = (definition: ChoiceDefinition, last = false) => (
     <SettingRow
       label={definition.label}
       hint={definition.hint}
+      icon={definition.icon}
+      iconColor={definition.tone === 'warmup' ? colors.warmup : colors.accent}
+      iconBg={definition.tone === 'warmup' ? colors.warmupTile : colors.accentTile}
+      last={last}
       onPress={() => setEditing(definition)}
       right={
         <>
@@ -127,50 +141,72 @@ export default function SettingsScreen() {
     <Screen scroll>
       <TopBar title="Configurações" onBack={() => router.back()} />
 
-      <SectionTitle>Estimativa de duração</SectionTitle>
-      {renderChoice(secondsPerSet)}
-      {renderChoice(defaultRest)}
-
-      <SectionTitle>Registro de séries</SectionTitle>
-      {renderChoice(loadStep)}
+      <SectionTitle>Treino</SectionTitle>
+      <View style={styles.card}>
+        {renderChoice(secondsPerSet)}
+        {renderChoice(defaultRest)}
+        {renderChoice(loadStep, true)}
+      </View>
 
       <SectionTitle>Aparência</SectionTitle>
-      <SettingRow
-        label="Tema"
-        hint="cores do aplicativo"
-        onPress={() => setEditingTheme(true)}
-        right={
-          <>
-            <View style={styles.swatches}>
-              <View style={[styles.swatch, { backgroundColor: colors.accentFill }]} />
-              <View style={[styles.swatch, { backgroundColor: colors.warmupFill }]} />
-            </View>
-            <AppText variant="heading" style={styles.themeValue}>
-              {THEMES[themeId].name}
-            </AppText>
-            <Icon name="chevron-right" size={17} color={colors.textMuted} />
-          </>
-        }
-      />
+      <View style={styles.card}>
+        <SettingRow
+          label="Tema"
+          hint="cores do aplicativo"
+          icon="palette"
+          iconColor={colors.warmup}
+          iconBg={colors.warmupTile}
+          last
+          onPress={() => setEditingTheme(true)}
+          right={
+            <>
+              <View style={styles.swatches}>
+                <View style={[styles.swatch, { backgroundColor: colors.accentFill }]} />
+                <View style={[styles.swatch, { backgroundColor: colors.warmupFill }]} />
+              </View>
+              <AppText variant="heading" style={styles.themeValue}>
+                {THEMES[themeId].name}
+              </AppText>
+              <Icon name="chevron-right" size={17} color={colors.textMuted} />
+            </>
+          }
+        />
+      </View>
 
       <SectionTitle>Sobre</SectionTitle>
-      <SettingRow
-        label="Versão do app"
-        right={
-          <AppText variant="number" color={colors.textMuted} style={styles.value}>
-            {APP_VERSION}
-          </AppText>
-        }
-      />
-      <SettingRow
-        label="Registro de erros"
-        hint="os últimos erros que o app encontrou"
-        onPress={copyErrorLog}
-        right={<Icon name="copy" size={17} color={colors.textMuted} />}
-      />
+      <View style={styles.card}>
+        <SettingRow
+          label="Versão do app"
+          icon="smartphone"
+          iconColor={colors.textMuted}
+          iconBg={colors.surface0}
+          right={
+            <AppText variant="number" color={colors.textMuted} style={styles.value}>
+              {APP_VERSION}
+            </AppText>
+          }
+        />
+        <SettingRow
+          label="Registro de erros"
+          hint="os últimos erros que o app encontrou"
+          icon="file-text"
+          iconColor={colors.textMuted}
+          iconBg={colors.surface0}
+          last
+          onPress={copyErrorLog}
+          right={
+            <View style={styles.copyPill}>
+              <Icon name="copy" size={14} color={colors.accent} />
+              <AppText variant="caption" color={colors.accent} style={styles.copyText}>
+                Copiar
+              </AppText>
+            </View>
+          }
+        />
+      </View>
 
       <View style={styles.notice}>
-        <Icon name="alert" size={17} color={colors.accent} />
+        <Icon name="lock" size={16} color={colors.accent} />
         <AppText variant="label" color={colors.textSecondary} style={styles.noticeText}>
           Seus dados ficam só neste aparelho. Ainda não há backup: se o celular for perdido ou
           restaurado, o histórico vai junto.
@@ -213,18 +249,48 @@ function SectionTitle({ children }: { children: string }) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    section: { marginTop: spacing.lg, marginBottom: spacing.xs },
-    value: { fontSize: 19, lineHeight: 24 },
+    section: {
+      marginTop: spacing.lg,
+      marginBottom: spacing.xs,
+      marginLeft: 2,
+      textTransform: 'uppercase',
+      letterSpacing: 0.6,
+      fontFamily: fontFamilies.semiBold,
+    },
+    card: {
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
+    },
+    value: { fontSize: 18, lineHeight: 22 },
     themeValue: { fontSize: 16, lineHeight: 22 },
     swatches: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 2 },
     swatch: { width: 10, height: 10, borderRadius: 5 },
+    copyPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    copyText: { fontFamily: fontFamilies.semiBold },
     notice: {
       flexDirection: 'row',
-      gap: spacing.md - 2,
+      alignItems: 'flex-start',
+      gap: spacing.sm,
       marginTop: spacing.lg,
+      marginBottom: spacing.lg,
       padding: spacing.md,
-      borderRadius: radius.md,
-      backgroundColor: colors.surface1,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
     },
     noticeText: { flex: 1, lineHeight: 20 },
   });

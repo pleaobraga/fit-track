@@ -125,9 +125,10 @@ describe('DayView', () => {
     for (const name of A1_EXERCISES) {
       expect(screen.getByTestId(`workout-exercise-${name}`)).toBeOnTheScreen();
     }
-    // The sets are the plain table under the dumbbells: what was done is under each one.
+    // Collapsed by default (mockup 82): pressing "Cargas" reveals the table under the dumbbells.
     const first = within(screen.getByTestId('workout-exercise-Leg press 45°'));
-    expect(first.getAllByText('50', { includeHiddenElements: true })).toHaveLength(3);
+    await fireEvent.press(first.getByRole('button', { name: 'Cargas' }));
+    expect(screen.getAllByText('50', { includeHiddenElements: true })).toHaveLength(3);
     expect(screen.queryByText(/séries:/)).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Desfazer falta' })).not.toBeOnTheScreen();
@@ -205,7 +206,8 @@ describe('DayView', () => {
     await renderDay(db, dayOf(db, '2026-11-26'));
 
     const first = within(screen.getByTestId('workout-exercise-Leg press 45°'));
-    expect(first.getAllByText('50', { includeHiddenElements: true })).toHaveLength(2);
+    await fireEvent.press(first.getByRole('button', { name: 'Cargas' }));
+    expect(screen.getAllByText('50', { includeHiddenElements: true })).toHaveLength(2);
     for (const name of A1_EXERCISES.slice(1)) {
       expect(screen.queryByTestId(`workout-exercise-${name}`)).not.toBeOnTheScreen();
     }

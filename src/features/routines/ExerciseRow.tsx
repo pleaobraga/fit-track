@@ -8,10 +8,12 @@ import { useReorderableDrag } from 'react-native-reorderable-list';
 import { describeSets } from '@/domain/routines/validate';
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
+
+import { MiniPlates } from '../workout/MiniPlates';
 
 /** Width of the red area that a swipe to the left uncovers (mockup 45). */
 const REMOVE_AREA_WIDTH = 84;
@@ -119,9 +121,12 @@ export function ExerciseRow({
               <Tag label={exercise.groupName} />
             </View>
             {sets ? (
-              <AppText variant="caption" color={colors.textMuted}>
-                {sets}
-              </AppText>
+              <View style={styles.setsRow}>
+                <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />
+                <AppText variant="caption" color={colors.textMuted}>
+                  {sets}
+                </AppText>
+              </View>
             ) : null}
           </View>
           <Icon name="chevron-right" size={17} color={colors.textMuted} />
@@ -134,31 +139,37 @@ export function ExerciseRow({
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     row: {
-      minHeight: 56,
+      minHeight: 62,
+      marginBottom: spacing.sm,
       flexDirection: 'row',
       alignItems: 'center',
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
-      backgroundColor: colors.background,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      paddingRight: spacing.sm,
     },
     removeArea: {
       width: REMOVE_AREA_WIDTH,
+      marginBottom: spacing.sm,
+      borderRadius: radius.lg,
       alignItems: 'center',
       justifyContent: 'center',
       gap: 3,
       backgroundColor: colors.dangerStrong,
     },
-    handle: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    handle: { width: 40, height: 48, alignItems: 'center', justifyContent: 'center' },
     content: {
       flex: 1,
-      minHeight: 56,
+      minHeight: 60,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
       paddingVertical: spacing.sm,
     },
-    pressed: { backgroundColor: colors.surface0 },
-    text: { flex: 1, gap: 4 },
+    pressed: { opacity: 0.8 },
+    text: { flex: 1, gap: 6 },
     title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
     name: { fontFamily: fontFamilies.semiBold },
+    setsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   });

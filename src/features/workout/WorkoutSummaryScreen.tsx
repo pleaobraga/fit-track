@@ -23,10 +23,11 @@ import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { WorkoutPlaceField } from '@/features/places/WorkoutPlaceField';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { spacing, type ColorPalette } from '@/theme/tokens';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { Icon, type IconName } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -51,15 +52,30 @@ function setOfTheTurn(exercise: WorkoutExercise): string | null {
   return selection.type === 'set' ? selection.setId : null;
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+function Fact({
+  label,
+  icon,
+  iconColor,
+  children,
+}: {
+  label: string;
+  icon: IconName;
+  iconColor: string;
+  children: ReactNode;
+}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.fact}>
-      <AppText variant="caption" color={colors.textSecondary}>
-        {label}
+      <View style={styles.factHead}>
+        <Icon name={icon} size={12} color={iconColor} />
+        <AppText variant="caption" color={colors.textMuted}>
+          {label}
+        </AppText>
+      </View>
+      <AppText variant="number" style={styles.factValue}>
+        {children}
       </AppText>
-      <AppText variant="number">{children}</AppText>
     </View>
   );
 }
@@ -228,26 +244,33 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
       />
 
       <PausedDim paused={workout.pausedAt !== null}>
-        <AppText variant="title" numberOfLines={2} style={styles.title}>
-          {workoutTitle(workout)}
-        </AppText>
-        <View style={styles.facts}>
-          <Fact label="Início">{formatTime(workout.startedAt)}</Fact>
-          <Fact label="Tempo">
-            {formatMinutes(elapsedNow(workout, now) / SECOND_MS)}
-            <AppText variant="caption" color={colors.textMuted}>
-              {` de ${estimatedMinutes}`}
-            </AppText>
-          </Fact>
-          <Fact label="Descanso">{formatClock(workout.restSeconds)}</Fact>
-        </View>
-        <View style={styles.place}>
-          <WorkoutPlaceField
-            workout={workout}
-            screen={SCREEN}
-            onOpenChange={setPickingPlace}
-            guarded={guarded}
-          />
+        <View style={styles.panel}>
+          <AppText variant="title" numberOfLines={2}>
+            {workoutTitle(workout)}
+          </AppText>
+          <View style={styles.place}>
+            <WorkoutPlaceField
+              workout={workout}
+              screen={SCREEN}
+              well
+              onOpenChange={setPickingPlace}
+              guarded={guarded}
+            />
+          </View>
+          <View style={styles.facts}>
+            <Fact label="Início" icon="play" iconColor={colors.accent}>
+              {formatTime(workout.startedAt)}
+            </Fact>
+            <Fact label="Tempo" icon="clock" iconColor={colors.warmup}>
+              {formatMinutes(elapsedNow(workout, now) / SECOND_MS)}
+              <AppText variant="caption" color={colors.textMuted}>
+                {` de ${estimatedMinutes}`}
+              </AppText>
+            </Fact>
+            <Fact label="Descanso" icon="timer" iconColor={colors.accent}>
+              {formatClock(workout.restSeconds)}
+            </Fact>
+          </View>
         </View>
 
         {editing ? (
@@ -376,21 +399,30 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    title: { marginTop: spacing.md },
-    facts: {
-      flexDirection: 'row',
-      gap: spacing.xxl,
-      paddingVertical: spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+    panel: {
+      marginTop: spacing.sm,
+      marginBottom: spacing.xs,
+      padding: spacing.md,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      gap: spacing.sm,
     },
-    fact: { gap: 2 },
-    // Under the three facts, with the same bottom border: the four do not fit in a row of 360 dp.
-    place: {
-      paddingVertical: spacing.xs,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+    place: { flexDirection: 'row' },
+    facts: { flexDirection: 'row', gap: 6 },
+    fact: {
+      flex: 1,
+      paddingHorizontal: 8,
+      paddingVertical: 7,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      gap: 2,
     },
+    factHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    factValue: { fontSize: 16, lineHeight: 20 },
     list: { flex: 1 },
     listContent: { paddingBottom: spacing.lg },
     add: { marginTop: spacing.lg, alignItems: 'flex-start' },

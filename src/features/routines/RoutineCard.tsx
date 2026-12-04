@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { RoutineListItem } from '@/db/repositories/routines';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
@@ -10,11 +10,16 @@ import { RoutineGroups } from './RoutineGroups';
 
 type Props = { item: RoutineListItem; onPress: () => void };
 
-/** One routine of the list: name, variations, groups and how it repeats. Says nothing of when. */
+/**
+ * One routine of the list (mockup 86 Option 1+): routine icon tile in surface0, wide title
+ * without chevron, variation chips only when > 1 variation, muscle group tags, and a hairline
+ * surface0 recurrence footer with coloured icon.
+ */
 export function RoutineCard({ item, onPress }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const icon = item.recurrenceType === 'rest_days' ? 'repeat' : 'calendar';
+  const iconColor = item.recurrenceType === 'rest_days' ? colors.accent : colors.warmup;
   return (
     <Pressable
       testID={`routine-card-${item.id}`}
@@ -22,31 +27,33 @@ export function RoutineCard({ item, onPress }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={styles.top}>
-        <AppText variant="title" numberOfLines={1} style={styles.name}>
-          {item.name}
-        </AppText>
-        {item.variationLabels.length > 1 ? (
-          <View style={styles.chips}>
-            {item.variationLabels.map((label) => (
-              <View key={label} style={styles.chip}>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  {label}
-                </AppText>
-              </View>
-            ))}
+      <View style={styles.body}>
+        <View style={styles.top}>
+          <View style={styles.tile}>
+            <Icon name="routines" size={18} color={colors.accent} />
           </View>
-        ) : null}
+          <View style={styles.heading}>
+            <AppText variant="title" numberOfLines={1} style={styles.name}>
+              {item.name}
+            </AppText>
+            {item.variationLabels.length > 1 ? (
+              <View style={styles.chips}>
+                {item.variationLabels.map((label) => (
+                  <View key={label} style={styles.chip}>
+                    <AppText variant="caption" color={colors.accent} style={styles.chipText}>
+                      {label}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <RoutineGroups groups={item.groups} />
       </View>
-      <RoutineGroups groups={item.groups} />
       <View style={styles.recurrence}>
-        <Icon
-          name={icon}
-          size={17}
-          color={colors.textSecondary}
-          testID={`recurrence-icon-${icon}`}
-        />
-        <AppText variant="caption" color={colors.textSecondary}>
+        <Icon name={icon} size={15} color={iconColor} testID={`recurrence-icon-${icon}`} />
+        <AppText variant="caption" color={colors.textSecondary} style={styles.recurrenceText}>
           {item.recurrenceText}
         </AppText>
       </View>
@@ -56,25 +63,47 @@ export function RoutineCard({ item, onPress }: Props) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    // Mockup: 16 radius for the card and 7 for the chips; the closest tokens are used.
     card: {
-      minHeight: 44,
+      minHeight: 48,
       marginTop: 10,
-      paddingVertical: 14,
-      paddingHorizontal: spacing.lg,
       borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
       backgroundColor: colors.surface1,
+      overflow: 'hidden',
     },
     pressed: { backgroundColor: colors.surface2 },
-    top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    name: { flexShrink: 1, fontSize: 26, lineHeight: typography.title.lineHeight - 8 },
-    chips: { flexDirection: 'row', gap: 5 },
+    body: { padding: spacing.md, paddingBottom: 12 },
+    top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    tile: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    heading: { flex: 1, gap: 4 },
+    name: { fontSize: 24, lineHeight: typography.title.lineHeight - 10 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
     chip: {
       paddingHorizontal: spacing.sm,
-      paddingVertical: 3,
+      paddingVertical: 2,
       borderRadius: radius.sm,
-      borderWidth: 1,
-      borderColor: colors.line2,
+      backgroundColor: colors.accentTile,
     },
-    recurrence: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
+    chipText: { fontFamily: fontFamilies.semiBold },
+    recurrence: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 9,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    recurrenceText: { flex: 1 },
   });

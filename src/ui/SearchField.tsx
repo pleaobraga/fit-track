@@ -44,8 +44,8 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
       borderWidth: 1,
-      borderColor: colors.surface3,
-      backgroundColor: colors.surface1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
     },
     input: { ...typography.body, flex: 1, paddingVertical: 0, color: colors.text },
   });

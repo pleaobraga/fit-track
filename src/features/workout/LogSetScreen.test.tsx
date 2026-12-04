@@ -671,8 +671,9 @@ describe('LogSetScreen', () => {
 
     await press('Carga, 20 kg, toque para digitar');
 
-    // The whole screen is the edit screen: nothing of the set screen is left, and no header.
-    expect(screen.queryByText('Remada curvada com barra')).not.toBeOnTheScreen();
+    // The whole screen is the edit screen (mockup 79 3+): context header shown, nothing of the set screen left.
+    expect(screen.getByText('Carga · 1ª série')).toBeOnTheScreen();
+    expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
     expect(screen.queryByTestId('plate-bar')).not.toBeOnTheScreen();
     expect(screen.queryByLabelText('Acrescentar série', hidden)).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Resumo do treino' })).not.toBeOnTheScreen();

@@ -571,7 +571,8 @@ describe('PlannedSetsScreen', () => {
     expect(screen.queryByText('Tirar da ficha')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Tirar da ficha' })).not.toBeOnTheScreen();
-    expect(textsInOrder().at(-1)).toBe('Pronto');
+    expect(screen.getByRole('button', { name: 'Pronto' })).toBeOnTheScreen();
+    expect(textsInOrder().at(-1)).toBe('Trabalho');
     expect(mockPush).not.toHaveBeenCalled();
   });
 

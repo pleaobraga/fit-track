@@ -19,8 +19,10 @@ export type Option<T extends string | number = number> = {
   description?: string;
   /** Makes the row a switch drawn at its right, in this state. Only in a sheet without `value`. */
   switchValue?: boolean;
-  /** Draws the label and the icon in the accent colour, and the icon's tile in a dark yellow, to stand out from the rest. */
+  /** Draws the label and the icon in the accent colour, and the icon's tile in a tinted accent, to stand out from the rest. */
   accent?: boolean;
+  /** Draws the label and the icon in the danger colour, and the icon's tile in a tinted danger surface. */
+  danger?: boolean;
 };
 
 type Props<T extends string | number> = {
@@ -112,11 +114,23 @@ export function OptionSheet<T extends string | number>({
                   ]}
                 >
                   {option.icon ? (
-                    <View style={[styles.tile, option.accent && styles.tileAccent]}>
+                    <View
+                      style={[
+                        styles.tile,
+                        option.accent && styles.tileAccent,
+                        option.danger && styles.tileDanger,
+                      ]}
+                    >
                       <Icon
                         name={option.icon}
                         size={20}
-                        color={option.accent ? colors.accent : colors.textSecondary}
+                        color={
+                          option.danger
+                            ? colors.danger
+                            : option.accent
+                              ? colors.accent
+                              : colors.textSecondary
+                        }
                         testID={`option-icon-${option.icon}`}
                       />
                     </View>
@@ -125,7 +139,13 @@ export function OptionSheet<T extends string | number>({
                     <AppText
                       variant="body"
                       style={selected && styles.selectedText}
-                      color={selected || option.accent ? colors.accent : colors.text}
+                      color={
+                        option.danger
+                          ? colors.danger
+                          : selected || option.accent
+                            ? colors.accent
+                            : colors.text
+                      }
                     >
                       {option.label}
                     </AppText>
@@ -206,6 +226,7 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'center',
     },
     tileAccent: { backgroundColor: colors.accentTile },
+    tileDanger: { backgroundColor: colors.dangerSurface },
     optionWithLine: { paddingVertical: spacing.md },
     // The label and the line under it, in one column that takes the room left of the row.
     text: { flex: 1 },

@@ -46,7 +46,7 @@ export function GroupPicker({
             onPress={() => onChoose({ type: 'group', id: group.id })}
           />
         ))}
-        <Chip label="Outro" selected={isOther} onPress={() => onChoose({ type: 'other' })} />
+        <Chip label="Outro" dashed selected={isOther} onPress={() => onChoose({ type: 'other' })} />
       </View>
       {isOther ? (
         <View style={styles.newGroup}>

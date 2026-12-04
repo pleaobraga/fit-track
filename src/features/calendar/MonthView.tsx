@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { CalendarDay, DayEntry } from '@/db/repositories/planning';
 import { monthGrid, shortWeekday } from '@/domain/planning/calendar';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { DayMark } from './DayMark';
@@ -91,10 +91,10 @@ export function MonthView({ year, month, days, today, onPressDay }: Props) {
   return (
     <View>
       <View style={styles.grid}>
-        <View style={styles.week}>
+        <View style={[styles.week, styles.headerStrip]}>
           {(weeks[0] ?? []).map((date) => (
             <View key={date} style={[styles.cell, styles.headerCell]}>
-              <AppText variant="caption" color={colors.textMuted}>
+              <AppText variant="caption" color={colors.textMuted} style={styles.headerLabel}>
                 {shortWeekday(date)}
               </AppText>
             </View>
@@ -161,9 +161,15 @@ const createStyles = (colors: ColorPalette) =>
       overflow: 'hidden',
     },
     week: { flexDirection: 'row' },
+    headerStrip: { backgroundColor: colors.surface1 },
     weekSeparator: { borderTopWidth: 1, borderTopColor: colors.line1 },
     cell: { flex: 1 },
     headerCell: { alignItems: 'center', paddingVertical: spacing.sm },
+    headerLabel: {
+      fontFamily: fontFamilies.semiBold,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+    },
     dayCell: { minHeight: 58, alignItems: 'center', paddingTop: spacing.sm },
     cellSeparator: { borderLeftWidth: 1, borderLeftColor: colors.line1 },
     today: { backgroundColor: colors.surface1 },

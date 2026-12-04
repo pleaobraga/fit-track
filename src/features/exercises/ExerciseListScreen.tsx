@@ -2,8 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { useColors } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon } from '@/ui/Icon';
@@ -18,6 +18,7 @@ import { useMuscleGroups } from './useMuscleGroups';
 
 export default function ExerciseListScreen() {
   const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { items } = useExercises();
   const { items: archived } = useExercises({ archived: true });
@@ -61,11 +62,14 @@ export default function ExerciseListScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/exercises/archived')}
-              style={styles.archivedLink}
+              style={({ pressed }) => [styles.archivedLink, pressed && styles.archivedPressed]}
             >
-              <AppText variant="label" color={colors.textMuted}>
-                {`Exercícios arquivados (${archived.length})`}
-              </AppText>
+              <View style={styles.archivedLeft}>
+                <Icon name="archive" size={16} color={colors.textMuted} />
+                <AppText variant="label" color={colors.textSecondary}>
+                  {`Exercícios arquivados (${archived.length})`}
+                </AppText>
+              </View>
               <Icon name="chevron-right" size={17} color={colors.textMuted} />
             </Pressable>
           ) : undefined
@@ -75,24 +79,31 @@ export default function ExerciseListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-  },
-  title: { flex: 1 },
-  listContent: { paddingBottom: spacing.xl },
-  empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
-  archivedLink: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.lg,
-    paddingHorizontal: 2,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.md,
+    },
+    title: { flex: 1 },
+    listContent: { paddingTop: spacing.xs, paddingBottom: spacing.xl },
+    empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
+    archivedLink: {
+      minHeight: 48,
+      marginTop: spacing.md,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    archivedPressed: { backgroundColor: colors.surface1 },
+    archivedLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  });

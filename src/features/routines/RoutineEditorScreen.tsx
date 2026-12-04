@@ -1,18 +1,25 @@
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, View, type FlatList } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, View, type FlatList } from 'react-native';
 
 import { ValidationError } from '@/db/types';
+import {
+  automaticVariationLabel,
+  draftVariationLabels,
+  VARIATION_NAME_MAX_LENGTH,
+} from '@/domain/routines/recurrence';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { variationNameIndex } from '@/domain/routines/validate';
 import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
-import { useColors } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Screen } from '@/ui/Screen';
+import { Segmented } from '@/ui/Segmented';
+import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
@@ -22,18 +29,22 @@ import { useRoutineEditorContext } from './RoutineEditorContext';
 import { RoutineForm } from './RoutineForm';
 import { RoutineMenu } from './RoutineMenu';
 import { notifyRoutinesChanged } from './useRoutines';
+import { VariationTabs } from './VariationTabs';
 
 /** A validation failure of the draft it was raised for; it goes away once the draft changes. */
 type SaveError = { draft: RoutineDraft; field: string; message: string };
+type EditorTab = 'details' | 'exercises';
 
 export default function RoutineEditorScreen() {
   const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const editor = useRoutineEditorContext();
   const router = useRouter();
   const toast = useToast();
   const params = useLocalSearchParams<{ id: string }>();
   const idSegment = (Array.isArray(params.id) ? params.id[0] : params.id) ?? 'new';
 
+  const [tab, setTab] = useState<EditorTab>('details');
   const [saveError, setSaveError] = useState<SaveError | null>(null);
   const [confirmingExit, setConfirmingExit] = useState(false);
   const listRef = useRef<FlatList<RoutineExerciseDraft>>(null);
@@ -89,12 +100,15 @@ export default function RoutineEditorScreen() {
     } catch (error) {
       if (error instanceof ValidationError) {
         setSaveError({ draft: editor.draft, field: error.field, message: error.message });
-        // The name fields are in the list's header: bring them back into view, on the variation
-        // whose name failed.
         const variation = variationNameIndex(error.field);
-        if (variation !== null) editor.selectVariation(variation);
-        if (error.field === 'name' || variation !== null) {
+        if (variation !== null) {
+          editor.selectVariation(variation);
+          setTab('exercises');
           listRef.current?.scrollToOffset({ offset: 0, animated: true });
+        } else if (error.field === 'name' || error.field === 'recurrence') {
+          setTab('details');
+        } else {
+          setTab('exercises');
         }
       } else {
         reportError(error, { screen: EDITOR_SCREEN, action: 'salvar ficha' });
@@ -108,7 +122,6 @@ export default function RoutineEditorScreen() {
 
   const shownError = saveError?.draft === editor.draft ? saveError : null;
   const nameError = shownError?.field === 'name' ? shownError.message : undefined;
-  // Shown while the draft is the one that failed, so only under the field of the selected variation.
   const variationNameError =
     shownError && variationNameIndex(shownError.field) === editor.selectedVariation
       ? shownError.message
@@ -117,7 +130,39 @@ export default function RoutineEditorScreen() {
     shownError && shownError.field !== 'name' && variationNameIndex(shownError.field) === null
       ? shownError.message
       : undefined;
-  const exercises = editor.draft.variations[editor.selectedVariation]?.exercises ?? [];
+  const { draft, selectedVariation } = editor;
+  const exercises = draft.variations[selectedVariation]?.exercises ?? [];
+  const total = draft.variations.length;
+  const typedName = draft.variations[selectedVariation]?.name;
+
+  const tabOptions: { value: EditorTab; label: string }[] = [
+    { value: 'details', label: 'Detalhes' },
+    { value: 'exercises', label: `Exercícios (${exercises.length})` },
+  ];
+
+  const variationHeader = editor.variationsOn ? (
+    <View style={styles.variationCard}>
+      <AppText variant="caption" color={colors.textMuted}>
+        Variações de ficha
+      </AppText>
+      <VariationTabs
+        labels={draftVariationLabels(draft)}
+        selected={selectedVariation}
+        onSelect={editor.selectVariation}
+        onDuplicate={editor.duplicateVariation}
+        onRemove={editor.removeVariation}
+      />
+      <View style={styles.variationName}>
+        <TextField
+          label="Nome desta variação"
+          maxLength={VARIATION_NAME_MAX_LENGTH}
+          value={typedName ?? automaticVariationLabel(draft.name, selectedVariation, total)}
+          error={variationNameError}
+          onChangeText={(text) => editor.setVariationName(selectedVariation, text)}
+        />
+      </View>
+    </View>
+  ) : undefined;
 
   return (
     <Screen>
@@ -133,6 +178,9 @@ export default function RoutineEditorScreen() {
           </>
         }
       />
+      <View style={styles.tabs}>
+        <Segmented options={tabOptions} value={tab} onChange={setTab} />
+      </View>
       {formError ? (
         // Outside the list, so it stays in view however far the list is scrolled.
         <View accessible accessibilityRole="alert" style={styles.error}>
@@ -141,26 +189,31 @@ export default function RoutineEditorScreen() {
           </AppText>
         </View>
       ) : null}
-      <EditorExerciseList
-        listRef={listRef}
-        header={
-          <RoutineForm
-            nameError={nameError}
-            variationNameError={variationNameError}
-            onChangeName={editor.setName}
-          />
-        }
-        exercises={exercises}
-        onOpen={(index) => router.push(`/routines/${idSegment}/exercise/${index}`)}
-        onMove={editor.moveExercise}
-        onRemove={editor.removeExercise}
-        onAdd={() =>
-          picker.open({
-            mode: 'multiple',
-            exclude: exercises.map((exercise) => exercise.exerciseId),
-          })
-        }
-      />
+      {tab === 'details' ? (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          style={styles.fill}
+          contentContainerStyle={styles.detailsContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <RoutineForm nameError={nameError} onChangeName={editor.setName} />
+        </ScrollView>
+      ) : (
+        <EditorExerciseList
+          listRef={listRef}
+          header={variationHeader}
+          exercises={exercises}
+          onOpen={(index) => router.push(`/routines/${idSegment}/exercise/${index}`)}
+          onMove={editor.moveExercise}
+          onRemove={editor.removeExercise}
+          onAdd={() =>
+            picker.open({
+              mode: 'multiple',
+              exclude: exercises.map((exercise) => exercise.exerciseId),
+            })
+          }
+        />
+      )}
       <ConfirmDialog
         visible={confirmingExit}
         title="Sair sem salvar?"
@@ -178,4 +231,20 @@ export default function RoutineEditorScreen() {
   );
 }
 
-const styles = StyleSheet.create({ error: { paddingBottom: spacing.sm } });
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    fill: { flex: 1 },
+    tabs: { marginBottom: spacing.md },
+    error: { paddingBottom: spacing.sm },
+    detailsContent: { paddingBottom: spacing.xl },
+    variationCard: {
+      gap: 6,
+      marginBottom: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
+    variationName: { paddingTop: spacing.xs },
+  });

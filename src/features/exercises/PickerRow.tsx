@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ExerciseListItem } from '@/db/repositories/exercises';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { spacing, type ColorPalette } from '@/theme/tokens';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
@@ -22,7 +22,7 @@ type Props = {
   onPress: () => void;
 };
 
-/** One exercise of the picker: name (matches marked), group tag and, to choose several, a check. */
+/** One exercise of the picker (mockup 89 Option 1): tactile surface1 card, accentTile highlight when checked. */
 export function PickerRow({
   item,
   query,
@@ -41,7 +41,12 @@ export function PickerRow({
       accessibilityState={{ checked: mode === 'multiple' ? checked : undefined, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        checked && styles.rowChecked,
+        disabled && styles.rowDisabled,
+        pressed && !disabled && styles.pressed,
+      ]}
     >
       <View style={styles.text}>
         <View style={styles.nameLine}>
@@ -51,9 +56,11 @@ export function PickerRow({
           </View>
         </View>
         {disabled ? (
-          <AppText variant="caption" color={colors.textMuted}>
-            {disabledNote}
-          </AppText>
+          <View style={styles.notePill}>
+            <AppText variant="caption" color={colors.textMuted}>
+              {disabledNote}
+            </AppText>
+          </View>
         ) : null}
       </View>
       {mode === 'multiple' && !disabled ? (
@@ -69,17 +76,36 @@ const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     row: {
       minHeight: 56,
+      marginBottom: spacing.sm,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 11,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
-    pressed: { backgroundColor: colors.surface0 },
-    text: { flex: 1, gap: 2 },
+    rowChecked: {
+      borderColor: colors.accent,
+      backgroundColor: colors.accentTile,
+    },
+    rowDisabled: {
+      backgroundColor: colors.surface0,
+      borderColor: colors.line1,
+    },
+    pressed: { backgroundColor: colors.surface2 },
+    text: { flex: 1, gap: 4 },
     nameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
     tagDimmed: { opacity: 0.5 },
+    notePill: {
+      alignSelf: 'flex-start',
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: radius.sm,
+      backgroundColor: colors.surface1,
+    },
     check: {
       width: 24,
       height: 24,

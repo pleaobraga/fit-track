@@ -8,15 +8,14 @@ import { compareWorkText, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { workoutTitle } from '@/domain/workouts/titles';
-import { useColors } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
 
 import { PlaceLine } from '../places/PlaceLine';
-import { StatusMark } from '../workout/StatusMark';
 import { FactTile } from './FactTile';
 import { useWorkoutAnalysis } from './useWorkoutAnalysis';
 import { WorkBarRow } from './WorkBarRow';
@@ -27,21 +26,26 @@ function firstParam(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? '';
 }
 
-/** One list of the work, each row as long as its share of the biggest work of the list. */
+/** One list of work bars inside a unified surface1 card with line1 dividers (mockups 97 and 100). */
 function WorkList({
   items,
+  barColor,
 }: {
   items: { key: string; label: string; work: number; timedSeconds?: number | null }[];
+  barColor?: string;
 }) {
+  const styles = useThemedStyles(createStyles);
   const biggest = items.reduce((most, item) => Math.max(most, item.work), 0);
   return (
-    <View style={styles.list}>
-      {items.map((item) => (
+    <View style={styles.listCard}>
+      {items.map((item, index) => (
         <WorkBarRow
           key={item.key}
           label={item.label}
           work={item.work}
           fraction={biggest === 0 ? 0 : item.work / biggest}
+          barColor={barColor}
+          divided={index > 0}
           timedSeconds={item.timedSeconds}
         />
       ))}
@@ -51,11 +55,13 @@ function WorkList({
 
 function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenSets: () => void }) {
   const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { workout, work, previousWork, firstWhere, byExercise, byGroup, hasTimedSets } = analysis;
   const estimate = formatMinutes(workout.estimatedSeconds);
   const durationNote = workout.timesKnown
     ? `${formatTime(workout.startedAt)} a ${formatTime(workout.endedAt ?? workout.startedAt)}, previsto ${estimate}`
     : `horário não informado, previsto ${estimate}`;
+  const completed = workout.status === 'completed';
 
   return (
     <ScrollView
@@ -63,42 +69,74 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <AppText variant="title" numberOfLines={2} style={styles.title}>
-        {workoutTitle(workout)}
-      </AppText>
-      <View style={styles.statusLine}>
-        {workout.status === 'completed' ? (
-          <StatusMark tone="done" label="concluído" />
-        ) : (
-          <StatusMark tone="incomplete" label="não concluído" />
-        )}
-        <AppText variant="label" color={colors.textMuted}>
-          {formatDayTitle(workout.date)}
-        </AppText>
-      </View>
-      {workout.placeName === null ? null : (
-        <View style={styles.place}>
-          <PlaceLine name={workout.placeName} />
+      <View style={styles.summaryCard}>
+        <View style={styles.summaryBody}>
+          <View style={styles.titleRow}>
+            <AppText variant="title" numberOfLines={2} style={styles.title}>
+              {workoutTitle(workout)}
+            </AppText>
+            {completed ? (
+              <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
+                <Icon name="check" size={12} color={colors.up} />
+                <AppText variant="caption" color={colors.up} style={styles.badgeText}>
+                  concluído
+                </AppText>
+              </View>
+            ) : (
+              <View style={[styles.badge, { backgroundColor: colors.accentTile }]}>
+                <Icon name="alert" size={12} color={colors.accent} />
+                <AppText variant="caption" color={colors.accent} style={styles.badgeText}>
+                  não concluído
+                </AppText>
+              </View>
+            )}
+          </View>
+          <View style={styles.metaLine}>
+            <AppText variant="label" color={colors.textMuted}>
+              {formatDayTitle(workout.date)}
+            </AppText>
+            {workout.placeName === null ? null : <PlaceLine name={workout.placeName} />}
+          </View>
+
+          <View style={styles.tiles}>
+            <FactTile
+              label="Duração"
+              icon="clock"
+              iconColor={colors.warmup}
+              iconBg={colors.warmupTile}
+              recessed
+              value={workout.timesKnown ? formatMinutes(workout.elapsedMs / SECOND_MS) : '–'}
+              note={durationNote}
+            />
+            <FactTile
+              label="Trabalho total"
+              icon="dumbbell"
+              iconColor={colors.accent}
+              iconBg={colors.accentTile}
+              recessed
+              value={formatWork(work)}
+              note={compareWorkText(work, previousWork, workout, firstWhere)}
+            />
+          </View>
         </View>
-      )}
 
-      <View style={styles.tiles}>
-        <FactTile
-          label="Duração"
-          value={workout.timesKnown ? formatMinutes(workout.elapsedMs / SECOND_MS) : '–'}
-          note={durationNote}
-        />
-        <FactTile
-          label="Trabalho total"
-          value={formatWork(work)}
-          note={compareWorkText(work, previousWork, workout, firstWhere)}
-        />
+        <Pressable
+          accessibilityRole="button"
+          onPress={onOpenSets}
+          style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}
+        >
+          <AppText variant="label" color={colors.accent} style={styles.linkText}>
+            Ver as séries deste treino
+          </AppText>
+          <Icon name="chevron-right" size={17} color={colors.accent} />
+        </Pressable>
       </View>
 
-      <AppText variant="label" color={colors.textMuted} style={styles.section}>
+      <AppText variant="caption" color={colors.textMuted} style={styles.section}>
         Trabalho por exercício
       </AppText>
       <WorkList
+        barColor={colors.accent}
         items={byExercise.map((item) => ({
           key: item.id,
           label: item.name,
@@ -114,34 +152,23 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
 
       {byGroup.length > 0 ? (
         <>
-          <AppText variant="label" color={colors.textMuted} style={styles.section}>
+          <AppText variant="caption" color={colors.textMuted} style={styles.section}>
             Trabalho por grupo muscular
           </AppText>
           <WorkList
+            barColor={colors.warmup}
             items={byGroup.map((item) => ({ key: item.group, label: item.group, work: item.work }))}
           />
         </>
       ) : null}
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={onOpenSets}
-        style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-      >
-        <AppText variant="label" color={colors.accent} style={styles.linkText}>
-          Ver as séries deste treino
-        </AppText>
-        <Icon name="chevron-right" size={17} color={colors.accent} />
-      </Pressable>
     </ScrollView>
   );
 }
 
 /**
- * The analysis of one ended workout (mockup 09, frame 2; 15, frame 5): its duration against the
- * estimate, its work against the previous time of the same variation, and the work by exercise
- * and by muscle group. A workout that does not exist or is still running has no analysis: the
- * screen goes back, once, and draws nothing meanwhile.
+ * The analysis of one ended workout (mockup 97 Option 1): summary card mirroring 83 with
+ * recessed Duração and Trabalho total blocks and "Ver as séries deste treino ›" in the footer,
+ * followed by rounded progress bar cards for exercises (blue) and muscle groups (turquoise).
  */
 export default function WorkoutAnalysisScreen() {
   const router = useRouter();
@@ -156,7 +183,6 @@ export default function WorkoutAnalysisScreen() {
     router.back();
   }, [missing, router]);
 
-  // A failed read leaves the way back and nothing else; the error was reported.
   if (read.status === 'failed') {
     return (
       <Screen>
@@ -169,33 +195,71 @@ export default function WorkoutAnalysisScreen() {
   return (
     <Screen>
       <TopBar title="Análise do treino" onBack={() => router.back()} />
-      <Analysis
-        analysis={read.analysis}
-        // The ended-workout screen is a stack screen: one back press returns to this analysis.
-        onOpenSets={() => router.push(`/workout/${workout.id}`)}
-      />
+      <Analysis analysis={read.analysis} onOpenSets={() => router.push(`/workout/${workout.id}`)} />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  content: { paddingBottom: spacing.lg },
-  // Mockup 09: the name at 28 px, the status and the date 6 px under it.
-  title: { marginTop: spacing.md, fontSize: 28, lineHeight: 30 },
-  statusLine: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
-  place: { marginTop: 6 },
-  tiles: { flexDirection: 'row', gap: 10, marginTop: spacing.md },
-  section: { marginTop: spacing.lg },
-  list: { marginTop: spacing.xs },
-  note: { marginTop: spacing.sm },
-  link: {
-    minHeight: 44,
-    marginTop: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  linkText: { fontFamily: fontFamilies.medium, fontSize: 14, lineHeight: 20 },
-  pressed: { opacity: 0.6 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    fill: { flex: 1 },
+    content: { paddingBottom: spacing.xl },
+    summaryCard: {
+      marginTop: spacing.sm,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
+    },
+    summaryBody: { padding: spacing.md },
+    titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+    title: { flex: 1, fontSize: 26, lineHeight: 30 },
+    badge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: radius.sm,
+      marginTop: 2,
+    },
+    badgeText: { fontFamily: fontFamilies.semiBold },
+    metaLine: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: spacing.md,
+      marginTop: 4,
+    },
+    tiles: { flexDirection: 'row', gap: 8, marginTop: spacing.md },
+    link: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    linkPressed: { backgroundColor: colors.surface2 },
+    linkText: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
+    section: {
+      marginTop: spacing.lg,
+      marginBottom: spacing.xs,
+      marginLeft: 2,
+      textTransform: 'uppercase',
+      letterSpacing: 0.6,
+      fontFamily: fontFamilies.semiBold,
+    },
+    listCard: {
+      paddingHorizontal: 13,
+      paddingVertical: 2,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
+    note: { marginTop: spacing.sm },
+  });

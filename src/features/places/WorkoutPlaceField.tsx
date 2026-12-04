@@ -7,6 +7,7 @@ import type { Workout } from '@/domain/workouts/types';
 import { useAttempt } from '@/errors/useAttempt';
 import { Fact } from '@/features/workout/Fact';
 import { notifyWorkoutsChanged } from '@/features/workout/useWorkout';
+import { useColors } from '@/theme/ThemeProvider';
 import { useToast } from '@/ui/toast/useToast';
 
 import { PlacePicker } from './PlacePicker';
@@ -15,6 +16,10 @@ type Props = {
   workout: Pick<Workout, 'id' | 'placeId' | 'placeName'>;
   /** For the errors and the toasts: the screen the field is on. */
   screen: string;
+  /** Draws the place field as a recessed surface0 tactile block (mockups 80 and 83). */
+  well?: boolean;
+  /** Controlled open trigger (e.g. from the ••• menu of WorkoutDetailScreen). */
+  open?: boolean;
   /**
    * Told whenever the sheet of the places opens or closes (also when it closes by a choice), so the
    * screen can ignore the second tap of a double tap on what its "Cancelar" was drawn over.
@@ -31,15 +36,24 @@ type Props = {
  * The fact "Local" of a workout (its place, or "sem local"), with the pencil: pressing it opens the
  * PlacePicker, and the place picked is saved at once (setWorkoutPlace), with the toast "Local salvo".
  */
-export function WorkoutPlaceField({ workout, screen, onOpenChange, guarded }: Props): ReactElement {
+export function WorkoutPlaceField({
+  workout,
+  screen,
+  well = false,
+  open,
+  onOpenChange,
+  guarded,
+}: Props): ReactElement {
+  const colors = useColors();
   const db = useDb();
   const toast = useToast();
   const attempt = useAttempt(screen);
-  const [picking, setPicking] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const picking = open ?? internalOpen;
 
-  const setOpen = (open: boolean) => {
-    setPicking(open);
-    onOpenChange?.(open);
+  const setOpen = (next: boolean) => {
+    if (open === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
   };
 
   // The picker closes itself (onClose) right before reporting the choice.
@@ -57,6 +71,8 @@ export function WorkoutPlaceField({ workout, screen, onOpenChange, guarded }: Pr
       <Fact
         label="Local"
         icon="map-pin"
+        iconColor={well ? colors.warmup : undefined}
+        well={well}
         onPress={() => {
           if (!guarded?.()) setOpen(true);
         }}

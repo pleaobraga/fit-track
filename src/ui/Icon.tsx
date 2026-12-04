@@ -21,25 +21,32 @@ import {
   Dumbbell,
   Ellipsis,
   EllipsisVertical,
+  FileText,
   GripVertical,
   History,
   Info,
   List,
+  Lock,
   MapPin,
   Minus,
+  Palette,
   Pencil,
   Play,
   Plus,
   Repeat,
+  Scale,
   Search,
   Settings2,
   SkipForward,
   SlidersHorizontal,
+  Smartphone,
+  Timer,
   Trash2,
   TriangleAlert,
   Undo2,
   Upload,
   X,
+  Zap,
   type LucideIcon,
 } from 'lucide-react-native';
 
@@ -105,6 +112,14 @@ const icons = {
   adjust: SlidersHorizontal,
   // The backspace key of the number pad.
   backspace: Delete,
+  // Settings and simulator icons (mockups 95 and 99).
+  bolt: Zap,
+  palette: Palette,
+  timer: Timer,
+  scale: Scale,
+  smartphone: Smartphone,
+  'file-text': FileText,
+  lock: Lock,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons | 'pause';

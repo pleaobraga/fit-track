@@ -118,8 +118,10 @@ describe('WorkoutDetailScreen', () => {
       expect(screen.getByTestId(`not-done-${name}`)).toBeOnTheScreen();
     }
 
-    const ways = ['Continuar treino', 'Marcar como concluído', 'Excluir treino'];
+    const ways = ['Continuar treino', 'Marcar como concluído'];
     expect(buttonsAmong(ways)).toEqual(ways);
+    expect(screen.getByRole('button', { name: 'Mais opções' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Excluir treino' })).not.toBeOnTheScreen();
     expect(screen.queryByLabelText('Pausar treino')).not.toBeOnTheScreen();
   });
 
@@ -173,9 +175,10 @@ describe('WorkoutDetailScreen', () => {
       return id;
     });
 
-    const first = within(screen.getByTestId('workout-exercise-Leg press 45°'));
-    expect(first.getByText('40', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(first.getByText('60', { includeHiddenElements: true })).toBeOnTheScreen();
+    const firstCard = screen.getByTestId('workout-exercise-Leg press 45°');
+    await fireEvent.press(within(firstCard).getByRole('button', { name: 'Cargas' }));
+    expect(screen.getByText('40', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText('60', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.queryByText('Nenhum exercício feito.')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('workout-exercise-Remada curvada com barra')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '3 exercícios não feitos' })).toBeCollapsed();
@@ -192,7 +195,7 @@ describe('WorkoutDetailScreen', () => {
     );
   });
 
-  it('shows a completed workout with its duration and only "Excluir treino"', async () => {
+  it('shows a completed workout with its duration and "Excluir treino" inside the ••• menu (mockup 83)', async () => {
     const { db, id } = await renderDetail(completedWorkout);
     const estimate = Math.round((getWorkout(db, id)?.estimatedSeconds ?? 0) / 60);
 
@@ -202,7 +205,8 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.getByText('18:05 a 18:39')).toBeOnTheScreen();
     expect(screen.getByText('Duração')).toBeOnTheScreen();
     expect(screen.getByText(`34 min de ${estimate}`)).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Excluir treino' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Mais opções' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Excluir treino' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Marcar como concluído' })).not.toBeOnTheScreen();
   });
@@ -261,7 +265,7 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.getByText('Treino não concluído')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Marcar como concluído' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Excluir treino' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Mais opções' })).toBeOnTheScreen();
   });
 
   it('marks the workout as completed and says so', async () => {
@@ -274,10 +278,11 @@ describe('WorkoutDetailScreen', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  it('deletes the workout only after the confirmation', async () => {
+  it('deletes the workout from the ••• menu only after the confirmation', async () => {
     const { db, id } = await renderDetail(incompleteWorkout);
 
-    await press('Excluir treino');
+    await press('Mais opções');
+    await fireEvent.press(screen.getByText('Excluir treino'));
 
     expect(screen.getByText('Excluir treino?')).toBeOnTheScreen();
     expect(
@@ -289,7 +294,8 @@ describe('WorkoutDetailScreen', () => {
     expect(getWorkout(db, id)).not.toBeNull();
     expect(mockBack).not.toHaveBeenCalled();
 
-    await press('Excluir treino');
+    await press('Mais opções');
+    await fireEvent.press(screen.getByText('Excluir treino'));
     await press('Excluir');
 
     expect(getWorkout(db, id)).toBeNull();
@@ -472,7 +478,7 @@ describe('WorkoutDetailScreen', () => {
 
       expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Marcar como concluído' })).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Excluir treino' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Mais opções' })).toBeOnTheScreen();
     });
 
     it('still offers no "Continuar treino" once the times are set', async () => {
@@ -484,7 +490,7 @@ describe('WorkoutDetailScreen', () => {
       expect(screen.getByText('18:18 a 18:52')).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Marcar como concluído' })).toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Excluir treino' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Mais opções' })).toBeOnTheScreen();
     });
 
     it('shows the duration of a workout that is not concluded once its times are set', async () => {
@@ -640,18 +646,18 @@ describe('WorkoutDetailScreen', () => {
         expect(getWorkout(db, id)?.status).toBe('in_progress');
       });
 
-      it('ignores "Excluir treino" 100 ms after "Cancelar", then lets it through', async () => {
+      it('ignores "Mais opções" 100 ms after "Cancelar", then lets it through', async () => {
         await renderDetail(completedWorkout);
 
         await fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
         await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
         wait(100);
-        await press('Excluir treino');
-        expect(screen.queryByText('Excluir treino?')).not.toBeOnTheScreen();
+        await press('Mais opções');
+        expect(screen.queryByText('Excluir treino')).not.toBeOnTheScreen();
 
         wait(ACTION_CHANGE_GUARD_MS - 100);
-        await press('Excluir treino');
-        expect(screen.getByText('Excluir treino?')).toBeOnTheScreen();
+        await press('Mais opções');
+        expect(screen.getByText('Excluir treino')).toBeOnTheScreen();
       });
 
       it('ignores a done exercise 100 ms after "Cancelar", then lets it through', async () => {

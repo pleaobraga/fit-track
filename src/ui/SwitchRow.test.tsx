@@ -34,11 +34,11 @@ it('reports false when it is on', async () => {
 it('draws the box of the row', async () => {
   await render(<SwitchRow label={LABEL} value={false} onChange={() => {}} />);
   expect(screen.getByRole('switch', { name: LABEL })).toHaveStyle({
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    minHeight: 54,
+    paddingHorizontal: 14,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.surface3,
+    borderColor: colors.line1,
     backgroundColor: colors.surface1,
   });
 });

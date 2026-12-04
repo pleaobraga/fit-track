@@ -33,6 +33,8 @@ export type ColorPalette = {
   warmupFill: string;
   /** High-contrast ink drawn over `warmupFill`. */
   onWarmup: string;
+  /** Soft tile behind warm-up/secondary icons and tags (mockups 76–104). */
+  warmupTile: string;
   /** Semantic name for the aviso toast highlight (matches `warmup`). */
   info: string;
   infoSurface: string;
@@ -45,6 +47,8 @@ export type ColorPalette = {
   onDangerStrong: string;
   /** Triangle of a value that went up on the set card's diff and evolution views. */
   up: string;
+  /** Soft tile behind completed/positive badges (e.g. "✓ Feito" in mockups 78, 83, 97, 103). */
+  upSurface: string;
   dangerSurface: string;
   dangerLine: string;
 };
@@ -78,6 +82,7 @@ const OCEAN_COLORS: ColorPalette = {
   warmup: '#5EEAD4',
   warmupFill: '#0F766E',
   onWarmup: '#FFFFFF',
+  warmupTile: '#0D3033',
   info: '#5EEAD4',
   infoSurface: '#0C282B',
   infoLine: '#1D6B68',
@@ -86,6 +91,7 @@ const OCEAN_COLORS: ColorPalette = {
   dangerStrong: '#C8403C',
   onDangerStrong: '#FFFFFF',
   up: '#4ADE80',
+  upSurface: '#0F332B',
   dangerSurface: '#28131B',
   dangerLine: '#75293E',
 };
@@ -112,6 +118,7 @@ const CLASSIC_COLORS: ColorPalette = {
   warmup: '#5B9BF0',
   warmupFill: '#5B9BF0',
   onWarmup: '#000000',
+  warmupTile: '#12233B',
   info: '#5B9BF0',
   infoSurface: '#101827',
   infoLine: '#3D5F92',
@@ -120,6 +127,7 @@ const CLASSIC_COLORS: ColorPalette = {
   dangerStrong: '#C8403C',
   onDangerStrong: '#FFFFFF',
   up: '#5FD4A8',
+  upSurface: '#112B22',
   dangerSurface: '#1F1413',
   dangerLine: '#6A3F3A',
 };

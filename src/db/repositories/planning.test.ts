@@ -185,7 +185,13 @@ describe('registerAbsence', () => {
     });
     const [today] = getCalendarDays(db, '2026-12-01', '2026-12-01', '2026-12-01');
     expect(today?.entries).toEqual([
-      { kind: 'absence', routineId, title: 'Ficha A, variação A2', letter: 'A' },
+      {
+        kind: 'absence',
+        routineId,
+        title: 'Ficha A, variação A2',
+        titleParts: { name: 'Ficha A', variation: 'A2' },
+        letter: 'A',
+      },
     ]);
 
     expect(() => registerAbsence(db, '2026-11-30', routineId, '2026-12-01')).toThrow(
@@ -346,6 +352,7 @@ describe('getCalendarDays', () => {
         kind: 'workout',
         workoutId: id,
         title: 'Ficha A, variação A1',
+        titleParts: { name: 'Ficha A', variation: 'A1' },
         letter: 'A',
         status: 'incomplete',
         timesKnown: false,
@@ -395,7 +402,13 @@ describe('getCalendarDays', () => {
     const [day] = getCalendarDays(db, '2026-11-30', '2026-11-30', '2026-12-01');
 
     expect(day?.entries).toEqual([
-      { kind: 'absence', routineId, title: 'Ficha A, variação A1', letter: 'A' },
+      {
+        kind: 'absence',
+        routineId,
+        title: 'Ficha A, variação A1',
+        titleParts: { name: 'Ficha A', variation: 'A1' },
+        letter: 'A',
+      },
     ]);
   });
 });
@@ -410,6 +423,7 @@ describe('planned entries', () => {
       routineId,
       variationIndex: 0,
       title: 'Ficha A, variação A1',
+      titleParts: { name: 'Ficha A', variation: 'A1' },
       letter: 'A',
       groups: ['Quadríceps', 'Costas', 'Bíceps'],
       exerciseCount: 4,
@@ -428,6 +442,7 @@ describe('planned entries', () => {
     // 3 sets of 60 s and the default rest of 120 s between them.
     expect(getPlannedToday(db, '2026-12-01')).toMatchObject({
       title: 'Ficha A',
+      titleParts: { name: 'Ficha A', variation: null },
       estimatedSeconds: 3 * 60 + 2 * 120,
     });
   });

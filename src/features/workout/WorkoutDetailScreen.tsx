@@ -13,7 +13,7 @@ import { getActiveWorkout } from '@/db/repositories/workouts';
 import { formatDayMonth, formatTimeRange, weekdayName } from '@/domain/dates';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { workoutShortTitle, workoutTitle } from '@/domain/workouts/titles';
+import { workoutShortTitle, workoutTitleParts } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import type { Db } from '@/db/types';
 import { reportError } from '@/errors/reportError';
@@ -199,7 +199,11 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
         <View style={styles.panel}>
           <View style={styles.panelBody}>
             <View style={styles.titleRow}>
-              <RoutineTitle title={workoutTitle(workout)} style={styles.title} />
+              <RoutineTitle
+                parts={workoutTitleParts(workout)}
+                numberOfLines={2}
+                style={styles.title}
+              />
               {completed ? (
                 <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
                   <Icon name="check" size={12} color={colors.up} />

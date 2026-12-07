@@ -72,7 +72,7 @@ export function NumbersHeader({ evolution }: { evolution: Evolution }) {
         </AppText>
         <Segmented options={COMPARE_OPTIONS} value={compare} onChange={setCompare} compact />
       </View>
-      <View style={styles.headers}>
+      <View testID="numbers-headers" style={styles.headers}>
         <View style={styles.dateSpace} />
         {pickColumns(NUMBER_HEADERS[measure], columns).map((header) => (
           <AppText
@@ -127,9 +127,11 @@ const createStyles = (colors: ColorPalette) =>
       gap: 8,
     },
     // ".v30-hd": 12 above, a thin line under, columns right-aligned over the numbers.
+    // As far in as the numbers of a block: its 1 dp border and its 8 dp inside.
     headers: {
       flexDirection: 'row',
       marginTop: 12,
+      paddingHorizontal: 9,
       paddingBottom: 4,
       borderBottomWidth: 1,
       borderBottomColor: colors.line1,

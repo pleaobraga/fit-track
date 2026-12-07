@@ -144,11 +144,10 @@ export function NumberBlock({ row, headers, columns = ALL_COLUMNS }: Props) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    // The list leaves the gap between two blocks. The background reaches 8 past the content (the
-    // list's own overhang, mockup 30 ".v30-r": margin 0 -10) so the text stays in line with the
-    // column header and the rest of the screen.
+    // The list leaves the gap between two blocks. A block is a bordered card (mockup 98) as wide as
+    // the chart cards: it starts at the screen margin, with its numbers 8 inside (`NumbersView`
+    // moves the column titles in by the same amount).
     block: {
-      marginHorizontal: -8,
       paddingVertical: 9,
       paddingHorizontal: 8,
       borderRadius: radius.md,

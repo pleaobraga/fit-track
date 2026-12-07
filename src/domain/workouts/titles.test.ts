@@ -3,6 +3,7 @@ import {
   variationMention,
   workoutShortTitle,
   workoutTitle,
+  workoutTitleParts,
 } from './titles';
 
 describe('workoutTitle', () => {
@@ -193,5 +194,67 @@ describe('titles with a custom variation name', () => {
     expect(workoutShortTitle(fichaC)).toBe('Ficha C');
     expect(workoutTitle(other)).toBe('Peito e costas');
     expect(workoutShortTitle(other)).toBe('Peito e costas');
+  });
+});
+
+describe('workoutTitleParts', () => {
+  it('gives the routine name and the label of an automatic variation, without "variação"', () => {
+    expect(
+      workoutTitleParts({
+        routineName: 'Ficha A',
+        variationIndex: 0,
+        variationLabel: 'A1',
+        variationCount: 2,
+      }),
+    ).toEqual({ name: 'Ficha A', variation: 'A1' });
+  });
+
+  it('gives the custom name of a variation as it is', () => {
+    expect(
+      workoutTitleParts({
+        routineName: 'Ficha A',
+        variationIndex: 1,
+        variationLabel: 'Inferiores',
+        variationCount: 2,
+      }),
+    ).toEqual({ name: 'Ficha A', variation: 'Inferiores' });
+  });
+
+  it('gives no variation for a routine with a single one, and the custom name when it has one', () => {
+    expect(
+      workoutTitleParts({
+        routineName: 'Ficha C',
+        variationIndex: 0,
+        variationLabel: 'C',
+        variationCount: 1,
+      }),
+    ).toEqual({ name: 'Ficha C', variation: null });
+    expect(
+      workoutTitleParts({
+        routineName: 'Ficha C',
+        variationIndex: 0,
+        variationLabel: 'Pernas',
+        variationCount: 1,
+      }),
+    ).toEqual({ name: 'Ficha C', variation: 'Pernas' });
+  });
+
+  it('keeps a routine name with a comma whole', () => {
+    expect(
+      workoutTitleParts({
+        routineName: 'Peito, ombro e tríceps',
+        variationIndex: 0,
+        variationLabel: 'Peito, ombro e tríceps',
+        variationCount: 1,
+      }),
+    ).toEqual({ name: 'Peito, ombro e tríceps', variation: null });
+    expect(
+      workoutTitleParts({
+        routineName: 'Peito, ombro e tríceps',
+        variationIndex: 1,
+        variationLabel: 'Leve, sem ombro',
+        variationCount: 2,
+      }),
+    ).toEqual({ name: 'Peito, ombro e tríceps', variation: 'Leve, sem ombro' });
   });
 });

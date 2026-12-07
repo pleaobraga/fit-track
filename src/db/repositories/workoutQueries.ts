@@ -5,7 +5,12 @@ import { setsWork, type WorkCandidate } from '@/domain/analysis/work';
 import { variationLabel } from '@/domain/routines/recurrence';
 import { estimateSeconds } from '@/domain/workouts/estimate';
 import type { LastTime, PastSet } from '@/domain/workouts/prefill';
-import { workoutShortTitle, workoutTitle } from '@/domain/workouts/titles';
+import {
+  workoutShortTitle,
+  workoutTitle,
+  workoutTitleParts,
+  type TitleParts,
+} from '@/domain/workouts/titles';
 import type { WorkoutStatus } from '@/domain/workouts/types';
 
 import { exercises, muscleGroups, workoutExercises, workouts, workoutSets } from '../schema';
@@ -22,6 +27,8 @@ export type StartOption = {
   variationIndex: number; // the next one
   variationLabel: string;
   title: string; // workoutTitle
+  /** The same title as the name and the variation tag, for the screens that draw the tag. */
+  titleParts: TitleParts;
   groups: string[]; // of the next variation, no repeats, in order
   exerciseCount: number;
   estimatedSeconds: number;
@@ -30,6 +37,8 @@ export type StartOption = {
 export type WorkoutListItem = {
   id: string;
   title: string;
+  /** The same title as the name and the variation tag, for the screens that draw the tag. */
+  titleParts: TitleParts;
   shortTitle: string;
   status: WorkoutStatus;
   date: string;
@@ -83,6 +92,12 @@ export function listStartOptions(db: Db): StartOption[] {
         variationLabel: label,
         variationCount,
       }),
+      titleParts: workoutTitleParts({
+        routineName: draft.name,
+        variationIndex,
+        variationLabel: label,
+        variationCount,
+      }),
       groups: unique(variation.exercises.map((item) => item.groupName)),
       exerciseCount: variation.exercises.length,
       estimatedSeconds: estimateSeconds(
@@ -121,6 +136,7 @@ function toListItems(db: Db, rows: WorkoutRow[]): WorkoutListItem[] {
   return rows.map((row) => ({
     id: row.id,
     title: workoutTitle(row),
+    titleParts: workoutTitleParts(row),
     shortTitle: workoutShortTitle(row),
     status: row.status,
     date: row.date,

@@ -10,7 +10,6 @@ import type { Db } from '@/db/types';
 import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
 import { listErrors } from '@/errors/errorLog';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { splitTitleVariation } from '@/domain/workouts/titles';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
@@ -138,7 +137,7 @@ describe('CalendarScreen', () => {
     if (planned?.kind !== 'planned') throw new Error('Expected a planned day today');
     await renderWithProviders(<CalendarScreen />, { db });
 
-    const plannedParts = splitTitleVariation(planned.title);
+    const plannedParts = planned.titleParts;
     expect(within(row('2026-11-30')).getByText(plannedParts.name)).toBeOnTheScreen();
     if (plannedParts.variation !== null) {
       expect(within(row('2026-11-30')).getByText(plannedParts.variation)).toBeOnTheScreen();

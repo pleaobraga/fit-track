@@ -1,15 +1,15 @@
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { splitTitleVariation } from '@/domain/workouts/titles';
+import type { TitleParts } from '@/domain/workouts/titles';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 
 type Props = {
-  /** Routine title, e.g. "Ficha A, variação A1", "Ficha A, Inferiores" or "Ficha C". */
-  title: string;
+  /** The routine name and its variation ("Ficha A" + "A1", "Ficha A" + "Inferiores", "Ficha C"). */
+  parts: TitleParts;
   /** Typography variant for the routine name. Defaults to "title". */
   variant?: 'title' | 'heading' | 'body';
   /** Maximum lines for the routine name text. */
@@ -22,10 +22,10 @@ type Props = {
  * Displays a routine name with its variation as a compact accent tag instead of a comma
  * (e.g. "Ficha A" + [A1] or "Ficha A" + [Inferiores]), matching mockup 109 across the whole app.
  */
-export function RoutineTitle({ title, variant = 'title', numberOfLines, textStyle, style }: Props) {
+export function RoutineTitle({ parts, variant = 'title', numberOfLines, textStyle, style }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const { name, variation } = splitTitleVariation(title);
+  const { name, variation } = parts;
   const singleLine = numberOfLines === 1;
   return (
     <View style={[singleLine ? styles.singleRow : styles.wrapRow, style]}>

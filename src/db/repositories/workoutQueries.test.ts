@@ -87,6 +87,7 @@ describe('listStartOptions', () => {
         variationIndex: 0,
         variationLabel: 'A1',
         title: 'Ficha A, variação A1',
+        titleParts: { name: 'Ficha A', variation: 'A1' },
         groups: ['Quadríceps', 'Costas', 'Bíceps'],
         exerciseCount: 4,
         // 12 sets at 60 s each, 11 rests of 60 s
@@ -102,6 +103,7 @@ describe('listStartOptions', () => {
         variationIndex: 1,
         variationLabel: 'A2',
         title: 'Ficha A, variação A2',
+        titleParts: { name: 'Ficha A', variation: 'A2' },
         groups: ['Quadríceps'],
         exerciseCount: 1,
         estimatedSeconds: 3 * 30 + 2 * 60,
@@ -157,6 +159,7 @@ describe('workout lists', () => {
     expect(incomplete[0]).toEqual({
       id: newer,
       title: 'Ficha A, variação A1',
+      titleParts: { name: 'Ficha A', variation: 'A1' },
       shortTitle: 'Ficha A1',
       status: 'incomplete',
       date: '2026-11-28',
@@ -714,6 +717,7 @@ describe('listWorkoutHistory', () => {
     expect(history.map((item) => item.work)).toEqual([400_000, 1_000_000]);
     expect(history[0]).toMatchObject({
       title: 'Ficha A, variação A1',
+      titleParts: { name: 'Ficha A', variation: 'A1' },
       status: 'incomplete',
       date: '2026-11-24',
       timesKnown: true,

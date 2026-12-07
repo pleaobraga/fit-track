@@ -176,6 +176,18 @@ describe('TodayScreen', () => {
     expect(screen.queryByText('A1')).not.toBeOnTheScreen();
   });
 
+  it('shows a routine name with a comma whole, not as a name and a variation', async () => {
+    const db = seededDb();
+    saveTestRoutine(db, {
+      name: 'Peito, ombro e tríceps',
+      variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+    });
+    await renderWithProviders(<TodayScreen />, { db });
+
+    expect(screen.getByText('Peito, ombro e tríceps')).toBeOnTheScreen();
+    expect(screen.queryByText('ombro e tríceps')).not.toBeOnTheScreen();
+  });
+
   it('opens the review of a routine from its play button', async () => {
     const db = seededDb();
     saveTestRoutine(db);
@@ -670,6 +682,7 @@ describe('TodayScreen with the planning', () => {
     expect(screen.queryByText('Programada para hoje')).not.toBeOnTheScreen();
     const card = within(screen.getByTestId('absence-card'));
     expect(card.getByText('Ficha A')).toBeOnTheScreen();
+    expect(card.getByText('Ficha A').props.numberOfLines).toBe(2);
     expect(card.getByText('A1')).toBeOnTheScreen();
     expect(card.getByText('Não fui hoje')).toBeOnTheScreen();
     expect(card.getByText('Passou para o próximo dia')).toBeOnTheScreen();

@@ -19,7 +19,7 @@ import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { splitTitleVariation } from '@/domain/workouts/titles';
+import type { TitleParts } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -80,10 +80,10 @@ function readDayData(db: Db, day: CalendarDay, today: string): DayData {
   return data;
 }
 
-function TitleWithVariation({ title }: { title: string }) {
+function TitleWithVariation({ parts }: { parts: TitleParts }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const { name, variation } = splitTitleVariation(title);
+  const { name, variation } = parts;
   return (
     <View style={styles.titleWithVar}>
       <AppText variant="title" numberOfLines={2}>
@@ -153,7 +153,7 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
               onPress={() => router.push(`/workout/${entry.workoutId}`)}
               style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
             >
-              <TitleWithVariation title={entry.title} />
+              <TitleWithVariation parts={entry.titleParts} />
             </Pressable>
             {inProgress ? null : completed ? (
               <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
@@ -272,7 +272,7 @@ function PlannedBlock({
         <View style={styles.cardBody}>
           <View style={styles.titleRow}>
             <View style={styles.titleText}>
-              <TitleWithVariation title={entry.title} />
+              <TitleWithVariation parts={entry.titleParts} />
             </View>
             <View style={styles.plannedPill}>
               <Icon name="calendar" size={12} color={colors.textSecondary} />
@@ -383,7 +383,7 @@ function AbsenceBlock({
         <View style={styles.cardBody}>
           <View style={styles.titleRow}>
             <View style={styles.titleText}>
-              <TitleWithVariation title={entry.title} />
+              <TitleWithVariation parts={entry.titleParts} />
             </View>
             <View
               style={[

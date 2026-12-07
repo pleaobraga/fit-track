@@ -51,17 +51,17 @@ export function workoutShortTitle(w: TitleSource): string {
   return legacyAutomaticVariationLabel(w.routineName, w.variationIndex, w.variationCount);
 }
 
-/** Splits "Ficha A, variação A1" or "Ficha A, Foco peito" into routine name + compact variation tag. */
-export function splitTitleVariation(title: string): { name: string; variation: string | null } {
-  const autoSep = ', variação ';
-  const autoIdx = title.indexOf(autoSep);
-  if (autoIdx !== -1) {
-    return { name: title.slice(0, autoIdx), variation: title.slice(autoIdx + autoSep.length) };
+/** A title in two parts: the routine name, and the variation to show beside it as a tag (or none). */
+export type TitleParts = { name: string; variation: string | null };
+
+/**
+ * The parts of `workoutTitle`, for the screens that draw the variation as a tag: "Ficha A" + "A1",
+ * "Ficha A" + "Foco peito", or "Ficha C" alone. They come from the data, never from splitting the
+ * title text: a routine named "Peito, ombro e tríceps" keeps its whole name.
+ */
+export function workoutTitleParts(w: TitleSource): TitleParts {
+  if (w.variationCount <= 1 && !hasCustomVariationName(w)) {
+    return { name: w.routineName, variation: null };
   }
-  const sep = ', ';
-  const idx = title.indexOf(sep);
-  if (idx !== -1) {
-    return { name: title.slice(0, idx), variation: title.slice(idx + sep.length) };
-  }
-  return { name: title, variation: null };
+  return { name: w.routineName, variation: w.variationLabel };
 }

@@ -32,7 +32,7 @@ export function StartRow({ option, nextDate, onStart }: Props) {
       </View>
       <View style={styles.text}>
         <RoutineTitle
-          title={option.title}
+          parts={option.titleParts}
           variant="heading"
           numberOfLines={1}
           textStyle={styles.title}

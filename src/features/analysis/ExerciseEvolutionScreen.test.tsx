@@ -419,20 +419,32 @@ describe('ExerciseEvolutionScreen', () => {
       };
     }
 
-    it('lines the text of a row up with the screen margin and reaches the tint 8 past it', async () => {
+    it('lines the card of a row up with the screen margin, as wide as the chart cards, with its text 8 inside', async () => {
       const { db, exerciseId, nov26 } = benchWorkouts();
       await renderEvolution(db, exerciseId);
 
       const { header, text, tint } = offsets(`evolution-row-${nov26}`);
 
-      // The name, the tag and the charts start at the margin, and so does the text of the row.
+      // The name, the tag and the chart cards start at the margin, and so does the card of a row
+      // (mockup 98: every row is a bordered card; it no longer reaches past the margin).
       expect(header).toBe(0);
-      expect(text).toBe(0);
-      // The tinted block is 8 wider than the text on each side (mockup 29, ".v29-row.chg").
-      expect(tint).toBe(-8);
+      expect(tint).toBe(0);
+      expect(text).toBe(8);
       const row = flat(screen.getByTestId(`evolution-row-${nov26}`).props.style);
       expect(row.paddingHorizontal).toBe(8);
-      expect(row.marginHorizontal).toBe(-8);
+      expect(row.marginHorizontal).toBeUndefined();
+    });
+
+    it('keeps the blocks of the numbers view as wide as the chart cards, with the column titles over the numbers', async () => {
+      const { db, exerciseId, nov26 } = benchWorkouts();
+      await renderEvolution(db, exerciseId);
+      await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
+
+      const block = flat(screen.getByTestId(`number-block-${nov26}`).props.style);
+      expect(block.marginHorizontal).toBeUndefined();
+      expect(block.paddingHorizontal).toBe(8);
+      // The titles sit as far in as the numbers: the 1 dp border of a block and its 8 dp inside.
+      expect(screen.getByTestId('numbers-headers')).toHaveStyle({ paddingHorizontal: 9 });
     });
 
     it('leaves the same gap of 10 between the blocks of the numbers view', async () => {
@@ -452,8 +464,8 @@ describe('ExerciseEvolutionScreen', () => {
 
       const { text, tint } = offsets(`number-block-${nov26}`);
 
-      expect(text).toBe(0);
-      expect(tint).toBe(-8);
+      expect(tint).toBe(0);
+      expect(text).toBe(8);
     });
   });
 

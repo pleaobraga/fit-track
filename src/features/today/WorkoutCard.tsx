@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { splitTitleVariation } from '@/domain/workouts/titles';
+import type { TitleParts } from '@/domain/workouts/titles';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -12,7 +12,8 @@ import { RoutineGroups } from '../routines/RoutineGroups';
 
 type Props = {
   testID?: string;
-  title: string;
+  /** The routine name and its variation, which is drawn as a subtitle under the name. */
+  title: TitleParts;
   /** Elapsed time text for an active workout (e.g. "26 min"), or total duration for a finished workout. */
   detail: string;
   /** Optional time range shown beside the total duration on a finished workout (e.g. "06:45 – 11:02"). */
@@ -49,7 +50,7 @@ export function WorkoutCard({
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const { name, variation } = splitTitleVariation(title);
+  const { name, variation } = title;
   const status = setsProgress ? 'live' : onPress && !notConcluded ? 'done' : null;
   const body = (
     <View style={styles.body}>

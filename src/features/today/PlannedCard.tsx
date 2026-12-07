@@ -41,7 +41,7 @@ export function PlannedCard({ entry, onStart, onAbsence, headerLabel }: Props) {
             </AppText>
           </View>
         ) : null}
-        <RoutineTitle title={entry.title} />
+        <RoutineTitle parts={entry.titleParts} />
         <RoutineGroups groups={entry.groups} />
         <View style={styles.stats}>
           <View style={styles.statBox}>

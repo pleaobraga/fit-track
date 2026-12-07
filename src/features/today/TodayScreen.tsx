@@ -8,7 +8,7 @@ import type { StartOption } from '@/db/repositories/workoutQueries';
 import { formatLongDate, formatTimeRange, todayIsoDate } from '@/domain/dates';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { elapsedNow } from '@/domain/workouts/timing';
-import { workoutTitle } from '@/domain/workouts/titles';
+import { workoutTitleParts } from '@/domain/workouts/titles';
 import { useAttempt } from '@/errors/useAttempt';
 import { useColors } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
@@ -142,7 +142,7 @@ export default function TodayScreen() {
           <SectionLabel>{formatLongDate(now)}</SectionLabel>
           <WorkoutCard
             testID={`workout-card-${active.id}`}
-            title={workoutTitle(active)}
+            title={workoutTitleParts(active)}
             detail={formatMinutes(elapsedNow(active, now.getTime()) / SECOND_MS)}
             setsProgress={`${active.exercises.reduce(
               (sum, ex) => sum + ex.sets.filter((s) => s.completedAt !== null).length,
@@ -167,7 +167,7 @@ export default function TodayScreen() {
                 <WorkoutCard
                   key={item.id}
                   testID={`workout-card-${item.id}`}
-                  title={item.title}
+                  title={item.titleParts}
                   detail={formatMinutes(item.durationMs / SECOND_MS)}
                   detailSecondary={formatTimeRange(item.startedAt, item.endedAt)}
                   place={item.placeName}

@@ -16,11 +16,18 @@ const WEEK = [
   '2026-12-06',
 ];
 
+/** The parts of a title of these tests: "Ficha A, variação A1" is "Ficha A" with the tag "A1". */
+function partsOf(title: string): WorkoutEntry['titleParts'] {
+  const [name = title, variation = null] = title.split(', variação ');
+  return { name, variation };
+}
+
 function workout(overrides: Partial<WorkoutEntry> = {}): WorkoutEntry {
-  return {
+  const entry: WorkoutEntry = {
     kind: 'workout',
     workoutId: 'w1',
     title: 'Ficha A, variação A1',
+    titleParts: { name: 'Ficha A', variation: 'A1' },
     letter: 'A',
     status: 'completed',
     timesKnown: true,
@@ -31,6 +38,7 @@ function workout(overrides: Partial<WorkoutEntry> = {}): WorkoutEntry {
     placeName: null,
     ...overrides,
   };
+  return { ...entry, titleParts: overrides.titleParts ?? partsOf(entry.title) };
 }
 
 const planned: DayEntry = {
@@ -38,6 +46,7 @@ const planned: DayEntry = {
   routineId: 'r1',
   variationIndex: 0,
   title: 'Ficha C',
+  titleParts: { name: 'Ficha C', variation: null },
   letter: 'C',
   groups: [],
   exerciseCount: 3,
@@ -110,7 +119,13 @@ describe('WeekView', () => {
     await renderWeek(
       week({
         '2026-12-01': [
-          { kind: 'absence', routineId: 'r1', title: 'Ficha B, variação B1', letter: 'B' },
+          {
+            kind: 'absence',
+            routineId: 'r1',
+            title: 'Ficha B, variação B1',
+            titleParts: { name: 'Ficha B', variation: 'B1' },
+            letter: 'B',
+          },
         ],
       }),
     );
@@ -126,7 +141,14 @@ describe('WeekView', () => {
     await renderWeek(
       week({
         '2026-12-03': [planned],
-        '2026-12-05': [{ ...planned, title: 'Ficha A, variação A2', letter: 'A' }],
+        '2026-12-05': [
+          {
+            ...planned,
+            title: 'Ficha A, variação A2',
+            titleParts: partsOf('Ficha A, variação A2'),
+            letter: 'A',
+          },
+        ],
       }),
     );
 
@@ -273,7 +295,15 @@ describe('WeekView', () => {
     it('leaves a planned entry and an absence as they were', async () => {
       await renderWeek(
         week({
-          '2026-12-01': [{ kind: 'absence', routineId: 'r1', title: 'Ficha B', letter: 'B' }],
+          '2026-12-01': [
+            {
+              kind: 'absence',
+              routineId: 'r1',
+              title: 'Ficha B',
+              titleParts: { name: 'Ficha B', variation: null },
+              letter: 'B',
+            },
+          ],
           '2026-12-04': [planned],
         }),
       );

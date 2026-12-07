@@ -7,7 +7,7 @@ import { formatTimeRange } from '@/domain/dates';
 import { compareWorkText, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { workoutTitle } from '@/domain/workouts/titles';
+import { workoutTitleParts } from '@/domain/workouts/titles';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -73,7 +73,12 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
       <View style={styles.summaryCard}>
         <View style={styles.summaryBody}>
           <View style={styles.titleRow}>
-            <RoutineTitle title={workoutTitle(workout)} style={styles.title} />
+            <RoutineTitle
+              parts={workoutTitleParts(workout)}
+              numberOfLines={2}
+              style={styles.titleBox}
+              textStyle={styles.title}
+            />
             {completed ? (
               <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
                 <Icon name="check" size={12} color={colors.up} />
@@ -213,7 +218,9 @@ const createStyles = (colors: ColorPalette) =>
     },
     summaryBody: { padding: spacing.md },
     titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-    title: { flex: 1, fontSize: 26, lineHeight: 30 },
+    titleBox: { flex: 1 },
+    // The size goes on the text: on the box around it, it did nothing and the name came out at 34.
+    title: { fontSize: 26, lineHeight: 30 },
     badge: {
       flexDirection: 'row',
       alignItems: 'center',

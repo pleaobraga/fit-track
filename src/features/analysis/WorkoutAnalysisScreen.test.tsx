@@ -111,6 +111,18 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.queryByText(TIMED_LINE)).toBeNull();
   });
 
+  it('draws the routine name at 26 pt, on two lines at most', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = wholeA1(db, routineId, new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
+
+    await renderAnalysis(db, id);
+
+    const name = screen.getByText('Ficha A');
+    expect(name).toHaveStyle({ fontSize: 26, lineHeight: 30 });
+    expect(name.props.numberOfLines).toBe(2);
+  });
+
   it('shows the place under the status line, and nothing for a workout without place', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);

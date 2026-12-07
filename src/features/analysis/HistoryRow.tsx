@@ -48,7 +48,7 @@ export function HistoryRow({ item, first = false, last = false, onPress }: Props
       </View>
       <View style={styles.main}>
         <RoutineTitle
-          title={item.title}
+          parts={item.titleParts}
           variant="body"
           numberOfLines={2}
           textStyle={styles.title}

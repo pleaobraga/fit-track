@@ -21,7 +21,7 @@ export function AbsenceCard({ entry, onUndo }: Props) {
     <View testID="absence-card" style={styles.card}>
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <RoutineTitle title={entry.title} style={styles.title} />
+          <RoutineTitle parts={entry.titleParts} numberOfLines={2} style={styles.title} />
           <View style={styles.pill}>
             <Icon name="close" size={12} color={colors.danger} />
             <AppText variant="caption" color={colors.danger} style={styles.pillText}>

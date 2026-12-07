@@ -79,7 +79,7 @@ export default function IncompleteWorkoutsScreen() {
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           >
             <View style={styles.text}>
-              <RoutineTitle title={item.title} numberOfLines={1} textStyle={styles.title} />
+              <RoutineTitle parts={item.titleParts} numberOfLines={1} textStyle={styles.title} />
               <AppText
                 variant="caption"
                 color={colors.textMuted}

@@ -12,6 +12,7 @@ function item(id: string, startedAt: Date): WorkoutListItem {
   return {
     id,
     title: 'Ficha B, variação B1',
+    titleParts: { name: 'Ficha B', variation: 'B1' },
     shortTitle: 'Ficha B1',
     status: 'incomplete',
     date,

@@ -22,10 +22,14 @@ type Props = {
 const MAX_MARKS = 2;
 const DIMMED_OPACITY = 0.4;
 
+// The legend draws only the marks, which read the kind, the status and the letter.
+const NO_TITLE = { name: '', variation: null };
+
 const WORKOUT_SAMPLE = {
   kind: 'workout',
   workoutId: '',
   title: '',
+  titleParts: NO_TITLE,
   letter: 'A',
   timesKnown: false,
   startedAt: 0,
@@ -44,6 +48,7 @@ const LEGEND: { label: string; entry: DayEntry }[] = [
       routineId: '',
       variationIndex: 0,
       title: '',
+      titleParts: NO_TITLE,
       letter: 'A',
       groups: [],
       exerciseCount: 0,
@@ -51,7 +56,10 @@ const LEGEND: { label: string; entry: DayEntry }[] = [
     },
   },
   { label: 'não concluído', entry: { ...WORKOUT_SAMPLE, letter: 'B', status: 'incomplete' } },
-  { label: 'não fui', entry: { kind: 'absence', routineId: '', title: '', letter: 'C' } },
+  {
+    label: 'não fui',
+    entry: { kind: 'absence', routineId: '', title: '', titleParts: NO_TITLE, letter: 'C' },
+  },
 ];
 
 function dayNumber(iso: string): string {

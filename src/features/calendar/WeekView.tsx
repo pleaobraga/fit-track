@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
 import { shortWeekday } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { splitTitleVariation } from '@/domain/workouts/titles';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -75,7 +74,7 @@ function WorkoutDetail({ entry }: { entry: WorkoutEntry }) {
 function EntryContent({ entry, isToday }: { entry: DayEntry; isToday: boolean }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const { name, variation } = splitTitleVariation(entry.title);
+  const { name, variation } = entry.titleParts;
   return (
     <View style={styles.entry}>
       <View style={styles.entryText}>

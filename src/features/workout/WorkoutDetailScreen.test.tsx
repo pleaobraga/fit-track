@@ -126,6 +126,12 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.queryByLabelText('Pausar treino')).not.toBeOnTheScreen();
   });
 
+  it('keeps the routine name to two lines', async () => {
+    await renderDetail(incompleteWorkout);
+
+    expect(screen.getByText('Ficha A').props.numberOfLines).toBe(2);
+  });
+
   it('lets a tap on a button of a sheet with a field go through while the keyboard is open', async () => {
     // The place sheets are Modals inside this ScrollView in the React tree, and the responder
     // system walks that tree: with the default keyboardShouldPersistTaps ('never') the ScrollView

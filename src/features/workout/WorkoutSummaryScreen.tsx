@@ -16,7 +16,7 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { isWorkoutComplete } from '@/domain/workouts/progress';
 import { initialSelection } from '@/domain/workouts/selection';
 import { elapsedNow } from '@/domain/workouts/timing';
-import { workoutTitle } from '@/domain/workouts/titles';
+import { workoutTitleParts } from '@/domain/workouts/titles';
 import type { Workout, WorkoutExercise } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -228,7 +228,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
   const summaryPanel = (
     <View style={styles.panel}>
-      <RoutineTitle title={workoutTitle(workout)} />
+      <RoutineTitle parts={workoutTitleParts(workout)} />
       <View style={styles.place}>
         <WorkoutPlaceField
           workout={workout}

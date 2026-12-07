@@ -366,7 +366,8 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       gap: 10,
       paddingVertical: 10,
-      marginHorizontal: -8,
+      // A bordered card (mockup 98) as wide as the chart cards above it: it starts at the screen
+      // margin, with its text 8 inside.
       paddingHorizontal: 8,
       borderRadius: 10,
       borderWidth: 1,

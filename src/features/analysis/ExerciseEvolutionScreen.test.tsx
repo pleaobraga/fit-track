@@ -1187,8 +1187,8 @@ describe('ExerciseEvolutionScreen by place', () => {
     expect(screen.queryByTestId('place-filter')).not.toBeOnTheScreen();
     expect(screen.getAllByTestId(/^evolution-row-/)).toHaveLength(3);
     expect(screen.queryByText(/ · /)).not.toBeOnTheScreen();
-    // No strip, so no "Todos": a list of workouts with no place does not repeat "sem local".
-    expect(screen.queryByText('sem local')).not.toBeOnTheScreen();
+    // No strip, so no "Todos": a list of workouts with no place does not repeat "Sem local".
+    expect(screen.queryByText(/sem local/i)).not.toBeOnTheScreen();
     expect(screen.getByText('75 kg')).toBeOnTheScreen();
   });
 
@@ -1242,7 +1242,7 @@ describe('ExerciseEvolutionScreen by place', () => {
       expect(row.getByText('Ficha A')).toBeOnTheScreen();
       expect(row.getByText('Foco peito')).toBeOnTheScreen();
       expect(row.queryByText(/Smart Fit Centro/)).not.toBeOnTheScreen();
-      expect(row.queryByText('sem local')).not.toBeOnTheScreen();
+      expect(row.queryByText(/sem local/i)).not.toBeOnTheScreen();
       expect(screen.getByTestId(`evolution-row-${id}`)).not.toHaveAccessibleName(
         /Smart Fit Centro/,
       );
@@ -1253,10 +1253,10 @@ describe('ExerciseEvolutionScreen by place', () => {
     expect(rowIds()).toEqual([nov10]);
     const row = within(screen.getByTestId(`evolution-row-${nov10}`));
     expect(row.getByText('Ficha A')).toBeOnTheScreen();
-    expect(row.queryByText('sem local')).not.toBeOnTheScreen();
+    expect(row.queryByText('Sem local')).not.toBeOnTheScreen();
   });
 
-  it('writes the place on its own line under the routine name under "Todos", "sem local" for a workout without one', async () => {
+  it('writes the place on its own line under the routine name under "Todos", "Sem local" for a workout without one', async () => {
     const { db, exerciseId, workouts } = placedWorkouts([
       [new Date(2026, 10, 10, 18), 'none', 100],
       [new Date(2026, 10, 18, 18), 'smart', 70],
@@ -1287,7 +1287,7 @@ describe('ExerciseEvolutionScreen by place', () => {
 
     const without = within(screen.getByTestId(`evolution-row-${nov10}`));
     expect(without.getByText('Ficha A')).toBeOnTheScreen();
-    expect(without.getByText('sem local')).toHaveProp('numberOfLines', 1);
+    expect(without.getByText('Sem local')).toHaveProp('numberOfLines', 1);
   });
 
   it('puts "Sem local" in the row as one more place', async () => {

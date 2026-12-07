@@ -789,11 +789,12 @@ describe('WorkoutSummaryScreen', () => {
         .getAllByTestId(/^review-row-/)
         .map((row) => row.props.testID.replace('review-row-', ''));
 
-    it('shows "sem local" in the place line, and the place of the workout when it has one', async () => {
+    it('shows "Sem local" in the place line, and the place of the workout when it has one', async () => {
       await renderSummary();
       // One line: the pin tile, the name and the arrow, with no "Local" caption (mockup 143, D4).
       expect(screen.queryByText('Local')).not.toBeOnTheScreen();
-      expect(screen.getByRole('button', { name: 'Local: sem local' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Local: Sem local' })).toBeOnTheScreen();
+      expect(screen.getByText('Sem local')).toBeOnTheScreen();
       await screen.unmount();
 
       const db = seededDb();
@@ -801,7 +802,7 @@ describe('WorkoutSummaryScreen', () => {
       const workoutId = startTestWorkout(db, { placeId: place.id });
       await renderWithProviders(<Harness workoutId={workoutId} />, { db });
       expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
-      expect(screen.queryByText('sem local')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Sem local')).not.toBeOnTheScreen();
     });
 
     it('changes the place of the workout in progress from the summary', async () => {

@@ -1213,11 +1213,11 @@ describe('ReviewWorkoutScreen place', () => {
     const routineId = saveTestRoutine(db);
     await renderReview(db, routineId);
 
-    const field = screen.getByRole('button', { name: 'Local: sem local' });
+    const field = screen.getByRole('button', { name: 'Local: Sem local' });
     expect(within(field).getByText('Sem local')).toBeOnTheScreen();
   });
 
-  it('shows "sem local" when the last workout had none, although an older one had a place', async () => {
+  it('shows "Sem local" when the last workout had none, although an older one had a place', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     const smartFit = createPlace(db, 'Smart Fit Centro');
@@ -1225,7 +1225,7 @@ describe('ReviewWorkoutScreen place', () => {
     workoutAt(db, routineId, 22, null);
     await renderReview(db, routineId);
 
-    expect(screen.getByRole('button', { name: 'Local: sem local' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Local: Sem local' })).toBeOnTheScreen();
   });
 
   it('keeps a long place name on one line, cut with an ellipsis', async () => {
@@ -1276,7 +1276,7 @@ describe('ReviewWorkoutScreen place', () => {
     await renderReview(db, routineId);
 
     await choose('Sem local');
-    expect(screen.getByRole('button', { name: 'Local: sem local' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Local: Sem local' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
 
     expect(getActiveWorkout(db)?.placeId).toBeNull();

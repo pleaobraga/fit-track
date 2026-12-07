@@ -309,7 +309,7 @@ describe('WorkoutDetailScreen', () => {
   it('writes the day and the place under the title of the ••• menu (mockup 148, D9)', async () => {
     await renderDetail(completedWorkout);
     await press('Mais opções');
-    expect(screen.getByText('sex, 27/11 · sem local')).toBeOnTheScreen();
+    expect(screen.getByText('sex, 27/11 · Sem local')).toBeOnTheScreen();
   });
 
   it('deletes the workout from the ••• menu only after the confirmation', async () => {
@@ -589,11 +589,11 @@ describe('WorkoutDetailScreen', () => {
     });
   });
   describe('the place of the workout', () => {
-    it('shows the place line as "sem local" for a workout without a place', async () => {
+    it('shows the place line as "Sem local" for a workout without a place', async () => {
       await renderDetail(completedWorkout);
 
       expect(screen.queryByText('Local')).not.toBeOnTheScreen();
-      expect(screen.getByText('sem local')).toBeOnTheScreen();
+      expect(screen.getByText('Sem local')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: /^Local/ })).toBeOnTheScreen();
     });
 
@@ -605,7 +605,7 @@ describe('WorkoutDetailScreen', () => {
       });
 
       expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
-      expect(screen.queryByText('sem local')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Sem local')).not.toBeOnTheScreen();
     });
 
     it('changes the place of an ended workout without touching its status or times', async () => {

@@ -23,8 +23,8 @@ describe('placeLabel', () => {
     expect(placeLabel('Smart Fit Centro')).toBe('Smart Fit Centro');
   });
 
-  it('is "sem local" without a name', () => {
-    expect(placeLabel(null)).toBe('sem local');
+  it('is "Sem local" without a name, in the place of a name (mockup 189, option 1)', () => {
+    expect(placeLabel(null)).toBe('Sem local');
   });
 });
 

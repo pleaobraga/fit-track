@@ -31,7 +31,7 @@ describe('TabsLayout', () => {
     const tabs = getTabs();
     expect(tabs.map((tab) => within(tab).getByText(/.+/).props.children)).toEqual([
       'Treinos',
-      'Agenda',
+      'Calendário',
       'Fichas',
       'Exerc.',
       'Análises',

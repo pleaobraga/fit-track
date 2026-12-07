@@ -74,11 +74,10 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 /** The scrolling list: the name of the exercise in progress is also on the foot button. */
 const list = () => within(screen.getByTestId('workout-summary-scroll'));
 describe('WorkoutSummaryScreen', () => {
-  it('shows the title, the start time, the elapsed time against the estimate and the rest time', async () => {
+  it('shows the title, the start time, the elapsed time alone and the rest time', async () => {
     const startedAt = Date.now() - 26.25 * 60_000;
     const { db, workoutId } = await renderSummary({ now: startedAt });
     const workout = getWorkout(db, workoutId);
-    const estimate = Math.round((workout?.estimatedSeconds ?? 0) / 60);
 
     expect(screen.getByText('Resumo do treino')).toBeOnTheScreen();
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
@@ -86,7 +85,9 @@ describe('WorkoutSummaryScreen', () => {
     expect(screen.getByText('Início')).toBeOnTheScreen();
     expect(screen.getByText(formatTime(startedAt))).toBeOnTheScreen();
     expect(screen.getByText('Tempo')).toBeOnTheScreen();
-    expect(screen.getByText(`26 min de ${estimate}`)).toBeOnTheScreen();
+    // Only the time done, never against the estimate (mockup 178).
+    expect(screen.getByText('26 min')).toBeOnTheScreen();
+    expect(screen.queryByText(/ de \d/)).not.toBeOnTheScreen();
     expect(screen.getByText('Descanso')).toBeOnTheScreen();
     expect(screen.getByText(formatClock(workout?.restSeconds ?? 0))).toBeOnTheScreen();
     // The summary is where the workout starts: there is no arrow back from it.
@@ -98,13 +99,13 @@ describe('WorkoutSummaryScreen', () => {
     try {
       const startedAt = Date.now();
       await renderSummary({ now: startedAt });
-      expect(screen.getByText(/^0 min de /)).toBeOnTheScreen();
+      expect(screen.getByText('0 min')).toBeOnTheScreen();
 
       await act(async () => {
         jest.advanceTimersByTime(20_000 * 4);
       });
 
-      expect(screen.getByText(/^1 min de /)).toBeOnTheScreen();
+      expect(screen.getByText('1 min')).toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
     }

@@ -232,7 +232,6 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   const doneCount = exercises.filter(
     (exercise) => !exercise.skipped && exercise.sets.length > 0 && exercise.sets.every(isDone),
   ).length;
-  const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
   const summaryPanel = (
     <View style={styles.panel}>
       <RoutineTitle parts={workoutTitleParts(workout)} />
@@ -247,10 +246,8 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           {formatTime(workout.startedAt)}
         </Fact>
         <Fact label="Tempo" icon="clock" iconColor={colors.warmup} wide>
+          {/* Only the time done, never against the estimate (mockup 178). */}
           {formatMinutes(elapsedNow(workout, now) / SECOND_MS)}
-          <AppText variant="caption" color={colors.textMuted}>
-            {` de ${estimatedMinutes}`}
-          </AppText>
         </Fact>
         <Fact label="Descanso" icon="timer" iconColor={colors.accent}>
           {formatClock(workout.restSeconds)}

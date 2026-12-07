@@ -298,7 +298,7 @@ describe('WorkoutAnalysisScreen', () => {
 
     await renderAnalysis(db, id);
 
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.getByLabelText(`${REMADA}, 0 kg`)).toBeOnTheScreen();
     expect(screen.getByLabelText(`${PUXADA}, 0 kg`)).toBeOnTheScreen();
     expect(screen.getByLabelText('Costas, 0 kg')).toBeOnTheScreen();
@@ -399,7 +399,7 @@ describe('WorkoutAnalysisScreen', () => {
 
     await renderAnalysis(db, id);
 
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.getByText('sexta, 20 de novembro')).toBeOnTheScreen();
     expect(screen.getByText('–')).toBeOnTheScreen();
     expect(screen.getByText('horário não informado, previsto 23 min')).toBeOnTheScreen();

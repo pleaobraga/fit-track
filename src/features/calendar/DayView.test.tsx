@@ -125,7 +125,7 @@ describe('DayView', () => {
     // "✓ Feito", as the finished workout and its analysis (mockup 166, D36).
     expect(screen.getByText('Feito')).toBeOnTheScreen();
     expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
-    expect(screen.queryByText('não concluído')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Não concluído')).not.toBeOnTheScreen();
     for (const name of A1_EXERCISES) {
       expect(screen.getByTestId(`workout-exercise-${name}`)).toBeOnTheScreen();
     }
@@ -180,7 +180,7 @@ describe('DayView', () => {
     endedWorkout(db, routineId, at(11, 26, 18, 20), 10, 1);
     await renderDay(db, dayOf(db, '2026-11-26'));
 
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.queryByText('Feito')).not.toBeOnTheScreen();
     expect(screen.getByText('10 min')).toBeOnTheScreen();
     expect(screen.getByText('18:20 – 18:30')).toBeOnTheScreen();
@@ -199,7 +199,7 @@ describe('DayView', () => {
 
     expect(screen.getByText('horário não informado')).toBeOnTheScreen();
     expect(screen.queryByText(/previstos/)).not.toBeOnTheScreen();
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
   });
@@ -335,7 +335,7 @@ describe('DayView', () => {
     expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.queryByTestId('workout-exercise-Leg press 45°')).not.toBeOnTheScreen();
     expect(screen.queryByText('Feito')).not.toBeOnTheScreen();
-    expect(screen.queryByText('não concluído')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Não concluído')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar treino' }));
 
@@ -660,7 +660,7 @@ describe('DayView', () => {
     expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('Ficha C')).toBeOnTheScreen();
     expect(screen.getByText('Feito')).toBeOnTheScreen();
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.getByText('42 min')).toBeOnTheScreen();
     expect(screen.getByText('08:00 – 08:42')).toBeOnTheScreen();
     expect(screen.getByText('5 min')).toBeOnTheScreen();

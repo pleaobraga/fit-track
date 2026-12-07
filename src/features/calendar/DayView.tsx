@@ -148,7 +148,7 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
               <View style={[styles.badge, { backgroundColor: colors.accentTile }]}>
                 <Icon name="alert" size={12} color={colors.accent} />
                 <AppText variant="caption" color={colors.accent} style={styles.badgeText}>
-                  não concluído
+                  Não concluído
                 </AppText>
               </View>
             )}

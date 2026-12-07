@@ -12,17 +12,20 @@ export function PlaceLine({
   name,
   variant = 'label',
   color,
+  pinColor,
 }: {
   name: string;
   variant?: 'label' | 'caption';
   /** The colour of the pin and the name; absent means the secondary text colour. */
   color?: string;
+  /** The colour of the pin alone; absent means the same colour as the name. */
+  pinColor?: string;
 }): ReactElement {
   const colors = useColors();
   const resolvedColor = color ?? colors.textSecondary;
   return (
     <View style={styles.row} accessibilityLabel={`Local: ${name}`}>
-      <Icon name="map-pin" size={PIN_SIZE[variant]} color={resolvedColor} />
+      <Icon name="map-pin" size={PIN_SIZE[variant]} color={pinColor ?? resolvedColor} />
       <AppText variant={variant} color={resolvedColor} numberOfLines={1} style={styles.name}>
         {name}
       </AppText>

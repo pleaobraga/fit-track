@@ -210,6 +210,8 @@ describe('TodayScreen', () => {
     expect(screen.getByText('Em andamento')).toBeOnTheScreen();
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
     expect(screen.getByText('A1')).toBeOnTheScreen();
+    // Mockup 138, option 1: only a finished workout offers "Ver treino" at the foot of its card.
+    expect(screen.queryByText('Ver treino')).not.toBeOnTheScreen();
     expect(screen.getByText('26 min')).toBeOnTheScreen();
     expect(screen.queryByText(/início/)).not.toBeOnTheScreen();
     expect(screen.getByText('Quadríceps')).toBeOnTheScreen();
@@ -290,6 +292,7 @@ describe('TodayScreen', () => {
     expect(completed.getByText('17:38 – 17:50')).toBeOnTheScreen();
     expect(completed.queryByText(/,/)).not.toBeOnTheScreen();
     expect(completed.queryByText('não concluído')).not.toBeOnTheScreen();
+    expect(completed.getByText('Ver treino')).toBeOnTheScreen();
 
     const incomplete = within(screen.getByTestId(`workout-card-${partial}`));
     expect(incomplete.getByText('Ficha A')).toBeOnTheScreen();
@@ -297,6 +300,8 @@ describe('TodayScreen', () => {
     expect(incomplete.getByText('1 min')).toBeOnTheScreen();
     expect(incomplete.getByText('18:18 – 18:19')).toBeOnTheScreen();
     expect(incomplete.getByText('não concluído')).toBeOnTheScreen();
+    expect(incomplete.queryByText('Feito')).not.toBeOnTheScreen();
+    expect(incomplete.getByText('Ver treino')).toBeOnTheScreen();
     // The routines to start are still offered after a workout.
     expect(screen.getByText('Fichas')).toBeOnTheScreen();
 

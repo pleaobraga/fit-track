@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { splitTitleVariation } from '@/domain/workouts/titles';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
-import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { PlaceLine } from '../places/PlaceLine';
 import { RoutineGroups } from '../routines/RoutineGroups';
@@ -19,7 +19,7 @@ type Props = {
   detailSecondary?: string;
   /** Optional completed/total sets text shown alongside elapsed time on an active workout (mockup 76 B2). */
   setsProgress?: string;
-  /** The place's name; null or absent: no line. */
+  /** The place's name, shown at the foot of the card; null or absent: no place. */
   place?: string | null;
   groups: string[];
   /** Marks a workout that ended without being concluded. */
@@ -30,7 +30,11 @@ type Props = {
   children?: ReactNode;
 };
 
-/** A workout of the Today screen (mockup 76 B2): in progress, with its button, or done today, to open. */
+/**
+ * A workout of the Treinos screen, in progress (with its button) or done today (to open).
+ * Mockup 138, option 1: a rail in the status colour, the status tag on the right of the name,
+ * the variation as a subtitle and the place at the foot.
+ */
 export function WorkoutCard({
   testID,
   title,
@@ -45,26 +49,24 @@ export function WorkoutCard({
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const content = (
-    <>
-      {setsProgress ? (
-        <View
-          style={[
-            styles.statusPill,
-            styles.livePill,
-            { backgroundColor: colors.accentTile, borderColor: colors.accentDim, borderWidth: 1 },
-          ]}
-        >
-          <Icon name="play" size={11} color={colors.accent} />
-          <AppText variant="caption" color={colors.accent} style={styles.statusText}>
-            Em andamento
-          </AppText>
-        </View>
-      ) : null}
+  const { name, variation } = splitTitleVariation(title);
+  const status = setsProgress ? 'live' : onPress && !notConcluded ? 'done' : null;
+  const body = (
+    <View style={styles.body}>
       <View style={styles.titleRow}>
-        <RoutineTitle title={title} style={styles.title} />
-        {!setsProgress && onPress && !notConcluded ? (
-          <View style={[styles.statusPill, { backgroundColor: colors.upSurface }]}>
+        <AppText variant="title" style={styles.name}>
+          {name}
+        </AppText>
+        {status === 'live' ? (
+          <View style={[styles.statusTag, styles.liveTag]}>
+            <Icon name="play" size={11} color={colors.live} />
+            <AppText variant="caption" color={colors.live} style={styles.statusText}>
+              Em andamento
+            </AppText>
+          </View>
+        ) : null}
+        {status === 'done' ? (
+          <View style={[styles.statusTag, styles.doneTag]}>
             <Icon name="check" size={12} color={colors.up} />
             <AppText variant="caption" color={colors.up} style={styles.statusText}>
               Feito
@@ -72,12 +74,12 @@ export function WorkoutCard({
           </View>
         ) : null}
       </View>
+      {variation ? (
+        <AppText variant="label" color={colors.accent} style={styles.variation}>
+          {variation}
+        </AppText>
+      ) : null}
       <RoutineGroups groups={groups} />
-      {place === null ? null : (
-        <View style={styles.place}>
-          <PlaceLine name={place} />
-        </View>
-      )}
       {setsProgress ? (
         <View style={styles.stats}>
           <View style={styles.statBox}>
@@ -108,18 +110,24 @@ export function WorkoutCard({
           </View>
         </View>
       ) : (
-        <View style={styles.detailWell}>
-          <Icon name="clock" size={15} color={colors.warmup} />
-          <View style={styles.detailValues}>
-            <AppText variant="label" color={colors.textSecondary}>
+        <View style={styles.splitBar}>
+          <View style={styles.splitHalf}>
+            <Icon name="clock" size={15} color={colors.accent} />
+            <AppText variant="label" color={colors.text} style={styles.splitDuration}>
               {detail}
             </AppText>
-            {detailSecondary ? (
-              <AppText variant="label" color={colors.textSecondary}>
-                {detailSecondary}
-              </AppText>
-            ) : null}
           </View>
+          {detailSecondary ? (
+            <>
+              <View style={styles.splitDivider} />
+              <View style={[styles.splitHalf, styles.splitRangeHalf]}>
+                <Icon name="play" size={13} color={colors.warmup} />
+                <AppText variant="label" color={colors.textSecondary}>
+                  {detailSecondary}
+                </AppText>
+              </View>
+            </>
+          ) : null}
         </View>
       )}
       {notConcluded ? (
@@ -131,13 +139,33 @@ export function WorkoutCard({
         </View>
       ) : null}
       {children ? <View style={styles.action}>{children}</View> : null}
-    </>
+    </View>
   );
+  const foot =
+    place !== null || onPress ? (
+      <View style={styles.foot}>
+        <View style={styles.footPlace}>
+          {place === null ? null : (
+            <PlaceLine name={place} variant="caption" pinColor={colors.warmup} />
+          )}
+        </View>
+        {onPress ? (
+          <View style={styles.open}>
+            <AppText variant="caption" color={colors.accent} style={styles.statusText}>
+              Ver treino
+            </AppText>
+            <Icon name="chevron-right" size={14} color={colors.accent} />
+          </View>
+        ) : null}
+      </View>
+    ) : null;
+  const rail = status === 'live' ? styles.liveRail : status === 'done' ? styles.doneRail : null;
 
   if (!onPress) {
     return (
-      <View testID={testID} style={styles.card}>
-        {content}
+      <View testID={testID} style={[styles.card, rail]}>
+        {body}
+        {foot}
       </View>
     );
   }
@@ -146,9 +174,10 @@ export function WorkoutCard({
       testID={testID}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, rail, pressed && styles.pressed]}
     >
-      {content}
+      {body}
+      {foot}
     </Pressable>
   );
 }
@@ -157,27 +186,44 @@ const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     card: {
       marginTop: spacing.sm,
-      padding: spacing.lg,
       borderRadius: radius.xl,
       borderWidth: 1,
       borderColor: colors.line1,
       backgroundColor: colors.surface1,
+      overflow: 'hidden',
     },
+    liveRail: { borderLeftWidth: 3, borderLeftColor: colors.live },
+    doneRail: { borderLeftWidth: 3, borderLeftColor: colors.up },
     pressed: { backgroundColor: colors.surface2 },
-    titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-    title: { flex: 1 },
-    statusPill: {
+    body: { padding: spacing.lg },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    // Mockup 138: the name is a step below the screen title (25 against 30 in the mockup).
+    name: { flex: 1, fontSize: 29, lineHeight: 33 },
+    statusTag: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      paddingHorizontal: 8,
+      paddingHorizontal: 9,
       paddingVertical: 3,
       borderRadius: radius.sm,
-      marginTop: 4,
+      borderWidth: 1,
     },
-    livePill: { alignSelf: 'flex-start', marginTop: 0, marginBottom: spacing.xs },
+    liveTag: { backgroundColor: colors.liveSurface, borderColor: colors.liveLine },
+    doneTag: { backgroundColor: colors.upSurface, borderColor: colors.upSurface },
     statusText: { fontFamily: fontFamilies.semiBold },
-    place: { marginTop: spacing.sm },
+    variation: { marginTop: 2, fontFamily: fontFamilies.semiBold },
+    foot: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: 10,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    footPlace: { flex: 1, minWidth: 0 },
+    open: { flexDirection: 'row', alignItems: 'center', gap: 3 },
     stats: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
     statBox: {
       flex: 1,
@@ -198,19 +244,28 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'center',
     },
     statValue: { fontFamily: fontFamilies.semiBold },
-    detailWell: {
+    splitBar: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
       marginTop: spacing.md,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.line1,
       backgroundColor: colors.surface0,
+      overflow: 'hidden',
     },
-    detailValues: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+    splitHalf: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
+    },
+    splitRangeHalf: { flex: 1.25 },
+    splitDuration: { fontFamily: fontFamilies.semiBold },
+    splitDivider: { width: 1, height: 22, backgroundColor: colors.line1 },
     flag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md },
     action: { marginTop: spacing.lg },
   });

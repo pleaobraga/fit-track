@@ -58,6 +58,10 @@ export type ColorPalette = {
   up: string;
   /** Soft tile behind completed/positive badges (e.g. "✓ Feito" in mockups 78, 83, 97, 103). */
   upSurface: string;
+  /** A workout in progress (mockups 135 and 138): the status tag and the card's left rail. */
+  live: string;
+  liveSurface: string;
+  liveLine: string;
   dangerSurface: string;
   dangerLine: string;
 };
@@ -109,6 +113,9 @@ const OCEAN_COLORS: ColorPalette = {
   onDangerStrong: '#FFFFFF',
   up: '#4ADE80',
   upSurface: '#0F332B',
+  live: '#F2B824',
+  liveSurface: '#2E250B',
+  liveLine: '#6E5412',
   dangerSurface: '#28131B',
   dangerLine: '#75293E',
 };
@@ -153,6 +160,9 @@ const CLASSIC_COLORS: ColorPalette = {
   onDangerStrong: '#FFFFFF',
   up: '#5FD4A8',
   upSurface: '#112B22',
+  live: '#F2B824',
+  liveSurface: '#3A2E0A',
+  liveLine: '#8C7A3A',
   dangerSurface: '#1F1413',
   dangerLine: '#6A3F3A',
 };

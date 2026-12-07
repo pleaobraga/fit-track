@@ -150,9 +150,9 @@ describe('ExercisePickerScreen', () => {
     expect(screen.getByTestId('picker-list')).toHaveProp('keyboardDismissMode', 'on-drag');
   });
 
-  it('focuses the search field on open', async () => {
+  it('opens with the keyboard closed: the search waits for a tap (point 9 of the full test)', async () => {
     await openPicker(seededDb());
-    expect(screen.getByPlaceholderText('Buscar exercício')).toHaveProp('autoFocus', true);
+    expect(screen.getByPlaceholderText('Buscar exercício')).not.toHaveProp('autoFocus', true);
   });
 
   it('does not list archived exercises', async () => {

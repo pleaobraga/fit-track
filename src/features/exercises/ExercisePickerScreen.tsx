@@ -119,7 +119,7 @@ export default function ExercisePickerScreen() {
           ) : undefined
         }
       />
-      <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" autoFocus />
+      <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" />
       <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
         showsVerticalScrollIndicator={false}

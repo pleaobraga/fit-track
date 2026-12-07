@@ -150,9 +150,9 @@ describe('WorkoutExerciseBlock', () => {
     expect(column('s3').getAllByText('–')).toHaveLength(2);
     expect(column('s1').getByText('30')).toBeOnTheScreen();
     expect(column('s1').getByText('10')).toBeOnTheScreen();
-    expect(column('s1').getByText('aquec. 1')).toBeOnTheScreen();
-    expect(column('s2').getByText('trab. 1')).toBeOnTheScreen();
-    expect(column('s3').getByText('trab. 2')).toBeOnTheScreen();
+    expect(column('s1').getByText('Aquec. 1')).toBeOnTheScreen();
+    expect(column('s2').getByText('Trab. 1')).toBeOnTheScreen();
+    expect(column('s3').getByText('Trab. 2')).toBeOnTheScreen();
     // One table: carga | reps once, on the left, with no comparison with the last time.
     expect(screen.getAllByText('carga')).toHaveLength(1);
     expect(screen.getAllByText('reps')).toHaveLength(1);

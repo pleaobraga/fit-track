@@ -38,7 +38,7 @@ export type PlateBarItem = {
   state: 'done' | 'pending' | 'add'; // 'add' is the dashed plate that offers one more set
   current: boolean;
   measure: Measure; // what the set is measured by: heads its table with "reps" or "tempo"
-  label?: string; // "aquec. 4"; "série" under the dashed plate
+  label?: string; // "Aquec. 4"; "série" under the dashed plate
   today?: PlateValues | 'now' | null; // 'now' marks the current set: "hoje" header in the kind's colour
   last?: LastValues | 'none'; // 'none': no equivalent set last time, dashes in that column
   removable?: boolean; // a stored set of an exercise with more than one set

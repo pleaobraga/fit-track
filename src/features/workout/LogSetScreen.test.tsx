@@ -422,14 +422,14 @@ describe('LogSetScreen', () => {
     await renderLogSet(setup);
     const [first] = setsOf(setup.db, setup.workoutId);
 
-    // Starts on aquec. 1 (set-0); switching to Trabalho changes this exact set in place.
+    // Starts on Aquec. 1 (set-0); switching to Trabalho changes this exact set in place.
     await chooseKind('Trabalho');
     expect(screen.getByText('1ª série')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
-    for (const label of ['trab. 1', 'trab. 2', 'trab. 3', 'trab. 4']) {
+    for (const label of ['Trab. 1', 'Trab. 2', 'Trab. 3', 'Trab. 4']) {
       expect(screen.getByText(label, hidden)).toBeOnTheScreen();
     }
-    expect(screen.queryByText('aquec. 1', hidden)).not.toBeOnTheScreen();
+    expect(screen.queryByText('Aquec. 1', hidden)).not.toBeOnTheScreen();
 
     await conclude();
 
@@ -449,13 +449,13 @@ describe('LogSetScreen', () => {
 
     await chooseKind('Aquecimento');
     expect(screen.getByText('2ª série')).toBeOnTheScreen();
-    for (const label of ['aquec. 1', 'aquec. 2', 'trab. 1', 'trab. 2']) {
+    for (const label of ['Aquec. 1', 'Aquec. 2', 'Trab. 1', 'Trab. 2']) {
       expect(screen.getByText(label, hidden)).toBeOnTheScreen();
     }
 
     await chooseKind('Trabalho');
 
-    expect(screen.queryByText('aquec. 2', hidden)).not.toBeOnTheScreen();
+    expect(screen.queryByText('Aquec. 2', hidden)).not.toBeOnTheScreen();
     expect(screen.getByText('1ª série')).toBeOnTheScreen();
     expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
   });
@@ -555,7 +555,7 @@ describe('LogSetScreen', () => {
 
     expect(screen.getByText('4ª série')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
-    expect(screen.getByText('trab. 4', hidden)).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 4', hidden)).toBeOnTheScreen();
     expect(screen.queryByLabelText('Acrescentar série', hidden)).not.toBeOnTheScreen();
     expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
   });
@@ -2991,7 +2991,7 @@ describe('LogSetScreen: removing a set by holding its plate', () => {
     expect(hint()).toBeOnTheScreen();
     // Nothing is removed by the long press itself.
     expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
-    await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 3' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Trab. 3' }));
 
     const sets = setsOf(setup.db, setup.workoutId);
     expect(sets).toHaveLength(3);
@@ -3009,7 +3009,7 @@ describe('LogSetScreen: removing a set by holding its plate', () => {
 
     await holdPlate(third?.id);
 
-    const x = screen.getByRole('button', { name: 'Remover trab. 3' });
+    const x = screen.getByRole('button', { name: 'Remover Trab. 3' });
     expect(StyleSheet.flatten(x.props.style)).toMatchObject({ left: 156, top: 328 });
   });
 
@@ -3044,8 +3044,8 @@ describe('LogSetScreen: removing a set by holding its plate', () => {
     expect(anyX()).not.toBeOnTheScreen();
 
     await act(async () => pending.answer(1, { x: 120, y: 340, width: 50, height: 34 }));
-    expect(screen.queryByRole('button', { name: 'Remover trab. 2' })).not.toBeOnTheScreen();
-    const x = screen.getByRole('button', { name: 'Remover trab. 3' });
+    expect(screen.queryByRole('button', { name: 'Remover Trab. 2' })).not.toBeOnTheScreen();
+    const x = screen.getByRole('button', { name: 'Remover Trab. 3' });
     expect(StyleSheet.flatten(x.props.style)).toMatchObject({ left: 156, top: 328 });
     await fireEvent.press(x);
 
@@ -3078,7 +3078,7 @@ describe('LogSetScreen: removing a set by holding its plate', () => {
     expect(warmup?.completedAt).not.toBeNull();
 
     await holdPlate(warmup?.id);
-    await fireEvent.press(screen.getByRole('button', { name: 'Remover aquec. 1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Aquec. 1' }));
 
     const sets = setsOf(setup.db, setup.workoutId);
     expect(sets.map((set) => set.id)).not.toContain(warmup?.id);
@@ -3151,7 +3151,7 @@ describe('LogSetScreen: removing a set by holding its plate', () => {
     expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
 
     await holdPlate(warmup?.id);
-    await fireEvent.press(screen.getByRole('button', { name: 'Remover aquec. 1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Aquec. 1' }));
 
     expect(setsOf(setup.db, setup.workoutId).map((set) => set.id)).not.toContain(warmup?.id);
     expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeOnTheScreen();
@@ -3176,7 +3176,7 @@ describe('LogSetScreen: removing a set by holding its plate', () => {
     await renderLogSet(setup);
 
     await holdPlate(work1?.id);
-    await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Trab. 1' }));
 
     const after = getWorkout(setup.db, setup.workoutId);
     expect(after?.exercises[0]?.sets.map((set) => set.id)).not.toContain(work1?.id);
@@ -3756,7 +3756,7 @@ describe('LogSetScreen: sets measured by time', () => {
     const measure = answerMeasureInWindow({ x: 120, y: 340, width: 50, height: 34 });
 
     await fireEvent(screen.getByTestId(`plate-bar-item-${running?.id}`), 'longPress');
-    await fireEvent.press(screen.getByRole('button', { name: 'Remover trab. 1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Trab. 1' }));
     measure.mockRestore();
 
     const left = setsOf(setup.db, setup.workoutId);

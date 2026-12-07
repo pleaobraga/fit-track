@@ -46,10 +46,10 @@ describe('LoadsTable (mockups 182 · C and 183)', () => {
     expect(screen.getByText('carga')).toBeOnTheScreen();
     expect(screen.getByText('reps')).toBeOnTheScreen();
     expect(column('a').getByTestId('t-item-a-plate')).toBeOnTheScreen();
-    expect(column('a').getByText('aquec. 1')).toHaveStyle({ color: colors.warmupSet });
+    expect(column('a').getByText('Aquec. 1')).toHaveStyle({ color: colors.warmupSet });
     expect(column('a').getByText('13')).toBeOnTheScreen();
     expect(column('a').getByText('12')).toBeOnTheScreen();
-    expect(column('b').getByText('trab. 1')).toHaveStyle({ color: colors.workSet });
+    expect(column('b').getByText('Trab. 1')).toHaveStyle({ color: colors.workSet });
     expect(column('b').getByText('26')).toBeOnTheScreen();
     expect(column('b').getByText('11')).toBeOnTheScreen();
   });

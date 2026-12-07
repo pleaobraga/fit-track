@@ -34,7 +34,7 @@ const MARK_HEIGHT = 24;
 const DASH = '–';
 
 type Props = {
-  /** The sets in order; a set's name ("aquec. 1", "trab. 2") is worked out from the kinds. */
+  /** The sets in order; a set's name ("Aquec. 1", "Trab. 2") is worked out from the kinds. */
   items: PlateBarItem[];
   testID: string;
 };

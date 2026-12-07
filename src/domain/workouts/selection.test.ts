@@ -52,7 +52,7 @@ describe('buildSlots', () => {
     const list = sets('W', 'w', 'W', 'w');
     const slots = buildSlots(list, selectSet('set-0'));
     expect(slots.map((slot) => slot.ordinal)).toEqual([1, 1, 2, 2]);
-    expect(slots.map((slot) => slot.label)).toEqual(['aquec. 1', 'trab. 1', 'aquec. 2', 'trab. 2']);
+    expect(slots.map((slot) => slot.label)).toEqual(['Aquec. 1', 'Trab. 1', 'Aquec. 2', 'Trab. 2']);
   });
 
   it('marks done and pending slots and the current one', () => {

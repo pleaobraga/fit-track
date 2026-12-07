@@ -122,13 +122,13 @@ describe('setOrdinal', () => {
 });
 
 describe('setLabel', () => {
-  it('names the set by its kind and its place within the kind, as under the dumbbells', () => {
+  it('names the set by its kind and its place within the kind, capitalised like in Séries previstas (point 8)', () => {
     const sets = kinds('W', 'w', 'w', 'W');
     expect([0, 1, 2, 3].map((index) => setLabel(sets, index))).toEqual([
-      'aquec. 1',
-      'trab. 1',
-      'trab. 2',
-      'aquec. 2',
+      'Aquec. 1',
+      'Trab. 1',
+      'Trab. 2',
+      'Aquec. 2',
     ]);
   });
 });

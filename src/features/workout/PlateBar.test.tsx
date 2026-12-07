@@ -12,7 +12,7 @@ const warmupDone: PlateBarItem = {
   state: 'done',
   current: false,
   measure: 'reps',
-  label: 'aquec. 1',
+  label: 'Aquec. 1',
   today: { loadGrams: 30000, reps: 10, seconds: null },
   last: { measure: 'reps', loadGrams: 30000, reps: 10, seconds: null },
 };
@@ -22,7 +22,7 @@ const workDone: PlateBarItem = {
   state: 'done',
   current: false,
   measure: 'reps',
-  label: 'trab. 1',
+  label: 'Trab. 1',
   today: { loadGrams: 62500, reps: 9, seconds: null },
   last: { measure: 'reps', loadGrams: 60000, reps: 8, seconds: null },
 };
@@ -32,7 +32,7 @@ const workNow: PlateBarItem = {
   state: 'pending',
   current: true,
   measure: 'reps',
-  label: 'trab. 2',
+  label: 'Trab. 2',
   today: 'now',
   last: { measure: 'reps', loadGrams: 65000, reps: 7, seconds: null },
 };
@@ -42,7 +42,7 @@ const workPending: PlateBarItem = {
   state: 'pending',
   current: false,
   measure: 'reps',
-  label: 'trab. 3',
+  label: 'Trab. 3',
   today: null,
   last: 'none',
 };
@@ -61,7 +61,7 @@ const column = (key: string) => within(screen.getByTestId(`plate-bar-item-${key}
 describe('with a lastLabel', () => {
   it('writes the label of each plate and today’s load and reps in the "hoje" column', async () => {
     await render(<PlateBar items={items} size="large" lastLabel="26/11" />);
-    for (const label of ['aquec. 1', 'trab. 1', 'trab. 2', 'trab. 3', 'série']) {
+    for (const label of ['Aquec. 1', 'Trab. 1', 'Trab. 2', 'Trab. 3', 'série']) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
     expect(column('k1').getByText('hoje')).toBeOnTheScreen();
@@ -165,14 +165,14 @@ describe('sets measured by time', () => {
     state: 'done',
     current: false,
     measure: 'time',
-    label: 'trab. 1',
+    label: 'Trab. 1',
     today: { loadGrams: 0, reps: null, seconds: 50 },
     last: { measure: 'time', loadGrams: 0, reps: null, seconds: 45 },
   };
   const timedLong: PlateBarItem = {
     ...timedDone,
     key: 't2',
-    label: 'trab. 2',
+    label: 'Trab. 2',
     today: { loadGrams: 0, reps: null, seconds: 70 },
     last: { measure: 'reps', loadGrams: 0, reps: 15, seconds: null },
   };
@@ -181,7 +181,7 @@ describe('sets measured by time', () => {
     key: 't3',
     state: 'pending',
     current: true,
-    label: 'trab. 3',
+    label: 'Trab. 3',
     today: 'now',
     last: 'none',
   };
@@ -384,7 +384,7 @@ describe('the bar', () => {
     expect(screen.queryByText(/›/)).toBeNull();
 
     // One more set at the end: no scroll event, but it is out of sight at the right.
-    const extra: PlateBarItem = { ...workPending, key: 'k4', label: 'trab. 4' };
+    const extra: PlateBarItem = { ...workPending, key: 'k4', label: 'Trab. 4' };
     await rerender(<PlateBar items={[...noneCurrent, extra]} size="large" />);
 
     expect(screen.getByText('2 ›')).toBeOnTheScreen();
@@ -474,7 +474,7 @@ describe('removing', () => {
     expect(hint).toHaveStyle({ color: colors.textMuted });
     expect(StyleSheet.flatten(hint.props.style)).toMatchObject({ marginTop: 10 });
     // The labels under the plates stay.
-    expect(screen.getByText('trab. 1')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 1')).toBeOnTheScreen();
   });
 
   it('draws the held plate at 1.12 of its size, and only that one', async () => {

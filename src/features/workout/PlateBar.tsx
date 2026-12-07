@@ -89,7 +89,7 @@ const CARD_TABLE_GAP = 2;
 const REMOVE_ACTION = 'remove';
 const REMOVE_ACTIONS = [{ name: REMOVE_ACTION, label: 'Remover série' }];
 
-function kindColor(kind: SetKind, colors: ColorPalette): string {
+export function kindColor(kind: SetKind, colors: ColorPalette): string {
   return kind === 'warmup' ? colors.warmupSet : colors.workSet;
 }
 
@@ -107,12 +107,12 @@ function valueCell(
 }
 
 /** The load row of the table: always the total, so a set recorded per side shows double. */
-const loadText = (values: PlateValues) =>
+export const loadText = (values: PlateValues) =>
   values.loadGrams === null
     ? null
     : formatLoad(workLoadGrams(values.loadGrams, values.loadType ?? 'total'));
 /** The second value of a set: its repetitions, or its time as the clock ("0:50", "1:10"; no unit). */
-function measureText(values: PlateValues, measure: Measure): string | null {
+export function measureText(values: PlateValues, measure: Measure): string | null {
   if (measure === 'time') return values.seconds === null ? null : formatSetTime(values.seconds);
   return values.reps === null ? null : String(values.reps);
 }
@@ -150,7 +150,7 @@ function lastCells(item: PlateBarItem, colors: ColorPalette): [Cell, Cell] {
   ];
 }
 
-const measureName = (measure: Measure) => (measure === 'time' ? 'tempo' : 'reps');
+export const measureName = (measure: Measure) => (measure === 'time' ? 'tempo' : 'reps');
 
 type CellViewProps = { cell: Cell; size: Size };
 
@@ -428,7 +428,7 @@ type EdgeMarkProps = {
  * The strip at one end of a scrolling row, where the next set shows faded: it says how many sets
  * are beyond. It covers only that strip, so the sets in view stay clear to see and to press.
  */
-function EdgeMark({ text, side, width, markTop, testID }: EdgeMarkProps) {
+export function EdgeMark({ text, side, width, markTop, testID }: EdgeMarkProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (

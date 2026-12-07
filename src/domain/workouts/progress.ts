@@ -42,6 +42,14 @@ export function setOrdinal(sets: { kind: SetKind }[], index: number): number {
   return sets.slice(0, index + 1).filter((set) => set.kind === kind).length;
 }
 
+const KIND_LABEL: Record<SetKind, string> = { warmup: 'aquec.', work: 'trab.' };
+
+/** "aquec. 1", "trab. 2": the name of a set under its dumbbell. */
+export function setLabel(sets: { kind: SetKind }[], index: number): string {
+  const kind = sets[index]?.kind ?? 'work';
+  return `${KIND_LABEL[kind]} ${setOrdinal(sets, index)}`;
+}
+
 /** "9 séries: 4 aquec. + 5 trab."; "1 série: 1 trab." */
 export function describeSetCount(sets: { kind: SetKind }[]): string {
   const noun = sets.length === 1 ? 'série' : 'séries';

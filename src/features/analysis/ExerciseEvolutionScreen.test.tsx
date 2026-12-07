@@ -170,14 +170,14 @@ describe('ExerciseEvolutionScreen', () => {
     await openLoads(nov18);
 
     expect(
-      within(screen.getByTestId(`evolution-row-${nov11}`)).getByText('trabalho 480 kg'),
+      within(screen.getByTestId(`evolution-row-${nov11}`)).getByLabelText('trabalho 480 kg'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId(`evolution-loads-${nov11}`)).toHaveAccessibleName('40 × 12');
     expect(
       within(screen.getByTestId(`evolution-plates-${nov11}`)).getByText('40'),
     ).toBeOnTheScreen();
     expect(
-      within(screen.getByTestId(`evolution-row-${nov18}`)).getByText('trabalho 450 kg'),
+      within(screen.getByTestId(`evolution-row-${nov18}`)).getByLabelText('trabalho 450 kg'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId(`evolution-loads-${nov18}`)).toHaveAccessibleName('45 × 10');
     expect(
@@ -220,7 +220,8 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getByText('75 kg')).toBeOnTheScreen();
     expect(screen.getByText('5 kg a mais em 3 meses')).toBeOnTheScreen();
     expect(screen.getByText('Trabalho por treino')).toBeOnTheScreen();
-    expect(screen.getByText('1.300 kg')).toBeOnTheScreen();
+    // The chart's figure, and the newest card of the list (mockup 181 · Option 1).
+    expect(screen.getAllByText('1.300 kg')).toHaveLength(2);
     expect(screen.queryByText(TIMED_LINE)).not.toBeOnTheScreen();
     // One mark per workout in each chart.
     expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(3);
@@ -325,7 +326,8 @@ describe('ExerciseEvolutionScreen', () => {
 
     await renderEvolution(db, exerciseId);
 
-    expect(screen.getByText('12.000 kg')).toBeOnTheScreen();
+    // The chart's figure, and the card of the list.
+    expect(screen.getAllByText('12.000 kg')).toHaveLength(2);
     expect([0, 1, 2].map((index) => svgText(`bar-tick-${index}`))).toEqual(['0', '6k', '12k']);
     // The number of the workout keeps every digit.
     expect(screen.getByRole('button', { name: 'Trabalho por treino, 26/11: 12.000 kg' })).toBe(
@@ -351,7 +353,9 @@ describe('ExerciseEvolutionScreen', () => {
 
     const card = within(screen.getByTestId(`evolution-card-${nov26}`));
     const hide = card.getByRole('button', { name: 'Ocultar cargas' });
-    expect(hide).toHaveStyle({ borderColor: colors.accent });
+    // The recessed foot of the card (mockup 181 · Option 1), in the accent colour while open.
+    expect(within(hide).getByText('Ocultar cargas')).toHaveStyle({ color: colors.accent });
+    expect(hide).toHaveStyle({ backgroundColor: colors.surface0 });
     await fireEvent.press(hide);
     expect(screen.queryByTestId(`evolution-loads-${nov26}`)).not.toBeOnTheScreen();
   });
@@ -383,29 +387,31 @@ describe('ExerciseEvolutionScreen', () => {
     expect(rowIds()).toEqual([nov26, nov18, nov11]);
 
     const latest = within(screen.getByTestId(`evolution-row-${nov26}`));
-    // Where the exercise was in the workout, beside the day (mockup 170 · Option 1).
-    expect(latest.getByText('· 1º exercício do treino')).toBeOnTheScreen();
+    // Where the exercise was in the workout, under the routine; the day in a square (mockup 181).
+    expect(latest.getByText('1º exercício do treino')).toBeOnTheScreen();
     expect(screen.queryByTestId('position-chip')).not.toBeOnTheScreen();
-    expect(latest.getByText('26/11')).toBeOnTheScreen();
+    expect(latest.getByLabelText('26/11')).toBeOnTheScreen();
+    expect(latest.getByText('26')).toBeOnTheScreen();
+    expect(latest.getByText('NOV')).toBeOnTheScreen();
     // The variation is a tag beside the routine name (mockup 140, C3), never after a comma.
     expect(latest.getByText('Ficha A')).toBeOnTheScreen();
     expect(latest.getByText('Foco peito')).toBeOnTheScreen();
     expect(latest.queryByText('Ficha A, Foco peito')).not.toBeOnTheScreen();
     expect(latest.getByText('mudou de 3º para 1º')).toBeOnTheScreen();
-    expect(latest.getByText('trabalho 1.300 kg')).toBeOnTheScreen();
+    expect(latest.getByLabelText('trabalho 1.300 kg')).toBeOnTheScreen();
     expect(latest.getByText('mudou de 3º para 1º')).toHaveStyle({ color: colors.accent });
 
     const middle = within(screen.getByTestId(`evolution-row-${nov18}`));
-    expect(middle.getByText('· 3º exercício do treino')).toBeOnTheScreen();
+    expect(middle.getByText('3º exercício do treino')).toBeOnTheScreen();
     expect(middle.getByText('mudou de 1º para 3º')).toBeOnTheScreen();
-    expect(middle.getByText('trabalho 1.070 kg')).toBeOnTheScreen();
+    expect(middle.getByLabelText('trabalho 1.070 kg')).toBeOnTheScreen();
     // The warm-up is not a work set.
     await openLoads(nov26);
     expect(screen.getByTestId(`evolution-loads-${nov26}`)).toHaveAccessibleName('70 × 10, 75 × 8');
 
     // The first one has nothing to change from.
     const first = within(screen.getByTestId(`evolution-row-${nov11}`));
-    expect(first.getByText('· 1º exercício do treino')).toBeOnTheScreen();
+    expect(first.getByText('1º exercício do treino')).toBeOnTheScreen();
     expect(first.queryByText(/mudou/)).not.toBeOnTheScreen();
   });
 
@@ -415,8 +421,8 @@ describe('ExerciseEvolutionScreen', () => {
     await renderEvolution(db, exerciseId);
 
     const card = (id: string) => screen.getByTestId(`evolution-card-${id}`);
-    expect(card(nov26)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 10 });
-    expect(card(nov18)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 10 });
+    expect(card(nov26)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 14 });
+    expect(card(nov18)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 14 });
     expect(card(nov11)).not.toHaveStyle({ backgroundColor: colors.accentSurface });
     // Ten points between one block and the next.
     expect(screen.getAllByTestId('evolution-gap')).toHaveLength(2);
@@ -445,7 +451,7 @@ describe('ExerciseEvolutionScreen', () => {
       };
     }
 
-    it('lines the card of a row up with the screen margin, as wide as the chart cards, with its text 8 inside', async () => {
+    it('lines the card of a row up with the screen margin, as wide as the chart cards, with its content 12 inside', async () => {
       const { db, exerciseId, nov26 } = benchWorkouts();
       await renderEvolution(db, exerciseId);
 
@@ -455,9 +461,9 @@ describe('ExerciseEvolutionScreen', () => {
       // (mockup 98: every row is a bordered card; it no longer reaches past the margin).
       expect(header).toBe(0);
       expect(tint).toBe(0);
-      expect(text).toBe(8);
+      expect(text).toBe(12);
       const row = flat(screen.getByTestId(`evolution-row-${nov26}`).props.style);
-      expect(row.paddingHorizontal).toBe(8);
+      expect(row.paddingHorizontal).toBe(12);
       expect(row.marginHorizontal).toBeUndefined();
     });
 
@@ -555,7 +561,8 @@ describe('ExerciseEvolutionScreen', () => {
       '2:00',
     ]);
     const row = within(screen.getByTestId(`evolution-row-${last}`));
-    expect(row.getByText('total 1:50')).toBeOnTheScreen();
+    expect(row.getByText('1:50')).toBeOnTheScreen();
+    expect(row.getByText('total')).toBeOnTheScreen();
   });
 
   it('gives the times of a plank to a screen reader in words, not as a clock', async () => {
@@ -670,13 +677,14 @@ describe('ExerciseEvolutionScreen', () => {
 
     await renderEvolution(db, exerciseId);
 
-    expect(screen.getAllByText('0 kg')).toHaveLength(2);
+    // The two chart figures, and the work of the two cards of the list.
+    expect(screen.getAllByText('0 kg')).toHaveLength(4);
     expect(screen.getAllByTestId(/^bar-mark-/)).toHaveLength(2);
     expect(screen.queryByTestId('bar-shape-0')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('bar-shape-1')).not.toBeOnTheScreen();
     expect(screen.getByText('mesma carga em 3 meses')).toBeOnTheScreen();
     expect(
-      within(screen.getByTestId(`evolution-row-${last}`)).getByText('trabalho 0 kg'),
+      within(screen.getByTestId(`evolution-row-${last}`)).getByLabelText('trabalho 0 kg'),
     ).toBeOnTheScreen();
   });
 
@@ -1267,13 +1275,13 @@ describe('ExerciseEvolutionScreen by place', () => {
     const title = screen.getByTestId(`evolution-title-${nov18}`);
     expect(StyleSheet.flatten(title.props.style).flexWrap).toBe('wrap');
     expect(screen.getByTestId(`evolution-row-${nov18}`)).toHaveAccessibleName(/Smart Fit Centro/);
-    // The title and the place are two lines of the same column, in this order.
+    // The title, the position and the place are lines of the same column, in this order; the day
+    // is in its square beside them (mockup 181 · Option 1).
     const texts = within(screen.getByTestId(`evolution-text-${nov18}`)).getAllByText(/./);
     expect(texts.map((text) => text.props.children)).toEqual([
-      '18/11',
-      '1º exercício',
       'Ficha A',
       'Foco peito',
+      '1º exercício',
       'Smart Fit Centro',
     ]);
 

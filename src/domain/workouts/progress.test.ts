@@ -9,6 +9,7 @@ import {
   isDone,
   isExerciseDone,
   isWorkoutComplete,
+  setLabel,
   setOrdinal,
 } from './progress';
 
@@ -117,6 +118,18 @@ describe('setOrdinal', () => {
   it('counts within the kind of the set, 1-based', () => {
     const sets = kinds('W', 'W', 'w', 'W', 'w');
     expect([0, 1, 2, 3, 4].map((index) => setOrdinal(sets, index))).toEqual([1, 2, 1, 3, 2]);
+  });
+});
+
+describe('setLabel', () => {
+  it('names the set by its kind and its place within the kind, as under the dumbbells', () => {
+    const sets = kinds('W', 'w', 'w', 'W');
+    expect([0, 1, 2, 3].map((index) => setLabel(sets, index))).toEqual([
+      'aquec. 1',
+      'trab. 1',
+      'trab. 2',
+      'aquec. 2',
+    ]);
   });
 });
 

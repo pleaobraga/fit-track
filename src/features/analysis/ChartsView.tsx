@@ -26,6 +26,7 @@ import {
 import { outsideLegend, positionChangeText } from '@/domain/analysis/position';
 import { formatWorkNumber, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatIsoDayMonth } from '@/domain/dates';
+import { MONTH_ABBREVIATIONS } from '@/domain/planning/calendar';
 import { formatLoad } from '@/domain/load';
 import { formatSetTime, type Measure } from '@/domain/measure';
 import { placeLabel } from '@/domain/places';
@@ -37,7 +38,8 @@ import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { BarChart } from './charts/BarChart';
 import { LineChart } from './charts/LineChart';
-import { PlateBar, type PlateBarItem } from '../workout/PlateBar';
+import { LoadsTable } from '../workout/LoadsTable';
+import type { PlateBarItem } from '../workout/PlateBar';
 import { positionText } from './NumberBlock';
 import type { Evolution } from './useEvolution';
 
@@ -277,12 +279,19 @@ function splitTotal(text: string): { amount: string; unit: string | null } {
     : { amount: text, unit: null };
 }
 
+/** "28" and "NOV": the day square of a workout of the list (mockup 181 · Option 1). */
+function dayParts(iso: string): { day: string; month: string } {
+  const [, month, day] = iso.split('-');
+  const name = MONTH_ABBREVIATIONS[Number(month) - 1] ?? '';
+  return { day: day ?? '', month: name.replace('.', '').toUpperCase() };
+}
+
 /**
- * One workout of the list (mockups 169 and 170 · Option 1, D35): the day with "1º exercício do
- * treino" beside it, the title and, if the position changed, how; at the right the work and the
- * "Cargas ⌄" button of the workout summary, which opens the dumbbells and the load | reps table of
- * the work sets in place ("Ocultar" closes them). Tapping the card opens the workout. A row whose
- * position changed has its own tinted background, and the list leaves a gap between two cards.
+ * One workout of the list (mockups 181 · Option 1 and 182 · C): the day in a square, the routine
+ * and "5º exercício do treino" beside it (with the place and how the position changed, if so), the
+ * work in big figures on the right, and "Cargas" in a recessed foot as wide as the card, which opens
+ * the loads table of the work sets in place ("Ocultar cargas" closes it). Tapping the card opens the
+ * workout. A row whose position changed has its own tinted background.
  */
 export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
   const colors = useColors();
@@ -292,6 +301,7 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
   const changed = changedFrom !== null;
   const prefix = CHART_TITLES[measure].totalPrefix;
   const total = splitTotal(formatTotal(point.total, measure));
+  const date = dayParts(point.date);
   return (
     <View
       testID={`evolution-card-${point.workoutId}`}
@@ -303,26 +313,28 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
         onPress={onPress}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
+        <View style={styles.day} accessible accessibilityLabel={formatIsoDayMonth(point.date)}>
+          <AppText variant="number" style={styles.dayNumber}>
+            {date.day}
+          </AppText>
+          <AppText variant="caption" color={colors.textMuted} style={styles.dayMonth}>
+            {date.month}
+          </AppText>
+        </View>
         <View testID={`evolution-text-${point.workoutId}`} style={styles.rowText}>
-          <View style={styles.dateLine}>
-            <AppText variant="body" style={styles.rowDate}>
-              {formatIsoDayMonth(point.date)}
-            </AppText>
-            <AppText variant="caption" color={colors.textMuted}>
-              {'· '}
-              <Text style={styles.rowPosition}>{positionText(point.position)}</Text>
-              {' do treino'}
-            </AppText>
-          </View>
           {/* The variation is a tag, which goes under a name that leaves it no room (mockup 140, C3). */}
           <RoutineTitle
             testID={`evolution-title-${point.workoutId}`}
             parts={point.titleParts}
-            variant="caption"
-            color={colors.textMuted}
+            variant="body"
+            textStyle={styles.rowName}
             numberOfLines={1}
             tagWraps
           />
+          <AppText variant="caption" color={colors.textMuted}>
+            <Text style={styles.rowPosition}>{positionText(point.position)}</Text>
+            {' do treino'}
+          </AppText>
           {showPlace ? (
             <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
               {placeLabel(point.placeName)}
@@ -334,42 +346,41 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
             </AppText>
           ) : null}
         </View>
-        <View style={styles.rowValues}>
-          <AppText
-            variant="caption"
-            color={colors.textMuted}
-            accessibilityLabel={`${prefix} ${spokenTotal(point.total, measure)}`}
-          >
-            {`${prefix} `}
+        <View
+          style={styles.rowValues}
+          accessible
+          accessibilityLabel={`${prefix} ${spokenTotal(point.total, measure)}`}
+        >
+          <AppText variant="caption" color={colors.textMuted}>
             <Text style={styles.rowTotal}>{total.amount}</Text>
             {total.unit === null ? null : ` ${total.unit}`}
           </AppText>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={expanded ? 'Ocultar cargas' : 'Cargas'}
-            accessibilityState={{ expanded }}
-            hitSlop={8}
-            onPress={() => setExpanded((open) => !open)}
-            style={({ pressed }) => [
-              styles.toggle,
-              expanded && styles.toggleOpen,
-              pressed && styles.togglePressed,
-            ]}
-          >
-            <AppText
-              variant="caption"
-              color={expanded ? colors.accent : colors.textSecondary}
-              style={styles.toggleText}
-            >
-              {expanded ? 'Ocultar' : 'Cargas'}
-            </AppText>
-            <Icon
-              name={expanded ? 'chevron-up' : 'chevron-down'}
-              size={13}
-              color={expanded ? colors.accent : colors.textSecondary}
-            />
-          </Pressable>
+          <AppText variant="caption" color={colors.textMuted} style={styles.rowPrefix}>
+            {prefix}
+          </AppText>
         </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={expanded ? 'Ocultar cargas' : 'Cargas'}
+        accessibilityState={{ expanded }}
+        // Drawn 44 dp; the touch reaches 48 dp upwards, inside the card.
+        hitSlop={{ top: 4 }}
+        onPress={() => setExpanded((open) => !open)}
+        style={({ pressed }) => [styles.foot, pressed && styles.footPressed]}
+      >
+        <Icon
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          size={14}
+          color={expanded ? colors.accent : colors.textSecondary}
+        />
+        <AppText
+          variant="caption"
+          color={expanded ? colors.accent : colors.textSecondary}
+          style={styles.footText}
+        >
+          {expanded ? 'Ocultar cargas' : 'Cargas'}
+        </AppText>
       </Pressable>
       {expanded ? (
         <View
@@ -377,10 +388,9 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
           accessibilityLabel={spokenSetsLine(point.workSets)}
           style={styles.expanded}
         >
-          <PlateBar
+          <LoadsTable
             testID={`evolution-plates-${point.workoutId}`}
             items={plateItems(point.workSets)}
-            size="small"
           />
         </View>
       ) : null}
@@ -426,10 +436,9 @@ const createStyles = (colors: ColorPalette) =>
     },
     note: { marginTop: spacing.md },
     section: { marginTop: spacing.md, marginBottom: spacing.xs },
-    // A bordered card (mockup 98) as wide as the chart cards above it: it starts at the screen
-    // margin, with its text 8 inside.
+    // A bordered card (mockup 181 · Option 1) as wide as the chart cards above it.
     card: {
-      borderRadius: 10,
+      borderRadius: radius.lg,
       borderWidth: 1,
       borderColor: colors.line1,
       backgroundColor: colors.surface1,
@@ -442,38 +451,53 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       gap: 10,
       paddingVertical: 10,
-      paddingHorizontal: 8,
+      paddingHorizontal: 12,
     },
     gap: { height: 10 },
     pressed: { opacity: 0.6 },
-    dateLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
-    rowPosition: { fontFamily: fontFamilies.semiBold, color: colors.textSecondary },
-    rowTotal: { fontFamily: fontFamilies.semiBold, color: colors.text, fontSize: 15 },
-    toggle: {
-      minHeight: 32,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      paddingHorizontal: 9,
-      paddingVertical: 4,
-      borderRadius: radius.sm,
+    // The day in a square, as the Treinos tab of Análises.
+    day: {
+      width: 42,
+      height: 42,
+      borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.line1,
       backgroundColor: colors.surface0,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    toggleOpen: { borderColor: colors.accent, backgroundColor: colors.accentTile },
-    togglePressed: { opacity: 0.75 },
-    toggleText: { fontFamily: fontFamilies.semiBold },
+    dayNumber: { fontSize: 18, lineHeight: 19 },
+    dayMonth: {
+      fontFamily: fontFamilies.semiBold,
+      fontSize: 9.5,
+      lineHeight: 12,
+      letterSpacing: 0.5,
+    },
+    rowName: { fontFamily: fontFamilies.semiBold, fontSize: 15, lineHeight: 20 },
+    rowPosition: { fontFamily: fontFamilies.semiBold, color: colors.textSecondary },
+    rowTotal: { fontFamily: fontFamilies.condensedSemiBold, color: colors.text, fontSize: 20 },
+    rowPrefix: { fontSize: 11, lineHeight: 15 },
+    foot: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    footPressed: { backgroundColor: colors.surface2 },
+    footText: { fontFamily: fontFamilies.semiBold },
     expanded: {
       borderTopWidth: 1,
       borderTopColor: colors.line1,
       backgroundColor: colors.surface0,
-      paddingHorizontal: 8,
-      paddingVertical: spacing.sm,
+      paddingHorizontal: 12,
+      paddingTop: 10,
+      paddingBottom: 12,
     },
-    // The left column keeps at least a third of the row, so a long list of sets never squeezes the
-    // title down to a few letters; the sets give way (breaking between sets) before it does.
+    // The middle column keeps at least a third of the row, so the work never squeezes the name.
     rowText: { flex: 1, minWidth: '35%' },
-    rowDate: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
-    rowValues: { flexShrink: 0, alignItems: 'flex-end', gap: 6 },
+    rowValues: { flexShrink: 0, alignItems: 'flex-end' },
   });

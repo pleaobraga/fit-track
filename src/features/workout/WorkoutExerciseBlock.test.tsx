@@ -106,23 +106,25 @@ describe('WorkoutExerciseBlock', () => {
 
     const plankColumn = (setId: string) =>
       within(screen.getByTestId(`plate-bar-we2-item-${setId}`));
-    expect(plankColumn('p1').getByText('carga')).toBeOnTheScreen();
-    expect(plankColumn('p1').getByText('tempo')).toBeOnTheScreen();
+    // One table (mockup 183): the row names once, on the left; a set a column.
+    expect(screen.getByText('carga')).toBeOnTheScreen();
+    expect(screen.getByText('tempo')).toBeOnTheScreen();
     expect(plankColumn('p1').getByText('0:50')).toBeOnTheScreen();
     expect(plankColumn('p2').getByText('1:10')).toBeOnTheScreen();
-    expect(plankColumn('p3').getByText('tempo')).toBeOnTheScreen();
+    expect(plankColumn('p3').getAllByText('–')).toHaveLength(2);
     expect(screen.queryByText('reps')).toBeNull();
   });
 
-  it('keeps sets of both measures in one exercise, each with its own header', async () => {
+  it('keeps sets of both measures in one exercise: "reps" on the left, the time as a clock', async () => {
     const mixed: WorkoutExercise = {
       ...exercise,
       sets: [set('s1', 'work', [30_000, 10]), timedSet('s2', 45)],
     };
     await render(<WorkoutExerciseBlock exercise={mixed} highlighted={false} onPress={jest.fn()} />);
     await expandLoads();
-    expect(column('s1').getByText('reps')).toBeOnTheScreen();
-    expect(column('s2').getByText('tempo')).toBeOnTheScreen();
+    expect(screen.getByText('reps')).toBeOnTheScreen();
+    expect(screen.queryByText('tempo')).toBeNull();
+    expect(column('s1').getByText('10')).toBeOnTheScreen();
     expect(column('s2').getByText('0:45')).toBeOnTheScreen();
   });
 
@@ -134,17 +136,20 @@ describe('WorkoutExerciseBlock', () => {
     expect(screen.queryByTestId('plate-bar-we1')).toBeNull();
     await expandLoads();
 
-    // The set of the turn is marked and dashed; the done one has its values; a later pending set
-    // keeps empty cells in the plain small table.
+    // The set of the turn is marked; the done one has its values; the sets still to do have dashes
+    // (mockup 183). Each set has its name under its dumbbell.
     expect(screen.getByTestId('plate-bar-we1-item-s2')).toBeSelected();
     expect(screen.getByTestId('plate-bar-we1-item-s3')).not.toBeSelected();
     expect(column('s2').getAllByText('–')).toHaveLength(2);
-    expect(column('s3').queryByText('–')).toBeNull();
+    expect(column('s3').getAllByText('–')).toHaveLength(2);
     expect(column('s1').getByText('30')).toBeOnTheScreen();
     expect(column('s1').getByText('10')).toBeOnTheScreen();
-    // The plain table: carga | reps, with no comparison with the last time.
-    expect(screen.getAllByText('carga')).toHaveLength(3);
-    expect(screen.getAllByText('reps')).toHaveLength(3);
+    expect(column('s1').getByText('aquec. 1')).toBeOnTheScreen();
+    expect(column('s2').getByText('trab. 1')).toBeOnTheScreen();
+    expect(column('s3').getByText('trab. 2')).toBeOnTheScreen();
+    // One table: carga | reps once, on the left, with no comparison with the last time.
+    expect(screen.getAllByText('carga')).toHaveLength(1);
+    expect(screen.getAllByText('reps')).toHaveLength(1);
 
     await fireEvent.press(screen.getByText('Remada curvada com barra'));
     expect(onPress).toHaveBeenCalledTimes(1);

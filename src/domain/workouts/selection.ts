@@ -1,4 +1,4 @@
-import { isDone, setOrdinal } from './progress';
+import { isDone, setLabel, setOrdinal } from './progress';
 import type { SetKind, WorkoutSet } from './types';
 
 /**
@@ -17,8 +17,6 @@ export type Slot = {
   current: boolean;
   setId: string | null;
 };
-
-const KIND_LABEL: Record<SetKind, string> = { warmup: 'aquec.', work: 'trab.' };
 
 function indexOfSet(sets: WorkoutSet[], setId: string): number {
   const index = sets.findIndex((set) => set.id === setId);
@@ -64,7 +62,7 @@ export function buildSlots(sets: WorkoutSet[], selection: Selection): Slot[] {
       key: item.key,
       kind: item.kind,
       ordinal,
-      label: `${KIND_LABEL[item.kind]} ${ordinal}`,
+      label: setLabel(items, index),
       state: item.done ? 'done' : 'pending',
       current: selection.type === 'set' ? item.setId === selection.setId : item.setId === null,
       setId: item.setId,

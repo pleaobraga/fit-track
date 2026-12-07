@@ -12,7 +12,8 @@ import { Tag } from '@/ui/Tag';
 import { slopTo48 } from '@/ui/touch';
 
 import { MiniPlates } from './MiniPlates';
-import { PlateBar, type PlateBarItem } from './PlateBar';
+import { LoadsTable } from './LoadsTable';
+import type { PlateBarItem } from './PlateBar';
 
 type Props = {
   exercise: WorkoutExercise;
@@ -170,10 +171,10 @@ export function WorkoutExerciseBlock({
       </Pressable>
       {!skipped && expanded ? (
         <View style={styles.expanded}>
-          <PlateBar
+          {/* One table, the loads under each dumbbell (mockups 182 · C and 183). */}
+          <LoadsTable
             testID={`plate-bar-${exercise.id}`}
             items={plateItems(exercise, highlighted ? currentSetId : null)}
-            size="small"
           />
         </View>
       ) : null}

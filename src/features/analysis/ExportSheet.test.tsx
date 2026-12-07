@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import type { Period } from '@/domain/analysis/period';
 
@@ -25,6 +27,23 @@ async function renderSheet(props: SheetProps = {}) {
 }
 
 describe('ExportSheet', () => {
+  it('keeps its buttons above the Android navigation bar', async () => {
+    await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 48, left: 0 }}>
+        <ExportSheet
+          visible
+          exerciseName="Supino reto"
+          period="3m"
+          periodHasSets
+          onExport={jest.fn()}
+          onClose={jest.fn()}
+        />
+      </SafeAreaInsetsContext.Provider>,
+    );
+    const sheet = StyleSheet.flatten(screen.getByTestId('export-sheet').props.style);
+    expect(sheet.paddingBottom).toBe(26 + 48);
+  });
+
   it('offers the period of the screen and the whole history, with the period chosen', async () => {
     await renderSheet();
 

@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -51,4 +53,22 @@ it('draws the dialog without a message when none is given', async () => {
   expect(screen.getByRole('button', { name: 'Cancelar' })).toBeOnTheScreen();
   // No empty paragraph is left between the title and the buttons.
   expect(screen.queryByText('')).not.toBeOnTheScreen();
+});
+
+it('keeps its buttons above the Android navigation bar', async () => {
+  const { element } = setup();
+  await render(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 48, left: 0 }}>
+      {element}
+    </SafeAreaInsetsContext.Provider>,
+  );
+  const sheet = StyleSheet.flatten(screen.getByTestId('confirm-dialog-sheet').props.style);
+  expect(sheet.paddingBottom).toBe(26 + 48);
+});
+
+it('keeps its own bottom space when the system reports no bar', async () => {
+  const { element } = setup();
+  await render(element);
+  const sheet = StyleSheet.flatten(screen.getByTestId('confirm-dialog-sheet').props.style);
+  expect(sheet.paddingBottom).toBe(26);
 });

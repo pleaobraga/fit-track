@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { PERIOD_OPTIONS, type Period } from '@/domain/analysis/period';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -66,6 +67,8 @@ export function ExportSheet({
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // The Android navigation bar: the sheet's own space stays above it, as in `OptionSheet`.
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   // What the user touched; left empty, the sheet is on its default, and it is emptied when the
   // sheet closes, so each opening starts on the default again.
   const [picked, setPicked] = useState<ExportScope | null>(null);
@@ -97,7 +100,11 @@ export function ExportSheet({
           onPress={close}
           style={styles.dim}
         />
-        <View style={styles.sheet} accessibilityViewIsModal>
+        <View
+          testID="export-sheet"
+          style={[styles.sheet, { paddingBottom: SHEET_BOTTOM + bottomInset }]}
+          accessibilityViewIsModal
+        >
           <AppText variant="title" style={styles.title}>
             {`Exportar ${exerciseName}`}
           </AppText>
@@ -130,6 +137,9 @@ export function ExportSheet({
   );
 }
 
+/** The sheet's own space under its last button; the Android bar's height is added to it. */
+const SHEET_BOTTOM = 26;
+
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     root: { flex: 1, justifyContent: 'flex-end' },
@@ -138,7 +148,6 @@ const createStyles = (colors: ColorPalette) =>
     sheet: {
       paddingHorizontal: spacing.xl,
       paddingTop: 22,
-      paddingBottom: 26,
       borderTopLeftRadius: radius.sheet,
       borderTopRightRadius: radius.sheet,
       backgroundColor: colors.surface1,

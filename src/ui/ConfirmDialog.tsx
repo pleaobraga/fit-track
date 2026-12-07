@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
@@ -31,6 +33,8 @@ export function ConfirmDialog({
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // The Android navigation bar: the sheet's own space stays above it, as in `OptionSheet`.
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   return (
     <Modal
       visible={visible}
@@ -46,7 +50,11 @@ export function ConfirmDialog({
           onPress={onCancel}
           style={styles.dim}
         />
-        <View style={styles.sheet} accessibilityViewIsModal>
+        <View
+          testID="confirm-dialog-sheet"
+          style={[styles.sheet, { paddingBottom: SHEET_BOTTOM + bottomInset }]}
+          accessibilityViewIsModal
+        >
           <AppText variant="title" style={styles.title}>
             {title}
           </AppText>
@@ -70,6 +78,9 @@ export function ConfirmDialog({
   );
 }
 
+/** The sheet's own space under its last button; the Android bar's height is added to it. */
+const SHEET_BOTTOM = 26;
+
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     root: { flex: 1, justifyContent: 'flex-end' },
@@ -78,7 +89,6 @@ const createStyles = (colors: ColorPalette) =>
     sheet: {
       paddingHorizontal: spacing.xl,
       paddingTop: 22,
-      paddingBottom: 26,
       borderTopLeftRadius: radius.sheet,
       borderTopRightRadius: radius.sheet,
       backgroundColor: colors.surface1,

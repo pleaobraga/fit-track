@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import type { NotDoneExercise } from '@/domain/workouts/doneOnly';
@@ -74,6 +74,30 @@ describe('NotDoneCard', () => {
       const style = StyleSheet.flatten(screen.getByText(name).props.style);
       expect(style.textDecorationLine).toBeUndefined();
     }
+  });
+
+  it('draws each item like the card of a done exercise, muted (mockup 193 · option 1)', async () => {
+    type Set = WorkoutExercise['sets'][number];
+    const set = (kind: Set['kind'], completedAt: number | null) => ({ kind, completedAt }) as Set;
+    const warmupOnly = item('Desenvolvimento com halteres', 'Ombros', 2, 'warmup_only');
+    warmupOnly.exercise.sets = [set('warmup', 1), set('work', null), set('work', null)];
+    await render(<NotDoneCard items={[warmupOnly]} onOpen={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: '1 exercício não feito' }));
+
+    // First line: the name, muted, with the tag on its right at the height of its first line.
+    const title = screen.getByTestId('not-done-title-Desenvolvimento com halteres');
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+    });
+    expect(screen.getByText('Desenvolvimento com halteres')).toHaveStyle({
+      color: colors.textMuted,
+    });
+    expect(within(title).getByText('Ombros')).toBeOnTheScreen();
+    // Second line: a dumbbell per planned set, the warm-up done filled, then the reason.
+    const sets = within(screen.getByTestId('not-done-sets-Desenvolvimento com halteres'));
+    expect(sets.getAllByTestId('mini-plate', { includeHiddenElements: true })).toHaveLength(3);
+    expect(sets.getByText('só aquecimento')).toHaveStyle({ color: colors.textMuted });
   });
 
   it('collapses again on a second press of the top', async () => {

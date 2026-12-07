@@ -3,6 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { slopTo48 } from './touch';
 import { Icon, type IconName } from '@/ui/Icon';
 
 type Props = { label: string; accessibilityLabel?: string; icon: IconName; onPress: () => void };
@@ -15,6 +16,8 @@ export function HeaderButton({ label, accessibilityLabel, icon, onPress }: Props
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      // Drawn 44 dp high; the touch reaches 48 dp (validation point F).
+      hitSlop={slopTo48(44)}
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >

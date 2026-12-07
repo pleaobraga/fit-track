@@ -32,6 +32,7 @@ import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
+import { slopTo48 } from '@/ui/touch';
 
 import { ExerciseDoneCard } from './ExerciseDoneCard';
 import {
@@ -399,6 +400,7 @@ export default function LogSetScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Resumo do treino"
+              hitSlop={slopTo48(44)}
               onPress={goBack}
               style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
             >
@@ -454,6 +456,7 @@ export default function LogSetScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Menu do exercício"
                   accessibilityValue={hasSettings ? { text: 'com ajustes do aparelho' } : undefined}
+                  hitSlop={slopTo48(44)}
                   onPress={() => {
                     if (!justSwitched()) setMenuOpen(true);
                   }}

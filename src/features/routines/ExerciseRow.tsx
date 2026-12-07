@@ -158,7 +158,9 @@ const createStyles = (colors: ColorPalette) =>
       gap: 3,
       backgroundColor: colors.dangerStrong,
     },
-    handle: { width: 40, height: 48, alignItems: 'center', justifyContent: 'center' },
+    // 48 dp, the smallest touch: the card clips a slop at its edge and the row's body takes one
+    // on the right, so the handle grows (validation point F).
+    handle: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     content: {
       flex: 1,
       minHeight: 60,

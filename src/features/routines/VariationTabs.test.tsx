@@ -35,6 +35,13 @@ describe('VariationTabs', () => {
     expect(ancestorTypes('variation-tabs')).toContain(GestureScrollView as ComponentType);
   });
 
+  it('draws the tabs and the + 48 dp high (validation point F)', async () => {
+    await renderTabs(0);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons[0]).toHaveStyle({ minHeight: 48 });
+    expect(buttons[buttons.length - 1]).toHaveStyle({ width: 48, height: 48 });
+  });
+
   it('scrolls the selected tab into view when the selection changes', async () => {
     const { ui, rerender } = await renderTabs(0);
     await fireEvent(screen.getByTestId('variation-tabs'), 'layout', layoutEvent(0, 300));

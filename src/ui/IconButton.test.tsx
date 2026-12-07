@@ -20,6 +20,8 @@ describe('IconButton (mockup 159)', () => {
       borderColor: colors.line2,
       backgroundColor: colors.surface1,
     });
+    // Drawn 44 dp; the touch reaches 48 dp (validation point F).
+    expect(button.props.hitSlop).toBe(2);
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
   });

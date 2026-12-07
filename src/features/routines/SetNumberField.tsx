@@ -33,7 +33,8 @@ type Props = {
   invalid?: boolean;
 };
 
-const FIELD_HEIGHT = 44;
+/** 48 dp, the smallest touch: a text field has no slop, so it grows (validation point F). */
+const FIELD_HEIGHT = 48;
 // 1: the room of a wide field is fixed, so its text keeps the size it was measured at.
 const WIDE_MAX_FONT_SCALE = 1;
 

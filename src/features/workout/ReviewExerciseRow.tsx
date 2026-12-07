@@ -51,6 +51,8 @@ export function ReviewExerciseRow({
         accessibilityLabel={`Arrastar ${exercise.exerciseName}`}
         onLongPress={drag}
         delayLongPress={200}
+        // 38 dp wide; the touch reaches 48 dp into the row's padding and the text (validation point F).
+        hitSlop={{ left: 4, right: 6 }}
         style={styles.handle}
       >
         <Icon name="grip" size={17} color={colors.textFaint} />

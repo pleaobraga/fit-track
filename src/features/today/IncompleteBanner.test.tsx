@@ -72,6 +72,11 @@ describe('IncompleteBanner', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('is 48 dp high, as mockup 122 draws it (validation point F)', async () => {
+    await render(<IncompleteBanner items={[friday]} today={monday} onPress={jest.fn()} />);
+    expect(screen.getByRole('button')).toHaveStyle({ minHeight: 48 });
+  });
+
   it('shows nothing without unfinished workouts', async () => {
     await render(<IncompleteBanner items={[]} today={monday} onPress={jest.fn()} />);
 

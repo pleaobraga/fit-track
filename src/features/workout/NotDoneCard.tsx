@@ -72,13 +72,14 @@ const createStyles = (colors: ColorPalette) =>
     },
     boxOpen: { backgroundColor: colors.surface0 },
     top: {
-      minHeight: 44,
+      // 48 dp, the smallest touch (validation point F: 44 dp strips grow 4 dp).
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
     },
     row: {
-      minHeight: 44,
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,

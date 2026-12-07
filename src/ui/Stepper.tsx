@@ -4,6 +4,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
+import { slopTo48 } from './touch';
 import { Icon, type IconName } from './Icon';
 
 type Props = {
@@ -31,6 +32,8 @@ function StepButton({ icon, label, disabled, onPress }: StepButtonProps) {
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
+      // Drawn 44 dp; the touch reaches 48 dp (validation point F).
+      hitSlop={slopTo48(44)}
       onPress={onPress}
       style={[styles.button, disabled && styles.disabled]}
     >

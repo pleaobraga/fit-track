@@ -26,6 +26,7 @@ import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 import { useRevealSelectedTab } from '@/ui/useRevealSelectedTab';
 import { TopBar } from '@/ui/TopBar';
+import { slopTo48 } from '@/ui/touch';
 
 import { ReviewExerciseRow } from './ReviewExerciseRow';
 import { RoutineSwitchSheet } from './RoutineSwitchSheet';
@@ -255,6 +256,8 @@ export default function ReviewWorkoutScreen() {
                         onLayout={tabOnLayout(index)}
                         accessibilityRole="button"
                         accessibilityState={{ selected: on }}
+                        // 42 dp in the rail's 3 dp padding: the touch reaches 48 dp (point F).
+                        hitSlop={slopTo48(42)}
                         onPress={() => draft.selectVariation(index)}
                         style={[styles.option, on && styles.optionOn]}
                       >

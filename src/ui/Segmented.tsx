@@ -172,7 +172,8 @@ const createStyles = (colors: ColorPalette) =>
     },
     option: {
       flex: 1,
-      minHeight: 44,
+      // 48 dp, the smallest touch (validation point F: the tabs grow 4 dp).
+      minHeight: 48,
       paddingHorizontal: spacing.sm,
       borderRadius: 9,
       alignItems: 'center',

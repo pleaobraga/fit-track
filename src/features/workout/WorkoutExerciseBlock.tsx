@@ -9,6 +9,7 @@ import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
+import { slopTo48 } from '@/ui/touch';
 
 import { MiniPlates } from './MiniPlates';
 import { PlateBar, type PlateBarItem } from './PlateBar';
@@ -141,7 +142,8 @@ export function WorkoutExerciseBlock({
                 accessibilityRole="button"
                 accessibilityLabel={expanded ? 'Ocultar cargas' : 'Cargas'}
                 accessibilityState={{ expanded }}
-                hitSlop={6}
+                // 32 dp drawn; the touch reaches 48 dp (validation point F).
+                hitSlop={slopTo48(32)}
                 onPress={() => setExpanded((open) => !open)}
                 style={({ pressed }) => [
                   styles.toggle,

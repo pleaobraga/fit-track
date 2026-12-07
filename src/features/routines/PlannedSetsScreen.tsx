@@ -274,7 +274,8 @@ const createStyles = (colors: ColorPalette) =>
     },
     addButton: {
       flex: 1,
-      minHeight: 46,
+      // 48 dp, the smallest touch (validation point F: grows 2 dp).
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',

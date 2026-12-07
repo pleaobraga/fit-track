@@ -19,6 +19,7 @@ import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
+import { slopTo48 } from '@/ui/touch';
 
 import { MiniPlates } from '../workout/MiniPlates';
 import { describeReactivation } from './archivedText';
@@ -143,6 +144,7 @@ export default function ArchivedRoutineScreen() {
             accessibilityRole="button"
             accessibilityLabel="Reativar"
             onPress={reactivate}
+            hitSlop={slopTo48(44)}
             style={({ pressed }) => [styles.reactivate, pressed && styles.reactivatePressed]}
           >
             <Icon name="upload" size={16} color={colors.accent} />
@@ -242,9 +244,10 @@ const createStyles = (colors: ColorPalette) =>
     fact: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
     factText: { flex: 1 },
     tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.xs },
+    // 48 dp like the variation tabs of the editor (validation point F).
     tab: {
-      minWidth: 44,
-      minHeight: 44,
+      minWidth: 48,
+      minHeight: 48,
       paddingHorizontal: spacing.lg,
       borderRadius: radius.md,
       backgroundColor: colors.surface1,

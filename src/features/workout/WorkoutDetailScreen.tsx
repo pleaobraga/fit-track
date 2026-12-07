@@ -420,7 +420,8 @@ const createStyles = (colors: ColorPalette) =>
     },
     stripDivider: { width: 1, height: 22, backgroundColor: colors.line1 },
     segment: {
-      minHeight: 46,
+      // 48 dp, the smallest touch (validation point F: 46 dp pieces grow 2 dp).
+      minHeight: 48,
       minWidth: 0,
       flexDirection: 'row',
       alignItems: 'center',

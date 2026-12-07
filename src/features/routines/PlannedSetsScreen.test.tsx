@@ -127,13 +127,13 @@ describe('PlannedSetsScreen', () => {
     expect(screen.getByRole('button', { name: 'Remover Trabalho 2' })).toBeOnTheScreen();
   });
 
-  it('keeps the marker to 76 dp and gives the column titles a row of 44 dp (mockup 139, option 1)', async () => {
+  it('keeps the marker to 76 dp and gives the column titles a row of 48 dp (mockup 139, option 1; point F)', async () => {
     const db = seededDb();
     await renderPlannedSets(db, '0');
 
     // 320 dp of panel - 2 of border - 16 inside - 76 marker - 44 "✕" - 3 gaps of 8 = 2 fields of 79.
     expect(screen.getAllByTestId('planned-set-marker')[0]).toHaveStyle({ width: 76 });
-    expect(screen.getByTestId('planned-sets-columns')).toHaveStyle({ minHeight: 44 });
+    expect(screen.getByTestId('planned-sets-columns')).toHaveStyle({ minHeight: 48 });
     // The selectors stay inside their columns: no negative margin reaching into the gaps.
     const selector = screen.getByRole('button', { name: 'Tipo de carga: peso total' });
     expect(selector.parent).not.toHaveStyle({ marginHorizontal: -4 });

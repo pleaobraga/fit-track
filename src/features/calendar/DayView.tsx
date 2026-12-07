@@ -30,6 +30,7 @@ import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
+import { slopTo48 } from '@/ui/touch';
 
 import { PlaceLine } from '../places/PlaceLine';
 import { AbsenceCard } from '../today/AbsenceCard';
@@ -151,6 +152,7 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
               accessibilityRole="button"
               accessibilityLabel={entry.title}
               onPress={() => router.push(`/workout/${entry.workoutId}`)}
+              hitSlop={{ top: slopTo48(44), bottom: slopTo48(44) }}
               style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
             >
               <TitleWithVariation parts={entry.titleParts} />

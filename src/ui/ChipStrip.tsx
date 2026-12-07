@@ -44,5 +44,7 @@ const styles = StyleSheet.create({
     marginHorizontal: -spacing.xl,
     marginVertical: spacing.xs,
   },
-  content: { gap: 6, paddingHorizontal: spacing.xl, paddingVertical: 6 },
+  // 8 dp above and below the 32 dp chips: the strip is 48 dp, so the chips' slop reaches 48 dp
+  // inside it (validation point F).
+  content: { gap: 6, paddingHorizontal: spacing.xl, paddingVertical: 8 },
 });

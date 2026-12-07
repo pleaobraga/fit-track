@@ -12,6 +12,7 @@ import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { LoadTypeSelector } from '@/ui/LoadTypeSelector';
 import { LOAD_TYPE_TITLES } from '@/ui/loadTypeOptions';
+import { slopTo48 } from '@/ui/touch';
 
 import type { SetPatch } from './routineDraftOps';
 import { SetNumberField } from './SetNumberField';
@@ -143,6 +144,8 @@ export function PlannedSetRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Remover ${label}`}
+        // Drawn 44 dp; the touch reaches 48 dp in the row's padding (validation point F).
+        hitSlop={slopTo48(44)}
         onPress={onRemove}
         style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
       >
@@ -235,11 +238,12 @@ const createStyles = (colors: ColorPalette) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      minHeight: 44,
+      // 48 dp, so the selectors' touch reaches 48 dp inside it (validation point F).
+      minHeight: 48,
     },
     markerColumn: { width: MARKER_WIDTH },
     // As tall as the row, so the touch area of the selector (its own 29 dp plus the slop around it)
-    // has the 44 dp of the row to spread over. "Repetições ⌄", the widest, is 3 dp wider than the
+    // has the 48 dp of the row to spread over. "Repetições ⌄", the widest, is 3 dp wider than the
     // 79 dp column and takes 1,5 dp of each gap; the two selectors stay 6 dp apart.
     fieldColumn: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
     removeColumn: { width: REMOVE_WIDTH },

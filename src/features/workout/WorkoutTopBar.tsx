@@ -14,6 +14,7 @@ import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 import { RoutineTitle } from '@/ui/RoutineTitle';
+import { slopTo48 } from '@/ui/touch';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { useFinishWorkout } from './useFinishWorkout';
@@ -63,6 +64,8 @@ export function TopBarIconButton({
       accessibilityLabel={label}
       accessibilityState={{ selected: active, disabled }}
       disabled={disabled}
+      // Drawn 44 dp; the touch reaches 48 dp (validation point F).
+      hitSlop={slopTo48(44)}
       onPress={onPress}
       style={({ pressed }) => [
         styles.iconButton,
@@ -98,6 +101,8 @@ function PauseTimerPill({ workout, onPress }: { workout: Workout; onPress: () =>
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Pausar treino"
+      // Drawn 44 dp; the touch reaches 48 dp (validation point F).
+      hitSlop={slopTo48(44)}
       onPress={onPress}
       style={({ pressed }) => [styles.pausePill, pressed && styles.pressed]}
     >

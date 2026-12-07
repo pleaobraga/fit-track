@@ -9,6 +9,7 @@ import { fontFamilies, radius, spacing, typography, type ColorPalette } from '@/
 import { AppText } from '@/ui/AppText';
 import { DiffTriangle } from '@/ui/DiffTriangle';
 import { Icon } from '@/ui/Icon';
+import { slopTo48 } from '@/ui/touch';
 
 import { NumberPad } from './NumberPad';
 import type { PadKey, PadMode } from './numberPadInput';
@@ -125,6 +126,7 @@ export function ValueEditScreen({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Voltar sem guardar"
+          hitSlop={slopTo48(44)}
           onPress={onBack}
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         >

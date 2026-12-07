@@ -98,9 +98,10 @@ export function VariationTabs({ labels, selected, onSelect, onDuplicate, onRemov
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    // 48 dp, the smallest touch (validation point F: the variation tabs grow 4 dp).
     tab: {
-      minWidth: 44,
-      minHeight: 44,
+      minWidth: 48,
+      minHeight: 48,
       paddingHorizontal: spacing.lg,
       borderRadius: radius.md,
       borderWidth: 1,
@@ -112,8 +113,8 @@ const createStyles = (colors: ColorPalette) =>
     selected: { backgroundColor: colors.accentTile, borderColor: colors.accent },
     textSelected: { fontFamily: fontFamilies.semiBold },
     plus: {
-      width: 44,
-      height: 44,
+      width: 48,
+      height: 48,
       borderRadius: radius.md,
       borderWidth: 1,
       borderStyle: 'dashed',

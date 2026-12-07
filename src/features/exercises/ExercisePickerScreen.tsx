@@ -10,6 +10,7 @@ import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { SearchField } from '@/ui/SearchField';
 import { TopBar } from '@/ui/TopBar';
+import { slopTo48 } from '@/ui/touch';
 
 import { GroupFilterStrip } from './GroupFilterStrip';
 import { PickerRow } from './PickerRow';
@@ -152,6 +153,7 @@ export default function ExercisePickerScreen() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => router.push({ pathname: '/exercises/new', params: { name } })}
+                  hitSlop={slopTo48(44)}
                   style={({ pressed }) => [styles.create, pressed && styles.createPressed]}
                 >
                   <Icon name="plus" size={17} color={colors.accent} />

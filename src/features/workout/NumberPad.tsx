@@ -15,7 +15,8 @@ type Props = {
   onConfirm: () => void;
 };
 
-const KEY_HEIGHT = 46;
+/** 48 dp, the smallest touch (validation point F: the keys grow 2 dp). */
+const KEY_HEIGHT = 48;
 const GAP = 6;
 const DIGIT_ROWS: PadKey[][] = [
   ['1', '2', '3'],

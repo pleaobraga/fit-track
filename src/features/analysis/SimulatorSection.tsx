@@ -293,7 +293,8 @@ const createStyles = (colors: ColorPalette) =>
     },
     verdictText: { flex: 1 },
     add: {
-      minHeight: 46,
+      // 48 dp, the smallest touch (validation point F: grows 2 dp).
+      minHeight: 48,
       marginTop: 10,
       flexDirection: 'row',
       alignItems: 'center',

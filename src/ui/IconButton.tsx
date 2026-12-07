@@ -4,6 +4,7 @@ import { useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, type ColorPalette } from '@/theme/tokens';
 
 import { Icon, type IconName } from './Icon';
+import { slopTo48 } from './touch';
 
 type Props = {
   icon: IconName;
@@ -18,6 +19,8 @@ export function IconButton({ icon, onPress, accessibilityLabel }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      // Drawn 44 dp; the touch reaches 48 dp (validation point F).
+      hitSlop={slopTo48(44)}
       onPress={onPress}
       style={({ pressed }) => [styles.base, pressed && styles.pressed]}
     >

@@ -519,6 +519,24 @@ describe('MachineSettingsSheet', () => {
     );
   });
 
+  it('draws the fields recessed like the text fields, with the accent border while focused (mockup 176)', async () => {
+    await renderSheet({ shown: NOTHING });
+
+    const input = screen.getByLabelText('Valor de Encosto');
+    expect(StyleSheet.flatten(input.props.style)).toMatchObject({
+      backgroundColor: colors.surface0,
+      borderColor: colors.line1,
+    });
+    await fireEvent(input, 'focus');
+    expect(StyleSheet.flatten(screen.getByLabelText('Valor de Encosto').props.style)).toMatchObject(
+      { borderColor: colors.accent },
+    );
+    expect(StyleSheet.flatten(screen.getByLabelText('Nome do ajuste').props.style)).toMatchObject({
+      backgroundColor: colors.surface0,
+      borderColor: colors.line1,
+    });
+  });
+
   it('shows the error toast over the sheet, at the top, when the save fails, keeping what was typed', async () => {
     const db = seededDb();
     const place = createPlace(db, 'Smart Fit Centro').id;

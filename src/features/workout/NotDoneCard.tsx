@@ -48,7 +48,7 @@ export function NotDoneCard({ items, onOpen }: Props) {
               <AppText variant="body" color={colors.textMuted} style={styles.name}>
                 {item.exercise.exerciseName}
               </AppText>
-              <Tag label={item.exercise.groupName} raised />
+              <Tag label={item.exercise.groupName} />
               <AppText variant="caption" color={colors.textMuted} style={styles.reason}>
                 {notDoneReasonText(item.reason)}
               </AppText>

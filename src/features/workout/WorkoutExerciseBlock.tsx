@@ -15,6 +15,9 @@ import { MiniPlates } from './MiniPlates';
 import { LoadsTable } from './LoadsTable';
 import type { PlateBarItem } from './PlateBar';
 
+/** The drawn height of the "Cargas ⌄" button (mockup 186 · option 2). */
+const TOGGLE_HEIGHT = 26;
+
 type Props = {
   exercise: WorkoutExercise;
   /** The exercise in progress: its name is in the accent colour. */
@@ -47,9 +50,9 @@ function plateItems(exercise: WorkoutExercise, currentSetId: string | null): Pla
 /**
  * One exercise of a workout (mockups 80, 82, 83, 143 and 148): tactile surface1 card collapsed by
  * default, showing 77-style 19×12 lying-down dumbbells with the set count beside them and a
- * "Cargas ⌄" pill that expands the load/reps table in place. A done exercise has a green check
- * before its name; the exercise of the turn has an accent rail on its left edge. Tapping the card
- * opens the exercise (or undoes a skip).
+ * "Cargas ⌄" pill that expands the load/reps table in place (lowered in mockup 186 · option 2).
+ * The exercise of the turn has an accent rail on its left edge; a done exercise has no check
+ * before its name (removed on 07/12/2026). Tapping the card opens the exercise (or undoes a skip).
  */
 export function WorkoutExerciseBlock({
   exercise,
@@ -68,8 +71,6 @@ export function WorkoutExerciseBlock({
       ? null
       : `trocado, era ${exercise.originalExerciseName}.`;
   const nameColor = skipped ? colors.textMuted : highlighted ? colors.accent : colors.text;
-  // Every set done: a green check before the name (mockup 148, D9).
-  const done = !skipped && exercise.sets.length > 0 && exercise.sets.every(isDone);
   const currentIndex =
     highlighted && currentSetId !== null
       ? exercise.sets.findIndex((set) => set.id === currentSetId)
@@ -89,11 +90,6 @@ export function WorkoutExerciseBlock({
         style={({ pressed }) => [styles.body, pressed && styles.pressed]}
       >
         <View style={styles.head}>
-          {done ? (
-            <View testID="exercise-done-check" style={styles.check}>
-              <Icon name="check" size={11} color={colors.up} />
-            </View>
-          ) : null}
           <AppText
             // A text that only has its style changed in place keeps its old look on Android: the
             // strike-through is not repainted when the skip is made or undone. A new key makes the
@@ -128,7 +124,7 @@ export function WorkoutExerciseBlock({
                 {swappedFrom}
               </AppText>
             )}
-            <View style={styles.summaryRow}>
+            <View testID="exercise-summary-row" style={styles.summaryRow}>
               <View style={styles.summaryLeft}>
                 <MiniPlates
                   kinds={exercise.sets.map((set) => set.kind)}
@@ -143,8 +139,8 @@ export function WorkoutExerciseBlock({
                 accessibilityRole="button"
                 accessibilityLabel={expanded ? 'Ocultar cargas' : 'Cargas'}
                 accessibilityState={{ expanded }}
-                // 32 dp drawn; the touch reaches 48 dp (validation point F).
-                hitSlop={slopTo48(32)}
+                // 26 dp drawn (mockup 186 · option 2); the touch reaches 48 dp inside the card.
+                hitSlop={slopTo48(TOGGLE_HEIGHT)}
                 onPress={() => setExpanded((open) => !open)}
                 style={({ pressed }) => [
                   styles.toggle,
@@ -203,17 +199,11 @@ const createStyles = (colors: ColorPalette) =>
       zIndex: 1,
       backgroundColor: colors.accent,
     },
-    check: {
-      width: 18,
-      height: 18,
-      borderRadius: 9,
-      backgroundColor: colors.upSurface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    // 8 dp above; 11 dp below, so the 48 dp touch of "Cargas" stays inside the card (mockup 186).
     body: {
       paddingHorizontal: spacing.md,
-      paddingVertical: 12,
+      paddingTop: spacing.sm,
+      paddingBottom: slopTo48(TOGGLE_HEIGHT),
     },
     pressed: { backgroundColor: colors.surface2 },
     head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -225,7 +215,7 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: spacing.sm,
-      marginTop: spacing.sm,
+      marginTop: 6,
     },
     summaryLeft: {
       flex: 1,
@@ -235,12 +225,12 @@ const createStyles = (colors: ColorPalette) =>
       gap: spacing.sm,
     },
     toggle: {
-      minHeight: 32,
+      minHeight: TOGGLE_HEIGHT,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
       paddingHorizontal: 9,
-      paddingVertical: 4,
+      paddingVertical: 0,
       borderRadius: radius.sm,
       borderWidth: 1,
       borderColor: colors.line1,

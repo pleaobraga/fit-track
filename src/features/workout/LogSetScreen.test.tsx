@@ -2583,6 +2583,21 @@ describe('LogSetScreen', () => {
       expect(within(nameRow).queryByText(/séries/)).not.toBeOnTheScreen();
     });
 
+    it('leaves 10 dp more above and below the line of the sets (mockup 185 · option 2)', async () => {
+      const setup = fixture();
+      await renderLogSet(setup);
+      expect(screen.getByTestId('exercise-subline')).toHaveStyle({ marginTop: 10 });
+      expect(screen.getByTestId('log-set-bar')).toHaveStyle({ marginTop: 18 });
+
+      // A done set, with "Remover série": the same 10 dp more, from its tighter spacing.
+      await conclude();
+      const [warmup] = setsOf(setup.db, setup.workoutId);
+      await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
+      expect(screen.getByRole('button', { name: 'Remover série' })).toBeOnTheScreen();
+      expect(screen.getByTestId('exercise-subline')).toHaveStyle({ marginTop: 10 });
+      expect(screen.getByTestId('log-set-bar')).toHaveStyle({ marginTop: 14 });
+    });
+
     it('keeps "Resumo do treino" and the pause at the top, with no row of arrows above the name', async () => {
       await renderLogSet(fixture());
 

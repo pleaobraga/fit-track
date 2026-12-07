@@ -72,7 +72,7 @@ function ExerciseCard({ exercise }: { exercise: RoutineExerciseDraft }) {
         <AppText variant="heading" style={styles.name}>
           {exercise.exerciseName}
         </AppText>
-        <Tag label={exercise.groupName} raised />
+        <Tag label={exercise.groupName} />
       </View>
       <View style={styles.sets}>
         <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />

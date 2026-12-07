@@ -53,28 +53,12 @@ describe('WorkoutExerciseBlock: done check and rail (D9, mockup 148)', () => {
     sets: [set('s1', 'warmup', [30_000, 10]), set('s2', 'work', [50_000, 8])],
   };
 
-  it('puts a green check before the name of an exercise with every set done', async () => {
+  it('puts no check before the name, even with every set done (removed on 07/12/2026)', async () => {
     await render(
       <WorkoutExerciseBlock exercise={allDone} highlighted={false} onPress={jest.fn()} />,
     );
-    expect(screen.getByTestId('exercise-done-check')).toHaveStyle({
-      backgroundColor: colors.upSurface,
-    });
-  });
-
-  it('has no check while a set is still to do, nor on a skipped exercise', async () => {
-    const { rerender } = await render(
-      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
-    );
     expect(screen.queryByTestId('exercise-done-check')).toBeNull();
-    await rerender(
-      <WorkoutExerciseBlock
-        exercise={{ ...allDone, skipped: true }}
-        highlighted={false}
-        onPress={jest.fn()}
-      />,
-    );
-    expect(screen.queryByTestId('exercise-done-check')).toBeNull();
+    expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
   });
 
   it('draws a 3 dp accent rail on the exercise of the turn only', async () => {
@@ -89,6 +73,28 @@ describe('WorkoutExerciseBlock: done check and rail (D9, mockup 148)', () => {
       <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
     );
     expect(screen.queryByTestId('exercise-rail')).toBeNull();
+  });
+});
+
+describe('WorkoutExerciseBlock: a lower card (mockup 186 · option 2)', () => {
+  it('has 8 dp above, 6 dp between the rows and 11 dp below, room for the 48 dp touch of "Cargas"', async () => {
+    await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    expect(screen.getByTestId('workout-exercise-Remada curvada com barra')).toHaveStyle({
+      paddingTop: 8,
+      paddingBottom: 11,
+    });
+    expect(screen.getByTestId('exercise-summary-row')).toHaveStyle({ marginTop: 6 });
+  });
+
+  it('draws "Cargas" 26 dp tall, its touch still reaching 48 dp', async () => {
+    await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    const cargas = screen.getByRole('button', { name: 'Cargas' });
+    expect(cargas).toHaveStyle({ minHeight: 26, paddingVertical: 0 });
+    expect(cargas.props.hitSlop).toBe(11);
   });
 });
 

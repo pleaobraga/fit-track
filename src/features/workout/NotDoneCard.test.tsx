@@ -34,7 +34,7 @@ const items = [
 ];
 
 describe('NotDoneCard', () => {
-  it('is recessed (surface0), open or closed, with raised group tags (mockup 146, D7)', async () => {
+  it('is recessed (surface0), open or closed (mockup 146, D7)', async () => {
     await render(<NotDoneCard items={items} onOpen={jest.fn()} />);
     expect(StyleSheet.flatten(screen.getByTestId('not-done-card').props.style)).toMatchObject({
       backgroundColor: colors.surface0,

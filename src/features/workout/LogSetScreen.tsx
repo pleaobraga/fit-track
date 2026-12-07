@@ -475,7 +475,7 @@ export default function LogSetScreen() {
                 <Tag label={exercise.groupName} />
                 <SetCountText sets={exercise.sets} variant="label" />
               </View>
-              <View style={[styles.bar, showingRemove && styles.barCompact]}>
+              <View testID="log-set-bar" style={[styles.bar, showingRemove && styles.barCompact]}>
                 <PlateBar
                   items={logSet.items}
                   size="large"
@@ -642,7 +642,9 @@ const createStyles = (colors: ColorPalette) =>
     },
     nameRowCompact: { marginTop: spacing.xs },
     // The group tag, then the count of sets; they wrap onto a second line when they do not fit.
+    // 10 dp from the name (mockup 185 · option 2).
     subline: {
+      marginTop: 10,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
@@ -668,8 +670,9 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: 4,
       backgroundColor: colors.accent,
     },
-    bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
-    barCompact: { marginTop: spacing.xs, marginBottom: 0 },
+    // 10 dp more above the dumbbells than before, in both cases (mockup 185 · option 2).
+    bar: { marginTop: 18, marginBottom: spacing.lg },
+    barCompact: { marginTop: 14, marginBottom: 0 },
     card: { marginTop: spacing.md },
     cardCompact: { marginTop: spacing.sm },
   });

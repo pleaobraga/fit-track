@@ -12,7 +12,6 @@ import { Tag } from '@/ui/Tag';
 
 import { MiniPlates } from './MiniPlates';
 import { PlateBar, type PlateBarItem } from './PlateBar';
-import { SetCountText } from './SetCountText';
 
 type Props = {
   exercise: WorkoutExercise;
@@ -22,8 +21,6 @@ type Props = {
   currentSetId?: string | null;
   /** False where a skip cannot be undone: the skipped exercise then does not react to a touch. */
   undoableSkip?: boolean;
-  /** False where the compact set description replaces the verbose "N séries: ..." line. */
-  showSetCount?: boolean;
   onPress: () => void;
 };
 
@@ -46,16 +43,17 @@ function plateItems(exercise: WorkoutExercise, currentSetId: string | null): Pla
 }
 
 /**
- * One exercise of a workout (mockups 80, 82 and 83): tactile surface1 card collapsed by default,
- * showing 77-style 19×12 lying-down dumbbells + set count + "Cargas ⌄" pill that expands the
- * load/reps table in place. Tapping the card opens the exercise (or undoes a skip).
+ * One exercise of a workout (mockups 80, 82, 83, 143 and 148): tactile surface1 card collapsed by
+ * default, showing 77-style 19×12 lying-down dumbbells with the set count beside them and a
+ * "Cargas ⌄" pill that expands the load/reps table in place. A done exercise has a green check
+ * before its name; the exercise of the turn has an accent rail on its left edge. Tapping the card
+ * opens the exercise (or undoes a skip).
  */
 export function WorkoutExerciseBlock({
   exercise,
   highlighted,
   currentSetId = null,
   undoableSkip = true,
-  showSetCount = true,
   onPress,
 }: Props) {
   const colors = useColors();
@@ -68,6 +66,8 @@ export function WorkoutExerciseBlock({
       ? null
       : `trocado, era ${exercise.originalExerciseName}.`;
   const nameColor = skipped ? colors.textMuted : highlighted ? colors.accent : colors.text;
+  // Every set done: a green check before the name (mockup 148, D9).
+  const done = !skipped && exercise.sets.length > 0 && exercise.sets.every(isDone);
   const currentIndex =
     highlighted && currentSetId !== null
       ? exercise.sets.findIndex((set) => set.id === currentSetId)
@@ -75,6 +75,7 @@ export function WorkoutExerciseBlock({
 
   return (
     <View style={[styles.card, highlighted && !skipped && styles.cardActive]}>
+      {highlighted && !skipped ? <View testID="exercise-rail" style={styles.rail} /> : null}
       <Pressable
         testID={`workout-exercise-${exercise.exerciseName}`}
         accessibilityRole="button"
@@ -86,6 +87,11 @@ export function WorkoutExerciseBlock({
         style={({ pressed }) => [styles.body, pressed && styles.pressed]}
       >
         <View style={styles.head}>
+          {done ? (
+            <View testID="exercise-done-check" style={styles.check}>
+              <Icon name="check" size={11} color={colors.up} />
+            </View>
+          ) : null}
           <AppText
             // A text that only has its style changed in place keeps its old look on Android: the
             // strike-through is not repainted when the skip is made or undone. A new key makes the
@@ -115,14 +121,7 @@ export function WorkoutExerciseBlock({
           </View>
         ) : (
           <>
-            {showSetCount ? (
-              <SetCountText
-                sets={exercise.sets}
-                variant="caption"
-                prefix={swappedFrom === null ? undefined : `${swappedFrom} `}
-                style={styles.line}
-              />
-            ) : swappedFrom === null ? null : (
+            {swappedFrom === null ? null : (
               <AppText variant="caption" color={colors.textSecondary} style={styles.line}>
                 {swappedFrom}
               </AppText>
@@ -134,11 +133,9 @@ export function WorkoutExerciseBlock({
                   done={exercise.sets.map(isDone)}
                   currentIndex={currentIndex >= 0 ? currentIndex : undefined}
                 />
-                {!showSetCount ? (
-                  <AppText variant="caption" color={colors.textMuted}>
-                    {describeSets(exercise.sets)}
-                  </AppText>
-                ) : null}
+                <AppText variant="caption" color={colors.textMuted}>
+                  {describeSets(exercise.sets)}
+                </AppText>
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -193,6 +190,24 @@ const createStyles = (colors: ColorPalette) =>
       overflow: 'hidden',
     },
     cardActive: { borderColor: colors.accentDim },
+    // The exercise of the turn: a 3 dp accent rail on the left edge (mockup 148, D9).
+    rail: {
+      position: 'absolute',
+      left: 0,
+      top: 0,
+      bottom: 0,
+      width: 3,
+      zIndex: 1,
+      backgroundColor: colors.accent,
+    },
+    check: {
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      backgroundColor: colors.upSurface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     body: {
       paddingHorizontal: spacing.md,
       paddingVertical: 12,

@@ -47,6 +47,51 @@ function timedSet(id: string, seconds: number | null): WorkoutSet {
   };
 }
 
+describe('WorkoutExerciseBlock: done check and rail (D9, mockup 148)', () => {
+  const allDone: WorkoutExercise = {
+    ...exercise,
+    sets: [set('s1', 'warmup', [30_000, 10]), set('s2', 'work', [50_000, 8])],
+  };
+
+  it('puts a green check before the name of an exercise with every set done', async () => {
+    await render(
+      <WorkoutExerciseBlock exercise={allDone} highlighted={false} onPress={jest.fn()} />,
+    );
+    expect(screen.getByTestId('exercise-done-check')).toHaveStyle({
+      backgroundColor: colors.upSurface,
+    });
+  });
+
+  it('has no check while a set is still to do, nor on a skipped exercise', async () => {
+    const { rerender } = await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    expect(screen.queryByTestId('exercise-done-check')).toBeNull();
+    await rerender(
+      <WorkoutExerciseBlock
+        exercise={{ ...allDone, skipped: true }}
+        highlighted={false}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('exercise-done-check')).toBeNull();
+  });
+
+  it('draws a 3 dp accent rail on the exercise of the turn only', async () => {
+    const { rerender } = await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted onPress={jest.fn()} />,
+    );
+    expect(screen.getByTestId('exercise-rail')).toHaveStyle({
+      width: 3,
+      backgroundColor: colors.accent,
+    });
+    await rerender(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    expect(screen.queryByTestId('exercise-rail')).toBeNull();
+  });
+});
+
 describe('WorkoutExerciseBlock', () => {
   it('shows the timed exercise in the summary block with "carga tempo"', async () => {
     const plank: WorkoutExercise = {
@@ -130,19 +175,14 @@ describe('WorkoutExerciseBlock', () => {
     );
 
     expect(screen.getByText('Costas')).toBeOnTheScreen();
-    expect(
-      screen.getByText(/^trocado, era Leg press 45°\. 3 séries: 1 aquec\. \+ 2 trab\.$/),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('trocado, era Leg press 45°.')).toBeOnTheScreen();
+    // The set count sits beside the dumbbells (mockup 143, D5).
+    expect(screen.getByText('1 aquec. + 2 trab.')).toBeOnTheScreen();
   });
 
   it('leaves the set count out when asked, and still says where a swapped exercise came from', async () => {
     const { rerender } = await render(
-      <WorkoutExerciseBlock
-        exercise={exercise}
-        highlighted={false}
-        showSetCount={false}
-        onPress={jest.fn()}
-      />,
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
     );
 
     expect(screen.queryByText(/séries/)).toBeNull();
@@ -154,7 +194,6 @@ describe('WorkoutExerciseBlock', () => {
       <WorkoutExerciseBlock
         exercise={{ ...exercise, originalExerciseName: 'Leg press 45°' }}
         highlighted={false}
-        showSetCount={false}
         onPress={jest.fn()}
       />,
     );

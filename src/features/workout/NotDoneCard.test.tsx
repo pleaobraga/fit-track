@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import type { NotDoneExercise } from '@/domain/workouts/doneOnly';
 import type { WorkoutExercise } from '@/domain/workouts/types';
+import { colors } from '@/theme/tokens';
 
 import { NotDoneCard } from './NotDoneCard';
 
@@ -33,6 +34,13 @@ const items = [
 ];
 
 describe('NotDoneCard', () => {
+  it('is recessed (surface0), open or closed, with raised group tags (mockup 146, D7)', async () => {
+    await render(<NotDoneCard items={items} onOpen={jest.fn()} />);
+    expect(StyleSheet.flatten(screen.getByTestId('not-done-card').props.style)).toMatchObject({
+      backgroundColor: colors.surface0,
+    });
+  });
+
   it('opens collapsed with "3 exercícios não feitos" and no rows', async () => {
     await render(<NotDoneCard items={items} onOpen={jest.fn()} />);
 

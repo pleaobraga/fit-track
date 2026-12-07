@@ -62,6 +62,9 @@ export type ColorPalette = {
   live: string;
   liveSurface: string;
   liveLine: string;
+  /** The time pill on a filled accent button (the paused foot): its fill and its edge. */
+  onAccentPill: string;
+  onAccentPillLine: string;
   dangerSurface: string;
   dangerLine: string;
 };
@@ -116,6 +119,8 @@ const OCEAN_COLORS: ColorPalette = {
   live: '#F2B824',
   liveSurface: '#2E250B',
   liveLine: '#6E5412',
+  onAccentPill: 'rgba(7, 19, 26, 0.30)',
+  onAccentPillLine: 'rgba(255, 255, 255, 0.22)',
   dangerSurface: '#28131B',
   dangerLine: '#75293E',
 };
@@ -163,6 +168,8 @@ const CLASSIC_COLORS: ColorPalette = {
   live: '#F2B824',
   liveSurface: '#3A2E0A',
   liveLine: '#8C7A3A',
+  onAccentPill: 'rgba(0, 0, 0, 0.14)',
+  onAccentPillLine: 'rgba(0, 0, 0, 0.18)',
   dangerSurface: '#1F1413',
   dangerLine: '#6A3F3A',
 };

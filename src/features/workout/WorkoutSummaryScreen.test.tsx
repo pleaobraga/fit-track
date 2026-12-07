@@ -71,6 +71,8 @@ const exerciseOf = (db: Db, workoutId: string, position: number) => {
 const block = (name: string) => within(screen.getByTestId(`workout-exercise-${name}`));
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
+/** The scrolling list: the name of the exercise in progress is also on the foot button. */
+const list = () => within(screen.getByTestId('workout-summary-scroll'));
 describe('WorkoutSummaryScreen', () => {
   it('shows the title, the start time, the elapsed time against the estimate and the rest time', async () => {
     const startedAt = Date.now() - 26.25 * 60_000;
@@ -116,8 +118,8 @@ describe('WorkoutSummaryScreen', () => {
       },
     });
 
-    for (const name of NAMES) expect(screen.getByText(name)).toBeOnTheScreen();
-    expect(screen.getAllByText('3 séries: 1 aquec. + 2 trab.')).toHaveLength(4);
+    for (const name of NAMES) expect(list().getByText(name)).toBeOnTheScreen();
+    expect(screen.getAllByText('1 aquec. + 2 trab.')).toHaveLength(4);
     expect(screen.getAllByText('Costas').length).toBeGreaterThan(0);
     await fireEvent.press(
       within(screen.getByTestId('workout-exercise-Leg press 45°')).getByRole('button', {
@@ -149,7 +151,7 @@ describe('WorkoutSummaryScreen', () => {
       },
     });
 
-    expect(screen.getByText('Puxada alta pela frente')).toHaveStyle({ color: colors.accent });
+    expect(list().getByText('Puxada alta pela frente')).toHaveStyle({ color: colors.accent });
     expect(screen.getByText('Leg press 45°')).toHaveStyle({ color: colors.text });
     await fireEvent.press(
       within(screen.getByTestId('workout-exercise-Puxada alta pela frente')).getByRole('button', {
@@ -161,6 +163,14 @@ describe('WorkoutSummaryScreen', () => {
     expect(
       screen.getByTestId(`plate-bar-${exerciseOf(db, workoutId, 2).id}-item-${turn?.id}`),
     ).toBeSelected();
+
+    // Two lines: "Continuar" small over the name of the exercise (mockup 168 · Option 2, D34).
+    const foot = screen.getByRole('button', { name: 'Continuar: Puxada alta pela frente' });
+    expect(within(foot).getByText('Continuar')).toBeOnTheScreen();
+    expect(within(foot).getByText('Puxada alta pela frente').props.numberOfLines).toBe(1);
+    expect(foot).toHaveStyle({ minHeight: 58 });
+    // The label of the list counts the exercises with every set done (mockup 148, D9).
+    expect(screen.getByText(/^EXERCÍCIOS \(\d+ DE \d+ FEITOS?\)$/)).toBeOnTheScreen();
 
     await press('Continuar: Puxada alta pela frente');
 
@@ -176,7 +186,7 @@ describe('WorkoutSummaryScreen', () => {
       },
     });
 
-    expect(screen.getByText('Puxada alta pela frente')).toHaveStyle({ color: colors.accent });
+    expect(list().getByText('Puxada alta pela frente')).toHaveStyle({ color: colors.accent });
     expect(
       screen.getByRole('button', { name: 'Continuar: Puxada alta pela frente' }),
     ).toBeOnTheScreen();
@@ -217,9 +227,7 @@ describe('WorkoutSummaryScreen', () => {
 
     expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
     expect(
-      block('Agachamento livre').getByText(
-        'trocado, era Remada curvada com barra. 3 séries: 1 aquec. + 2 trab.',
-      ),
+      block('Agachamento livre').getByText('trocado, era Remada curvada com barra.'),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/trocado, era Leg press/)).not.toBeOnTheScreen();
   });
@@ -234,13 +242,13 @@ describe('WorkoutSummaryScreen', () => {
     });
     expect(screen.getByText('pulado')).toBeOnTheScreen();
     expect(screen.getByText('toque para desfazer')).toBeOnTheScreen();
-    expect(screen.getAllByText('3 séries: 1 aquec. + 2 trab.')).toHaveLength(3);
+    expect(screen.getAllByText('1 aquec. + 2 trab.')).toHaveLength(3);
 
     await fireEvent.press(screen.getByText('Remada curvada com barra'));
 
     expect(getWorkout(db, workoutId)?.exercises[1]?.skipped).toBe(false);
     expect(screen.queryByText('pulado')).not.toBeOnTheScreen();
-    expect(screen.getAllByText('3 séries: 1 aquec. + 2 trab.')).toHaveLength(4);
+    expect(screen.getAllByText('1 aquec. + 2 trab.')).toHaveLength(4);
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -262,7 +270,7 @@ describe('WorkoutSummaryScreen', () => {
     expect(exercises).toHaveLength(5);
     expect(exercises[4]?.exerciseId).toBe(added);
     expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
-    expect(screen.getByText('2 séries: 2 trab.')).toBeOnTheScreen();
+    expect(screen.getByText('2 trab.')).toBeOnTheScreen();
   });
 
   it('dims the list while paused and ends the workout from the top bar', async () => {
@@ -272,7 +280,7 @@ describe('WorkoutSummaryScreen', () => {
         completeSet(database, first?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 });
       },
     });
-    expect(screen.getByText('Leg press 45°')).toBeOnTheScreen();
+    expect(list().getByText('Leg press 45°')).toBeOnTheScreen();
 
     await press('Pausar treino');
 
@@ -420,7 +428,7 @@ describe('WorkoutSummaryScreen', () => {
       expect(buttons.indexOf('Editar exercícios')).toBe(buttons.indexOf('Pausar treino') - 1);
       expect(screen.getByRole('button', { name: 'Editar exercícios' })).not.toBeSelected();
       for (const name of NAMES)
-        expect(block(name).getByText('3 séries: 1 aquec. + 2 trab.')).toBeOnTheScreen();
+        expect(block(name).getByText('1 aquec. + 2 trab.')).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: /^Arrastar/ })).not.toBeOnTheScreen();
       expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Continuar: Leg press 45°' })).toBeOnTheScreen();
@@ -627,7 +635,7 @@ describe('WorkoutSummaryScreen', () => {
         'Rosca direta com barra',
         'Remada curvada com barra',
       ]);
-      expect(screen.getByText('Remada curvada com barra')).toHaveStyle({ color: colors.accent });
+      expect(list().getByText('Remada curvada com barra')).toHaveStyle({ color: colors.accent });
       await press('Continuar: Remada curvada com barra');
       expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}/exercise/3`);
     });
@@ -780,10 +788,11 @@ describe('WorkoutSummaryScreen', () => {
         .getAllByTestId(/^review-row-/)
         .map((row) => row.props.testID.replace('review-row-', ''));
 
-    it('shows "sem local" under the three facts, and the place of the workout when it has one', async () => {
+    it('shows "sem local" in the place line, and the place of the workout when it has one', async () => {
       await renderSummary();
-      expect(screen.getByText('Local')).toBeOnTheScreen();
-      expect(screen.getByText('sem local')).toBeOnTheScreen();
+      // One line: the pin tile, the name and the arrow, with no "Local" caption (mockup 143, D4).
+      expect(screen.queryByText('Local')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Local: sem local' })).toBeOnTheScreen();
       await screen.unmount();
 
       const db = seededDb();

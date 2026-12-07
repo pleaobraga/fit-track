@@ -16,6 +16,7 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { workoutTitleParts } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import type { Db } from '@/db/types';
+import { placeLabel } from '@/domain/places';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { WorkoutPlaceField } from '@/features/places/WorkoutPlaceField';
@@ -32,7 +33,6 @@ import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
 import { positionInProgress } from './exerciseOrder';
-import { Fact } from './Fact';
 import { NotDoneCard } from './NotDoneCard';
 import { useFootGuard } from './useFootGuard';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
@@ -171,6 +171,13 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
     else setConfirmingDelete(true);
   };
 
+  const times = workout.timesKnown
+    ? formatTimeRange(workout.startedAt, workout.endedAt)
+    : 'não informado';
+  const showDuration = (completed || workout.pastEntry) && workout.timesKnown;
+  // "sex, 04/12": the day of the strip and of the ••• sheet.
+  const shortDay = `${weekdayName(new Date(workout.startedAt)).slice(0, 3)}, ${formatDayMonth(workout.startedAt)}`;
+
   return (
     <Screen>
       <TopBar
@@ -221,35 +228,50 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
               )}
             </View>
 
-            <View style={styles.place}>
-              <WorkoutPlaceField
-                workout={workout}
-                screen={SCREEN}
-                well
-                open={pickingPlace}
-                onOpenChange={setPickingPlace}
-                guarded={guarded}
-              />
-            </View>
+            <WorkoutPlaceField
+              workout={workout}
+              screen={SCREEN}
+              open={pickingPlace}
+              onOpenChange={setPickingPlace}
+              guarded={guarded}
+            />
 
-            <View style={styles.facts}>
-              <Fact label="Dia" icon="calendar" iconColor={colors.accent} well>
-                {`${weekdayName(new Date(workout.startedAt))}, ${formatDayMonth(workout.startedAt)}`}
-              </Fact>
-              <Fact label="Horário" icon="clock" iconColor={colors.warmup} well onPress={openTimes}>
-                {workout.timesKnown
-                  ? formatTimeRange(workout.startedAt, workout.endedAt)
-                  : 'não informado'}
-              </Fact>
-            </View>
-
-            {(completed || workout.pastEntry) && workout.timesKnown ? (
-              <View style={styles.durationRow}>
-                <Fact label="Duração" icon="clock" iconColor={colors.accent} well>
-                  {formatMinutes(workout.elapsedMs / SECOND_MS)}
-                </Fact>
+            {/* Day, times and duration in one divided strip, with no labels (mockup 145 · Option 3). */}
+            <View style={styles.strip}>
+              <View testID="workout-day" style={[styles.segment, styles.daySegment]}>
+                <Icon name="calendar" size={14} color={colors.accent} />
+                <AppText variant="number" numberOfLines={1} style={styles.segmentText}>
+                  {shortDay}
+                </AppText>
               </View>
-            ) : null}
+              <View style={styles.stripDivider} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Horário: ${times}`}
+                onPress={openTimes}
+                style={({ pressed }) => [
+                  styles.segment,
+                  styles.timeSegment,
+                  pressed && styles.segmentPressed,
+                ]}
+              >
+                <Icon name="play" size={14} color={colors.warmup} />
+                <AppText variant="number" numberOfLines={1} style={styles.segmentText}>
+                  {times}
+                </AppText>
+              </Pressable>
+              {showDuration ? (
+                <>
+                  <View style={styles.stripDivider} />
+                  <View testID="workout-duration" style={[styles.segment, styles.durationSegment]}>
+                    <Icon name="clock" size={14} color={colors.accent} />
+                    <AppText variant="number" numberOfLines={1} style={styles.segmentText}>
+                      {formatMinutes(workout.elapsedMs / SECOND_MS)}
+                    </AppText>
+                  </View>
+                </>
+              ) : null}
+            </View>
           </View>
 
           <Pressable
@@ -275,16 +297,26 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
             {NOTHING_DONE_TEXT}
           </AppText>
         ) : (
-          done.map(({ exercise, position }) => (
-            <WorkoutExerciseBlock
-              key={exercise.id}
-              exercise={exercise}
-              highlighted={false}
-              undoableSkip={false}
-              showSetCount={false}
-              onPress={() => openExercise(position)}
-            />
-          ))
+          <>
+            {/* The label of the list, with the hint that a done exercise can be corrected (mockup 148, D9). */}
+            <View style={styles.listHead}>
+              <AppText variant="label" color={colors.textMuted} style={styles.listLabel}>
+                {`EXERCÍCIOS FEITOS (${done.length})`}
+              </AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                Toque para corrigir
+              </AppText>
+            </View>
+            {done.map(({ exercise, position }) => (
+              <WorkoutExerciseBlock
+                key={exercise.id}
+                exercise={exercise}
+                highlighted={false}
+                undoableSkip={false}
+                onPress={() => openExercise(position)}
+              />
+            ))}
+          </>
         )}
         <NotDoneCard items={notDone} onOpen={openExercise} />
 
@@ -320,6 +352,8 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
             tagWraps
           />
         }
+        // The day and the place under the title (mockup 148, D9).
+        subtitle={`${shortDay} · ${placeLabel(workout.placeName)}`}
         options={MENU_OPTIONS}
         closeLabel="Fechar"
         onSelect={chooseMenu}
@@ -374,9 +408,31 @@ const createStyles = (colors: ColorPalette) =>
       marginTop: 4,
     },
     badgeText: { fontFamily: fontFamilies.semiBold },
-    place: { flexDirection: 'row' },
-    facts: { flexDirection: 'row', gap: spacing.sm },
-    durationRow: { flexDirection: 'row' },
+    strip: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      overflow: 'hidden',
+    },
+    stripDivider: { width: 1, height: 22, backgroundColor: colors.line1 },
+    segment: {
+      minHeight: 46,
+      minWidth: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingHorizontal: 4,
+    },
+    daySegment: { flex: 1 },
+    timeSegment: { flex: 1.45 },
+    durationSegment: { flex: 0.9 },
+    segmentPressed: { backgroundColor: colors.surface2 },
+    segmentText: { flexShrink: 1, fontSize: 15, lineHeight: 20 },
     analysisFoot: {
       minHeight: 48,
       flexDirection: 'row',
@@ -391,5 +447,12 @@ const createStyles = (colors: ColorPalette) =>
     analysisLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     analysisLabel: { fontFamily: fontFamilies.semiBold },
     nothingDone: { marginTop: spacing.md },
+    listHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: spacing.md,
+    },
+    listLabel: { fontSize: 12, lineHeight: 17, letterSpacing: 0.6 },
     ways: { marginTop: spacing.lg, gap: spacing.sm },
   });

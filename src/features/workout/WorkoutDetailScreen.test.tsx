@@ -103,11 +103,11 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.getByText('Treino não concluído')).toBeOnTheScreen();
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
     expect(screen.getByText('A1')).toBeOnTheScreen();
-    expect(screen.getByText('Dia')).toBeOnTheScreen();
-    expect(screen.getByText('sexta, 27/11')).toBeOnTheScreen();
-    expect(screen.getByText('Horário')).toBeOnTheScreen();
+    expect(screen.getByTestId('workout-day')).toBeOnTheScreen();
+    expect(screen.getByText('sex, 27/11')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Horário/ })).toBeOnTheScreen();
     expect(screen.getByText('18:05 – 18:41')).toBeOnTheScreen();
-    expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('workout-duration')).not.toBeOnTheScreen();
     // Only a warm-up was done, so no exercise is done: the four wait in the card.
     expect(screen.queryByTestId(/^workout-exercise-/)).not.toBeOnTheScreen();
     await press('4 exercícios não feitos');
@@ -209,11 +209,17 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.getByText('Treino concluído')).toBeOnTheScreen();
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
     expect(screen.getByText('A2')).toBeOnTheScreen();
-    expect(screen.getByText('sexta, 27/11')).toBeOnTheScreen();
+    expect(screen.getByText('sex, 27/11')).toBeOnTheScreen();
     expect(screen.getByText('18:05 – 18:39')).toBeOnTheScreen();
-    expect(screen.getByText('Duração')).toBeOnTheScreen();
+    expect(screen.getByTestId('workout-duration')).toBeOnTheScreen();
     expect(screen.getByText('34 min')).toBeOnTheScreen();
     expect(screen.queryByText(/34 min de /)).not.toBeOnTheScreen();
+    // One divided strip with no labels (mockup 145 · Option 3, D6), and the list label (D9).
+    expect(screen.queryByText('Dia')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Horário')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+    expect(screen.getByText(/^EXERCÍCIOS FEITOS \(\d+\)$/)).toBeOnTheScreen();
+    expect(screen.getByText('Toque para corrigir')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Mais opções' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Excluir treino' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
@@ -298,6 +304,12 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.queryByText('Ficha A2')).not.toBeOnTheScreen();
     // The tag goes to the line below when the name leaves no room for it.
     expect(StyleSheet.flatten(title.props.style).flexWrap).toBe('wrap');
+  });
+
+  it('writes the day and the place under the title of the ••• menu (mockup 148, D9)', async () => {
+    await renderDetail(completedWorkout);
+    await press('Mais opções');
+    expect(screen.getByText('sex, 27/11 · sem local')).toBeOnTheScreen();
   });
 
   it('deletes the workout from the ••• menu only after the confirmation', async () => {
@@ -443,11 +455,11 @@ describe('WorkoutDetailScreen', () => {
       await renderDetail(launchedWorkout);
 
       expect(screen.getByText('Treino não concluído')).toBeOnTheScreen();
-      expect(screen.getByText('quarta, 25/11')).toBeOnTheScreen();
-      expect(screen.getByText('Horário')).toBeOnTheScreen();
+      expect(screen.getByText('qua, 25/11')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /^Horário/ })).toBeOnTheScreen();
       expect(screen.getByText('não informado')).toBeOnTheScreen();
       expect(screen.queryByText('12:00 – 12:00')).not.toBeOnTheScreen();
-      expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+      expect(screen.queryByTestId('workout-duration')).not.toBeOnTheScreen();
     });
 
     it('puts a launched past workout with no times at a place too', async () => {
@@ -492,7 +504,7 @@ describe('WorkoutDetailScreen', () => {
 
       expect(screen.getByText('Treino concluído')).toBeOnTheScreen();
       expect(screen.getByText('não informado')).toBeOnTheScreen();
-      expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+      expect(screen.queryByTestId('workout-duration')).not.toBeOnTheScreen();
     });
 
     it('never offers "Continuar treino", but keeps the other ways out', async () => {
@@ -517,13 +529,13 @@ describe('WorkoutDetailScreen', () => {
 
     it('shows the duration of a workout that is not concluded once its times are set', async () => {
       await renderDetail(launchedWorkout);
-      expect(screen.queryByText('Duração')).not.toBeOnTheScreen();
+      expect(screen.queryByTestId('workout-duration')).not.toBeOnTheScreen();
 
       await fireEvent.press(screen.getByRole('button', { name: /^Horário/ }));
       await setTimes([18, 18], [18, 52]);
 
       expect(screen.getByText('Treino não concluído')).toBeOnTheScreen();
-      expect(screen.getByText('Duração')).toBeOnTheScreen();
+      expect(screen.getByTestId('workout-duration')).toBeOnTheScreen();
       expect(screen.getByText('34 min')).toBeOnTheScreen();
     });
 
@@ -560,7 +572,7 @@ describe('WorkoutDetailScreen', () => {
       expect(screen.queryByText('Horário do treino')).not.toBeOnTheScreen();
       expect(screen.getByText('18:18 – 18:52')).toBeOnTheScreen();
       expect(screen.queryByText('não informado')).not.toBeOnTheScreen();
-      expect(screen.getByText('Duração')).toBeOnTheScreen();
+      expect(screen.getByTestId('workout-duration')).toBeOnTheScreen();
       expect(screen.getByText('34 min')).toBeOnTheScreen();
     });
 
@@ -577,10 +589,10 @@ describe('WorkoutDetailScreen', () => {
     });
   });
   describe('the place of the workout', () => {
-    it('shows the fact "Local" as "sem local" for a workout without a place', async () => {
+    it('shows the place line as "sem local" for a workout without a place', async () => {
       await renderDetail(completedWorkout);
 
-      expect(screen.getByText('Local')).toBeOnTheScreen();
+      expect(screen.queryByText('Local')).not.toBeOnTheScreen();
       expect(screen.getByText('sem local')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: /^Local/ })).toBeOnTheScreen();
     });

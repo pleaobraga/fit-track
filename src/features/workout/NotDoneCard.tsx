@@ -24,7 +24,7 @@ export function NotDoneCard({ items, onOpen }: Props) {
   const [expanded, setExpanded] = useState(false);
   if (items.length === 0) return null;
   return (
-    <View style={[styles.box, expanded && styles.boxOpen]}>
+    <View testID="not-done-card" style={[styles.box, expanded && styles.boxOpen]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -48,7 +48,7 @@ export function NotDoneCard({ items, onOpen }: Props) {
               <AppText variant="body" color={colors.textMuted} style={styles.name}>
                 {item.exercise.exerciseName}
               </AppText>
-              <Tag label={item.exercise.groupName} />
+              <Tag label={item.exercise.groupName} raised />
               <AppText variant="caption" color={colors.textMuted} style={styles.reason}>
                 {notDoneReasonText(item.reason)}
               </AppText>
@@ -67,9 +67,10 @@ const createStyles = (colors: ColorPalette) =>
       borderWidth: 1,
       borderColor: colors.line1,
       borderRadius: radius.lg,
-      backgroundColor: colors.surface1,
+      // Recessed, open or closed, under the raised cards of the done exercises (mockup 146, D7).
+      backgroundColor: colors.surface0,
     },
-    boxOpen: { backgroundColor: colors.surface1 },
+    boxOpen: { backgroundColor: colors.surface0 },
     top: {
       minHeight: 44,
       flexDirection: 'row',

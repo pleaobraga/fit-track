@@ -124,7 +124,6 @@ function DoneExercises({
               exercise={exercise}
               highlighted={false}
               undoableSkip={false}
-              showSetCount={false}
               onPress={() => onOpen(position)}
             />
           ))}

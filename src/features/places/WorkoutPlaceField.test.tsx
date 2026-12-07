@@ -54,7 +54,7 @@ const openSheet = () => fireEvent.press(screen.getByRole('button', { name: /^Loc
 describe('WorkoutPlaceField', () => {
   it('shows the place of the workout, and "sem local" for one without', async () => {
     await renderField('Smart Fit Centro');
-    expect(screen.getByText('Local')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Local: Smart Fit Centro' })).toBeOnTheScreen();
     expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
     expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
   });
@@ -69,7 +69,7 @@ describe('WorkoutPlaceField', () => {
 
   it('says "sem local" for a workout without a place', async () => {
     await renderField();
-    expect(screen.getByText('Local')).toBeOnTheScreen();
+    expect(screen.queryByText('Local')).not.toBeOnTheScreen();
     expect(screen.getByText('sem local')).toBeOnTheScreen();
   });
 

@@ -1,13 +1,16 @@
 import { useState, type ReactElement } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { setWorkoutPlace, type Place } from '@/db/repositories/places';
 import { useDb } from '@/db/DbProvider';
 import { placeLabel } from '@/domain/places';
 import type { Workout } from '@/domain/workouts/types';
 import { useAttempt } from '@/errors/useAttempt';
-import { Fact } from '@/features/workout/Fact';
 import { notifyWorkoutsChanged } from '@/features/workout/useWorkout';
-import { useColors } from '@/theme/ThemeProvider';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/toast/useToast';
 
 import { PlacePicker } from './PlacePicker';
@@ -16,8 +19,6 @@ type Props = {
   workout: Pick<Workout, 'id' | 'placeId' | 'placeName'>;
   /** For the errors and the toasts: the screen the field is on. */
   screen: string;
-  /** Draws the place field as a recessed surface0 tactile block (mockups 80 and 83). */
-  well?: boolean;
   /** Controlled open trigger (e.g. from the ••• menu of WorkoutDetailScreen). */
   open?: boolean;
   /**
@@ -33,18 +34,19 @@ type Props = {
 };
 
 /**
- * The fact "Local" of a workout (its place, or "sem local"), with the pencil: pressing it opens the
- * PlacePicker, and the place picked is saved at once (setWorkoutPlace), with the toast "Local salvo".
+ * The place of a workout (its place, or "sem local") in one line, as on "Conferir o treino"
+ * (mockups 143 and 145): the pin tile, the name and the arrow. Pressing it opens the PlacePicker,
+ * and the place picked is saved at once (setWorkoutPlace), with the toast "Local salvo".
  */
 export function WorkoutPlaceField({
   workout,
   screen,
-  well = false,
   open,
   onOpenChange,
   guarded,
 }: Props): ReactElement {
   const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const toast = useToast();
   const attempt = useAttempt(screen);
@@ -68,18 +70,22 @@ export function WorkoutPlaceField({
 
   return (
     <>
-      <Fact
-        label="Local"
-        icon="map-pin"
-        iconColor={well ? colors.warmup : undefined}
-        well={well}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Local: ${placeLabel(workout.placeName)}`}
         onPress={() => {
           if (!guarded?.()) setOpen(true);
         }}
-        numberOfLines={1}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
-        {placeLabel(workout.placeName)}
-      </Fact>
+        <View style={styles.tile}>
+          <Icon name="map-pin" size={16} color={colors.warmup} />
+        </View>
+        <AppText variant="body" numberOfLines={1} style={styles.name}>
+          {placeLabel(workout.placeName)}
+        </AppText>
+        <Icon name="chevron-down" size={16} color={colors.textMuted} />
+      </Pressable>
       <PlacePicker
         visible={picking}
         value={workout.placeId}
@@ -90,3 +96,29 @@ export function WorkoutPlaceField({
     </>
   );
 }
+
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: 48,
+      paddingLeft: 7,
+      paddingRight: spacing.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface0,
+    },
+    pressed: { backgroundColor: colors.surface2 },
+    tile: {
+      width: 34,
+      height: 34,
+      borderRadius: radius.sm,
+      backgroundColor: colors.warmupTile,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    name: { flex: 1, fontFamily: fontFamilies.semiBold },
+  });

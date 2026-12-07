@@ -296,10 +296,8 @@ const createStyles = (colors: ColorPalette) =>
       paddingVertical: 4,
       borderRadius: 9,
       borderWidth: 1,
-      backgroundColor:
-        colors.onAccent === '#FFFFFF' ? 'rgba(7, 19, 26, 0.30)' : 'rgba(0, 0, 0, 0.14)',
-      borderColor:
-        colors.onAccent === '#FFFFFF' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.18)',
+      backgroundColor: colors.onAccentPill,
+      borderColor: colors.onAccentPillLine,
     },
     resumeTimeText: {
       fontFamily: fontFamilies.semiBold,

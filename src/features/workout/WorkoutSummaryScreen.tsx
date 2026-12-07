@@ -13,7 +13,7 @@ import {
 import { formatTime } from '@/domain/dates';
 import { formatClock } from '@/domain/duration';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { isWorkoutComplete } from '@/domain/workouts/progress';
+import { isDone, isWorkoutComplete } from '@/domain/workouts/progress';
 import { initialSelection } from '@/domain/workouts/selection';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitleParts } from '@/domain/workouts/titles';
@@ -58,26 +58,29 @@ function Fact({
   label,
   icon,
   iconColor,
+  wide = false,
   children,
 }: {
   label: string;
   icon: IconName;
   iconColor: string;
+  /** Wider than the others: "49 min de 49" fits beside its icon (mockup 143). */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.fact}>
-      <View style={styles.factHead}>
-        <Icon name={icon} size={12} color={iconColor} />
-        <AppText variant="caption" color={colors.textMuted}>
-          {label}
+    <View style={[styles.fact, wide && styles.factWide]}>
+      <AppText variant="caption" color={colors.textMuted}>
+        {label}
+      </AppText>
+      <View style={styles.factValueRow}>
+        <Icon name={icon} size={14} color={iconColor} />
+        <AppText variant="number" numberOfLines={1} style={styles.factValue}>
+          {children}
         </AppText>
       </View>
-      <AppText variant="number" style={styles.factValue}>
-        {children}
-      </AppText>
     </View>
   );
 }
@@ -225,24 +228,25 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
     open();
   };
 
+  // Exercises with every set done, for the label of the list (mockup 148, D9).
+  const doneCount = exercises.filter(
+    (exercise) => !exercise.skipped && exercise.sets.length > 0 && exercise.sets.every(isDone),
+  ).length;
   const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
   const summaryPanel = (
     <View style={styles.panel}>
       <RoutineTitle parts={workoutTitleParts(workout)} />
-      <View style={styles.place}>
-        <WorkoutPlaceField
-          workout={workout}
-          screen={SCREEN}
-          well
-          onOpenChange={setPickingPlace}
-          guarded={guarded}
-        />
-      </View>
+      <WorkoutPlaceField
+        workout={workout}
+        screen={SCREEN}
+        onOpenChange={setPickingPlace}
+        guarded={guarded}
+      />
       <View style={styles.facts}>
         <Fact label="Início" icon="play" iconColor={colors.accent}>
           {formatTime(workout.startedAt)}
         </Fact>
-        <Fact label="Tempo" icon="clock" iconColor={colors.warmup}>
+        <Fact label="Tempo" icon="clock" iconColor={colors.warmup} wide>
           {formatMinutes(elapsedNow(workout, now) / SECOND_MS)}
           <AppText variant="caption" color={colors.textMuted}>
             {` de ${estimatedMinutes}`}
@@ -328,6 +332,9 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
             showsVerticalScrollIndicator={false}
           >
             {summaryPanel}
+            <AppText variant="label" color={colors.textMuted} style={styles.listLabel}>
+              {`EXERCÍCIOS (${doneCount} DE ${exercises.length} ${doneCount === 1 ? 'FEITO' : 'FEITOS'})`}
+            </AppText>
             {exercises.map((exercise, position) => {
               const highlighted = position === inProgress;
               return (
@@ -387,12 +394,22 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
         </View>
       ) : inProgress !== null && inProgressExercise ? (
         <View style={styles.footer}>
-          <Button
-            label={`Continuar: ${inProgressExercise.exerciseName}`}
-            icon="play"
-            variant="primary"
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Continuar: ${inProgressExercise.exerciseName}`}
             onPress={() => open(inProgress)}
-          />
+            style={({ pressed }) => [styles.continue, pressed && styles.continuePressed]}
+          >
+            <Icon name="play" size={18} color={colors.onAccent} />
+            <View style={styles.continueText}>
+              <AppText variant="label" color={colors.onAccent} style={styles.continueCaption}>
+                Continuar
+              </AppText>
+              <AppText variant="heading" color={colors.onAccent} numberOfLines={1}>
+                {inProgressExercise.exerciseName}
+              </AppText>
+            </View>
+          </Pressable>
         </View>
       ) : null}
 
@@ -423,7 +440,6 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface1,
       gap: spacing.sm,
     },
-    place: { flexDirection: 'row' },
     facts: { flexDirection: 'row', gap: 6 },
     fact: {
       flex: 1,
@@ -435,8 +451,9 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface0,
       gap: 2,
     },
-    factHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    factValue: { fontSize: 16, lineHeight: 20 },
+    factWide: { flex: 4 / 3 },
+    factValueRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    factValue: { flexShrink: 1, fontSize: 16, lineHeight: 20 },
     list: { flex: 1 },
     listContent: { paddingBottom: spacing.lg },
     add: { marginTop: spacing.lg, alignItems: 'flex-start' },
@@ -454,4 +471,18 @@ const createStyles = (colors: ColorPalette) =>
     },
     addFootPressed: { opacity: 0.8 },
     footer: { paddingTop: spacing.md },
+    listLabel: { marginTop: spacing.md, fontSize: 12, lineHeight: 17, letterSpacing: 0.6 },
+    // "Continuar" small over the exercise's name, the ▷ before them (mockup 168 · Option 2).
+    continue: {
+      minHeight: 58,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingHorizontal: 18,
+      borderRadius: radius.lg,
+      backgroundColor: colors.accentFill,
+    },
+    continuePressed: { opacity: 0.8 },
+    continueText: { flex: 1, minWidth: 0 },
+    continueCaption: { fontSize: 12, lineHeight: 16, opacity: 0.8 },
   });

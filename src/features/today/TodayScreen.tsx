@@ -53,6 +53,16 @@ function closestNext(
   return closest;
 }
 
+/**
+ * The routines by their next planned day, the closest first (validation point A7). Two routines of
+ * the same day keep the order of the routine list, and one with no known day goes last.
+ */
+function byNextDate(options: StartOption[], nextDates: Record<string, string>): StartOption[] {
+  // A `yyyy-mm-dd` date sorts as text; the sort is stable, so ties stay as they came.
+  const dateOf = (option: StartOption) => nextDates[option.routineId] ?? '9999-12-31';
+  return [...options].sort((one, other) => dateOf(one).localeCompare(dateOf(other)));
+}
+
 export default function TodayScreen() {
   const colors = useColors();
   const router = useRouter();
@@ -116,7 +126,10 @@ export default function TodayScreen() {
         onStart={dayOpen ? () => startRoutine(option.routineId) : undefined}
       />
     ));
-  const others = planned ? options.filter((item) => item.routineId !== planned.routineId) : options;
+  const others = byNextDate(
+    planned ? options.filter((item) => item.routineId !== planned.routineId) : options,
+    nextDates,
+  );
 
   const openIncomplete = () =>
     router.push(

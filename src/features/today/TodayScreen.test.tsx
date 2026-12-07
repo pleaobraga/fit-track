@@ -655,6 +655,65 @@ describe('TodayScreen with the planning', () => {
     expect(row.queryByTestId('next-day')).not.toBeOnTheScreen();
   });
 
+  describe('the order of the other routines (validation point A7)', () => {
+    const rowIds = () =>
+      screen.getAllByTestId(/^start-row-/).map((row) => String(row.props.testID).slice(10));
+
+    it('lists them by their next planned day, the closest first, not in the order of the routine list', async () => {
+      const db = seededDb();
+      const { b, c } = saveWeek(db);
+      // Last in the routine list, first by day: Tuesday, the day after "today".
+      const shoulders = saveTestRoutine(db, {
+        name: 'Ombros',
+        recurrence: { type: 'weekdays', weekdays: [2] },
+        variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      await renderWithProviders(<TodayScreen />, { db });
+
+      expect(rowIds()).toEqual([shoulders, b, c]);
+    });
+
+    it('keeps the order of the routine list on the same day and leaves a routine with no known day last', async () => {
+      const db = seededDb();
+      // First in the routine list, but with no planned day within the days that are looked at.
+      const arms = saveTestRoutine(db, {
+        name: 'Braços',
+        recurrence: { type: 'weekdays', weekdays: [2] },
+        startDate: '2027-06-07',
+        variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      const { b, c } = saveWeek(db);
+      // On Wednesdays, like "Ficha B", and after it in the routine list.
+      const back = saveTestRoutine(db, {
+        name: 'Costas',
+        recurrence: { type: 'weekdays', weekdays: [3] },
+        variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      await renderWithProviders(<TodayScreen />, { db });
+
+      expect(rowIds()).toEqual([b, back, c, arms]);
+    });
+
+    it('orders the list of a day with no planned routine the same way', async () => {
+      const db = seededDb();
+      // "Abdômen" on Fridays and "Ficha B" on Wednesdays: nothing on the Monday of the test.
+      const abs = saveTestRoutine(db, {
+        name: 'Abdômen',
+        recurrence: { type: 'weekdays', weekdays: [5] },
+        variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      const b = saveTestRoutine(db, {
+        name: 'Ficha B',
+        recurrence: { type: 'weekdays', weekdays: [3] },
+        variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+      });
+      await renderWithProviders(<TodayScreen />, { db });
+
+      expect(screen.getByText('Fichas')).toBeOnTheScreen();
+      expect(rowIds()).toEqual([b, abs]);
+    });
+  });
+
   it('starts the planned routine from "Começar treino"', async () => {
     const db = seededDb();
     const { a } = saveWeek(db);

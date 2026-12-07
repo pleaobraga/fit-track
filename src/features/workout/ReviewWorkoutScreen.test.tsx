@@ -200,7 +200,9 @@ describe('ReviewWorkoutScreen', () => {
     expect(screen.getByText('Qual ficha você vai fazer?')).toBeOnTheScreen();
     const current = screen.getByRole('radio', { name: /Ficha A/ });
     expect(current).toBeChecked();
-    expect(within(current).getByText(/variação A1$/)).toBeOnTheScreen();
+    // The variation is a tag beside the routine name (mockup 140, C4), never written out.
+    expect(within(current).getByText('A1')).toBeOnTheScreen();
+    expect(within(current).queryByText(/variação/)).not.toBeOnTheScreen();
     const other = screen.getByRole('radio', { name: /Ficha C/ });
     expect(other).not.toBeChecked();
     expect(within(other).queryByText(/variação/)).not.toBeOnTheScreen();
@@ -268,15 +270,19 @@ describe('ReviewWorkoutScreen', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
 
       const sheet = (name: RegExp) => screen.getByRole('radio', { name });
-      expect(
-        within(sheet(/Ficha A/)).getByText('programada para hoje, variação A1'),
-      ).toBeOnTheScreen();
-      expect(
-        within(sheet(/Ficha B/)).getByText('programada para amanhã, variação B1'),
-      ).toBeOnTheScreen();
+      // The line under the name says the day alone; the variation is the tag beside the name.
+      expect(within(sheet(/Ficha A/)).getByText('programada para hoje')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha A/)).getByText('A1')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha B/)).getByText('programada para amanhã')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha B/)).getByText('B1')).toBeOnTheScreen();
       expect(within(sheet(/Ficha C/)).getByText('programada para quinta')).toBeOnTheScreen();
-      // No known day: only the variation, as before.
-      expect(within(sheet(/Ficha D/)).getByText('variação D1')).toBeOnTheScreen();
+      // No known day: the name and its tag, with no line under them.
+      expect(within(sheet(/Ficha D/)).getByText('D1')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha D/)).queryByText(/programada/)).not.toBeOnTheScreen();
+      expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
+      // A name that leaves no room sends the tag to the line below.
+      const title = screen.getByTestId(`switch-title-${routineId}`);
+      expect(StyleSheet.flatten(title.props.style).flexWrap).toBe('wrap');
     } finally {
       jest.useRealTimers();
     }
@@ -369,7 +375,7 @@ describe('ReviewWorkoutScreen', () => {
     expect(screen.getByRole('button', { name: /B2/ })).not.toBeSelected();
   });
 
-  it('says the name in the routine sheet: "programada para hoje, Foco peito"', async () => {
+  it('tags the routine of the sheet with the name of its variation: "Foco peito"', async () => {
     // Monday, 30/11/2026. Only the clock is faked: timers and microtasks stay real.
     jest.useFakeTimers({
       now: new Date(2026, 10, 30, 18, 52),
@@ -426,16 +432,17 @@ describe('ReviewWorkoutScreen', () => {
 
       const sheet = (name: RegExp) => screen.getByRole('radio', { name });
       // The day is the planner's (one workout a day); what matters here is the name after it.
-      expect(within(sheet(/Ficha E/)).getByText(/^programada para .+, Costas$/)).toBeOnTheScreen();
+      expect(within(sheet(/Ficha E/)).getByText(/^programada para [^,]+$/)).toBeOnTheScreen();
+      expect(within(sheet(/Ficha E/)).getByText('Costas')).toBeOnTheScreen();
       expect(within(sheet(/Ficha F/)).getByText(/^programada para [^,]+$/)).toBeOnTheScreen();
-      expect(
-        within(sheet(/Ficha A/)).getByText('programada para hoje, Foco peito'),
-      ).toBeOnTheScreen();
-      expect(
-        within(sheet(/Ficha B/)).getByText('programada para amanhã, variação B1'),
-      ).toBeOnTheScreen();
-      // No known day: only the name, with no "variação".
+      expect(within(sheet(/Ficha F/)).getAllByText(/./)).toHaveLength(2);
+      expect(within(sheet(/Ficha A/)).getByText('programada para hoje')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha A/)).getByText('Foco peito')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha B/)).getByText('programada para amanhã')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha B/)).getByText('B1')).toBeOnTheScreen();
+      // No known day: the name and its tag.
       expect(within(sheet(/Ficha D/)).getByText('Pernas')).toBeOnTheScreen();
+      expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
     }

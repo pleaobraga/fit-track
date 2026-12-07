@@ -3,6 +3,7 @@ import { formatLoad } from '@/domain/load';
 import { workLoadGrams, type LoadType } from '@/domain/loadType';
 import { formatSetTime, spokenSetTime, type Measure } from '@/domain/measure';
 import { formatWork, setWork } from '@/domain/analysis/work';
+import type { TitleParts } from '@/domain/workouts/titles';
 import type { SetKind } from '@/domain/workouts/types';
 
 import type { Period } from './period';
@@ -28,6 +29,8 @@ export type ExerciseSession = {
   date: string; // yyyy-mm-dd
   startedAt: number;
   title: string; // workoutTitle: "Ficha A, Foco peito"
+  /** The same title in two parts, for the screens that draw the variation as a tag. */
+  titleParts: TitleParts;
   /** The workout's place; null for "sem local". */
   placeId: string | null;
   /** The place's name now; null for "sem local". */
@@ -43,6 +46,7 @@ export type EvolutionPoint = {
   workoutId: string;
   date: string;
   title: string;
+  titleParts: TitleParts; // copied from its session
   placeName: string | null; // copied from its session
   position: number;
   maxValue: number; // reps: heaviest load in grams; time: longest set in seconds
@@ -138,6 +142,7 @@ export function evolutionPoints(
       workoutId: session.workoutId,
       date: session.date,
       title: session.title,
+      titleParts: session.titleParts,
       placeName: session.placeName,
       position: session.position,
       workSets,

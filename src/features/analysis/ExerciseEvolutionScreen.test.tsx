@@ -357,7 +357,10 @@ describe('ExerciseEvolutionScreen', () => {
     const latest = within(screen.getByTestId(`evolution-row-${nov26}`));
     expect(latest.getByText('1º')).toBeOnTheScreen();
     expect(latest.getByText('26/11')).toBeOnTheScreen();
-    expect(latest.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    // The variation is a tag beside the routine name (mockup 140, C3), never after a comma.
+    expect(latest.getByText('Ficha A')).toBeOnTheScreen();
+    expect(latest.getByText('Foco peito')).toBeOnTheScreen();
+    expect(latest.queryByText('Ficha A, Foco peito')).not.toBeOnTheScreen();
     expect(latest.getByText('mudou de 3º para 1º')).toBeOnTheScreen();
     // The warm-up is not a work set.
     expect(latest.getByText('70 × 10, 75 × 8')).toBeOnTheScreen();
@@ -1214,7 +1217,8 @@ describe('ExerciseEvolutionScreen by place', () => {
     expect(rowIds()).toEqual([nov26, nov18]);
     for (const id of [nov26, nov18]) {
       const row = within(screen.getByTestId(`evolution-row-${id}`));
-      expect(row.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+      expect(row.getByText('Ficha A')).toBeOnTheScreen();
+      expect(row.getByText('Foco peito')).toBeOnTheScreen();
       expect(row.queryByText(/Smart Fit Centro/)).not.toBeOnTheScreen();
       expect(row.queryByText('sem local')).not.toBeOnTheScreen();
       expect(screen.getByTestId(`evolution-row-${id}`)).not.toHaveAccessibleName(
@@ -1226,7 +1230,7 @@ describe('ExerciseEvolutionScreen by place', () => {
 
     expect(rowIds()).toEqual([nov10]);
     const row = within(screen.getByTestId(`evolution-row-${nov10}`));
-    expect(row.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(row.getByText('Ficha A')).toBeOnTheScreen();
     expect(row.queryByText('sem local')).not.toBeOnTheScreen();
   });
 
@@ -1241,21 +1245,25 @@ describe('ExerciseEvolutionScreen by place', () => {
     await fireEvent.press(strip().getByRole('button', { name: 'Todos' }));
 
     const placed = within(screen.getByTestId(`evolution-row-${nov18}`));
-    expect(placed.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(placed.getByText('Ficha A')).toBeOnTheScreen();
     const place = placed.getByText('Smart Fit Centro');
     expect(place).toHaveProp('numberOfLines', 1);
-    expect(placed.getByText('Ficha A, Foco peito')).toHaveProp('numberOfLines', 1);
+    expect(placed.getByText('Ficha A')).toHaveProp('numberOfLines', 1);
+    // The tag goes to the line below when the name leaves no room for it.
+    const title = screen.getByTestId(`evolution-title-${nov18}`);
+    expect(StyleSheet.flatten(title.props.style).flexWrap).toBe('wrap');
     expect(screen.getByTestId(`evolution-row-${nov18}`)).toHaveAccessibleName(/Smart Fit Centro/);
     // The title and the place are two lines of the same column, in this order.
     const texts = within(screen.getByTestId(`evolution-text-${nov18}`)).getAllByText(/./);
     expect(texts.map((text) => text.props.children)).toEqual([
       '18/11',
-      'Ficha A, Foco peito',
+      'Ficha A',
+      'Foco peito',
       'Smart Fit Centro',
     ]);
 
     const without = within(screen.getByTestId(`evolution-row-${nov10}`));
-    expect(without.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(without.getByText('Ficha A')).toBeOnTheScreen();
     expect(without.getByText('sem local')).toHaveProp('numberOfLines', 1);
   });
 

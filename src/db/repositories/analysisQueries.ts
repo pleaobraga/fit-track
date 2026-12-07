@@ -18,7 +18,7 @@ import { workoutBreakdown, type WorkoutBreakdown } from '@/domain/analysis/worko
 import type { WeekWorkSet } from '@/domain/analysis/weekVolume';
 import type { LoadType } from '@/domain/loadType';
 import { isPastEntry } from '@/domain/workouts/pastEntry';
-import { workoutTitle } from '@/domain/workouts/titles';
+import { workoutTitle, workoutTitleParts } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 
 import { exercises, muscleGroups, workoutExercises, workouts, workoutSets } from '../schema';
@@ -190,6 +190,7 @@ export function listExerciseSessions(db: Db, exerciseId: string): ExerciseSessio
       date: workout.date,
       startedAt: workout.startedAt,
       title: workoutTitle(workout),
+      titleParts: workoutTitleParts(workout),
       placeId: workout.placeId,
       placeName: workout.placeId === null ? null : (names.get(workout.placeId) ?? null),
       routineName: workout.routineName,

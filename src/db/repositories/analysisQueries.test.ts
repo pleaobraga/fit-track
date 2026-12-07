@@ -423,6 +423,7 @@ describe('listExerciseSessions', () => {
       date: '2026-11-24',
       startedAt: at(24).getTime(),
       title: 'Ficha A, variação A1',
+      titleParts: { name: 'Ficha A', variation: 'A1' },
       routineName: 'Ficha A',
       variationLabel: 'A1',
       placeId: null,

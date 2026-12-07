@@ -4,13 +4,13 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { todayIsoDate } from '@/domain/dates';
 import { relativeDayLabel } from '@/domain/planning/calendar';
-import { hasCustomVariationName, variationMention } from '@/domain/workouts/titles';
 import type { StartOption } from '@/db/repositories/workoutQueries';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 import { ToastLayer } from '@/ui/toast/ToastProvider';
 
 type Props = {
@@ -24,19 +24,12 @@ type Props = {
 };
 
 /**
- * What the row says under the routine name: "programada para terça, variação B1" or
- * "programada para hoje, Foco peito", without the variation for a routine that has only one (unless
- * the user named it) and without the day when none is known.
+ * What the row says under the routine name: "programada para terça", or nothing when no day is
+ * known. The variation is not here: it is the tag beside the name (mockup 140, C4).
  */
-function optionDetail(option: StartOption, nextDate: string | undefined): string | null {
-  const parts: string[] = [];
-  if (nextDate !== undefined) {
-    parts.push(`programada para ${relativeDayLabel(nextDate, todayIsoDate())}`);
-  }
-  if (option.variationCount > 1 || hasCustomVariationName(option)) {
-    parts.push(variationMention(option));
-  }
-  return parts.length > 0 ? parts.join(', ') : null;
+function optionDetail(nextDate: string | undefined): string | null {
+  if (nextDate === undefined) return null;
+  return `programada para ${relativeDayLabel(nextDate, todayIsoDate())}`;
 }
 
 /** "Qual ficha você vai fazer?": one row per routine that can be started, the current one marked. */
@@ -73,7 +66,7 @@ export function RoutineSwitchSheet({
         <View accessibilityRole="radiogroup">
           {options.map((option) => {
             const selected = option.routineId === currentRoutineId;
-            const detail = optionDetail(option, nextDates[option.routineId]);
+            const detail = optionDetail(nextDates[option.routineId]);
             return (
               <Pressable
                 key={option.routineId}
@@ -86,9 +79,13 @@ export function RoutineSwitchSheet({
                   <Icon name="routines" size={20} color={colors.textSecondary} />
                 </View>
                 <View style={styles.text}>
-                  <AppText variant="heading" numberOfLines={1}>
-                    {option.routineName}
-                  </AppText>
+                  <RoutineTitle
+                    testID={`switch-title-${option.routineId}`}
+                    parts={option.titleParts}
+                    variant="heading"
+                    numberOfLines={1}
+                    tagWraps
+                  />
                   {detail ? (
                     <AppText variant="caption" color={colors.textMuted}>
                       {detail}

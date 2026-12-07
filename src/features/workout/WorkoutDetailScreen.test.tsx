@@ -1,5 +1,6 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
 import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
@@ -284,6 +285,19 @@ describe('WorkoutDetailScreen', () => {
     expect(getWorkout(db, id)?.status).toBe('completed');
     expect(screen.getByText('Treino marcado como concluído')).toBeOnTheScreen();
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('titles the ••• menu with the routine name and the variation as a tag (mockup 140, C2)', async () => {
+    await renderDetail(completedWorkout);
+
+    await press('Mais opções');
+
+    const title = screen.getByTestId('workout-menu-title');
+    expect(within(title).getByText('Ficha A')).toBeOnTheScreen();
+    expect(within(title).getByText('A2')).toBeOnTheScreen();
+    expect(screen.queryByText('Ficha A2')).not.toBeOnTheScreen();
+    // The tag goes to the line below when the name leaves no room for it.
+    expect(StyleSheet.flatten(title.props.style).flexWrap).toBe('wrap');
   });
 
   it('deletes the workout from the ••• menu only after the confirmation', async () => {

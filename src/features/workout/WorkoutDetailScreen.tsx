@@ -13,7 +13,7 @@ import { getActiveWorkout } from '@/db/repositories/workouts';
 import { formatDayMonth, formatTimeRange, weekdayName } from '@/domain/dates';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { workoutShortTitle, workoutTitleParts } from '@/domain/workouts/titles';
+import { workoutTitleParts } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import type { Db } from '@/db/types';
 import { reportError } from '@/errors/reportError';
@@ -310,7 +310,16 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
 
       <OptionSheet
         visible={menuOpen}
-        title={workoutShortTitle(workout)}
+        // The same name and tag as the card behind the sheet (mockup 140, C2).
+        title={
+          <RoutineTitle
+            testID="workout-menu-title"
+            parts={workoutTitleParts(workout)}
+            variant="heading"
+            numberOfLines={2}
+            tagWraps
+          />
+        }
         options={MENU_OPTIONS}
         closeLabel="Fechar"
         onSelect={chooseMenu}

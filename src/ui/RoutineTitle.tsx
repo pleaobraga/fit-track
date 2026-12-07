@@ -10,10 +10,18 @@ import { AppText } from './AppText';
 type Props = {
   /** The routine name and its variation ("Ficha A" + "A1", "Ficha A" + "Inferiores", "Ficha C"). */
   parts: TitleParts;
-  /** Typography variant for the routine name. Defaults to "title". */
-  variant?: 'title' | 'heading' | 'body';
+  /** Typography variant for the routine name. Defaults to "title"; "caption" is for a line of a list. */
+  variant?: 'title' | 'heading' | 'body' | 'caption';
+  /** Colour of the routine name; the tag keeps the accent. */
+  color?: string;
   /** Maximum lines for the routine name text. */
   numberOfLines?: number;
+  /**
+   * The tag goes to the line below when the name leaves no room for it, also with a one-line name
+   * (mockup 140). Left out, a one-line name is cut to keep the tag on its line.
+   */
+  tagWraps?: boolean;
+  testID?: string;
   textStyle?: StyleProp<TextStyle>;
   style?: StyleProp<ViewStyle>;
 };
@@ -22,17 +30,36 @@ type Props = {
  * Displays a routine name with its variation as a compact accent tag instead of a comma
  * (e.g. "Ficha A" + [A1] or "Ficha A" + [Inferiores]), matching mockup 109 across the whole app.
  */
-export function RoutineTitle({ parts, variant = 'title', numberOfLines, textStyle, style }: Props) {
+export function RoutineTitle({
+  parts,
+  variant = 'title',
+  color,
+  numberOfLines,
+  tagWraps = false,
+  textStyle,
+  style,
+  testID,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { name, variation } = parts;
-  const singleLine = numberOfLines === 1;
+  const oneLineName = numberOfLines === 1;
+  const singleLine = oneLineName && !tagWraps;
   return (
-    <View style={[singleLine ? styles.singleRow : styles.wrapRow, style]}>
+    <View
+      testID={testID}
+      style={[
+        singleLine ? styles.singleRow : styles.wrapRow,
+        tagWraps && styles.wrapRowCompact,
+        style,
+      ]}
+    >
       <AppText
         variant={variant}
+        color={color}
         numberOfLines={numberOfLines}
-        style={[singleLine && styles.shrinkName, textStyle]}
+        // Alone on its line, a one-line name longer than the row is cut instead of running out.
+        style={[oneLineName && styles.shrinkName, textStyle]}
       >
         {name}
       </AppText>
@@ -56,6 +83,8 @@ const createStyles = (colors: ColorPalette) =>
       columnGap: spacing.sm,
       rowGap: 4,
     },
+    // The gap of the one-line row, for the titles that are not the big one of a screen.
+    wrapRowCompact: { columnGap: 6, rowGap: 2 },
     singleRow: {
       flexDirection: 'row',
       alignItems: 'center',

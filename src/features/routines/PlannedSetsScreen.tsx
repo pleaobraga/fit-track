@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { SetDraft } from '@/domain/routines/types';
-import { workoutTitle } from '@/domain/workouts/titles';
+import { workoutTitleParts } from '@/domain/workouts/titles';
 import { useDb } from '@/db/DbProvider';
 import { setExerciseLoadType, setExerciseMeasure } from '@/db/repositories/exercises';
 import type { LoadType } from '@/domain/loadType';
@@ -18,6 +18,7 @@ import { Icon } from '@/ui/Icon';
 import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
 import { OptionSheet, type Option } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 import { Tag } from '@/ui/Tag';
 import { TopBar } from '@/ui/TopBar';
 
@@ -95,15 +96,25 @@ export default function PlannedSetsScreen() {
   if (exercise === undefined || index === null) return null;
 
   const total = draft.variations.length;
+  // The routine with its variation as a tag, which goes under a name that leaves it no room
+  // (mockup 140, C1).
   const title =
-    draft.name.trim() === ''
-      ? 'Nova ficha'
-      : workoutTitle({
+    draft.name.trim() === '' ? (
+      'Nova ficha'
+    ) : (
+      <RoutineTitle
+        testID="planned-sets-title"
+        parts={workoutTitleParts({
           routineName: draft.name,
           variationIndex: selectedVariation,
           variationLabel: draftVariationLabels(draft)[selectedVariation] ?? '',
           variationCount: total,
-        });
+        })}
+        variant="heading"
+        numberOfLines={1}
+        tagWraps
+      />
+    );
   const labels = setLabels(exercise.sets);
   const measure = exercise.measure ?? 'reps';
   const loadType = exercise.loadType ?? 'total';

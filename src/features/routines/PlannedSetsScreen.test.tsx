@@ -1,6 +1,7 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { eq, sql } from 'drizzle-orm';
 import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { listExercises, saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
 import { getRoutineDraft } from '@/db/repositories/routines';
@@ -532,7 +533,11 @@ describe('PlannedSetsScreen', () => {
     const db = seededDb();
     await renderPlannedSets(db, '1');
 
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    // The variation is a tag beside the routine name (mockup 140, C1), never written out.
+    const title = within(screen.getByTestId('planned-sets-title'));
+    expect(title.getByText('Ficha A')).toBeOnTheScreen();
+    expect(title.getByText('A1')).toBeOnTheScreen();
+    expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
     expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
     expect(screen.getByText('Costas')).toBeOnTheScreen();
     expect(
@@ -542,7 +547,7 @@ describe('PlannedSetsScreen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('titles the planned sets with the name: "Ficha A, Foco peito"', async () => {
+  it('titles the planned sets with the name of the variation in the tag: "Ficha A" + "Foco peito"', async () => {
     const db = seededDb();
     const base = routineDraft(db);
     const [a1, a2] = base.variations;
@@ -550,11 +555,22 @@ describe('PlannedSetsScreen', () => {
     const id = saveTestRoutine(db, { variations: [{ ...a1, name: 'Foco peito' }, a2] });
     await renderPlannedSets(db, '0', { routineId: id });
 
-    expect(screen.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    const title = within(screen.getByTestId('planned-sets-title'));
+    expect(title.getByText('Ficha A')).toBeOnTheScreen();
+    expect(title.getByText('Foco peito')).toBeOnTheScreen();
     expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
   });
 
-  it('keeps "variação" for an unnamed variation of a routine that has named ones', async () => {
+  it('sends the tag to the line below when the routine name leaves no room for it', async () => {
+    const db = seededDb();
+    await renderPlannedSets(db, '0');
+
+    const title = screen.getByTestId('planned-sets-title');
+    expect(StyleSheet.flatten(title.props.style).flexWrap).toBe('wrap');
+    expect(within(title).getByText('Ficha A')).toHaveProp('numberOfLines', 1);
+  });
+
+  it('tags an unnamed variation of a routine that has named ones with its automatic label', async () => {
     const db = seededDb();
     const base = routineDraft(db);
     const [a1, a2] = base.variations;
@@ -564,17 +580,20 @@ describe('PlannedSetsScreen', () => {
 
     await act(async () => editor.selectVariation(1));
 
-    expect(screen.getByText('Ficha A, variação A2')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('planned-sets-title')).getByText('A2')).toBeOnTheScreen();
+    expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
   });
 
   it('follows the name typed in the editor', async () => {
     const db = seededDb();
     await renderPlannedSets(db, '0');
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    const title = within(screen.getByTestId('planned-sets-title'));
+    expect(title.getByText('A1')).toBeOnTheScreen();
 
     await act(async () => editor.setVariationName(0, 'Foco peito'));
 
-    expect(screen.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(title.getByText('Foco peito')).toBeOnTheScreen();
+    expect(title.queryByText('A1')).not.toBeOnTheScreen();
   });
 
   it('titles the planned sets with the routine name and the name given to its only variation', async () => {
@@ -585,7 +604,9 @@ describe('PlannedSetsScreen', () => {
     });
     await renderPlannedSets(db, '0', { routineId: id });
 
-    expect(screen.getByText('Ficha C, Tudo')).toBeOnTheScreen();
+    const title = within(screen.getByTestId('planned-sets-title'));
+    expect(title.getByText('Ficha C')).toBeOnTheScreen();
+    expect(title.getByText('Tudo')).toBeOnTheScreen();
   });
 
   it('titles the planned sets with the routine name alone when its only variation has no name', async () => {

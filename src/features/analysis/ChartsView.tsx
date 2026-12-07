@@ -35,6 +35,7 @@ import { placeLabel } from '@/domain/places';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { BarChart } from './charts/BarChart';
 import { LineChart } from './charts/LineChart';
@@ -274,9 +275,15 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
         <AppText variant="body" style={styles.rowDate}>
           {formatIsoDayMonth(point.date)}
         </AppText>
-        <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
-          {point.title}
-        </AppText>
+        {/* The variation is a tag, which goes under a name that leaves it no room (mockup 140, C3). */}
+        <RoutineTitle
+          testID={`evolution-title-${point.workoutId}`}
+          parts={point.titleParts}
+          variant="caption"
+          color={colors.textMuted}
+          numberOfLines={1}
+          tagWraps
+        />
         {showPlace ? (
           <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
             {placeLabel(point.placeName)}

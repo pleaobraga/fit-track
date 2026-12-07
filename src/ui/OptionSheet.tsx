@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, type ReactElement } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
@@ -27,7 +27,8 @@ export type Option<T extends string | number = number> = {
 
 type Props<T extends string | number> = {
   visible: boolean;
-  title: string;
+  /** The text of the title, or what stands for it: a routine name with its tag (`RoutineTitle`). */
+  title: string | ReactElement;
   /** A line under the title, in small muted type. */
   subtitle?: string;
   options: Option<T>[];
@@ -75,9 +76,13 @@ export function OptionSheet<T extends string | number>({
         style={styles.backdrop}
       />
       <View style={[styles.sheet, { paddingBottom: spacing.xl + bottomInset }]}>
-        <AppText variant="heading" style={subtitle ? styles.titleWithSubtitle : styles.title}>
-          {title}
-        </AppText>
+        {typeof title === 'string' ? (
+          <AppText variant="heading" style={subtitle ? styles.titleWithSubtitle : styles.title}>
+            {title}
+          </AppText>
+        ) : (
+          <View style={subtitle ? styles.titleWithSubtitle : styles.title}>{title}</View>
+        )}
         {subtitle ? (
           <AppText variant="caption" color={colors.textMuted} style={styles.subtitle}>
             {subtitle}

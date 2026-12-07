@@ -32,21 +32,16 @@ export function RoutineForm({ nameError, onChangeName }: Props) {
   };
   return (
     <View style={styles.form}>
-      <View style={styles.card}>
-        <View style={styles.pair}>
-          <View style={styles.half}>
-            <TextField
-              label="Nome"
-              value={draft.name}
-              placeholder="Nome da ficha"
-              error={nameError}
-              onChangeText={onChangeName}
-            />
-          </View>
-          <View style={styles.half}>
-            <RestField value={draft.restSeconds} onChange={editor.setRestSeconds} />
-          </View>
-        </View>
+      {/* One full line each (mockup 153), so a long name is not cut. */}
+      <View testID="routine-name-rest" style={styles.card}>
+        <TextField
+          label="Nome"
+          value={draft.name}
+          placeholder="Nome da ficha"
+          error={nameError}
+          onChangeText={onChangeName}
+        />
+        <RestField value={draft.restSeconds} onChange={editor.setRestSeconds} />
       </View>
 
       <View style={styles.card}>
@@ -81,6 +76,4 @@ const createStyles = (colors: ColorPalette) =>
       borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
-    pair: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-    half: { flex: 1 },
   });

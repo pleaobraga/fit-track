@@ -134,6 +134,11 @@ export default function RoutineEditorScreen() {
   const exercises = draft.variations[selectedVariation]?.exercises ?? [];
   const total = draft.variations.length;
   const typedName = draft.variations[selectedVariation]?.name;
+  const variationLabel = draftVariationLabels(draft)[selectedVariation];
+  const listTitle =
+    editor.variationsOn && variationLabel
+      ? `EXERCÍCIOS DA VARIAÇÃO ${variationLabel.toUpperCase()}`
+      : 'EXERCÍCIOS';
 
   const tabOptions: { value: EditorTab; label: string }[] = [
     { value: 'details', label: 'Detalhes' },
@@ -202,6 +207,7 @@ export default function RoutineEditorScreen() {
         <EditorExerciseList
           listRef={listRef}
           header={variationHeader}
+          title={listTitle}
           exercises={exercises}
           onOpen={(index) => router.push(`/routines/${idSegment}/exercise/${index}`)}
           onMove={editor.moveExercise}

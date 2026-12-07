@@ -110,9 +110,9 @@ export default function ExercisePickerScreen() {
         onBack={() => router.back()}
         right={
           mode === 'multiple' && checked.length > 0 ? (
-            <View style={styles.countBadge}>
+            <View testID="picker-count" style={styles.countBadge}>
               <AppText variant="caption" color={colors.accent} style={styles.countText}>
-                {`${checked.length} sel.`}
+                {`${checked.length} selec.`}
               </AppText>
             </View>
           ) : undefined
@@ -187,8 +187,7 @@ const createStyles = (colors: ColorPalette) =>
       paddingVertical: 4,
       borderRadius: radius.full,
       backgroundColor: colors.accentTile,
-      borderWidth: 1,
-      borderColor: colors.accent,
+      borderWidth: 0,
     },
     countText: { fontWeight: '600' },
     empty: { alignItems: 'center', marginTop: 70 },

@@ -73,6 +73,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     active: { borderColor: colors.accent },
     placeholder: { letterSpacing: 2 },
-    pressed: { backgroundColor: colors.surface0 },
+    // Lights up under the finger like the other rows (H4).
+    pressed: { backgroundColor: colors.surface2 },
     value: { flex: 1 },
   });

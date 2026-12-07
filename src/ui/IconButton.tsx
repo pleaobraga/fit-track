@@ -11,6 +11,7 @@ type Props = {
   accessibilityLabel: string;
 };
 
+/** A square header button, bordered like `TopBarIconButton` of the workout screens (mockup 159). */
 export function IconButton({ icon, onPress, accessibilityLabel }: Props) {
   const styles = useThemedStyles(createStyles);
   return (
@@ -20,7 +21,7 @@ export function IconButton({ icon, onPress, accessibilityLabel }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.base, pressed && styles.pressed]}
     >
-      <Icon name={icon} />
+      <Icon name={icon} testID={`header-icon-${icon}`} />
     </Pressable>
   );
 }
@@ -30,7 +31,9 @@ const createStyles = (colors: ColorPalette) =>
     base: {
       width: 44,
       height: 44,
-      borderRadius: radius.lg,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line2,
       backgroundColor: colors.surface1,
       alignItems: 'center',
       justifyContent: 'center',

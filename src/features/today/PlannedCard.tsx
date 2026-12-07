@@ -95,7 +95,8 @@ export function PlannedCard({ entry, onStart, onAbsence, headerLabel }: Props) {
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     card: {
-      marginTop: spacing.md,
+      // 8 dp under the date in every state of the day (mockup 150, D11).
+      marginTop: spacing.sm,
       borderRadius: radius.xl,
       borderWidth: 1,
       borderColor: colors.line1,

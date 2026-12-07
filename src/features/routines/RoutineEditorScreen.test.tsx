@@ -156,6 +156,25 @@ describe('RoutineEditorScreen: fields', () => {
     expectWarning('Nada mudou');
   });
 
+  it('puts − , + and the number of rest days in a recessed well (mockup 153)', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 3 } }));
+
+    const well = screen.getByTestId('rest-days-well');
+    expect(well).toHaveStyle({ backgroundColor: colors.surface0, borderColor: colors.line1 });
+    expect(within(well).getByText('3 dias de descanso')).toBeOnTheScreen();
+  });
+
+  it('gives "Nome" and "Descanso entre séries" a full line each (mockup 153)', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    const card = screen.getByTestId('routine-name-rest');
+    expect(card).not.toHaveStyle({ flexDirection: 'row' });
+    expect(within(card).getByLabelText('Nome')).toBeOnTheScreen();
+    expect(within(card).getByLabelText('Descanso entre séries')).toBeOnTheScreen();
+  });
+
   it('keeps the number of rest days when switching to weekdays and back', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 1 } }));
@@ -1265,6 +1284,19 @@ describe('RoutineEditorScreen: variation switch', () => {
     expect(screen.queryByLabelText('Nome desta variação')).not.toBeOnTheScreen();
     expect(screen.queryByText('Variações e exercícios')).not.toBeOnTheScreen();
     expect(screen.queryByText('Variações de ficha')).not.toBeOnTheScreen();
+    expect(screen.getByText('EXERCÍCIOS')).toBeOnTheScreen();
+  });
+
+  it('labels the exercises with the selected variation (mockup 152 · Option 2)', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
+
+    expect(screen.getByText('EXERCÍCIOS DA VARIAÇÃO A1')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
+
+    expect(screen.getByText('EXERCÍCIOS DA VARIAÇÃO A2')).toBeOnTheScreen();
   });
 
   it('shows "Variações de ficha", the tab and the name field once the switch is on, and saving changes nothing', async () => {

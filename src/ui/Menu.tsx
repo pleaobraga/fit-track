@@ -47,7 +47,7 @@ export function Menu({ items }: Props) {
   return (
     <>
       <View ref={triggerRef} collapsable={false}>
-        <IconButton icon="more" onPress={openMenu} accessibilityLabel="Mais opções" />
+        <IconButton icon="more-horizontal" onPress={openMenu} accessibilityLabel="Mais opções" />
       </View>
       <Modal
         visible={open}

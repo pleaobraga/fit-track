@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ArchivedLink } from '@/ui/ArchivedLink';
 import { HeaderButton } from '@/ui/HeaderButton';
-import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { SearchField } from '@/ui/SearchField';
 
@@ -59,19 +59,13 @@ export default function ExerciseListScreen() {
         }
         ListFooterComponent={
           archived.length > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/exercises/archived')}
-              style={({ pressed }) => [styles.archivedLink, pressed && styles.archivedPressed]}
-            >
-              <View style={styles.archivedLeft}>
-                <Icon name="archive" size={16} color={colors.textMuted} />
-                <AppText variant="label" color={colors.textSecondary}>
-                  {`Exercícios arquivados (${archived.length})`}
-                </AppText>
-              </View>
-              <Icon name="chevron-right" size={17} color={colors.textMuted} />
-            </Pressable>
+            <View style={styles.archived}>
+              <ArchivedLink
+                label="Exercícios arquivados"
+                count={archived.length}
+                onPress={() => router.push('/exercises/archived')}
+              />
+            </View>
           ) : undefined
         }
       />
@@ -92,18 +86,5 @@ const createStyles = (colors: ColorPalette) =>
     title: { flex: 1 },
     listContent: { paddingTop: spacing.xs, paddingBottom: spacing.xl },
     empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
-    archivedLink: {
-      minHeight: 48,
-      marginTop: spacing.md,
-      paddingHorizontal: spacing.md,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: colors.line1,
-      backgroundColor: colors.surface0,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    archivedPressed: { backgroundColor: colors.surface1 },
-    archivedLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    archived: { marginTop: spacing.md },
   });

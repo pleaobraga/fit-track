@@ -190,7 +190,7 @@ describe('ExerciseListScreen', () => {
     archiveExercise(db, idOf(db, 'Barra fixa'));
     await renderWithProviders(<ExerciseListScreen />, { db });
 
-    await fireEvent.press(screen.getByText('Exercícios arquivados (2)'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Exercícios arquivados (2)' }));
     expect(mockPush).toHaveBeenLastCalledWith('/exercises/archived');
   });
 

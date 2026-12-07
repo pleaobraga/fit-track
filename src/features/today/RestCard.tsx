@@ -38,7 +38,8 @@ export function RestCard({ next }: Props) {
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     card: {
-      marginTop: spacing.xl,
+      // 8 dp under the date in every state of the day (mockup 150, D11).
+      marginTop: spacing.sm,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,

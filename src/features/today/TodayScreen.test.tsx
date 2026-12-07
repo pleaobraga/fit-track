@@ -396,7 +396,7 @@ describe('TodayScreen', () => {
     expect(screen.getByText('1 treino não concluído, de ontem')).toBeOnTheScreen();
     expect(screen.queryByText('Em andamento')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
-    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+    expect(screen.getByTestId('planned-card')).toHaveStyle({ marginTop: 8 });
     expect(getWorkout(db, id)?.status).toBe('incomplete');
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -941,6 +941,8 @@ describe('TodayScreen with the planning', () => {
     const card = within(screen.getByTestId('rest-card'));
     expect(card.getByText('Dia de descanso')).toBeOnTheScreen();
     expect(card.getByText('próximo treino: Ficha B, amanhã')).toBeOnTheScreen();
+    // 8 dp under the date, as in every state of the day (mockup 150, D11).
+    expect(screen.getByTestId('rest-card')).toHaveStyle({ marginTop: 8 });
     expect(screen.queryByText('Programada para hoje')).not.toBeOnTheScreen();
     expect(screen.getByText('Fichas')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Começar Ficha C' })).toBeOnTheScreen();

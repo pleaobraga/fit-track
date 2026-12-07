@@ -1,4 +1,10 @@
-import { act, fireEvent, isHiddenFromAccessibility, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  isHiddenFromAccessibility,
+  screen,
+  within,
+} from '@testing-library/react-native';
 import { createRef } from 'react';
 import { View, type FlatList } from 'react-native';
 import type { ReactNode } from 'react';
@@ -86,6 +92,7 @@ async function renderList() {
     <EditorExerciseList
       header={<View />}
       listRef={createRef<FlatList<RoutineExerciseDraft>>()}
+      title="EXERCÍCIOS DA VARIAÇÃO A1"
       exercises={EXERCISES}
       onMove={jest.fn()}
       {...handlers}
@@ -284,6 +291,43 @@ describe('EditorExerciseList', () => {
       await rowOpens('e2');
 
       expect(closeCalls('e1')).toBe(0);
+    });
+  });
+
+  describe('the label and the add buttons (mockup 152 · Option 2)', () => {
+    it('labels the list with the title and a "+ Adicionar" shortcut beside it', async () => {
+      const { onAdd } = await renderList();
+
+      expect(screen.getByText('EXERCÍCIOS DA VARIAÇÃO A1')).toBeOnTheScreen();
+      const shortcut = screen.getByRole('button', { name: 'Adicionar' });
+      expect(
+        within(shortcut).getByTestId('list-add-plus', { includeHiddenElements: true }),
+      ).toBeOnTheScreen();
+
+      await fireEvent.press(shortcut);
+
+      expect(onAdd).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps "Adicionar exercício" fixed below the list, not inside it', async () => {
+      await renderList();
+
+      const fixed = screen.getByTestId('exercise-add-footer');
+      expect(within(fixed).getByRole('button', { name: 'Adicionar exercício' })).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId('exercise-list')).queryByRole('button', {
+          name: 'Adicionar exercício',
+        }),
+      ).not.toBeOnTheScreen();
+    });
+
+    it('closes a row swiped open when the shortcut is tapped', async () => {
+      await renderList();
+      await rowOpens('e1');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Adicionar' }));
+
+      expect(closeCalls('e1')).toBe(1);
     });
   });
 

@@ -27,7 +27,6 @@ import { useToast } from '@/ui/toast/useToast';
 import { useRevealSelectedTab } from '@/ui/useRevealSelectedTab';
 import { TopBar } from '@/ui/TopBar';
 
-import { OutlinedAction } from '../routines/OutlinedAction';
 import { ReviewExerciseRow } from './ReviewExerciseRow';
 import { RoutineSwitchSheet } from './RoutineSwitchSheet';
 import { useFootGuard } from './useFootGuard';
@@ -208,113 +207,131 @@ export default function ReviewWorkoutScreen() {
                 </AppText>
               </View>
             ) : null}
-            <View style={styles.heading}>
-              <View style={styles.name}>
-                <AppText variant="title" numberOfLines={1}>
-                  {review.routineName}
-                </AppText>
+            <View style={styles.panel}>
+              <View style={styles.heading}>
+                <View style={styles.name}>
+                  <AppText variant="title" numberOfLines={1} style={styles.routineName}>
+                    {review.routineName}
+                  </AppText>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Trocar ficha"
+                  onPress={() => setSwitching(true)}
+                  hitSlop={4}
+                  style={({ pressed }) => [styles.switch, pressed && styles.pressed]}
+                >
+                  <Icon name="swap" size={16} color={colors.accent} />
+                  <AppText variant="label" style={styles.switchText}>
+                    Trocar
+                  </AppText>
+                </Pressable>
               </View>
-              <OutlinedAction label="Trocar ficha" icon="swap" onPress={() => setSwitching(true)} />
-            </View>
 
-            {review.variationCount > 1 ? (
-              <ScrollView
-                ref={scrollRef}
-                onLayout={onScrollLayout}
-                testID="review-tabs"
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.tabsScroll}
-                contentContainerStyle={styles.tabs}
-              >
-                {review.variationLabels.map((label, index) => {
-                  const on = index === review.variationIndex;
-                  const hint = launching
-                    ? null
-                    : index === review.nextIndex
-                      ? 'a da vez'
-                      : index === upcomingIndex
-                        ? 'próxima'
-                        : null;
-                  return (
-                    <Pressable
-                      key={index}
-                      onLayout={tabOnLayout(index)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      onPress={() => draft.selectVariation(index)}
-                      style={[styles.tab, on && styles.tabOn]}
-                    >
-                      <AppText
-                        variant="heading"
-                        numberOfLines={1}
-                        color={on ? colors.accent : colors.textSecondary}
+              {review.variationCount > 1 ? (
+                <ScrollView
+                  ref={scrollRef}
+                  onLayout={onScrollLayout}
+                  testID="review-tabs"
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.rail}
+                  contentContainerStyle={styles.railContent}
+                >
+                  {review.variationLabels.map((label, index) => {
+                    const on = index === review.variationIndex;
+                    const hint = launching
+                      ? null
+                      : index === review.nextIndex
+                        ? 'a da vez'
+                        : index === upcomingIndex
+                          ? 'próxima'
+                          : null;
+                    const color = on ? colors.accent : colors.textMuted;
+                    const textStyle = on ? styles.optionTextOn : styles.optionText;
+                    return (
+                      <Pressable
+                        key={index}
+                        onLayout={tabOnLayout(index)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: on }}
+                        onPress={() => draft.selectVariation(index)}
+                        style={[styles.option, on && styles.optionOn]}
                       >
-                        {label}
-                      </AppText>
-                      {hint ? (
-                        <AppText variant="caption" color={on ? colors.accent : colors.textMuted}>
-                          {hint}
+                        <AppText variant="label" numberOfLines={1} color={color} style={textStyle}>
+                          {label}
                         </AppText>
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            ) : null}
+                        {hint ? (
+                          <>
+                            <AppText variant="label" color={color} style={textStyle}>
+                              ·
+                            </AppText>
+                            <AppText variant="label" color={color} style={textStyle}>
+                              {hint}
+                            </AppText>
+                          </>
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              ) : null}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Local: ${placeLabel(review.place?.name ?? null)}`}
-              onPress={() => setChoosingPlace(true)}
-              style={({ pressed }) => [styles.place, pressed && styles.placePressed]}
-            >
-              <View style={[styles.placeTile, { backgroundColor: colors.warmupTile }]}>
-                <Icon name="map-pin" size={16} color={colors.warmup} />
-              </View>
-              <View style={styles.placeName}>
-                <AppText variant="caption" color={colors.textMuted}>
-                  Local
-                </AppText>
-                <AppText variant="body" numberOfLines={1} style={styles.placeValue}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Local: ${placeLabel(review.place?.name ?? null)}`}
+                onPress={() => setChoosingPlace(true)}
+                style={({ pressed }) => [styles.place, pressed && styles.pressed]}
+              >
+                <View style={[styles.placeTile, { backgroundColor: colors.warmupTile }]}>
+                  <Icon name="map-pin" size={16} color={colors.warmup} />
+                </View>
+                <AppText variant="body" numberOfLines={1} style={styles.placeName}>
                   {review.place?.name ?? NO_PLACE_LABEL}
                 </AppText>
-              </View>
-              <Icon name="chevron-down" size={16} color={colors.textMuted} />
-            </Pressable>
+                <Icon name="chevron-down" size={16} color={colors.textMuted} />
+              </Pressable>
 
-            <View style={styles.facts}>
-              <View style={styles.fact}>
-                <Icon name="dumbbell" size={15} color={colors.accent} />
-                <AppText variant="label" color={colors.textSecondary}>
-                  {exerciseCount(review.list.length)}
-                </AppText>
+              <View style={styles.facts}>
+                <View style={styles.fact}>
+                  <Icon name="dumbbell" size={15} color={colors.accent} />
+                  <AppText variant="label" color={colors.textSecondary}>
+                    {exerciseCount(review.list.length)}
+                  </AppText>
+                </View>
+                {launching ? null : (
+                  <>
+                    <View style={styles.factDivider} />
+                    <View style={styles.fact}>
+                      <Icon name="clock" size={15} color={colors.warmup} />
+                      <AppText variant="label" color={colors.textSecondary}>
+                        {formatMinutes(draft.estimatedSeconds)}
+                      </AppText>
+                    </View>
+                  </>
+                )}
               </View>
-              {launching ? null : (
-                <>
-                  <View style={styles.factDivider} />
-                  <View style={styles.fact}>
-                    <Icon name="clock" size={15} color={colors.warmup} />
-                    <AppText variant="label" color={colors.textSecondary}>
-                      {formatMinutes(draft.estimatedSeconds)}
-                    </AppText>
-                  </View>
-                </>
-              )}
             </View>
-          </View>
-        }
-        ListFooterComponent={
-          <View style={styles.add}>
-            <OutlinedAction
-              label="Adicionar exercício"
-              icon="plus"
-              color={colors.accent}
-              onPress={() => {
-                if (footGuarded()) return;
-                addPicker.open({ mode: 'multiple', exclude: listedIds });
-              }}
-            />
+
+            <View style={styles.listHead}>
+              <AppText variant="label" color={colors.textMuted} style={styles.listLabel}>
+                EXERCÍCIOS
+              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Adicionar exercício"
+                onPress={() => {
+                  if (footGuarded()) return;
+                  addPicker.open({ mode: 'multiple', exclude: listedIds });
+                }}
+                style={({ pressed }) => [styles.listAdd, pressed && styles.listAddPressed]}
+              >
+                <Icon name="plus" size={15} color={colors.accent} />
+                <AppText variant="label" color={colors.accent}>
+                  Adicionar
+                </AppText>
+              </Pressable>
+            </View>
           </View>
         }
       />
@@ -323,7 +340,7 @@ export default function ReviewWorkoutScreen() {
         <AppText variant="caption" color={colors.textMuted} style={styles.note}>
           {launching
             ? 'O treino é criado sem horário. Depois você preenche as séries e, se quiser, o início e o fim.'
-            : 'O que você mudar aqui vale só para hoje. A ficha não é alterada.'}
+            : 'O que você mudar aqui vale só para hoje.'}
         </AppText>
         <Button
           label={launching ? 'Lançar treino' : 'Iniciar treino'}
@@ -361,44 +378,74 @@ const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     fill: { flex: 1 },
     date: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm },
+    // The routine panel of mockup 142 (77 · A1 at the app's real sizes).
+    panel: {
+      marginTop: spacing.sm,
+      padding: 10,
+      gap: 6,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
     heading: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: spacing.md,
-      paddingTop: spacing.sm,
+      minHeight: 40,
+      paddingLeft: spacing.xs,
     },
     name: { flex: 1 },
-    tabsScroll: { flexGrow: 0, marginTop: spacing.lg },
-    // Short names share the width; long ones push the row past it, and it scrolls.
-    tabs: { flexGrow: 1, gap: spacing.sm },
-    tab: {
-      flexGrow: 1,
-      minWidth: 140,
+    routineName: { fontSize: 26, lineHeight: 30 },
+    switch: {
+      height: 40,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
       paddingHorizontal: spacing.md,
-      minHeight: 52,
-      borderRadius: radius.lg,
+      borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.line1,
       backgroundColor: colors.surface0,
+    },
+    switchText: { fontFamily: fontFamilies.medium },
+    pressed: { backgroundColor: colors.surface2 },
+    rail: {
+      flexGrow: 0,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    // Short names share the width; long ones push the rail past it, and it scrolls.
+    railContent: { flexGrow: 1, padding: 3 },
+    option: {
+      flexGrow: 1,
+      minWidth: 140,
+      height: 42,
+      flexDirection: 'row',
+      gap: 4,
+      paddingHorizontal: spacing.md,
+      borderRadius: 9,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tabOn: { backgroundColor: colors.accentTile, borderColor: colors.accent },
+    optionOn: { backgroundColor: colors.surface2 },
+    optionText: { fontFamily: fontFamilies.medium },
+    optionTextOn: { fontFamily: fontFamilies.semiBold },
     place: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,
-      minHeight: 56,
-      marginTop: spacing.md,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
+      minHeight: 48,
+      paddingLeft: 7,
+      paddingRight: spacing.md,
       borderWidth: 1,
       borderColor: colors.line1,
-      borderRadius: radius.lg,
-      backgroundColor: colors.surface1,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface0,
     },
-    placePressed: { backgroundColor: colors.surface2 },
     placeTile: {
       width: 34,
       height: 34,
@@ -406,14 +453,11 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    placeName: { flex: 1 },
-    placeValue: { fontFamily: fontFamilies.semiBold },
+    placeName: { flex: 1, fontFamily: fontFamilies.semiBold },
     facts: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: spacing.sm,
-      marginBottom: spacing.md,
-      paddingVertical: 10,
+      minHeight: 36,
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
       borderWidth: 1,
@@ -422,7 +466,25 @@ const createStyles = (colors: ColorPalette) =>
     },
     fact: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
     factDivider: { width: 1, height: 18, backgroundColor: colors.line1 },
-    add: { marginTop: spacing.lg, marginBottom: spacing.lg },
+    listHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 2,
+      marginBottom: spacing.xs,
+      paddingLeft: spacing.xs,
+    },
+    listLabel: { fontSize: 12, lineHeight: 17, letterSpacing: 0.6 },
+    // 48 dp to touch, drawn as a text link at the right of the label.
+    listAdd: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: spacing.xs,
+      borderRadius: radius.md,
+    },
+    listAddPressed: { backgroundColor: colors.surface1 },
     footer: { gap: spacing.md, paddingTop: spacing.md },
     note: { textAlign: 'center', fontFamily: fontFamilies.regular },
   });

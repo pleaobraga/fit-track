@@ -1,10 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
+import { LOAD_TYPE_WORDS, type LoadType } from '@/domain/loadType';
 import { TIME_STEP_SECONDS } from '@/domain/measure';
+import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { DiffTriangle } from '@/ui/DiffTriangle';
 import { Icon } from '@/ui/Icon';
 
 import { NumberPad } from './NumberPad';
@@ -23,6 +26,10 @@ type Props = {
   canConfirm: boolean;
   /** Optional header context showing what field, set and exercise are being edited (mockup 79 3+). */
   context?: { title: string; subtitle?: string };
+  /** How the load is written, named at the left of the display. Absent: 'total'. */
+  loadType?: LoadType;
+  /** How the number now typed differs from the same one last time; absent or null: nothing. */
+  diff?: ValueDiff | null;
   /** A step button was pressed: the number it lands on. */
   onStep: (value: number) => void;
   onKey: (key: PadKey) => void;
@@ -34,10 +41,16 @@ type Props = {
 const MINUS = '−';
 const PLUS = '+';
 
-/** What a step button says: the step of the load like a load, "1" for reps, "5 s" for time. */
+/** What a step button says after its sign: "2,5 kg" for the load, "1" for reps, "5 s" for time. */
 function stepText(field: PadMode, stepGrams: number): string {
-  if (field === 'load') return formatLoad(stepGrams);
+  if (field === 'load') return `${formatLoad(stepGrams)} kg`;
   return field === 'reps' ? '1' : `${TIME_STEP_SECONDS} s`;
+}
+
+/** The kicker at the left of the display: the load type for a load, else the field (mockup 79). */
+function kickerOf(field: PadMode, loadType: LoadType): string {
+  if (field === 'load') return LOAD_TYPE_WORDS[loadType].toUpperCase();
+  return field === 'reps' ? 'REPS' : 'TEMPO';
 }
 
 type StepButtonProps = {
@@ -61,7 +74,7 @@ function StepButton({ sign, text, label, disabled, onPress }: StepButtonProps) {
       style={({ pressed }) => [styles.step, pressed && styles.pressed, disabled && styles.disabled]}
     >
       <AppText variant="heading" color={colors.accent} style={styles.stepText}>
-        {`${sign}${text}`}
+        {`${sign} ${text}`}
       </AppText>
     </Pressable>
   );
@@ -79,6 +92,8 @@ export function ValueEditScreen({
   stepGrams,
   canConfirm,
   context,
+  loadType = 'total',
+  diff = null,
   onStep,
   onKey,
   onConfirm,
@@ -89,7 +104,10 @@ export function ValueEditScreen({
   const { min, max, step } = limitsOf(field, stepGrams);
   const { noun, title, unit } = WORDS[field];
   // The figure is one thing to a screen reader, and says the number as it stands.
-  const spoken = `${title}, ${text === '' ? 'sem valor' : spokenOf(field, value)}`;
+  const spoken = [
+    `${title}, ${text === '' ? 'sem valor' : spokenOf(field, value)}`,
+    ...(diff ? [`${diff.spoken} que na última vez`] : []),
+  ].join(', ');
   const stepWord = stepText(field, stepGrams);
 
   // From an empty field "+" lands on the step and "−" on the lowest value.
@@ -128,6 +146,23 @@ export function ValueEditScreen({
           accessibilityLiveRegion="polite"
           style={styles.display}
         >
+          <View style={styles.displayHead}>
+            <AppText variant="caption" color={colors.textMuted} style={styles.kicker}>
+              {kickerOf(field, loadType)}
+            </AppText>
+            {diff ? (
+              <View testID="edit-diff" style={styles.diff}>
+                <DiffTriangle direction={diff.direction} />
+                <AppText
+                  variant="caption"
+                  color={diff.direction === 'up' ? colors.up : colors.danger}
+                  style={styles.kicker}
+                >
+                  {diff.text}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
           <View style={styles.figure}>
             <View style={styles.numberBox}>
               <Text
@@ -207,6 +242,20 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.lg,
     },
+    displayHead: {
+      alignSelf: 'stretch',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: 17,
+    },
+    kicker: {
+      fontFamily: fontFamilies.semiBold,
+      fontSize: 10.5,
+      lineHeight: 15,
+      letterSpacing: 0.5,
+    },
+    diff: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     figure: {
       flexDirection: 'row',
       alignItems: 'baseline',

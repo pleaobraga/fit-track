@@ -421,6 +421,8 @@ export default function LogSetScreen() {
               title: `${WORDS[pad.field].title} · ${logSet.ordinal}ª série`,
               subtitle: exercise.exerciseName,
             }}
+            loadType={logSet.loadType}
+            diff={logSet.diffWith(pad.field, padValue)}
             onStep={stepPad}
             onKey={pressPadKey}
             onConfirm={confirmPad}

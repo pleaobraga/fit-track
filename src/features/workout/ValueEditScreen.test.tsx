@@ -26,6 +26,41 @@ function edit(field: PadMode, value: number | null, text: string, overrides: Ove
   );
 }
 
+describe('ValueEditScreen: the display head (D2, mockup 79)', () => {
+  it('names the load type at the left of the display: "PESO TOTAL" or "CADA LADO"', async () => {
+    const { rerender } = await render(edit('load', 42500, '42,5', { loadType: 'total' }));
+    expect(screen.getByText('PESO TOTAL')).toBeOnTheScreen();
+    await rerender(edit('load', 42500, '42,5', { loadType: 'per_side' }));
+    expect(screen.getByText('CADA LADO')).toBeOnTheScreen();
+  });
+
+  it('names the field for reps and time: "REPS" and "TEMPO"', async () => {
+    const { rerender } = await render(edit('reps', 12, '12'));
+    expect(screen.getByText('REPS')).toBeOnTheScreen();
+    await rerender(edit('seconds', 62, '102'));
+    expect(screen.getByText('TEMPO')).toBeOnTheScreen();
+  });
+
+  it('shows the difference to last time at the right, green up and red down', async () => {
+    const up = { field: 'load', direction: 'up', text: '5 kg', spoken: '5 kg a mais' } as const;
+    const { rerender } = await render(edit('load', 85000, '85', { diff: up }));
+    expect(screen.getByText('5 kg')).toHaveStyle({ color: colors.up });
+    const down = {
+      field: 'load',
+      direction: 'down',
+      text: '2,5 kg',
+      spoken: '2,5 kg a menos',
+    } as const;
+    await rerender(edit('load', 77500, '77,5', { diff: down }));
+    expect(screen.getByText('2,5 kg')).toHaveStyle({ color: colors.danger });
+  });
+
+  it('shows no difference when there is none', async () => {
+    await render(edit('load', 85000, '85', { diff: null }));
+    expect(screen.queryByTestId('edit-diff')).toBeNull();
+  });
+});
+
 describe('ValueEditScreen: what it shows', () => {
   it('shows the number big, with the caret and its unit beside it', async () => {
     await render(edit('load', 42500, '42,5'));
@@ -94,41 +129,41 @@ describe('ValueEditScreen: the spoken number', () => {
 describe('ValueEditScreen: the step buttons', () => {
   const press = (label: string) => fireEvent.press(screen.getByLabelText(label));
 
-  it('say the step of the load of the exercise, written like a load', async () => {
+  it('say the step of the load of the exercise with its unit: "− 2,5 kg" (D2)', async () => {
     const onStep = jest.fn();
     const { rerender } = await render(edit('load', 42500, '42,5', { onStep }));
-    expect(screen.getByText('−2,5')).toBeOnTheScreen();
-    expect(screen.getByText('+2,5')).toBeOnTheScreen();
+    expect(screen.getByText('− 2,5 kg')).toBeOnTheScreen();
+    expect(screen.getByText('+ 2,5 kg')).toBeOnTheScreen();
     await press('Aumentar carga');
     expect(onStep).toHaveBeenLastCalledWith(45000);
     await press('Diminuir carga');
     expect(onStep).toHaveBeenLastCalledWith(40000);
 
     await rerender(edit('load', 65000, '65', { onStep, stepGrams: 10000 }));
-    expect(screen.getByText('−10')).toBeOnTheScreen();
-    expect(screen.getByText('+10')).toBeOnTheScreen();
+    expect(screen.getByText('− 10 kg')).toBeOnTheScreen();
+    expect(screen.getByText('+ 10 kg')).toBeOnTheScreen();
     await press('Aumentar carga');
     expect(onStep).toHaveBeenLastCalledWith(75000);
     await rerender(edit('load', 65000, '65', { onStep, stepGrams: 1000 }));
-    expect(screen.getByText('+1')).toBeOnTheScreen();
+    expect(screen.getByText('+ 1 kg')).toBeOnTheScreen();
   });
 
-  it('say "−1" / "+1" for reps and step by one', async () => {
+  it('say "− 1" / "+ 1" for reps and step by one', async () => {
     const onStep = jest.fn();
     await render(edit('reps', 12, '12', { onStep }));
-    expect(screen.getByText('−1')).toBeOnTheScreen();
-    expect(screen.getByText('+1')).toBeOnTheScreen();
+    expect(screen.getByText('− 1')).toBeOnTheScreen();
+    expect(screen.getByText('+ 1')).toBeOnTheScreen();
     await press('Aumentar repetições');
     expect(onStep).toHaveBeenLastCalledWith(13);
     await press('Diminuir repetições');
     expect(onStep).toHaveBeenLastCalledWith(11);
   });
 
-  it('say "−5 s" / "+5 s" for time and step by five seconds across the minute', async () => {
+  it('say "− 5 s" / "+ 5 s" for time and step by five seconds across the minute', async () => {
     const onStep = jest.fn();
     const { rerender } = await render(edit('seconds', 62, '102', { onStep }));
-    expect(screen.getByText('−5 s')).toBeOnTheScreen();
-    expect(screen.getByText('+5 s')).toBeOnTheScreen();
+    expect(screen.getByText('− 5 s')).toBeOnTheScreen();
+    expect(screen.getByText('+ 5 s')).toBeOnTheScreen();
     await press('Aumentar tempo');
     expect(onStep).toHaveBeenLastCalledWith(67);
     await press('Diminuir tempo');
@@ -215,7 +250,7 @@ describe('ValueEditScreen: the step buttons', () => {
 
   it('draw the sign in the accent colour', async () => {
     await render(edit('load', 42500, '42,5'));
-    expect(screen.getByText('+2,5')).toHaveStyle({ color: colors.accent });
+    expect(screen.getByText('+ 2,5 kg')).toHaveStyle({ color: colors.accent });
   });
 });
 

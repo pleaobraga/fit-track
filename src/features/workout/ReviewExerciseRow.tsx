@@ -112,11 +112,12 @@ export function ReviewExerciseRow({
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     row: {
-      minHeight: 68,
+      // Mockup 142: 58 dp when the name and the group fit on one line.
+      minHeight: 58,
       flexDirection: 'row',
       alignItems: 'center',
       marginBottom: spacing.sm,
-      paddingVertical: spacing.md,
+      paddingVertical: spacing.sm,
       paddingLeft: spacing.xs,
       paddingRight: spacing.md,
       borderRadius: radius.lg,
@@ -125,10 +126,22 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface1,
     },
     handle: { width: 38, height: 48, alignItems: 'center', justifyContent: 'center' },
-    text: { flex: 1, gap: 6, paddingRight: spacing.xs },
-    title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    text: { flex: 1, gap: spacing.xs, paddingRight: spacing.xs },
+    title: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      rowGap: spacing.xs,
+      columnGap: spacing.sm,
+    },
     name: { fontFamily: fontFamilies.semiBold },
-    sets: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    sets: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      rowGap: spacing.xs,
+      columnGap: spacing.sm,
+    },
     actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     action: {
       width: 40,

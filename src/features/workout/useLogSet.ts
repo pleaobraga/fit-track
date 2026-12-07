@@ -20,7 +20,12 @@ import {
   MIN_SET_SECONDS,
   type Measure,
 } from '@/domain/measure';
-import { lastTimeLine, type LastTimeLead, type LastTimeLine } from '@/domain/workouts/lastTimeLine';
+import {
+  lastTimeLine,
+  type LastTimeLead,
+  type LastTimeLine,
+  type ValueDiff,
+} from '@/domain/workouts/lastTimeLine';
 import {
   lastTimeIn,
   lastTimeValues,
@@ -87,6 +92,8 @@ export type LogSet = {
   prefillSeconds: number | null; // what "digitar o tempo" opens with: the last time's, else the planned
   stopwatch: { running: boolean; elapsedSeconds: number };
   lastTime: LastTimeLine; // the values on the card now (edits included) against the equivalent set last time
+  /** How `value`, typed for `field` on the edit screen, would differ from the same one last time. */
+  diffWith: (field: ValueDiff['field'], value: number | null) => ValueDiff | null;
   canConfirm: boolean;
   timedStep: TimedStep; // measure 'time' and no time marked: 'running' with the stopwatch on, else 'start'; otherwise 'fields'
   canRemove: boolean; // the exercise has more than one set
@@ -550,6 +557,12 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         stopwatchStartedAt === null ? 0 : elapsedSeconds(stopwatchStartedAt, readClock()),
     },
     lastTime: lastTimeFor(loadGrams, reps, seconds),
+    diffWith: (field, value) =>
+      lastTimeFor(
+        field === 'load' ? value : loadGrams,
+        field === 'reps' ? value : reps,
+        field === 'seconds' ? value : seconds,
+      ).diffs.find((diff) => diff.field === field) ?? null,
     canConfirm,
     timedStep,
     canRemove,

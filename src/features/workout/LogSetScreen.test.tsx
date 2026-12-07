@@ -580,9 +580,9 @@ describe('LogSetScreen', () => {
 
     expect(screen.queryByText(/última vez/)).not.toBeOnTheScreen();
     expect(screen.queryByLabelText(/^última vez/)).not.toBeOnTheScreen();
-    expect(screen.queryByText('+2,5')).not.toBeOnTheScreen();
-    expect(screen.queryByText('−2,5')).not.toBeOnTheScreen();
-    expect(screen.queryByText('+1')).not.toBeOnTheScreen();
+    expect(screen.queryByText('+ 2,5 kg')).not.toBeOnTheScreen();
+    expect(screen.queryByText('− 2,5 kg')).not.toBeOnTheScreen();
+    expect(screen.queryByText('+ 1')).not.toBeOnTheScreen();
     expect(screen.queryByText('+')).not.toBeOnTheScreen();
     expect(screen.queryByText('−')).not.toBeOnTheScreen();
     expect(screen.queryByLabelText(/^(Aumentar|Diminuir) /)).not.toBeOnTheScreen();
@@ -658,15 +658,15 @@ describe('LogSetScreen', () => {
     expect(screen.queryByTestId('reps-diff', hidden)).not.toBeOnTheScreen();
   });
 
-  it('shows the difference to the last time only once OK has put the number on the card', async () => {
+  it('shows the difference on the edit screen as it is typed, and on the card once OK puts it there (D2)', async () => {
     const setup = fixture({ afterEarlier: true });
     await renderLogSet(setup);
 
     await press('Carga, 25 kg, toque para digitar');
     for (const key of ['3', '0']) await press(key);
-    // The edit screen has no difference on it, and the card is behind it, not drawn.
-    expect(screen.queryByTestId('diff-up', hidden)).not.toBeOnTheScreen();
-    expect(screen.queryByText('5 kg', hidden)).not.toBeOnTheScreen();
+    // The edit screen compares the typed number with last time; the card behind it is not drawn.
+    expect(within(screen.getByTestId('edit-diff')).getByText('5 kg')).toBeOnTheScreen();
+    expect(screen.queryByTestId('load-diff', hidden)).not.toBeOnTheScreen();
 
     await press('OK');
     expect(
@@ -922,10 +922,13 @@ describe('LogSetScreen', () => {
 
     await press('Carga, 20 kg, toque para digitar');
     // The step of the exercise, written like a load.
-    expect(screen.getByText('−2,5')).toBeOnTheScreen();
-    expect(screen.getByText('+2,5')).toBeOnTheScreen();
+    expect(screen.getByText('− 2,5 kg')).toBeOnTheScreen();
+    expect(screen.getByText('+ 2,5 kg')).toBeOnTheScreen();
+    // The display names the load type (D2); the first time of an exercise has nothing to compare.
+    expect(screen.getByText('PESO TOTAL')).toBeOnTheScreen();
     await press('3');
     await press('0');
+    expect(screen.queryByTestId('edit-diff')).toBeNull();
     await press('Aumentar carga');
     expect(typed()).toHaveTextContent('32,5');
     // The next digit starts a new number over, as on a fresh pad.
@@ -955,8 +958,8 @@ describe('LogSetScreen', () => {
   it('steps the reps by one on their edit screen, and says it on the buttons', async () => {
     await renderLogSet(fixture());
     await press('Repetições, 12, toque para digitar');
-    expect(screen.getByText('−1')).toBeOnTheScreen();
-    expect(screen.getByText('+1')).toBeOnTheScreen();
+    expect(screen.getByText('− 1')).toBeOnTheScreen();
+    expect(screen.getByText('+ 1')).toBeOnTheScreen();
     await press('Diminuir repetições');
     expect(typed()).toHaveTextContent('11');
   });
@@ -3341,7 +3344,7 @@ describe('LogSetScreen: sets measured by time', () => {
     await press('Tempo, 30 s, toque para digitar');
     expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
     // The step buttons of that screen step the time by 5 seconds, and OK keeps it.
-    expect(screen.getByText('−5 s')).toBeOnTheScreen();
+    expect(screen.getByText('− 5 s')).toBeOnTheScreen();
     await press('Aumentar tempo');
     await press('OK');
     expect(screen.getByLabelText('Tempo, 35 s, toque para digitar')).toBeOnTheScreen();

@@ -6,7 +6,7 @@ import { todayIsoDate } from '@/domain/dates';
 import { relativeDayLabel } from '@/domain/planning/calendar';
 import type { StartOption } from '@/db/repositories/workoutQueries';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -60,7 +60,7 @@ export function RoutineSwitchSheet({
         style={styles.backdrop}
       />
       <View style={[styles.sheet, { paddingBottom: spacing.xl + bottomInset }]}>
-        <AppText variant="title" style={styles.title}>
+        <AppText variant="heading" style={styles.title}>
           Qual ficha você vai fazer?
         </AppText>
         <View accessibilityRole="radiogroup">
@@ -75,8 +75,8 @@ export function RoutineSwitchSheet({
                 onPress={() => onSelect(option.routineId)}
                 style={({ pressed }) => [styles.option, pressed && styles.pressed]}
               >
-                <View style={styles.tile}>
-                  <Icon name="routines" size={20} color={colors.textSecondary} />
+                <View testID={`switch-tile-${option.routineId}`} style={styles.tile}>
+                  <Icon name="routines" size={18} color={colors.accent} />
                 </View>
                 <View style={styles.text}>
                   <RoutineTitle
@@ -121,7 +121,8 @@ const createStyles = (colors: ColorPalette) =>
       borderTopRightRadius: radius.sheet,
       backgroundColor: colors.surface1,
     },
-    title: { marginBottom: spacing.sm, fontFamily: fontFamilies.condensedSemiBold },
+    // The title of the other sheets (mockup 176).
+    title: { marginBottom: spacing.sm },
     option: {
       minHeight: 64,
       flexDirection: 'row',
@@ -132,11 +133,14 @@ const createStyles = (colors: ColorPalette) =>
       borderBottomColor: colors.line1,
     },
     pressed: { backgroundColor: colors.surface2 },
+    // The routine tile of "Outras fichas" on the Treinos tab (mockups 76 and 176).
     tile: {
-      width: 44,
-      height: 44,
-      borderRadius: radius.lg,
-      backgroundColor: colors.surface2,
+      width: 42,
+      height: 42,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
       alignItems: 'center',
       justifyContent: 'center',
     },

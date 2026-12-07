@@ -84,7 +84,7 @@ function Legend({ usual, shape }: { usual: number; shape: 'dot' | 'bar' }) {
             cx={11}
             cy={5}
             r={4}
-            fill={colors.background}
+            fill={colors.surface1}
             stroke={colors.text}
             strokeWidth={2}
           />

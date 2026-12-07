@@ -229,6 +229,11 @@ describe('NumbersView', () => {
     const { db, exerciseId } = benchHistory();
     await renderNumbers(db, exerciseId);
 
+    // The thin border of the other cards (mockup 163, D27).
+    expect(screen.getByTestId('position-card-1')).toHaveStyle({
+      borderWidth: 1,
+      borderColor: colors.line1,
+    });
     const usual = within(screen.getByTestId('position-card-1'));
     expect(usual.getByText('1º do treino')).toBeOnTheScreen();
     expect(usual.getByText('6 treinos')).toBeOnTheScreen();

@@ -234,7 +234,7 @@ describe('ExerciseEvolutionScreen', () => {
 
     // The 18/11 was the 3º; the 1º is the usual one.
     expect(propOf('line-point-0', 'fill')).toEqual(paint(colors.text));
-    expect(propOf('line-point-1', 'fill')).toEqual(paint(colors.background));
+    expect(propOf('line-point-1', 'fill')).toEqual(paint(colors.surface1));
     expect(propOf('line-point-2', 'fill')).toEqual(paint(colors.text));
     expect(propOf('bar-shape-0', 'fill')).toEqual(paint(colors.accent));
     expect(propOf('bar-shape-1', 'stroke')).toEqual(paint(colors.accent));

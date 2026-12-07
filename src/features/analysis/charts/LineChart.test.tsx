@@ -73,11 +73,11 @@ describe('LineChart', () => {
       '22/11: 67.5 kg, feito em 3º, fora da posição de sempre',
     );
     expect(screen.getByTestId('line-mark-2').props.accessibilityLabel).toBe('21/11: 72.5 kg');
-    // Hollow: the background inside, the text colour on the outline; the full one is the reverse.
-    expect(propOf('line-point-3', 'fill')).toEqual(paint(colors.background));
+    // Hollow: the colour of the card inside (D28), the text colour on the outline; the full one is the reverse.
+    expect(propOf('line-point-3', 'fill')).toEqual(paint(colors.surface1));
     expect(propOf('line-point-3', 'stroke')).toEqual(paint(colors.text));
     expect(propOf('line-point-2', 'fill')).toEqual(paint(colors.text));
-    expect(propOf('line-point-2', 'stroke')).toEqual(paint(colors.background));
+    expect(propOf('line-point-2', 'stroke')).toEqual(paint(colors.surface1));
     expect(propOf('line-point-2', 'strokeWidth')).toBe(2);
     expect(propOf('line-point-2', 'r')).toBe(4);
   });

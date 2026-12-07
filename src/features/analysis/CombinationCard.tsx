@@ -64,11 +64,11 @@ export function CombinationCard({
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  // Alternate work/warm-up palette tones across combinations so A, B, C... are distinct at a glance (mockup 99).
+  // One colour per letter, A to F (mockup 164, D30); a letter past F starts the list again.
   const letterIndex = Math.max(0, letter.charCodeAt(0) - 65);
-  const useSecondaryTone = letterIndex % 2 === 1;
-  const barColor = useSecondaryTone ? colors.warmup : colors.accent;
-  const badgeBg = useSecondaryTone ? colors.warmupTile : colors.accentTile;
+  const tone = colors.combinations[letterIndex % colors.combinations.length];
+  const barColor = tone?.color ?? colors.accent;
+  const badgeBg = tone?.tile ?? colors.accentTile;
 
   return (
     <View

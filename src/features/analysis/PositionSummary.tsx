@@ -93,6 +93,9 @@ const createStyles = (colors: ColorPalette) =>
       paddingVertical: 10,
       paddingHorizontal: 12,
       borderRadius: radius.lg,
+      // The thin border of the other cards of the analyses (mockup 163, D27).
+      borderWidth: 1,
+      borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
     title: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },

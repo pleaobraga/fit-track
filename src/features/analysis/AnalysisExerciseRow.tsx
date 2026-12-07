@@ -9,8 +9,9 @@ import {
 
 import type { AnalysisExerciseItem } from '@/db/repositories/analysisQueries';
 import { formatIsoDayMonth } from '@/domain/dates';
+import { formatLoad } from '@/domain/load';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Tag';
 
@@ -98,6 +99,28 @@ function MeasuredRow({ item, query, onPress }: Props) {
           />
         </View>
       </View>
+      {/* The heaviest load of all workouts (mockup 163, D29); the text column above gives way to
+          it, so the tag drops to the meta line when name and tag no longer fit beside it. */}
+      {item.maxLoadGrams > 0 ? (
+        <View
+          testID={`analysis-exercise-max-${item.id}`}
+          accessible
+          accessibilityLabel={`carga máxima ${formatLoad(item.maxLoadGrams)} kg`}
+          style={styles.max}
+        >
+          <View style={styles.maxLine}>
+            <AppText variant="body" color={colors.accent} style={styles.maxValue}>
+              {formatLoad(item.maxLoadGrams)}
+            </AppText>
+            <AppText variant="caption" color={colors.accent} style={styles.maxUnit}>
+              kg
+            </AppText>
+          </View>
+          <AppText variant="caption" color={colors.textMuted} style={styles.maxNote}>
+            máx.
+          </AppText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -120,6 +143,11 @@ const createStyles = (colors: ColorPalette) =>
     },
     pressed: { backgroundColor: colors.surface2 },
     text: { flex: 1 },
+    max: { flexShrink: 0, alignItems: 'flex-end', marginLeft: spacing.sm },
+    maxLine: { flexDirection: 'row', alignItems: 'baseline', gap: 2 },
+    maxValue: { fontFamily: fontFamilies.semiBold, fontSize: 16, lineHeight: 20 },
+    maxUnit: { fontSize: 11, lineHeight: 15 },
+    maxNote: { fontSize: 11, lineHeight: 15 },
     line: { flexDirection: 'row', alignItems: 'center', gap: TAG_GAP },
     meta: { marginTop: 5 },
     metaText: { flexShrink: 1 },

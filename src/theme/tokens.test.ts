@@ -75,6 +75,31 @@ it('preserves the Classic (black and yellow) palette intact', () => {
   expect(classic.dangerLine).toBe('#6A3F3A');
 });
 
+it('gives each simulator combination A to F its own colour in both themes (mockup 164, D30)', () => {
+  const colorsOf = (id: keyof typeof THEMES) =>
+    THEMES[id].colors.combinations.map((combination) => combination.color);
+  expect(colorsOf('ocean')).toEqual([
+    '#38BDF8',
+    '#5EEAD4',
+    '#F2B824',
+    '#A78BFA',
+    '#FB923C',
+    '#F472B6',
+  ]);
+  expect(colorsOf('classic')).toEqual([
+    '#F2B824',
+    '#5B9BF0',
+    '#5EEAD4',
+    '#A78BFA',
+    '#FB923C',
+    '#F472B6',
+  ]);
+  for (const theme of Object.values(THEMES)) {
+    expect(new Set(theme.colors.combinations.map((c) => c.color)).size).toBe(6);
+    expect(theme.colors.combinations.map((c) => c.color)).not.toContain(theme.colors.up);
+  }
+});
+
 it('keeps the strong red of the "Tirar" swipe area with white text in every theme', () => {
   for (const theme of Object.values(THEMES)) {
     expect(theme.colors.dangerStrong).toBe('#C8403C');

@@ -67,7 +67,20 @@ export type ColorPalette = {
   onAccentPillLine: string;
   dangerSurface: string;
   dangerLine: string;
+  /**
+   * The simulator's combinations A to F, one colour each (mockup 164, D30): the bar and letter,
+   * and the tile behind the letter. None is the green or the red of "up" and "down".
+   */
+  combinations: readonly CombinationColor[];
 };
+
+export type CombinationColor = { color: string; tile: string };
+
+const SHARED_COMBINATIONS: readonly CombinationColor[] = [
+  { color: '#A78BFA', tile: '#231C3D' }, // D violet
+  { color: '#FB923C', tile: '#36200F' }, // E orange
+  { color: '#F472B6', tile: '#371528' }, // F pink
+];
 
 export type ThemeDefinition = {
   id: ThemeId;
@@ -123,6 +136,12 @@ const OCEAN_COLORS: ColorPalette = {
   onAccentPillLine: 'rgba(255, 255, 255, 0.22)',
   dangerSurface: '#28131B',
   dangerLine: '#75293E',
+  combinations: [
+    { color: '#38BDF8', tile: '#0E3145' }, // A blue
+    { color: '#5EEAD4', tile: '#0D3033' }, // B turquoise
+    { color: '#F2B824', tile: '#2E250B' }, // C yellow
+    ...SHARED_COMBINATIONS,
+  ],
 };
 
 const CLASSIC_COLORS: ColorPalette = {
@@ -172,6 +191,12 @@ const CLASSIC_COLORS: ColorPalette = {
   onAccentPillLine: 'rgba(0, 0, 0, 0.18)',
   dangerSurface: '#1F1413',
   dangerLine: '#6A3F3A',
+  combinations: [
+    { color: '#F2B824', tile: '#3A2E0A' }, // A yellow
+    { color: '#5B9BF0', tile: '#12233B' }, // B blue
+    { color: '#5EEAD4', tile: '#0D3033' }, // C turquoise
+    ...SHARED_COMBINATIONS,
+  ],
 };
 
 export const THEMES: Record<ThemeId, ThemeDefinition> = {

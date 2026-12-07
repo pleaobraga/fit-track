@@ -209,6 +209,8 @@ export type AnalysisExerciseItem = {
   groupName: string;
   workoutCount: number; // ended workouts with a done work set of it
   lastDate: string; // yyyy-mm-dd of the latest of them
+  /** The heaviest done work set of all those workouts, as a total (per side doubled); 0 when none had a load. */
+  maxLoadGrams: number;
 };
 
 /** Exercises with at least one such workout, archived ones too, by normalized name, then id. */
@@ -221,6 +223,10 @@ export function listAnalysisExercises(db: Db): AnalysisExerciseItem[] {
       groupName: muscleGroups.name,
       workoutCount: countDistinct(workouts.id),
       lastDate: sql<string>`max(${workouts.date})`,
+      maxLoadGrams:
+        sql<number>`coalesce(max(case when ${workoutSets.loadType} = 'per_side' then ${workoutSets.loadGrams} * 2 else ${workoutSets.loadGrams} end), 0)`.mapWith(
+          Number,
+        ),
     })
     .from(workoutSets)
     .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))

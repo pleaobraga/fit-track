@@ -15,6 +15,7 @@ import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtu
 import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 
+import { ACTION_CHANGE_GUARD_MS } from '../workout/useFootGuard';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import CalendarScreen from './CalendarScreen';
 
@@ -198,6 +199,36 @@ describe('CalendarScreen', () => {
     expect(screen.getByRole('radio', { name: 'Dia', checked: true })).toBeOnTheScreen();
     expect(screen.getByText('sexta, 4 de dezembro')).toBeOnTheScreen();
     expect(screen.queryByTestId('week-day-2026-12-04')).not.toBeOnTheScreen();
+  });
+
+  it('registers an absence of today from "Não fui hoje" on the day view, like the Treinos tab (mockup 191)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderWithProviders(<CalendarScreen />, { db });
+    await fireEvent.press(row('2026-11-30'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+
+    expect(
+      planning.getCalendarDays(db, '2026-11-30', '2026-11-30', '2026-11-30')[0]?.entries,
+    ).toMatchObject([{ kind: 'absence', routineId }]);
+    expect(within(screen.getByTestId('toast')).getByText('Falta registrada')).toBeOnTheScreen();
+    expect(screen.queryByTestId('planned-card')).not.toBeOnTheScreen();
+    const card = within(screen.getByTestId('absence-card'));
+    expect(card.getByText('Não fui hoje')).toBeOnTheScreen();
+
+    // The card took the place of the one under the finger: a second tap of a double tap does not
+    // undo the absence; a later tap does.
+    jest.setSystemTime(monday + 100);
+    await fireEvent.press(card.getByRole('button', { name: 'Desfazer falta' }));
+    expect(screen.getByTestId('absence-card')).toBeOnTheScreen();
+
+    jest.setSystemTime(monday + 100 + ACTION_CHANGE_GUARD_MS);
+    await fireEvent.press(
+      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer falta' }),
+    );
+    expect(screen.queryByTestId('absence-card')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
   });
 
   it('opens on the view and day given in the route', async () => {

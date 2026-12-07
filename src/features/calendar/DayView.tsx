@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import {
+  registerAbsence,
   undoAbsence,
   type AbsenceEntry,
   type CalendarDay,
@@ -39,6 +40,7 @@ import { openWorkoutExercise } from '../today/useToday';
 import { RoutineGroups } from '../routines/RoutineGroups';
 import { MiniPlates } from '../workout/MiniPlates';
 import { NotDoneCard } from '../workout/NotDoneCard';
+import { ACTION_CHANGE_GUARD_MS, footClock } from '../workout/useFootGuard';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { WorkoutExerciseBlock } from '../workout/WorkoutExerciseBlock';
 
@@ -332,16 +334,24 @@ function LaunchButton({ date, routineId }: { date: string; routineId: string }) 
   );
 }
 
+/**
+ * The press guard of the day's cards: registering or undoing an absence swaps the card under the
+ * finger, so for a moment after it the buttons of the day take no press (as on the Treinos tab).
+ */
+type SwapGuard = { guarded: () => boolean; swapped: () => void };
+
 function AbsenceBlock({
   entry,
   date,
   today,
   launchRoutineId,
+  guard,
 }: {
   entry: AbsenceEntry;
   date: string;
   today: string;
   launchRoutineId: string | null;
+  guard: SwapGuard;
 }) {
   const styles = useThemedStyles(createStyles);
   const db = useDb();
@@ -350,12 +360,13 @@ function AbsenceBlock({
   const undoing = useRef(false);
 
   const undo = () => {
-    if (undoing.current) return;
+    if (undoing.current || guard.guarded()) return;
     undoing.current = true;
     if (!attempt('desfazer falta', () => undoAbsence(db, date))) {
       undoing.current = false;
       return;
     }
+    guard.swapped();
     notifyWorkoutsChanged();
     toast.show({ message: 'Falta desfeita' });
   };
@@ -369,6 +380,58 @@ function AbsenceBlock({
           <LaunchButton date={date} routineId={launchRoutineId} />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** Today's planned routine: the B2 card of the Treinos tab, "Não fui hoje" included (mockup 191). */
+function TodayPlannedBlock({
+  entry,
+  today,
+  guard,
+}: {
+  entry: PlannedEntry;
+  today: string;
+  guard: SwapGuard;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const db = useDb();
+  const router = useRouter();
+  const toast = useToast();
+  const attempt = useAttempt(SCREEN);
+  // Set from the press until the day shows the absence, so a double tap writes and says it once.
+  const registering = useRef(false);
+
+  const undoToday = () => {
+    if (!attempt('desfazer falta', () => undoAbsence(db, today))) return;
+    guard.swapped();
+    notifyWorkoutsChanged();
+    toast.show({ message: 'Falta desfeita' });
+  };
+
+  const markAbsence = () => {
+    if (registering.current || guard.guarded()) return;
+    registering.current = true;
+    if (!attempt('registrar falta', () => registerAbsence(db, today, entry.routineId, today))) {
+      registering.current = false;
+      return;
+    }
+    guard.swapped();
+    notifyWorkoutsChanged();
+    toast.show({ message: 'Falta registrada', action: { label: 'Desfazer', onPress: undoToday } });
+  };
+
+  return (
+    <View style={styles.block}>
+      <PlannedCard
+        entry={entry}
+        headerLabel="Programada para hoje"
+        onStart={() => {
+          if (guard.guarded()) return;
+          router.push({ pathname: '/workout/review', params: { routineId: entry.routineId } });
+        }}
+        onAbsence={markAbsence}
+      />
     </View>
   );
 }
@@ -414,11 +477,16 @@ function Rest({
  * absence card; rest card preserving BatteryCharging icon).
  */
 export function DayView({ day, today }: Props) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
   const db = useDb();
-  const router = useRouter();
   const data = useMemo(() => readDayData(db, day, today), [db, day, today]);
+  // When an absence was last registered or undone here: the card under the finger changed then.
+  const swappedAt = useRef(-Infinity);
+  const guard: SwapGuard = {
+    guarded: () => footClock.now() - swappedAt.current < ACTION_CHANGE_GUARD_MS,
+    swapped: () => {
+      swappedAt.current = footClock.now();
+    },
+  };
 
   useEffect(() => {
     if (data.error !== null) reportError(data.error, { screen: SCREEN, action: 'carregar dia' });
@@ -453,25 +521,13 @@ export function DayView({ day, today }: Props) {
               date={day.date}
               today={today}
               launchRoutineId={launchRoutineId}
+              guard={guard}
             />
           );
         }
         if (day.date === today) {
           return (
-            <View key={`planned-${index}`}>
-              <AppText variant="label" color={colors.textMuted} style={styles.section}>
-                Programada para hoje
-              </AppText>
-              <PlannedCard
-                entry={entry}
-                onStart={() =>
-                  router.push({
-                    pathname: '/workout/review',
-                    params: { routineId: entry.routineId },
-                  })
-                }
-              />
-            </View>
+            <TodayPlannedBlock key={`planned-${index}`} entry={entry} today={today} guard={guard} />
           );
         }
         return (
@@ -564,7 +620,6 @@ const createStyles = (colors: ColorPalette) =>
     statValue: { fontSize: 19, lineHeight: 22 },
     statRange: { fontSize: 17, lineHeight: 21 },
     pressed: { opacity: 0.7 },
-    section: { marginTop: spacing.md },
     line: { marginTop: 2 },
     action: { marginTop: spacing.xs },
     launch: { marginTop: spacing.md },

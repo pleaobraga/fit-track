@@ -405,13 +405,16 @@ describe('DayView', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('shows the start card when the planned day is today', async () => {
+  it('shows the start card of the Treinos tab when the planned day is today (mockup 191)', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     await renderDay(db, dayOf(db, TODAY));
 
-    expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
-    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+    // The whole B2 card: the header inside it and "Não fui hoje" at its foot, nothing above it.
+    const card = within(screen.getByTestId('planned-card'));
+    expect(card.getByText('Programada para hoje')).toBeOnTheScreen();
+    expect(screen.getAllByText('Programada para hoje')).toHaveLength(1);
+    expect(card.getByRole('button', { name: 'Não fui hoje' })).toBeOnTheScreen();
     expect(screen.queryByText('planejado')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Começar treino' }));

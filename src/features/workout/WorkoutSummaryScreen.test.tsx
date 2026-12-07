@@ -13,7 +13,7 @@ import { finishWorkout, pauseWorkout } from '@/db/repositories/workoutLifecycle'
 import * as workouts from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { formatTime } from '@/domain/dates';
-import { formatClock } from '@/domain/duration';
+import { formatClockTime } from '@/domain/duration';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';
@@ -89,7 +89,8 @@ describe('WorkoutSummaryScreen', () => {
     expect(screen.getByText('26 min')).toBeOnTheScreen();
     expect(screen.queryByText(/ de \d/)).not.toBeOnTheScreen();
     expect(screen.getByText('Descanso')).toBeOnTheScreen();
-    expect(screen.getByText(formatClock(workout?.restSeconds ?? 0))).toBeOnTheScreen();
+    // The rest on the clock, like the routine editor and the settings (point 6): "01:30".
+    expect(screen.getByText(formatClockTime(workout?.restSeconds ?? 0))).toBeOnTheScreen();
     // The summary is where the workout starts: there is no arrow back from it.
     expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeOnTheScreen();
   });

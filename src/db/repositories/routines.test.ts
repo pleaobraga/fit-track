@@ -167,9 +167,7 @@ describe('routine repository', () => {
       [2, true],
       [1, false],
     ]);
-    expect(versions[0]?.summary).toEqual([
-      'Descanso entre séries passou de 1 min para 1 min 30 s.',
-    ]);
+    expect(versions[0]?.summary).toEqual(['Descanso entre séries passou de 01:00 para 01:30.']);
     expect(getRoutineDraft(db, id)).toMatchObject({ version: 2, draft: { restSeconds: 90 } });
   });
 
@@ -230,7 +228,7 @@ describe('routine repository', () => {
 
     expect(listRoutineVersions(db, id).map((version) => version.summary)).toEqual([
       ['A2: saiu Agachamento livre.'],
-      ['Descanso entre séries passou de 1 min para 1 min 30 s.'],
+      ['Descanso entre séries passou de 01:00 para 01:30.'],
       ['Ficha criada com 4 exercícios.'],
     ]);
   });

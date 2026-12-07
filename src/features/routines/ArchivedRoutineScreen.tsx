@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { getRoutineDraft, unarchiveRoutine } from '@/db/repositories/routines';
 import type { Db } from '@/db/types';
-import { formatSeconds } from '@/domain/duration';
+import { formatClockTime } from '@/domain/duration';
 import { describeRecurrence, draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
@@ -175,7 +175,7 @@ export default function ArchivedRoutineScreen() {
             text={
               draft.restSeconds === null
                 ? 'descanso não definido'
-                : `descanso de ${formatSeconds(draft.restSeconds)}`
+                : `descanso de ${formatClockTime(draft.restSeconds)}`
             }
           />
         </View>

@@ -11,7 +11,7 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatTime } from '@/domain/dates';
-import { formatClock } from '@/domain/duration';
+import { formatClockTime } from '@/domain/duration';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { isDone, isWorkoutComplete } from '@/domain/workouts/progress';
 import { initialSelection } from '@/domain/workouts/selection';
@@ -250,7 +250,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           {formatMinutes(elapsedNow(workout, now) / SECOND_MS)}
         </Fact>
         <Fact label="Descanso" icon="timer" iconColor={colors.accent}>
-          {formatClock(workout.restSeconds)}
+          {formatClockTime(workout.restSeconds)}
         </Fact>
       </View>
     </View>

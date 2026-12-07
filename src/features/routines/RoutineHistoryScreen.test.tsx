@@ -108,7 +108,7 @@ describe('RoutineHistoryScreen', () => {
     await fireEvent.press(screen.getByText('Versão 1'));
 
     expect(screen.getByText('Descanso entre séries')).toBeOnTheScreen();
-    expect(screen.getByText('1 min')).toBeOnTheScreen();
+    expect(screen.getByText('01:00')).toBeOnTheScreen();
     expect(screen.getByText('a cada 4 dias')).toBeOnTheScreen();
     expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('A2')).toBeOnTheScreen();
@@ -153,7 +153,7 @@ describe('RoutineHistoryScreen', () => {
 
     await fireEvent.press(screen.getByText('Versão 2'));
 
-    expect(screen.getByText('1 min 30 s')).toBeOnTheScreen();
+    expect(screen.getByText('01:30')).toBeOnTheScreen();
     expect(screen.getByText('toda seg, qua e sex')).toBeOnTheScreen();
     expect(screen.queryByText('a cada 4 dias')).not.toBeOnTheScreen();
     expect(screen.getByText('1 aquec. + 3 trab.')).toBeOnTheScreen();

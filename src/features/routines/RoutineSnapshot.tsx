@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { formatSeconds } from '@/domain/duration';
+import { formatClockTime } from '@/domain/duration';
 import { describeRecurrence, draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
@@ -34,7 +34,7 @@ export function RoutineSnapshot({ routine }: Props) {
       <Fact label="Nome" value={routine.name} />
       <Fact
         label="Descanso entre séries"
-        value={routine.restSeconds === null ? 'não definido' : formatSeconds(routine.restSeconds)}
+        value={routine.restSeconds === null ? 'não definido' : formatClockTime(routine.restSeconds)}
       />
       <Fact label="Quando ela se repete" value={describeRecurrence(routine.recurrence)} />
       {routine.variations.map((variation, variationIndex) => (

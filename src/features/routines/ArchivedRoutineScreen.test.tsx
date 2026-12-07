@@ -55,7 +55,7 @@ describe('ArchivedRoutineScreen', () => {
     expect(screen.getByText('arquivada')).toBeOnTheScreen();
     expect(screen.getByText('a cada 4 dias')).toBeOnTheScreen();
     expect(screen.getByTestId('recurrence-icon-rest_days', hidden)).toBeOnTheScreen();
-    expect(screen.getByText('descanso de 1 min 30 s')).toBeOnTheScreen();
+    expect(screen.getByText('descanso de 01:30')).toBeOnTheScreen();
 
     // Two variations: the tabs are there and A1 is the one open.
     expect(screen.getByRole('button', { name: 'A1' })).toBeOnTheScreen();
@@ -97,7 +97,7 @@ describe('ArchivedRoutineScreen', () => {
       const rules = screen.getByTestId('archived-rules');
       expect(rules).toHaveStyle({ backgroundColor: colors.surface1, borderColor: colors.line1 });
       expect(within(rules).getByText('a cada 4 dias')).toBeOnTheScreen();
-      expect(within(rules).getByText('descanso de 1 min 30 s')).toBeOnTheScreen();
+      expect(within(rules).getByText('descanso de 01:30')).toBeOnTheScreen();
       expect(screen.getByTestId(`exercise-row-${exerciseId(db, 'Leg press 45°')}`)).toHaveStyle({
         backgroundColor: colors.surface1,
         borderColor: colors.line1,

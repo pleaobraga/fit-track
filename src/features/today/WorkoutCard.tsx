@@ -34,7 +34,8 @@ type Props = {
 /**
  * A workout of the Treinos screen, in progress (with its button) or done today (to open).
  * Mockup 138, option 1: a rail in the status colour, the status tag on the right of the name,
- * the variation as a subtitle and the place at the foot.
+ * the variation as a subtitle and the place at the foot. A workout ended without being concluded
+ * has the "Não concluído" tag of the closed workout in the same place, and no rail (mockup 177).
  */
 export function WorkoutCard({
   testID,
@@ -51,7 +52,7 @@ export function WorkoutCard({
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { name, variation } = title;
-  const status = setsProgress ? 'live' : onPress && !notConcluded ? 'done' : null;
+  const status = setsProgress ? 'live' : notConcluded ? 'notDone' : onPress ? 'done' : null;
   const body = (
     <View style={styles.body}>
       <View style={styles.titleRow}>
@@ -71,6 +72,15 @@ export function WorkoutCard({
             <Icon name="check" size={12} color={colors.up} />
             <AppText variant="caption" color={colors.up} style={styles.statusText}>
               Feito
+            </AppText>
+          </View>
+        ) : null}
+        {status === 'notDone' ? (
+          // The badge of the closed workout, in the place of the other tags (mockup 177, option 1).
+          <View testID="workout-status-not-done" style={[styles.statusTag, styles.notDoneTag]}>
+            <Icon name="alert" size={12} color={colors.accent} testID="workout-status-icon-alert" />
+            <AppText variant="caption" color={colors.accent} style={styles.statusText}>
+              Não concluído
             </AppText>
           </View>
         ) : null}
@@ -131,14 +141,6 @@ export function WorkoutCard({
           ) : null}
         </View>
       )}
-      {notConcluded ? (
-        <View style={styles.flag}>
-          <Icon name="alert" size={14} color={colors.accent} />
-          <AppText variant="caption" color={colors.accent}>
-            não concluído
-          </AppText>
-        </View>
-      ) : null}
       {children ? <View style={styles.action}>{children}</View> : null}
     </View>
   );
@@ -211,6 +213,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     liveTag: { backgroundColor: colors.liveSurface, borderColor: colors.liveLine },
     doneTag: { backgroundColor: colors.upSurface, borderColor: colors.upSurface },
+    notDoneTag: { backgroundColor: colors.accentTile, borderColor: colors.accentTile },
     statusText: { fontFamily: fontFamilies.semiBold },
     variation: { marginTop: 2, fontFamily: fontFamilies.semiBold },
     foot: {
@@ -267,6 +270,5 @@ const createStyles = (colors: ColorPalette) =>
     splitRangeHalf: { flex: 1.25 },
     splitDuration: { fontFamily: fontFamilies.semiBold },
     splitDivider: { width: 1, height: 22, backgroundColor: colors.line1 },
-    flag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md },
     action: { marginTop: spacing.lg },
   });

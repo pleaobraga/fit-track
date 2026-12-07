@@ -17,6 +17,7 @@ import {
 import type { Db } from '@/db/types';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { colors } from '@/theme/tokens';
 import { resetScreenFocus, setScreenFocused } from '@/testing/screenFocus';
 import { exerciseDraft, routineDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { expectWarning } from '@/testing/toastAssertions';
@@ -316,7 +317,7 @@ describe('TodayScreen', () => {
     expect(completed.getByText('12 min')).toBeOnTheScreen();
     expect(completed.getByText('17:38 – 17:50')).toBeOnTheScreen();
     expect(completed.queryByText(/,/)).not.toBeOnTheScreen();
-    expect(completed.queryByText('não concluído')).not.toBeOnTheScreen();
+    expect(completed.queryByText('Não concluído')).not.toBeOnTheScreen();
     expect(completed.getByText('Ver treino')).toBeOnTheScreen();
 
     const incomplete = within(screen.getByTestId(`workout-card-${partial}`));
@@ -324,7 +325,16 @@ describe('TodayScreen', () => {
     expect(incomplete.getByText('A2')).toBeOnTheScreen();
     expect(incomplete.getByText('1 min')).toBeOnTheScreen();
     expect(incomplete.getByText('18:18 – 18:19')).toBeOnTheScreen();
-    expect(incomplete.getByText('não concluído')).toBeOnTheScreen();
+    // The tag of the closed workout, in the place of "Feito" (mockup 177, option 1): beside the
+    // name, accent on accentTile, with the alert icon; no line under the time bar, no rail.
+    const tag = incomplete.getByTestId('workout-status-not-done');
+    expect(within(tag).getByText('Não concluído')).toHaveStyle({ color: colors.accent });
+    expect(tag).toHaveStyle({ backgroundColor: colors.accentTile });
+    expect(
+      within(tag).getByTestId('workout-status-icon-alert', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(incomplete.queryByText('não concluído')).not.toBeOnTheScreen();
+    expect(screen.getByTestId(`workout-card-${partial}`)).not.toHaveStyle({ borderLeftWidth: 3 });
     expect(incomplete.queryByText('Feito')).not.toBeOnTheScreen();
     expect(incomplete.getByText('Ver treino')).toBeOnTheScreen();
     // The routines to start are still offered after a workout.
@@ -487,7 +497,7 @@ describe('TodayScreen', () => {
   it('shows no banner when every workout is concluded', async () => {
     await renderWithProviders(<TodayScreen />, { db: seededDb() });
 
-    expect(screen.queryByText(/não concluído/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/não concluído/i)).not.toBeOnTheScreen();
   });
 
   it('reads again when the app comes back to the front', async () => {

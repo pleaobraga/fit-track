@@ -53,14 +53,13 @@ it('fills the selected option with the colour it is given', async () => {
   });
 });
 
-it('draws a recessed track with a surface2 selected pill and coloured text when requested', async () => {
+it('always draws a recessed track, with a surface2 selected pill and coloured text when requested', async () => {
   await render(
     <Segmented
       options={options}
       value="interval"
       onChange={() => {}}
       selectedTextColor={colors.accent}
-      recessed
       low
     />,
   );

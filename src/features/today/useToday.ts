@@ -127,7 +127,7 @@ export function useToday(): TodayData {
       try {
         recordMissedDays(db, todayIsoDate());
       } catch (error) {
-        reportError(error, { screen: 'Hoje', action: 'registrar faltas' });
+        reportError(error, { screen: 'Treinos', action: 'registrar faltas' });
       }
       const next = readToday(db);
       setData(next);
@@ -136,7 +136,7 @@ export function useToday(): TodayData {
         if (next.active) openWorkoutExercise(routerRef.current, next.active);
       }
     } catch (error) {
-      reportError(error, { screen: 'Hoje', action: 'carregar treinos' });
+      reportError(error, { screen: 'Treinos', action: 'carregar treinos' });
     } finally {
       // Open workout screens read their own copy: tell them when a workout was closed under them,
       // whatever else failed, since the next read finds nothing to close and would not tell them.

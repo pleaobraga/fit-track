@@ -68,7 +68,7 @@ export default function TodayScreen() {
   const router = useRouter();
   const db = useDb();
   const toast = useToast();
-  const attempt = useAttempt('Hoje');
+  const attempt = useAttempt('Treinos');
   const { active, incomplete, doneToday, options, nextDates, ...day } = useToday();
   // A workout of today settles the day: no planned card, absence, rest card or "Não fui hoje".
   const dayOpen = doneToday.length === 0;

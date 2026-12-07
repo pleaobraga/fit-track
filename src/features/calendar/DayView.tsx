@@ -19,7 +19,6 @@ import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import type { TitleParts } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -31,6 +30,7 @@ import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 import { slopTo48 } from '@/ui/touch';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { PlaceLine } from '../places/PlaceLine';
 import { AbsenceCard } from '../today/AbsenceCard';
@@ -80,26 +80,6 @@ function readDayData(db: Db, day: CalendarDay, today: string): DayData {
     data.error = error;
   }
   return data;
-}
-
-function TitleWithVariation({ parts }: { parts: TitleParts }) {
-  const colors = useColors();
-  const styles = useThemedStyles(createStyles);
-  const { name, variation } = parts;
-  return (
-    <View style={styles.titleWithVar}>
-      <AppText variant="title" numberOfLines={2}>
-        {name}
-      </AppText>
-      {variation !== null ? (
-        <View style={styles.variationPill}>
-          <AppText variant="caption" color={colors.accent} style={styles.variationText}>
-            {variation}
-          </AppText>
-        </View>
-      ) : null}
-    </View>
-  );
 }
 
 function DoneExercises({
@@ -155,7 +135,7 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
               hitSlop={{ top: slopTo48(44), bottom: slopTo48(44) }}
               style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
             >
-              <TitleWithVariation parts={entry.titleParts} />
+              <RoutineTitle parts={entry.titleParts} numberOfLines={2} />
             </Pressable>
             {inProgress ? null : completed ? (
               <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
@@ -274,7 +254,7 @@ function PlannedBlock({
         <View style={styles.cardBody}>
           <View style={styles.titleRow}>
             <View style={styles.titleText}>
-              <TitleWithVariation parts={entry.titleParts} />
+              <RoutineTitle parts={entry.titleParts} numberOfLines={2} />
             </View>
             <View style={styles.plannedPill}>
               <Icon name="calendar" size={12} color={colors.textSecondary} />
@@ -516,16 +496,6 @@ const createStyles = (colors: ColorPalette) =>
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     titleTap: { flex: 1, minHeight: 44, justifyContent: 'center' },
     titleText: { flex: 1 },
-    titleWithVar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-    variationPill: {
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: radius.sm,
-      borderWidth: 1,
-      borderColor: colors.accent,
-      backgroundColor: colors.accentTile,
-    },
-    variationText: { fontFamily: fontFamilies.semiBold },
     badge: {
       flexDirection: 'row',
       alignItems: 'center',

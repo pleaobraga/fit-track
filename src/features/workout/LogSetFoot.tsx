@@ -14,8 +14,6 @@ type ButtonProps = {
   action: Exclude<FootAction, { type: 'pad' }>;
   /** The colour of the kind of the set: conclude, save, start and stop. */
   color: string;
-  /** Ink colour drawn over a filled button; defaults to the matching `onAccent` / `onWarmup`. */
-  onColor?: string;
   /** For conclude and saveCorrection: `canConfirm`. The others are always enabled. */
   enabled: boolean;
   /** The name under "Próximo exercício". */
@@ -79,7 +77,7 @@ export function LogSetFoot({ action, covered = false, onPress, ...rest }: Props)
   );
 }
 
-function FootButton({ action, color, onColor, enabled, nextName, onPress: press }: ButtonProps) {
+function FootButton({ action, color, enabled, nextName, onPress: press }: ButtonProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   if (action.type === 'nextExercise') {
@@ -119,14 +117,13 @@ function FootButton({ action, color, onColor, enabled, nextName, onPress: press 
             ? colors.warmupFill
             : color;
   const textColor = filled
-    ? (onColor ??
-      (color === colors.workSet || color === colors.workSetFill
-        ? colors.onWorkSet
-        : color === colors.warmupSet || color === colors.warmupSetFill
-          ? colors.onWarmupSet
-          : color === colors.warmup || color === colors.warmupFill
-            ? colors.onWarmup
-            : colors.onAccent))
+    ? color === colors.workSet || color === colors.workSetFill
+      ? colors.onWorkSet
+      : color === colors.warmupSet || color === colors.warmupSetFill
+        ? colors.onWarmupSet
+        : color === colors.warmup || color === colors.warmupFill
+          ? colors.onWarmup
+          : colors.onAccent
     : action.type === 'finish'
       ? colors.accent
       : colors.text;

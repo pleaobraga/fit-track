@@ -2698,7 +2698,8 @@ describe('LogSetScreen', () => {
       await renderLogSet(setup, 2);
       await openMenu();
       expect(previousItem()).toHaveProp('accessibilityHint', 'Remada curvada com barra');
-    });
+      // Two renders of the screen: 4,5 s alone, and once past 5 s with the emulator running (H5).
+    }, 15_000);
 
     it('asks before leaving an exercise with no work set done, and leaves with it done', async () => {
       const setup = threeFixture();

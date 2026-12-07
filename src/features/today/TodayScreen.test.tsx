@@ -580,7 +580,7 @@ describe('TodayScreen', () => {
     await act(async () => notifyWorkoutsChanged());
 
     expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
-    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', screen: 'Hoje' });
+    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', screen: 'Treinos' });
     consoleError.mockRestore();
   });
 });
@@ -1073,7 +1073,7 @@ describe('TodayScreen with the planning', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
 
     expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
-    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', screen: 'Hoje' });
+    expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', screen: 'Treinos' });
     // The button stays, so the user can try again.
     expect(screen.getByRole('button', { name: 'Não fui hoje' })).toBeOnTheScreen();
     consoleError.mockRestore();
@@ -1100,7 +1100,7 @@ describe('TodayScreen with the planning', () => {
       expect(errors).toHaveLength(1);
       expect(errors[0]).toMatchObject({
         message: 'locked',
-        screen: 'Hoje',
+        screen: 'Treinos',
         action: 'registrar faltas',
       });
       expect(screen.getByTestId('planned-card')).toBeOnTheScreen();

@@ -295,7 +295,7 @@ describe('SettingsScreen', () => {
 
   it('copies the error log', async () => {
     const { db } = await renderWithProviders(<SettingsScreen />);
-    recordError(db, new Error('something broke'), { screen: 'Hoje', action: 'abrir' });
+    recordError(db, new Error('something broke'), { screen: 'Treinos', action: 'abrir' });
 
     await fireEvent.press(screen.getByText('Registro de erros'));
 

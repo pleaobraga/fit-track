@@ -17,7 +17,6 @@ import {
   Copy,
   Delete,
   Diff,
-  Disc,
   Download,
   Dumbbell,
   Ellipsis,
@@ -91,7 +90,6 @@ const icons = {
   // Tab bar and top bar glyphs: the lucide shapes closest to the ones in the mockups.
   dumbbell: Dumbbell,
   routines: ClipboardList,
-  plate: Disc,
   chart: ChartColumn,
   // The analysis screens: the line chart and the list of the view switch, and the export button.
   'chart-line': ChartLine,

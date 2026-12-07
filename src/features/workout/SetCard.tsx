@@ -30,16 +30,6 @@ export function kindColor(kind: SetKind, palette: ColorPalette = defaultColors):
   return kind === 'warmup' ? palette.warmupSet : palette.workSet;
 }
 
-/** Filled button background and ink colour for a kind of set. */
-export function kindFill(
-  kind: SetKind,
-  palette: ColorPalette = defaultColors,
-): { bg: string; fg: string } {
-  return kind === 'warmup'
-    ? { bg: palette.warmupSetFill, fg: palette.onWarmupSet }
-    : { bg: palette.workSetFill, fg: palette.onWorkSet };
-}
-
 type Props = {
   logSet: LogSet;
   /** Opens the edit screen for one of the numbers. */
@@ -95,7 +85,6 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
               value={kind}
               onChange={logSet.setKind}
               selectedTextColor={color}
-              recessed
               low
             />
           </View>

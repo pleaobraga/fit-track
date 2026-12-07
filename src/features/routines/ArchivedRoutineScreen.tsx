@@ -15,14 +15,13 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
-import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
+import { TopBar } from '@/ui/TopBar';
 
 import { MiniPlates } from '../workout/MiniPlates';
 import { describeReactivation } from './archivedText';
-import { OutlinedAction } from './OutlinedAction';
 import { notifyRoutinesChanged } from './useRoutines';
 
 const SCREEN = 'Ficha arquivada';
@@ -39,20 +38,31 @@ function load(db: Db, id: string | undefined): Loaded {
   }
 }
 
-function Fact({ icon, testID, text }: { icon: IconName; testID?: string; text: string }) {
+function Fact({
+  icon,
+  iconColor,
+  testID,
+  text,
+}: {
+  icon: IconName;
+  iconColor: string;
+  testID?: string;
+  text: string;
+}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.fact}>
-      <Icon name={icon} size={17} color={colors.textMuted} testID={testID} />
-      <AppText variant="body" color={colors.textSecondary}>
+      <Icon name={icon} size={17} color={iconColor} testID={testID} />
+      <AppText variant="body" color={colors.textSecondary} style={styles.factText}>
         {text}
       </AppText>
     </View>
   );
 }
 
-function ExerciseLine({ exercise }: { exercise: RoutineExerciseDraft }) {
+/** One exercise in the card of the routine editor (mockup 88): name, group, dumbbells, count. */
+function ExerciseCard({ exercise }: { exercise: RoutineExerciseDraft }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
@@ -61,7 +71,7 @@ function ExerciseLine({ exercise }: { exercise: RoutineExerciseDraft }) {
         <AppText variant="heading" style={styles.name}>
           {exercise.exerciseName}
         </AppText>
-        <Tag label={exercise.groupName} />
+        <Tag label={exercise.groupName} raised />
       </View>
       <View style={styles.sets}>
         <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />
@@ -74,8 +84,10 @@ function ExerciseLine({ exercise }: { exercise: RoutineExerciseDraft }) {
 }
 
 /**
- * `/routines/view/<id>`: an archived routine as it was left, for reading only. "Reativar" is the
- * one action: it brings the routine back to the list and closes the screen.
+ * `/routines/view/<id>`: an archived routine as it was left, for reading only (mockup 171): the bar
+ * of the other screens with a bordered "Reativar", the whole name below with its "arquivada" tag,
+ * the rules in a block and the exercises in cards. "Reativar" is the one action: it brings the
+ * routine back to the list and closes the screen.
  */
 export default function ArchivedRoutineScreen() {
   const colors = useColors();
@@ -115,35 +127,59 @@ export default function ArchivedRoutineScreen() {
     toast.show({ message: describeReactivation(draft.name) });
   };
 
+  const labels = draftVariationLabels(draft);
+  const listTitle =
+    total > 1
+      ? `EXERCÍCIOS DA VARIAÇÃO ${(labels[selected] ?? '').toUpperCase()}`
+      : 'EXERCÍCIOS DA FICHA';
+
   return (
     <Screen>
-      <View style={styles.bar}>
-        <IconButton icon="back" onPress={() => router.back()} accessibilityLabel="Voltar" />
-        <View style={styles.barTitle}>
-          <AppText variant="heading" numberOfLines={1} style={styles.barName}>
-            {draft.name}
-          </AppText>
-          <Tag label="arquivada" />
-        </View>
-        <OutlinedAction label="Reativar" icon="upload" color={colors.accent} onPress={reactivate} />
-      </View>
+      <TopBar
+        title="Ficha arquivada"
+        onBack={() => router.back()}
+        right={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reativar"
+            onPress={reactivate}
+            style={({ pressed }) => [styles.reactivate, pressed && styles.reactivatePressed]}
+          >
+            <Icon name="upload" size={16} color={colors.accent} />
+            <AppText variant="label" color={colors.accent} style={styles.reactivateText}>
+              Reativar
+            </AppText>
+          </Pressable>
+        }
+      />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Fact
-          icon={draft.recurrence.type === 'rest_days' ? 'repeat' : 'calendar'}
-          testID={`recurrence-icon-${draft.recurrence.type}`}
-          text={describeRecurrence(draft.recurrence)}
-        />
-        <Fact
-          icon="clock"
-          text={
-            draft.restSeconds === null
-              ? 'descanso não definido'
-              : `descanso de ${formatSeconds(draft.restSeconds)}`
-          }
-        />
+        <View style={styles.head}>
+          <AppText variant="title">{draft.name}</AppText>
+          <View style={styles.tag}>
+            <Tag label="arquivada" />
+          </View>
+        </View>
+        <View testID="archived-rules" style={styles.rules}>
+          <Fact
+            icon={draft.recurrence.type === 'rest_days' ? 'repeat' : 'calendar'}
+            iconColor={draft.recurrence.type === 'rest_days' ? colors.accent : colors.warmup}
+            testID={`recurrence-icon-${draft.recurrence.type}`}
+            text={describeRecurrence(draft.recurrence)}
+          />
+          <View style={styles.rulesDivider} />
+          <Fact
+            icon="clock"
+            iconColor={colors.accent}
+            text={
+              draft.restSeconds === null
+                ? 'descanso não definido'
+                : `descanso de ${formatSeconds(draft.restSeconds)}`
+            }
+          />
+        </View>
         {total > 1 ? (
           <View style={styles.tabs}>
-            {draftVariationLabels(draft).map((label, index) => {
+            {labels.map((label, index) => {
               const on = index === selected;
               return (
                 <Pressable
@@ -165,8 +201,11 @@ export default function ArchivedRoutineScreen() {
             })}
           </View>
         ) : null}
+        <AppText variant="label" color={colors.textMuted} style={styles.listLabel}>
+          {listTitle}
+        </AppText>
         {(draft.variations[selected]?.exercises ?? []).map((exercise) => (
-          <ExerciseLine key={exercise.exerciseId} exercise={exercise} />
+          <ExerciseCard key={exercise.exerciseId} exercise={exercise} />
         ))}
       </ScrollView>
     </Screen>
@@ -175,19 +214,34 @@ export default function ArchivedRoutineScreen() {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    bar: {
+    // The bordered header button of the other screens (IconButton, mockup 159), with a label.
+    reactivate: {
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
-      paddingTop: spacing.md,
-      paddingBottom: spacing.sm,
-      minHeight: 44,
+      gap: 6,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line2,
+      backgroundColor: colors.surface1,
     },
-    barTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    barName: { flexShrink: 1 },
-    content: { gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl },
-    fact: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
+    reactivatePressed: { backgroundColor: colors.surface2 },
+    reactivateText: { fontFamily: fontFamilies.semiBold },
+    content: { gap: 10, paddingTop: spacing.sm, paddingBottom: spacing.xl },
+    head: { gap: 6, marginBottom: 2 },
+    tag: { flexDirection: 'row' },
+    rules: {
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
+    rulesDivider: { height: 1, backgroundColor: colors.line1 },
+    fact: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    factText: { flex: 1 },
+    tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.xs },
     tab: {
       minWidth: 44,
       minHeight: 44,
@@ -199,13 +253,22 @@ const createStyles = (colors: ColorPalette) =>
     },
     tabSelected: { backgroundColor: colors.surface3 },
     tabTextSelected: { fontFamily: fontFamilies.semiBold },
+    listLabel: {
+      marginTop: spacing.sm,
+      paddingLeft: spacing.xs,
+      fontSize: 12,
+      lineHeight: 17,
+      letterSpacing: 0.6,
+    },
     exercise: {
       gap: 6,
-      paddingVertical: spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+      padding: spacing.md,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
     title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-    name: { fontSize: 17 },
+    name: { fontSize: 16 },
     sets: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   });

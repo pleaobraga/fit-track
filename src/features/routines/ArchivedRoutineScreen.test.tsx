@@ -4,6 +4,7 @@ import { archiveRoutine, listRoutines } from '@/db/repositories/routines';
 import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { colors } from '@/theme/tokens';
 import {
   exerciseDraft,
   exerciseId,
@@ -71,6 +72,53 @@ describe('ArchivedRoutineScreen', () => {
     expect(screen.getAllByTestId(/^exercise-row-/)).toHaveLength(1);
     expect(rowOf(db, 'Agachamento livre').getByText('Quadríceps')).toBeOnTheScreen();
     expect(screen.queryByText('Leg press 45°')).not.toBeOnTheScreen();
+  });
+
+  describe('the look of mockup 171', () => {
+    it('titles the bar "Ficha arquivada" with a bordered "Reativar", and shows the whole name below', async () => {
+      const { db } = archivedRoutine();
+      await renderWithProviders(<ArchivedRoutineScreen />, { db });
+
+      expect(screen.getByText('Ficha arquivada')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Reativar' })).toHaveStyle({
+        minHeight: 44,
+        borderWidth: 1,
+        borderColor: colors.line2,
+        backgroundColor: colors.surface1,
+      });
+      expect(screen.getByText('Ficha A')).not.toHaveProp('numberOfLines', 1);
+      expect(screen.getByText('arquivada')).toBeOnTheScreen();
+    });
+
+    it('puts the rules in a bordered block and each exercise in a card', async () => {
+      const { db } = archivedRoutine();
+      await renderWithProviders(<ArchivedRoutineScreen />, { db });
+
+      const rules = screen.getByTestId('archived-rules');
+      expect(rules).toHaveStyle({ backgroundColor: colors.surface1, borderColor: colors.line1 });
+      expect(within(rules).getByText('a cada 4 dias')).toBeOnTheScreen();
+      expect(within(rules).getByText('descanso de 1 min 30 s')).toBeOnTheScreen();
+      expect(screen.getByTestId(`exercise-row-${exerciseId(db, 'Leg press 45°')}`)).toHaveStyle({
+        backgroundColor: colors.surface1,
+        borderColor: colors.line1,
+      });
+    });
+
+    it('labels the exercises of the open variation, or of the routine when it has one', async () => {
+      const { db } = archivedRoutine();
+      const { unmount } = await renderWithProviders(<ArchivedRoutineScreen />, { db });
+      expect(screen.getByText('EXERCÍCIOS DA VARIAÇÃO A1')).toBeOnTheScreen();
+      await unmount();
+
+      const one = seededDb();
+      const id = saveTestRoutine(one, {
+        variations: [{ exercises: [exerciseDraft(one, 'Voador')] }],
+      });
+      archiveRoutine(one, id);
+      mockParams = { id };
+      await renderWithProviders(<ArchivedRoutineScreen />, { db: one });
+      expect(screen.getByText('EXERCÍCIOS DA FICHA')).toBeOnTheScreen();
+    });
   });
 
   it('shows the names on the tabs of an archived routine', async () => {

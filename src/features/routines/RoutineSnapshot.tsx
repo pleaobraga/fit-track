@@ -66,12 +66,16 @@ export function RoutineSnapshot({ routine }: Props) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    // Recessed inside the version card it opens from.
     box: {
       gap: spacing.md,
-      marginTop: spacing.md,
-      padding: spacing.lg,
-      borderRadius: radius.xl,
-      backgroundColor: colors.surface1,
+      marginHorizontal: spacing.md,
+      marginBottom: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
     },
     fact: { gap: 2 },
     variation: { gap: spacing.sm },

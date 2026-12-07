@@ -7,15 +7,21 @@ import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ArchivedFoot } from '@/ui/ArchivedFoot';
 import { Icon } from '@/ui/Icon';
+import { InfoNote } from '@/ui/InfoNote';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
-import { describeArchival, describeReactivation } from './archivedText';
+import { describeArchivedOn, describeReactivation, describeRoutineWorkouts } from './archivedText';
 import { RoutineGroups } from './RoutineGroups';
 import { notifyRoutinesChanged, useRoutines } from './useRoutines';
 
+/**
+ * The archived routines (mockup 171): each one in the card of the Fichas list with its whole name,
+ * a recessed foot with the archive day and "Reativar", and the note in a recessed box.
+ */
 export default function ArchivedRoutinesScreen() {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -42,34 +48,29 @@ export default function ArchivedRoutinesScreen() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <View testID={`archived-row-${item.id}`} style={styles.card}>
-            <View style={styles.top}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => open(item)}
-                style={styles.nameTarget}
-              >
-                <AppText variant="title" numberOfLines={1} style={styles.name}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.name}
+              onPress={() => open(item)}
+              style={({ pressed }) => [styles.body, pressed && styles.pressed]}
+            >
+              <View style={styles.top}>
+                <View style={styles.tile}>
+                  <Icon name="routines" size={18} color={colors.accent} />
+                </View>
+                <AppText variant="title" style={styles.name}>
                   {item.name}
                 </AppText>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => restore(item)}
-                style={({ pressed }) => [styles.restore, pressed && styles.pressed]}
-              >
-                <Icon name="upload" size={17} color={colors.accent} />
-                <AppText variant="label" color={colors.accent}>
-                  Reativar
-                </AppText>
-              </Pressable>
-            </View>
-            {/* The rest of the card opens the routine too; the name is its button for a screen reader. */}
-            <Pressable accessible={false} onPress={() => open(item)}>
+              </View>
               <RoutineGroups groups={item.groups} />
-              <AppText variant="caption" color={colors.textMuted} style={styles.when}>
-                {describeArchival(item.archivedAt ?? 0, item.workoutCount)}
+              <AppText variant="caption" color={colors.textMuted} style={styles.workouts}>
+                {describeRoutineWorkouts(item.workoutCount)}
               </AppText>
             </Pressable>
+            <ArchivedFoot
+              label={describeArchivedOn(item.archivedAt ?? 0)}
+              onRestore={() => restore(item)}
+            />
           </View>
         )}
         contentContainerStyle={styles.listContent}
@@ -80,10 +81,12 @@ export default function ArchivedRoutinesScreen() {
         }
         ListFooterComponent={
           items.length > 0 ? (
-            <AppText variant="caption" color={colors.textMuted} style={styles.hint}>
-              Fichas arquivadas não entram no calendário. Os treinos feitos com elas continuam no
-              histórico e nas análises.
-            </AppText>
+            <View style={styles.note}>
+              <InfoNote testID="archived-note">
+                Fichas arquivadas não entram no calendário. Os treinos feitos com elas continuam no
+                histórico e nas análises.
+              </InfoNote>
+            </View>
           ) : undefined
         }
       />
@@ -94,29 +97,30 @@ export default function ArchivedRoutinesScreen() {
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     listContent: { paddingBottom: spacing.xl },
-    // Mockup: 16 radius for the card (the closest token is used).
+    // The card of the Fichas list (RoutineCard, mockup 86).
     card: {
       marginTop: 10,
-      paddingVertical: 14,
-      paddingHorizontal: spacing.lg,
       borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
       backgroundColor: colors.surface1,
+      overflow: 'hidden',
     },
-    top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    nameTarget: { flex: 1, minHeight: 44, justifyContent: 'center' },
-    name: { fontSize: 26, lineHeight: typography.title.lineHeight - 8 },
-    restore: {
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      paddingHorizontal: spacing.md,
+    body: { padding: spacing.md, paddingBottom: 12 },
+    pressed: { backgroundColor: colors.surface2 },
+    top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    tile: {
+      width: 40,
+      height: 40,
       borderRadius: radius.md,
       borderWidth: 1,
-      borderColor: colors.accent,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    pressed: { opacity: 0.8 },
-    when: { marginTop: 10 },
-    hint: { marginTop: spacing.lg },
+    name: { flex: 1, fontSize: 24, lineHeight: typography.title.lineHeight - 10 },
+    workouts: { marginTop: 4 },
+    note: { marginTop: spacing.md },
     empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
   });

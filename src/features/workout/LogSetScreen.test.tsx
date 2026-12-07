@@ -235,6 +235,18 @@ describe('LogSetScreen', () => {
     expect(screen.getByLabelText('Repetições, 12, toque para digitar')).toBeOnTheScreen();
   });
 
+  it('writes "Resumo" on the back pill and keeps "Resumo do treino" for the screen reader (D8, mockup 147)', async () => {
+    await renderLogSet(fixture());
+    const pill = screen.getByRole('button', { name: 'Resumo do treino' });
+    expect(within(pill).getByText('Resumo')).toBeOnTheScreen();
+    expect(within(pill).queryByText('Resumo do treino')).toBeNull();
+  });
+
+  it('draws the dumbbell bar in mini-cards (D1, mockup 141)', async () => {
+    await renderLogSet(fixture());
+    expect(screen.getAllByTestId(/^plate-bar-item-.*-card$/).length).toBeGreaterThan(0);
+  });
+
   it('goes back to the previous screen from "Resumo do treino"', async () => {
     await renderLogSet(fixture());
     await fireEvent.press(screen.getByRole('button', { name: 'Resumo do treino' }));
@@ -460,7 +472,7 @@ describe('LogSetScreen', () => {
     await stepValue('Aumentar carga');
     await conclude();
     // Every set is done: the card of a done exercise offers one more.
-    await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais uma série' }));
 
     expect(screen.getByText('4ª série')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
@@ -487,7 +499,7 @@ describe('LogSetScreen', () => {
 
     expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
     expect(screen.getByText('4 de 4 séries')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: '+ Mais uma série' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Mais uma série' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Concluir série' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('radio', { name: 'Aquecimento' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('radio', { name: 'Trabalho' })).not.toBeOnTheScreen();
@@ -495,7 +507,7 @@ describe('LogSetScreen', () => {
     expect(screen.getByLabelText('Acrescentar série', hidden)).toBeOnTheScreen();
   });
 
-  it('opens one more set filled like the previous from "+ Mais uma série", as the dashed plate does', async () => {
+  it('opens one more set filled like the previous from "Mais uma série", as the dashed plate does', async () => {
     const setup = fixture();
     await renderLogSet(setup);
     await stepValue('Aumentar carga');
@@ -505,7 +517,7 @@ describe('LogSetScreen', () => {
     await stepValue('Aumentar carga');
     await conclude();
 
-    await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais uma série' }));
 
     expect(screen.queryByText('Séries deste exercício feitas')).not.toBeOnTheScreen();
     expect(screen.getByText('4ª série')).toBeOnTheScreen();
@@ -2101,7 +2113,7 @@ describe('LogSetScreen', () => {
       await renderLogSet(setup, 0);
 
       // With everything done the card offers one more set, ready to be recorded once asked.
-      await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Mais uma série' }));
       expect(screen.getByText('4ª série')).toBeOnTheScreen();
       expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
       expect(endButton()).not.toBeOnTheScreen();

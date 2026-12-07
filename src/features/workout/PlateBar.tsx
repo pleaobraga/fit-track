@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -65,6 +65,8 @@ type Props = {
   onLongPressItem?: (key: string, anchor: PlateAnchor | null) => void;
   /** The "Remover série" accessibility action of a removable plate. */
   onRemoveItem?: (key: string) => void;
+  /** Each set in its own rounded mini-card (the set screen, mockup 141 · Option 1). */
+  cards?: boolean;
   testID?: string;
 };
 
@@ -80,6 +82,10 @@ const ROW_LABELS_WIDTH = 36;
 const MARK_HEIGHT = 24;
 const FADED_OPACITY = 0.28;
 const HINT_GAP = 10;
+// A mini-card: 2 dp in from each side of the 78 dp step, a 1 dp border and 4 dp of room inside.
+const CARD_MARGIN = 2;
+const CARD_INSET = 5;
+const CARD_TABLE_GAP = 2;
 const REMOVE_ACTION = 'remove';
 const REMOVE_ACTIONS = [{ name: REMOVE_ACTION, label: 'Remover série' }];
 
@@ -182,9 +188,11 @@ type TableProps = {
   lastLabel?: string;
   todayLabel: string;
   closesRow: boolean;
+  /** Inside a mini-card: no sheet lines around it, only the line under the header. */
+  card: boolean;
 };
 
-function Table({ item, size, lastLabel, todayLabel, closesRow }: TableProps) {
+function Table({ item, size, lastLabel, todayLabel, closesRow, card }: TableProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const now = item.today === 'now';
@@ -193,7 +201,13 @@ function Table({ item, size, lastLabel, todayLabel, closesRow }: TableProps) {
   const today = todayCells(item, size, !comparison, colors);
   const last = lastCells(item, colors);
   return (
-    <View style={[styles.table, closesRow && styles.tableEnd, item.current && styles.tableCurrent]}>
+    <View
+      style={
+        card
+          ? styles.cardTable
+          : [styles.table, closesRow && styles.tableEnd, item.current && styles.tableCurrent]
+      }
+    >
       <View style={styles.tableRow}>
         {comparison ? (
           <>
@@ -251,6 +265,7 @@ type ColumnProps = {
   /** Not called `onLongPress`: a test firing a long press would find it on this component. */
   onHold?: (anchor: PlateAnchor | null) => void;
   onRemove?: () => void;
+  card: boolean;
   testID: string;
 };
 
@@ -264,6 +279,7 @@ function Column({
   onPress,
   onHold,
   onRemove,
+  card,
   testID,
 }: ColumnProps) {
   const colors = useColors();
@@ -299,48 +315,93 @@ function Column({
         arming === 'faded' && { opacity: FADED_OPACITY },
       ]}
     >
-      <View style={[styles.slot, { height: SLOT_HEIGHT[size] }]}>
-        <View ref={plateRef} collapsable={false}>
-          <Plate
-            testID={`${testID}-plate`}
-            kind={item.kind}
-            state={item.state}
-            current={item.current}
-            size={size}
-            held={arming === 'held'}
-          />
+      <ColumnBody
+        card={card ? (item.state === 'add' ? 'inset' : 'card') : 'none'}
+        current={item.current}
+        color={color}
+        testID={`${testID}-card`}
+      >
+        <View style={[styles.slot, { height: SLOT_HEIGHT[size] }]}>
+          <View ref={plateRef} collapsable={false}>
+            <Plate
+              testID={`${testID}-plate`}
+              kind={item.kind}
+              state={item.state}
+              current={item.current}
+              size={size}
+              held={arming === 'held'}
+            />
+          </View>
         </View>
-      </View>
-      <View style={styles.labelRow}>
-        {item.label ? (
-          <AppText
-            variant="caption"
-            color={item.state === 'add' ? colors.textFaint : color}
-            style={[styles.label, item.current && styles.strong]}
-            numberOfLines={1}
-          >
-            {item.label}
-          </AppText>
-        ) : null}
-      </View>
-      {item.state === 'add' || arming !== null ? null : (
-        <Table
-          item={item}
-          size={size}
-          lastLabel={lastLabel}
-          todayLabel={todayLabel}
-          closesRow={closesRow}
-        />
-      )}
+        <View style={styles.labelRow}>
+          {item.label ? (
+            <AppText
+              variant="caption"
+              color={item.state === 'add' ? colors.textFaint : color}
+              style={[styles.label, item.current && styles.strong]}
+              numberOfLines={1}
+            >
+              {item.label}
+            </AppText>
+          ) : null}
+        </View>
+        {item.state === 'add' || arming !== null ? null : (
+          <Table
+            item={item}
+            size={size}
+            lastLabel={lastLabel}
+            todayLabel={todayLabel}
+            closesRow={closesRow}
+            card={card}
+          />
+        )}
+      </ColumnBody>
     </Pressable>
   );
 }
 
+type ColumnBodyProps = {
+  /** `inset`: no card, but lined up with the cards beside it (the dashed plate). */
+  card: 'card' | 'inset' | 'none';
+  current: boolean;
+  /** The colour of the set's kind: the border of the current set's card. */
+  color: string;
+  testID: string;
+  children: ReactNode;
+};
+
+/** The mini-card around a set, or nothing around it. */
+function ColumnBody({ card, current, color, testID, children }: ColumnBodyProps) {
+  const styles = useThemedStyles(createStyles);
+  if (card === 'none') return <>{children}</>;
+  if (card === 'inset') return <View style={styles.cardInset}>{children}</View>;
+  return (
+    <View
+      testID={testID}
+      style={[styles.card, current && [styles.cardCurrent, { borderColor: color }]]}
+    >
+      {children}
+    </View>
+  );
+}
+
 /** The labels of the two rows, fixed at the left of the comparison table. */
-function RowLabels({ size, second, testID }: { size: Size; second: string; testID: string }) {
+function RowLabels({
+  size,
+  second,
+  card,
+  testID,
+}: {
+  size: Size;
+  second: string;
+  card: boolean;
+  testID: string;
+}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const top = SLOT_HEIGHT[size] + LABEL_HEIGHT + TABLE_GAP;
+  const top = card
+    ? CARD_INSET + SLOT_HEIGHT[size] + LABEL_HEIGHT + CARD_TABLE_GAP
+    : SLOT_HEIGHT[size] + LABEL_HEIGHT + TABLE_GAP;
   return (
     <View testID={testID} style={[styles.rowLabels, { paddingTop: top }]}>
       <View style={{ height: HEADER_HEIGHT[size] }} />
@@ -399,6 +460,7 @@ export function PlateBar({
   armedKey,
   onLongPressItem,
   onRemoveItem,
+  cards = false,
   testID = 'plate-bar',
 }: Props) {
   const colors = useColors();
@@ -451,7 +513,7 @@ export function PlateBar({
   // their unit.
   const tableItems = items.filter((item) => item.state !== 'add');
   const allTimed = tableItems.length > 0 && tableItems.every((item) => item.measure === 'time');
-  const markTop = (SLOT_HEIGHT[size] - MARK_HEIGHT) / 2;
+  const markTop = (SLOT_HEIGHT[size] - MARK_HEIGHT) / 2 + (cards ? CARD_INSET : 0);
   const armed = armedKey !== undefined;
 
   return (
@@ -461,6 +523,7 @@ export function PlateBar({
           <RowLabels
             size={size}
             second={measureName(allTimed ? 'time' : 'reps')}
+            card={cards}
             testID={`${testID}-row-labels`}
           />
         ) : null}
@@ -491,6 +554,7 @@ export function PlateBar({
                 onPress={onPressItem ? () => onPressItem(item.key) : undefined}
                 onHold={onLongPressItem ? (anchor) => onLongPressItem(item.key, anchor) : undefined}
                 onRemove={onRemoveItem ? () => onRemoveItem(item.key) : undefined}
+                card={cards}
               />
             ))}
           </ScrollView>
@@ -543,6 +607,17 @@ const createStyles = (colors: ColorPalette) =>
     },
     tableEnd: { borderRightWidth: 1, borderRightColor: colors.line1 },
     tableCurrent: { backgroundColor: colors.surface1 },
+    card: {
+      marginHorizontal: CARD_MARGIN,
+      paddingVertical: CARD_INSET - 1,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    cardCurrent: { backgroundColor: colors.surface1 },
+    cardInset: { paddingTop: CARD_INSET },
+    cardTable: { marginTop: CARD_TABLE_GAP, marginHorizontal: 4 },
     tableRow: { flexDirection: 'row' },
     cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     headerCell: { borderBottomWidth: 1, borderBottomColor: colors.line1 },

@@ -14,7 +14,7 @@ type Props = {
 
 /**
  * The card of an exercise with every set done (mockup 78 D2+): centered check badge,
- * coloured warm-up/work set tags, summary line and wide surface0 "+ Mais uma série" button.
+ * coloured warm-up/work set tags, summary line and wide surface0 "Mais uma série" button with the accent plus icon (mockup 149 · Option 1).
  */
 export function ExerciseDoneCard({ sets, onAddSet }: Props) {
   const colors = useColors();
@@ -59,12 +59,13 @@ export function ExerciseDoneCard({ sets, onAddSet }: Props) {
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="+ Mais uma série"
+        accessibilityLabel="Mais uma série"
         onPress={onAddSet}
         style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
       >
+        <Icon name="plus" size={16} color={colors.accent} testID="add-set-plus" />
         <AppText variant="label" color={colors.text} style={styles.actionText}>
-          + Mais uma série
+          Mais uma série
         </AppText>
       </Pressable>
     </View>
@@ -113,6 +114,8 @@ const createStyles = (colors: ColorPalette) =>
       borderWidth: 1,
       borderColor: colors.line1,
       backgroundColor: colors.surface0,
+      flexDirection: 'row',
+      gap: 6,
       alignItems: 'center',
       justifyContent: 'center',
     },

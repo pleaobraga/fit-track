@@ -580,3 +580,51 @@ describe('the load row is always the total load', () => {
     expect(column('k7').getByText('40')).toBeOnTheScreen();
   });
 });
+
+describe('mini-cards (D1, mockup 141 · Option 1)', () => {
+  const card = (key: string) =>
+    StyleSheet.flatten(screen.getByTestId(`plate-bar-item-${key}-card`).props.style);
+
+  it('puts each set in a rounded surface0 card with a line1 border', async () => {
+    await render(<PlateBar items={items} size="large" cards />);
+    expect(card('k1')).toMatchObject({
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+    });
+  });
+
+  it('draws the current set on surface1 with a border in the colour of its kind', async () => {
+    await render(<PlateBar items={items} size="large" cards />);
+    expect(card('k2')).toMatchObject({
+      backgroundColor: colors.surface1,
+      borderColor: colors.workSet,
+    });
+    const warmupNow = {
+      ...warmupDone,
+      state: 'pending' as const,
+      current: true,
+      today: 'now' as const,
+    };
+    await render(<PlateBar items={[warmupNow, workPending]} size="large" cards />);
+    expect(card('w1')).toMatchObject({ borderColor: colors.warmupSet });
+  });
+
+  it('keeps the 78 dp step of each set, so scrolling and the edge marks do not change', async () => {
+    await render(<PlateBar items={items} size="large" cards />);
+    expect(StyleSheet.flatten(screen.getByTestId('plate-bar-item-k1').props.style)).toMatchObject({
+      width: 78,
+    });
+  });
+
+  it('gives the dashed plate no card', async () => {
+    await render(<PlateBar items={items} size="large" cards />);
+    expect(screen.queryByTestId('plate-bar-item-add-card')).toBeNull();
+  });
+
+  it('draws no card without the option', async () => {
+    await render(<PlateBar items={items} size="large" />);
+    expect(screen.queryByTestId('plate-bar-item-k1-card')).toBeNull();
+  });
+});

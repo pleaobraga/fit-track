@@ -403,7 +403,7 @@ export default function LogSetScreen() {
               style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
             >
               <Icon name="back" size={17} />
-              <AppText variant="label">Resumo do treino</AppText>
+              <AppText variant="label">Resumo</AppText>
             </Pressable>
           }
         />
@@ -474,6 +474,7 @@ export default function LogSetScreen() {
                 <PlateBar
                   items={logSet.items}
                   size="large"
+                  cards
                   lastLabel={logSet.lastLabel}
                   todayLabel={logSet.todayLabel}
                   onPressItem={(key) => {

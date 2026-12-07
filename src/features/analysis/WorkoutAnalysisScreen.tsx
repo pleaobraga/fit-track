@@ -83,7 +83,7 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
               <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
                 <Icon name="check" size={12} color={colors.up} />
                 <AppText variant="caption" color={colors.up} style={styles.badgeText}>
-                  concluído
+                  Feito
                 </AppText>
               </View>
             ) : (
@@ -126,12 +126,17 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
 
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Ver as séries deste treino"
           onPress={onOpenSets}
           style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}
         >
-          <AppText variant="label" color={colors.accent} style={styles.linkText}>
-            Ver as séries deste treino
-          </AppText>
+          {/* A loose icon before the text, as "Ver análise deste treino" on the other side (mockup 161). */}
+          <View style={styles.linkLeft}>
+            <Icon name="file-text" size={16} color={colors.accent} testID="sets-link-icon" />
+            <AppText variant="label" color={colors.accent} style={styles.linkText}>
+              Ver as séries deste treino
+            </AppText>
+          </View>
           <Icon name="chevron-right" size={17} color={colors.accent} />
         </Pressable>
       </View>
@@ -250,6 +255,7 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface0,
     },
     linkPressed: { backgroundColor: colors.surface2 },
+    linkLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     linkText: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
     section: {
       marginTop: spacing.lg,

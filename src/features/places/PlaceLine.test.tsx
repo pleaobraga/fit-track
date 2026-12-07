@@ -41,4 +41,20 @@ describe('PlaceLine', () => {
       colors.textMuted,
     );
   });
+
+  it('draws the pin in turquoise and the name in grey, unless the caller gives another pin (D32)', async () => {
+    await render(
+      <>
+        <PlaceLine name="Smart Fit Centro" />
+        <PlaceLine name="Bluefit Savassi" pinColor={colors.accent} />
+      </>,
+    );
+
+    const pins = screen.getAllByTestId('place-pin', { includeHiddenElements: true });
+    expect(pins[0]).toHaveProp('stroke', colors.warmup);
+    expect(pins[1]).toHaveProp('stroke', colors.accent);
+    expect(StyleSheet.flatten(screen.getByText('Smart Fit Centro').props.style).color).toBe(
+      colors.textSecondary,
+    );
+  });
 });

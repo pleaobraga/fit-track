@@ -99,8 +99,15 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByText('Análise do treino')).toBeOnTheScreen();
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
     expect(screen.getByText('A1')).toBeOnTheScreen();
-    expect(screen.getByText('concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
     expect(screen.getByText('quinta, 26 de novembro')).toBeOnTheScreen();
+    const link = screen.getByRole('button', { name: 'Ver as séries deste treino' });
+    expect(screen.getByTestId('sets-link-icon', { includeHiddenElements: true })).toHaveProp(
+      'stroke',
+      colors.accent,
+    );
+    expect(link).toBeOnTheScreen();
     expect(screen.getByText('Duração')).toBeOnTheScreen();
     // Twelve sets, one a minute: 18:20 to 18:31. The estimate: 12 × 60 s of sets and 11 × 60 s of rest.
     expect(screen.getByText('11 min')).toBeOnTheScreen();

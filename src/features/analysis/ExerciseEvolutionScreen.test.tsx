@@ -77,6 +77,15 @@ afterEach(() => {
 const TIMED_LINE = 'Séries por tempo não entram no trabalho (carga × repetições).';
 const LEGEND = 'fora do 1º, a posição de sempre';
 
+/** Opens the "Cargas" of a workout of the list under the charts. */
+async function openLoads(workoutId: string) {
+  await fireEvent.press(
+    within(screen.getByTestId(`evolution-card-${workoutId}`)).getByRole('button', {
+      name: 'Cargas',
+    }),
+  );
+}
+
 async function renderEvolution(db: Db, id: string) {
   mockParams = { id };
   return renderWithProviders(<ExerciseEvolutionScreen />, { db });
@@ -154,17 +163,26 @@ describe('ExerciseEvolutionScreen', () => {
     expect(older.getByText('40')).toBeOnTheScreen();
   });
 
-  it('lists the sets of each workout as totals, a per-side set doubled, with no mark', async () => {
+  it('opens the sets of each workout as totals, a per-side set doubled, with no mark', async () => {
     const { db, exerciseId, nov11, nov18 } = totalThenPerSide();
     await renderEvolution(db, exerciseId);
+    await openLoads(nov11);
+    await openLoads(nov18);
 
-    const older = within(screen.getByTestId(`evolution-row-${nov11}`));
-    expect(older.getByText('40 × 12')).toBeOnTheScreen();
-    expect(older.getByText('trabalho 480 kg')).toBeOnTheScreen();
-    const newest = within(screen.getByTestId(`evolution-row-${nov18}`));
-    expect(newest.getByText('45 × 10')).toBeOnTheScreen();
-    expect(newest.getByLabelText('45 × 10')).toBeOnTheScreen();
-    expect(newest.getByText('trabalho 450 kg')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId(`evolution-row-${nov11}`)).getByText('trabalho 480 kg'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId(`evolution-loads-${nov11}`)).toHaveAccessibleName('40 × 12');
+    expect(
+      within(screen.getByTestId(`evolution-plates-${nov11}`)).getByText('40'),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId(`evolution-row-${nov18}`)).getByText('trabalho 450 kg'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId(`evolution-loads-${nov18}`)).toHaveAccessibleName('45 × 10');
+    expect(
+      within(screen.getByTestId(`evolution-plates-${nov18}`)).getByText('45'),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(/peso total/u)).not.toBeOnTheScreen();
   });
 
@@ -178,9 +196,9 @@ describe('ExerciseEvolutionScreen', () => {
     await renderEvolution(db, bench.exerciseId);
 
     expect(screen.getByText('28 kg')).toBeOnTheScreen();
-    expect(
-      within(screen.getByTestId(`evolution-row-${day}`)).getByText('28 × 10'),
-    ).toBeOnTheScreen();
+    await openLoads(day);
+    expect(screen.getByTestId(`evolution-loads-${day}`)).toHaveAccessibleName('28 × 10');
+    expect(within(screen.getByTestId(`evolution-plates-${day}`)).getByText('28')).toBeOnTheScreen();
   });
 
   it('keeps a long name to two lines', async () => {
@@ -315,21 +333,32 @@ describe('ExerciseEvolutionScreen', () => {
     );
   });
 
-  it('keeps each set of the line whole and the title column at least a third of the row', async () => {
+  it('keeps the sets behind "Cargas", opens them in place and closes them with "Ocultar" (D35)', async () => {
     const { db, exerciseId, nov26 } = benchWorkouts();
 
     await renderEvolution(db, exerciseId);
 
-    // Between two sets the line may break; inside one ("70 × 10") it may not: no-break spaces.
-    expect(screen.getByTestId(`evolution-sets-${nov26}`).props.children).toBe(
-      '70\u00a0×\u00a010, 75\u00a0×\u00a08',
-    );
+    // The card has the work and the button, no line of sets; the title keeps a third of the row.
+    expect(screen.queryByText(/70 × 10/)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId(`evolution-loads-${nov26}`)).not.toBeOnTheScreen();
     expect(screen.getByTestId(`evolution-text-${nov26}`)).toHaveStyle({ minWidth: '35%' });
+
+    await openLoads(nov26);
+    const loads = screen.getByTestId(`evolution-loads-${nov26}`);
+    expect(loads).toHaveAccessibleName('70 × 10, 75 × 8');
+    expect(loads).toHaveStyle({ backgroundColor: colors.surface0 });
+    expect(mockPush).not.toHaveBeenCalled();
+
+    const card = within(screen.getByTestId(`evolution-card-${nov26}`));
+    const hide = card.getByRole('button', { name: 'Ocultar cargas' });
+    expect(hide).toHaveStyle({ borderColor: colors.accent });
+    await fireEvent.press(hide);
+    expect(screen.queryByTestId(`evolution-loads-${nov26}`)).not.toBeOnTheScreen();
   });
 
-  it('breaks a long line of timed sets only at the dots', async () => {
+  it('opens the sets of a timed exercise with their loads, one plate each', async () => {
     const { db, routineId, exerciseId, name } = evolutionDb('time');
-    const loaded = Array.from({ length: 8 }, () => ({
+    const loaded = Array.from({ length: 3 }, () => ({
       kind: 'work' as const,
       measure: 'time' as const,
       loadGrams: 10_000,
@@ -338,11 +367,10 @@ describe('ExerciseEvolutionScreen', () => {
     const workout = doExercise(db, routineId, name, new Date(2026, 10, 26, 18), loaded);
 
     await renderEvolution(db, exerciseId);
+    await openLoads(workout);
 
-    // Inside "10 kg × 0:45" the spaces are no-break; the spaces around the dot are plain ones.
-    const set = '10\u00a0kg\u00a0×\u00a00:45';
-    expect(screen.getByTestId(`evolution-sets-${workout}`).props.children).toBe(
-      Array(8).fill(set).join(' · '),
+    expect(screen.getByTestId(`evolution-loads-${workout}`)).toHaveAccessibleName(
+      '10 kg por 45 s, 10 kg por 45 s, 10 kg por 45 s',
     );
   });
 
@@ -351,31 +379,33 @@ describe('ExerciseEvolutionScreen', () => {
 
     await renderEvolution(db, exerciseId);
 
-    expect(screen.getByText('Treinos com este exercício')).toBeOnTheScreen();
+    expect(screen.getByText('TREINOS COM ESTE EXERCÍCIO')).toBeOnTheScreen();
     expect(rowIds()).toEqual([nov26, nov18, nov11]);
 
     const latest = within(screen.getByTestId(`evolution-row-${nov26}`));
-    expect(latest.getByText('1º')).toBeOnTheScreen();
+    // Where the exercise was in the workout, beside the day (mockup 170 · Option 1).
+    expect(latest.getByText('· 1º exercício do treino')).toBeOnTheScreen();
+    expect(screen.queryByTestId('position-chip')).not.toBeOnTheScreen();
     expect(latest.getByText('26/11')).toBeOnTheScreen();
     // The variation is a tag beside the routine name (mockup 140, C3), never after a comma.
     expect(latest.getByText('Ficha A')).toBeOnTheScreen();
     expect(latest.getByText('Foco peito')).toBeOnTheScreen();
     expect(latest.queryByText('Ficha A, Foco peito')).not.toBeOnTheScreen();
     expect(latest.getByText('mudou de 3º para 1º')).toBeOnTheScreen();
-    // The warm-up is not a work set.
-    expect(latest.getByText('70 × 10, 75 × 8')).toBeOnTheScreen();
     expect(latest.getByText('trabalho 1.300 kg')).toBeOnTheScreen();
     expect(latest.getByText('mudou de 3º para 1º')).toHaveStyle({ color: colors.accent });
 
     const middle = within(screen.getByTestId(`evolution-row-${nov18}`));
-    expect(middle.getByText('3º')).toBeOnTheScreen();
+    expect(middle.getByText('· 3º exercício do treino')).toBeOnTheScreen();
     expect(middle.getByText('mudou de 1º para 3º')).toBeOnTheScreen();
-    expect(middle.getByText('65 × 10, 70 × 6')).toBeOnTheScreen();
     expect(middle.getByText('trabalho 1.070 kg')).toBeOnTheScreen();
+    // The warm-up is not a work set.
+    await openLoads(nov26);
+    expect(screen.getByTestId(`evolution-loads-${nov26}`)).toHaveAccessibleName('70 × 10, 75 × 8');
 
     // The first one has nothing to change from.
     const first = within(screen.getByTestId(`evolution-row-${nov11}`));
-    expect(first.getByText('1º')).toBeOnTheScreen();
+    expect(first.getByText('· 1º exercício do treino')).toBeOnTheScreen();
     expect(first.queryByText(/mudou/)).not.toBeOnTheScreen();
   });
 
@@ -384,17 +414,10 @@ describe('ExerciseEvolutionScreen', () => {
 
     await renderEvolution(db, exerciseId);
 
-    const row = (id: string) => screen.getByTestId(`evolution-row-${id}`);
-    expect(row(nov26)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 10 });
-    expect(row(nov18)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 10 });
-    expect(row(nov11)).not.toHaveStyle({ backgroundColor: colors.accentSurface });
-    // The chip of a changed row is darker.
-    expect(within(row(nov26)).getByTestId('position-chip')).toHaveStyle({
-      backgroundColor: colors.surface3,
-    });
-    expect(within(row(nov11)).getByTestId('position-chip')).toHaveStyle({
-      backgroundColor: colors.surface2,
-    });
+    const card = (id: string) => screen.getByTestId(`evolution-card-${id}`);
+    expect(card(nov26)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 10 });
+    expect(card(nov18)).toHaveStyle({ backgroundColor: colors.accentSurface, borderRadius: 10 });
+    expect(card(nov11)).not.toHaveStyle({ backgroundColor: colors.accentSurface });
     // Ten points between one block and the next.
     expect(screen.getAllByTestId('evolution-gap')).toHaveLength(2);
     expect(screen.getAllByTestId('evolution-gap')[0]).toHaveStyle({ height: 10 });
@@ -438,37 +461,27 @@ describe('ExerciseEvolutionScreen', () => {
       expect(row.marginHorizontal).toBeUndefined();
     });
 
-    it('keeps the blocks of the numbers view as wide as the chart cards, with the column titles over the numbers', async () => {
+    it('keeps the table of the numbers view as wide as the chart cards, with the column titles over the numbers', async () => {
       const { db, exerciseId, nov26 } = benchWorkouts();
       await renderEvolution(db, exerciseId);
       await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
 
       const block = flat(screen.getByTestId(`number-block-${nov26}`).props.style);
       expect(block.marginHorizontal).toBeUndefined();
-      expect(block.paddingHorizontal).toBe(8);
-      // The titles sit as far in as the numbers: the 1 dp border of a block and its 8 dp inside.
-      expect(screen.getByTestId('numbers-headers')).toHaveStyle({ paddingHorizontal: 9 });
+      // The titles sit as far in as the numbers: both have the 1 dp side border and 12 dp inside.
+      expect(block.paddingHorizontal).toBe(12);
+      expect(screen.getByTestId('numbers-headers')).toHaveStyle({ paddingHorizontal: 12 });
+      const { text, tint } = offsets(`number-block-${nov26}`);
+      expect(tint).toBe(0);
+      expect(text).toBe(12);
     });
 
-    it('leaves the same gap of 10 between the blocks of the numbers view', async () => {
+    it('leaves no gap between the rows of the numbers table (mockup 162)', async () => {
       const { db, exerciseId } = benchWorkouts();
       await renderEvolution(db, exerciseId);
       await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
 
-      // Three workouts, two gaps between them, and none before the first or after the last.
-      expect(screen.getAllByTestId('evolution-gap')).toHaveLength(2);
-      expect(screen.getAllByTestId('evolution-gap')[0]).toHaveStyle({ height: 10 });
-    });
-
-    it('is the rule of the blocks of the numbers view too', async () => {
-      const { db, exerciseId, nov26 } = benchWorkouts();
-      await renderEvolution(db, exerciseId);
-      await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
-
-      const { text, tint } = offsets(`number-block-${nov26}`);
-
-      expect(tint).toBe(0);
-      expect(text).toBe(8);
+      expect(screen.queryByTestId('evolution-gap')).not.toBeOnTheScreen();
     });
   });
 
@@ -527,7 +540,8 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getByText('1:00')).toBeOnTheScreen();
     expect(screen.getByText('0:15 a mais em 3 meses')).toBeOnTheScreen();
     expect(screen.getByText('Tempo total por treino')).toBeOnTheScreen();
-    expect(screen.getByText('1:50')).toBeOnTheScreen();
+    // The value of the chart, and the total of the newest card under it.
+    expect(screen.getAllByText('1:50')).toHaveLength(2);
     expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
     // The scales are clocks, without the unit.
     expect([0, 1, 2].map((index) => svgText(`line-tick-${index}`))).toEqual([
@@ -541,7 +555,6 @@ describe('ExerciseEvolutionScreen', () => {
       '2:00',
     ]);
     const row = within(screen.getByTestId(`evolution-row-${last}`));
-    expect(row.getByText('1:00 · 0:50')).toBeOnTheScreen();
     expect(row.getByText('total 1:50')).toBeOnTheScreen();
   });
 
@@ -557,8 +570,9 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getByLabelText('15 s a mais em 3 meses')).toBeOnTheScreen();
     expect(screen.getByLabelText('1 min 50 s')).toBeOnTheScreen();
     const row = within(screen.getByTestId(`evolution-row-${last}`));
-    expect(row.getByLabelText('1 min, 50 s')).toBeOnTheScreen();
     expect(row.getByLabelText('total 1 min 50 s')).toBeOnTheScreen();
+    await openLoads(last);
+    expect(screen.getByTestId(`evolution-loads-${last}`)).toHaveAccessibleName('1 min, 50 s');
   });
 
   it('offers the measure only for an exercise with sets of both, and shows the one chosen', async () => {
@@ -682,7 +696,7 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.queryByTestId(/^line-mark-/)).not.toBeOnTheScreen();
     // The numbers: the comparison, the columns and a block per workout, newest first, in the one list.
     expect(screen.getByText('Comparar com')).toBeOnTheScreen();
-    expect(screen.getByText('maior carga')).toBeOnTheScreen();
+    expect(screen.getByText('MAIOR CARGA')).toBeOnTheScreen();
     expect(
       screen.getAllByTestId(/^number-block-/).map((item) => String(item.props.testID)),
     ).toEqual([nov26, nov18, nov11].map((id) => `number-block-${id}`));
@@ -729,7 +743,7 @@ describe('ExerciseEvolutionScreen', () => {
     await renderEvolution(db, exerciseId);
     await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
     expect(screen.getAllByTestId(/^number-block-/)).toHaveLength(3);
-    expect(screen.getByText('maior carga')).toBeOnTheScreen();
+    expect(screen.getByText('MAIOR CARGA')).toBeOnTheScreen();
 
     // The month back from 01/12 starts on 01/11: the same three workouts; 11/11 is the first.
     await fireEvent.press(screen.getByRole('radio', { name: '1 mês' }));
@@ -737,7 +751,7 @@ describe('ExerciseEvolutionScreen', () => {
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
     expect(screen.getAllByTestId(/^number-block-/)).toHaveLength(1);
-    expect(screen.getByText('maior tempo')).toBeOnTheScreen();
+    expect(screen.getByText('MAIOR TEMPO')).toBeOnTheScreen();
     expect(screen.getByText(TIMED_LINE)).toBeOnTheScreen();
     // The longest set and the total of the one workout: 1 min each.
     expect(screen.getAllByText('1:00')).toHaveLength(2);
@@ -767,9 +781,9 @@ describe('ExerciseEvolutionScreen', () => {
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Números' }));
 
-    expect(screen.getByText('maior tempo')).toBeOnTheScreen();
-    expect(screen.getByText('tempo total')).toBeOnTheScreen();
-    expect(screen.queryByText('carga')).not.toBeOnTheScreen();
+    expect(screen.getByText('MAIOR TEMPO')).toBeOnTheScreen();
+    expect(screen.getByText('TEMPO TOTAL')).toBeOnTheScreen();
+    expect(screen.queryByText('CARGA')).not.toBeOnTheScreen();
     const blocks = screen.getAllByTestId(/^number-block-/);
     expect(blocks.length).toBeGreaterThan(0);
     expect(blocks.length).toBeLessThan(40);
@@ -788,7 +802,7 @@ describe('ExerciseEvolutionScreen', () => {
 
     expect(screen.getByText('Nenhum treino neste período')).toBeOnTheScreen();
     expect(screen.queryByText('Comparar com')).not.toBeOnTheScreen();
-    expect(screen.queryByText('maior carga')).not.toBeOnTheScreen();
+    expect(screen.queryByText('MAIOR CARGA')).not.toBeOnTheScreen();
     expect(screen.queryByTestId(/^number-block-/)).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Tudo' }));
@@ -1257,6 +1271,7 @@ describe('ExerciseEvolutionScreen by place', () => {
     const texts = within(screen.getByTestId(`evolution-text-${nov18}`)).getAllByText(/./);
     expect(texts.map((text) => text.props.children)).toEqual([
       '18/11',
+      '1º exercício',
       'Ficha A',
       'Foco peito',
       'Smart Fit Centro',

@@ -100,10 +100,13 @@ export function HistorySection({ filter: given, onFilterChange }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+  // In capitals like the labels of the workout analysis and the week (mockup 165, D31).
   month: {
     marginTop: spacing.md,
     marginBottom: spacing.xs,
     marginLeft: 2,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
     fontFamily: fontFamilies.semiBold,
   },
   listContent: { paddingBottom: spacing.xl },

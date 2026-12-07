@@ -94,6 +94,8 @@ describe('HistorySection', () => {
     expect(rowIds()).toEqual([completed, incomplete, october]);
     const months = screen.getAllByText(/ de 2026$/).map((node) => node.props.children);
     expect(months).toEqual(['novembro de 2026', 'outubro de 2026']);
+    // Shown in capitals (mockup 165, D31).
+    expect(screen.getByText('novembro de 2026')).toHaveStyle({ textTransform: 'uppercase' });
 
     const row = within(screen.getByTestId(`history-row-${completed}`));
     expect(row.getByText('28')).toBeOnTheScreen();

@@ -115,7 +115,26 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByText('Trabalho total')).toBeOnTheScreen();
     expect(screen.getByText('4.200 kg')).toBeOnTheScreen();
     expect(screen.getByText('420 kg a mais que na A1 anterior')).toBeOnTheScreen();
+    // The amount and "a mais" in green (mockup 180).
+    expect(screen.getByText('420 kg a mais')).toHaveStyle({ color: colors.up });
     expect(screen.queryByText(TIMED_LINE)).toBeNull();
+  });
+
+  it('draws the two facts one under the other, each with its note beside the figure (mockup 179, option 2)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    wholeA1(db, routineId, new Date(2026, 10, 19, 18, 20), [100, 50, 40, 20]);
+    const id = wholeA1(db, routineId, new Date(2026, 10, 26, 18, 20), [90, 45, 36, 18]);
+
+    await renderAnalysis(db, id);
+
+    expect(screen.getByTestId('analysis-facts')).toHaveStyle({ flexDirection: 'column' });
+    for (const tile of screen.getAllByTestId('fact-tile')) {
+      expect(tile).toHaveStyle({ flexDirection: 'row' });
+    }
+    // Less work than the previous time: the amount and "a menos" in red.
+    expect(screen.getByText('420 kg a menos')).toHaveStyle({ color: colors.danger });
+    expect(screen.getByText('420 kg a menos que na A1 anterior')).toBeOnTheScreen();
   });
 
   it('draws the routine name at 26 pt, on two lines at most', async () => {

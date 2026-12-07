@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { WorkoutAnalysis } from '@/db/repositories/analysisQueries';
 import { formatTimeRange } from '@/domain/dates';
-import { compareWorkText, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/work';
+import { compareWork, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { workoutTitleParts } from '@/domain/workouts/titles';
@@ -63,6 +63,15 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
     ? `${formatTimeRange(workout.startedAt, workout.endedAt)}, previsto ${estimate}`
     : `horário não informado, previsto ${estimate}`;
   const completed = workout.status === 'completed';
+  // The amount and "a mais" / "a menos" in green or red, the rest of the note grey (mockup 180).
+  const workNote = compareWork(work, previousWork, workout, firstWhere);
+  const workLead =
+    workNote.lead === null
+      ? undefined
+      : {
+          text: workNote.lead.text,
+          color: workNote.lead.direction === 'up' ? colors.up : colors.danger,
+        };
 
   return (
     <ScrollView
@@ -102,13 +111,15 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
             {workout.placeName === null ? null : <PlaceLine name={workout.placeName} />}
           </View>
 
-          <View style={styles.tiles}>
+          {/* One fact a line, its note beside the figure (mockup 179, option 2). */}
+          <View testID="analysis-facts" style={styles.tiles}>
             <FactTile
               label="Duração"
               icon="clock"
               iconColor={colors.warmup}
               iconBg={colors.warmupTile}
               recessed
+              noteBeside
               value={workout.timesKnown ? formatMinutes(workout.elapsedMs / SECOND_MS) : '–'}
               note={durationNote}
             />
@@ -118,8 +129,10 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
               iconColor={colors.accent}
               iconBg={colors.accentTile}
               recessed
+              noteBeside
               value={formatWork(work)}
-              note={compareWorkText(work, previousWork, workout, firstWhere)}
+              note={workNote.rest}
+              noteLead={workLead}
             />
           </View>
         </View>
@@ -243,7 +256,7 @@ const createStyles = (colors: ColorPalette) =>
       gap: spacing.md,
       marginTop: 4,
     },
-    tiles: { flexDirection: 'row', gap: 8, marginTop: spacing.md },
+    tiles: { flexDirection: 'column', gap: 8, marginTop: spacing.md },
     link: {
       minHeight: 48,
       flexDirection: 'row',

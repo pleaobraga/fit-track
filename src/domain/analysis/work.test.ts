@@ -1,4 +1,11 @@
-import { compareWorkText, formatWork, formatWorkNumber, setsWork, setWork } from './work';
+import {
+  compareWork,
+  compareWorkText,
+  formatWork,
+  formatWorkNumber,
+  setsWork,
+  setWork,
+} from './work';
 import type { LoadType } from '@/domain/loadType';
 import type { SetKind } from '@/domain/workouts/types';
 
@@ -175,5 +182,26 @@ describe('comparison wording', () => {
     expect(compareWorkText(900_000, null, named)).toBe('primeira vez desta variação');
     expect(compareWorkText(5634000, 5420000, a1, 'place')).toBe('214 kg a mais que na A1 anterior');
     expect(compareWorkText(5634000, 5634000, named, 'none')).toBe('igual à vez anterior');
+  });
+});
+
+describe('comparison parts (mockup 180)', () => {
+  it('splits the amount and "a mais" / "a menos" from the rest, with the way it went', () => {
+    expect(compareWork(5634000, 5420000, a1)).toEqual({
+      lead: { text: '214 kg a mais', direction: 'up' },
+      rest: 'que na A1 anterior',
+    });
+    expect(compareWork(5420000, 5634000, named)).toEqual({
+      lead: { text: '214 kg a menos', direction: 'down' },
+      rest: 'que na vez anterior',
+    });
+  });
+
+  it('has no lead for the same work or a first time', () => {
+    expect(compareWork(5634000, 5634400, a1)).toEqual({ lead: null, rest: 'igual à A1 anterior' });
+    expect(compareWork(900_000, null, a1, 'place')).toEqual({
+      lead: null,
+      rest: 'primeira vez neste local',
+    });
   });
 });

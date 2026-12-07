@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Diff } from '@/domain/analysis/comparison';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
@@ -21,6 +21,10 @@ type Props = {
   recessed?: boolean;
   /** Drawn before the note, on the same line, when it says up or down ("▲ 1.440 kg que na semana anterior"). */
   diff?: Diff;
+  /** The start of the note, in its own colour and semibold ("2.438 kg a menos", mockup 180). */
+  noteLead?: { text: string; color: string };
+  /** The note beside the figure, aligned right, for a tile on a whole line (mockup 179, option 2). */
+  noteBeside?: boolean;
 };
 
 /** A card of the pair at the top (mockups 97 and 99): icon tile, label, figure and note/diff. */
@@ -33,16 +37,27 @@ export function FactTile({
   iconBg,
   recessed = false,
   diff,
+  noteLead,
+  noteBeside = false,
 }: Props): ReactElement {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const noteText = (
-    <AppText variant="caption" color={colors.textMuted} style={styles.tileNote}>
-      {note}
+    <AppText
+      variant="caption"
+      color={colors.textMuted}
+      style={[styles.tileNote, noteBeside && styles.noteBeside]}
+    >
+      {noteLead ? (
+        <AppText variant="caption" color={noteLead.color} style={styles.noteLead}>
+          {noteLead.text}
+        </AppText>
+      ) : null}
+      {noteLead ? ` ${note}` : note}
     </AppText>
   );
-  return (
-    <View style={[styles.tile, recessed && styles.recessed]}>
+  const figure = (
+    <>
       <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={styles.label}>
         {label}
       </AppText>
@@ -56,6 +71,14 @@ export function FactTile({
           {value}
         </AppText>
       </View>
+    </>
+  );
+  return (
+    <View
+      testID="fact-tile"
+      style={[styles.tile, recessed && styles.recessed, noteBeside && styles.tileBeside]}
+    >
+      {noteBeside ? <View style={styles.figureBeside}>{figure}</View> : figure}
       {diff !== undefined && diff.direction !== 'same' ? (
         <View style={styles.noteRow}>
           <DiffValue diff={diff} />
@@ -96,6 +119,11 @@ const createStyles = (colors: ColorPalette) =>
     },
     tileValue: { fontSize: 24, lineHeight: 28, flexShrink: 1 },
     tileNote: { fontSize: 11, lineHeight: 15, marginTop: 2 },
+    noteLead: { fontFamily: fontFamilies.semiBold, fontSize: 11, lineHeight: 15 },
+    // A whole line: the figure on the left keeps its size, the note takes the rest, aligned right.
+    tileBeside: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    figureBeside: { flexShrink: 0 },
+    noteBeside: { flex: 1, marginTop: 0, textAlign: 'right' },
     noteRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

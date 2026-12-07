@@ -1,4 +1,4 @@
-import { formatLoad, parseLoad } from '@/domain/load';
+import { formatLoad, formatLoadStep, parseLoad, parseLoadStep, roundLoad } from '@/domain/load';
 
 describe('parseLoad', () => {
   it('parses a decimal comma', () => {
@@ -83,5 +83,32 @@ describe('formatLoad', () => {
 
   it('round-trips with parseLoad', () => {
     expect(formatLoad(parseLoad('62,5') ?? -1)).toBe('62,5');
+  });
+});
+
+describe('the load step, with two decimals (user, 07/12/2026)', () => {
+  it('reads up to two decimals', () => {
+    expect(parseLoadStep('1,25')).toBe(1250);
+    expect(parseLoadStep('2.5')).toBe(2500);
+    expect(parseLoadStep('2')).toBe(2000);
+    expect(parseLoadStep('0,05')).toBe(50);
+    expect(parseLoadStep('1,255')).toBeNull();
+    expect(parseLoadStep('')).toBeNull();
+  });
+
+  it('writes up to two decimals, without trailing zeros', () => {
+    expect(formatLoadStep(1250)).toBe('1,25');
+    expect(formatLoadStep(2500)).toBe('2,5');
+    expect(formatLoadStep(2000)).toBe('2');
+    expect(formatLoadStep(50)).toBe('0,05');
+  });
+});
+
+describe('roundLoad', () => {
+  it('brings a load to the 100 g the app keeps, a half going up', () => {
+    expect(roundLoad(21250)).toBe(21300);
+    expect(roundLoad(21240)).toBe(21200);
+    expect(roundLoad(20000)).toBe(20000);
+    expect(roundLoad(1250)).toBe(1300);
   });
 });

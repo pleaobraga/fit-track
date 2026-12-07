@@ -6,7 +6,7 @@ import { APP_VERSION } from '@/appInfo';
 import { useDb } from '@/db/DbProvider';
 import { getSettings, updateSettings, type Settings } from '@/db/repositories/settings';
 import { formatClockTime } from '@/domain/duration';
-import { formatLoad } from '@/domain/load';
+import { formatLoadStep } from '@/domain/load';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -66,12 +66,20 @@ type Typing = { definition: ChoiceDefinition; text: string; fresh: boolean };
 
 /** The text the editor starts from: the value now set, as the pad holds it. */
 function padText(pad: ChoiceDefinition['pad'], value: number): string {
-  return pad === 'seconds' ? digitsFromSeconds(value) : formatLoad(value);
+  return pad === 'seconds' ? digitsFromSeconds(value) : formatLoadStep(value);
+}
+
+/**
+ * The decimal digits the pad takes: the only load typed here is the load step, which takes two
+ * (1,25 kg; user, 07/12/2026), while the loads of the sets keep one.
+ */
+function decimalsOf(pad: ChoiceDefinition['pad']): number {
+  return pad === 'load' ? 2 : 1;
 }
 
 /** The typed number, when the setting can take it: a time from 1 s, a load above 0 kg. */
 function typedValue({ definition, text }: Typing): number | null {
-  const value = parsePadValue(text, definition.pad);
+  const value = parsePadValue(text, definition.pad, decimalsOf(definition.pad));
   return value !== null && value > 0 ? value : null;
 }
 
@@ -105,7 +113,7 @@ const loadStep: ChoiceDefinition = {
   icon: 'diff',
   tone: 'accent',
   options: LOAD_STEP_OPTIONS,
-  format: (grams) => `${formatLoad(grams)} kg`,
+  format: (grams) => `${formatLoadStep(grams)} kg`,
   pad: 'load',
 };
 
@@ -140,7 +148,13 @@ export default function SettingsScreen() {
         ? null
         : {
             ...current,
-            text: pressKey(current.text, key, current.definition.pad, current.fresh),
+            text: pressKey(
+              current.text,
+              key,
+              current.definition.pad,
+              current.fresh,
+              decimalsOf(current.definition.pad),
+            ),
             fresh: false,
           },
     );
@@ -292,7 +306,11 @@ export default function SettingsScreen() {
             <ValueEditScreen
               field={typing.definition.pad}
               text={typing.text}
-              value={parsePadValue(typing.text, typing.definition.pad)}
+              value={parsePadValue(
+                typing.text,
+                typing.definition.pad,
+                decimalsOf(typing.definition.pad),
+              )}
               stepGrams={settings.loadStepGrams}
               canConfirm={typedValue(typing) !== null}
               context={{ title: typing.definition.label, subtitle: 'outro valor' }}

@@ -148,6 +148,22 @@ describe('ValueEditScreen: the step buttons', () => {
     expect(screen.getByText('+ 1 kg')).toBeOnTheScreen();
   });
 
+  it('say a step of two decimals as it is, and round the load to 0,1 kg (user, 07/12/2026)', async () => {
+    const onStep = jest.fn();
+    const { rerender } = await render(edit('load', 20000, '20', { onStep, stepGrams: 1250 }));
+    expect(screen.getByText('− 1,25 kg')).toBeOnTheScreen();
+    expect(screen.getByText('+ 1,25 kg')).toBeOnTheScreen();
+    await press('Aumentar carga');
+    expect(onStep).toHaveBeenLastCalledWith(21300);
+    await press('Diminuir carga');
+    expect(onStep).toHaveBeenLastCalledWith(18800);
+
+    // From an empty field "+" lands on the step, rounded the same way.
+    await rerender(edit('load', null, '', { onStep, stepGrams: 1250 }));
+    await press('Aumentar carga');
+    expect(onStep).toHaveBeenLastCalledWith(1300);
+  });
+
   it('say "− 1" / "+ 1" for reps and step by one', async () => {
     const onStep = jest.fn();
     await render(edit('reps', 12, '12', { onStep }));

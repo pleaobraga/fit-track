@@ -155,6 +155,27 @@ describe('SettingsScreen', () => {
     }
   });
 
+  it('takes a load increment with two decimals, only there (user, 07/12/2026)', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Incremento da carga'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Outro valor' }));
+    for (const key of ['1', 'Vírgula', '2', '5', '9']) {
+      await fireEvent.press(screen.getByRole('button', { name: key }));
+    }
+    // A third decimal is not taken.
+    expect(screen.getByTestId('edit-number')).toHaveTextContent('1,25');
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+
+    expect(getSettings(db).loadStepGrams).toBe(1250);
+    expect(screen.getByText('1,25 kg')).toBeOnTheScreen();
+
+    // It opens again as it was typed.
+    await fireEvent.press(screen.getByText('Incremento da carga'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Outro valor · 1,25 kg' }));
+    expect(screen.getByTestId('edit-number')).toHaveTextContent('1,25');
+  });
+
   it('types a load increment of its own and shows it checked as "Outro valor"', async () => {
     const { db } = await renderWithProviders(<SettingsScreen />);
 

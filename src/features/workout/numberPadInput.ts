@@ -1,4 +1,4 @@
-import { parseLoad } from '@/domain/load';
+import { parseLoad, parseLoadStep } from '@/domain/load';
 import { MAX_SET_SECONDS, MIN_SET_SECONDS } from '@/domain/measure';
 
 export type PadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | 'backspace';
@@ -14,7 +14,7 @@ const MAX_SECONDS_DIGITS = 4;
 const REPS_PATTERN = /^[0-9]{1,3}$/;
 const SECONDS_PATTERN = /^[0-9]{1,4}$/;
 
-function appendDigit(text: string, digit: string, mode: PadMode): string {
+function appendDigit(text: string, digit: string, mode: PadMode, decimalDigits: number): string {
   const [whole = '', decimals] = text.split(',');
   if (mode !== 'load' || decimals === undefined) {
     const maxDigits = mode === 'seconds' ? MAX_SECONDS_DIGITS : MAX_WHOLE_DIGITS;
@@ -22,7 +22,7 @@ function appendDigit(text: string, digit: string, mode: PadMode): string {
     // "0" followed by a digit is that digit, not "05".
     return whole === '0' ? digit : whole + digit;
   }
-  return decimals.length >= 1 ? text : `${text}${digit}`;
+  return decimals.length >= decimalDigits ? text : `${text}${digit}`;
 }
 
 function appendComma(text: string, mode: PadMode): string {
@@ -33,11 +33,18 @@ function appendComma(text: string, mode: PadMode): string {
 /**
  * The text after a key of the number pad. With `fresh` the first key starts the number over
  * instead of continuing the old one; a key the number cannot take leaves the text as it was.
+ * A load takes one decimal digit; the load step of the settings takes `decimalDigits` 2.
  */
-export function pressKey(text: string, key: PadKey, mode: PadMode, fresh: boolean): string {
+export function pressKey(
+  text: string,
+  key: PadKey,
+  mode: PadMode,
+  fresh: boolean,
+  decimalDigits = 1,
+): string {
   if (key === 'backspace') return text.slice(0, -1);
   const base = fresh ? '' : text;
-  const next = key === ',' ? appendComma(base, mode) : appendDigit(base, key, mode);
+  const next = key === ',' ? appendComma(base, mode) : appendDigit(base, key, mode, decimalDigits);
   // A key that changes nothing on a fresh pad must not wipe the old number.
   return next === base && fresh ? text : next;
 }
@@ -70,8 +77,8 @@ export function digitsFromSeconds(seconds: number): string {
  * The number typed on the pad: grams for a load, whole repetitions from 1 to 999, seconds (from
  * the digits, see `secondsFromDigits`) for a time; else null.
  */
-export function parsePadValue(text: string, mode: PadMode): number | null {
-  if (mode === 'load') return parseLoad(text);
+export function parsePadValue(text: string, mode: PadMode, decimalDigits = 1): number | null {
+  if (mode === 'load') return decimalDigits === 2 ? parseLoadStep(text) : parseLoad(text);
   if (mode === 'seconds') return secondsFromDigits(text);
   if (!REPS_PATTERN.test(text)) return null;
   const reps = Number(text);

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatLoad } from '@/domain/load';
+import { formatLoadStep, roundLoad } from '@/domain/load';
 import { LOAD_TYPE_WORDS, type LoadType } from '@/domain/loadType';
 import { TIME_STEP_SECONDS } from '@/domain/measure';
 import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
@@ -46,7 +46,7 @@ const PLUS = '+';
 
 /** What a step button says after its sign: "2,5 kg" for the load, "1" for reps, "5 s" for time. */
 function stepText(field: PadMode, stepGrams: number): string {
-  if (field === 'load') return `${formatLoad(stepGrams)} kg`;
+  if (field === 'load') return `${formatLoadStep(stepGrams)} kg`;
   return field === 'reps' ? '1' : `${TIME_STEP_SECONDS} s`;
 }
 
@@ -114,10 +114,12 @@ export function ValueEditScreen({
   ].join(', ');
   const stepWord = stepText(field, stepGrams);
 
+  // A step of two decimals (1,25 kg) still leaves a load of 0,1 kg (user, 07/12/2026).
+  const snap = (next: number) => (field === 'load' ? roundLoad(next) : next);
   // From an empty field "+" lands on the step and "−" on the lowest value.
   const increase = () =>
-    onStep?.(value === null ? Math.max(min, step) : Math.min(max, value + step));
-  const decrease = () => onStep?.(value === null ? min : Math.max(min, value - step));
+    onStep?.(value === null ? snap(Math.max(min, step)) : Math.min(max, snap(value + step)));
+  const decrease = () => onStep?.(value === null ? min : Math.max(min, snap(value - step)));
   const kickerText = kicker === undefined ? kickerOf(field, loadType) : kicker;
 
   return (

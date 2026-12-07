@@ -17,6 +17,7 @@ import type { Db } from '@/db/types';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { listErrors } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { colors } from '@/theme/tokens';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import ExerciseFormScreen from './ExerciseFormScreen';
@@ -120,6 +121,27 @@ describe('ExerciseFormScreen: new exercise', () => {
       .getAllByRole('button')
       .map((chip) => within(chip).getByText(/.+/).props.children as string);
     expect(groups.slice(-2)).toEqual(['Adutores', 'Outro']);
+  });
+
+  it('draws a group you created like the others and "Outro" dashed with a plus (mockup 156 · Option 2)', async () => {
+    const db = seededDb();
+    saveExercise(db, { name: 'Cadeira adutora', group: { newName: 'Adutores' } });
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+
+    const picker = within(screen.getByTestId('group-picker'));
+    const own = picker.getByRole('button', { name: 'Adutores' });
+    const builtin = picker.getByRole('button', { name: 'Lombar' });
+    expect(own).not.toHaveStyle({ borderStyle: 'dashed' });
+    expect(own).toHaveStyle({ borderColor: colors.line1 });
+    expect(within(own).getByText('Adutores')).toHaveStyle({ color: colors.textSecondary });
+    expect(builtin).toHaveStyle({ borderColor: colors.line1 });
+
+    const other = picker.getByRole('button', { name: 'Outro' });
+    expect(other).toHaveStyle({ borderStyle: 'dashed', borderColor: colors.accent });
+    expect(within(other).getByTestId('chip-icon-plus', { includeHiddenElements: true })).toHaveProp(
+      'stroke',
+      colors.accent,
+    );
   });
 
   it('asks for a group before saving', async () => {

@@ -6,6 +6,7 @@ import { createTestDb } from '@/db/testing/createTestDb';
 import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { colors } from '@/theme/tokens';
 
 import ArchivedExercisesScreen from './ArchivedExercisesScreen';
 
@@ -45,6 +46,25 @@ describe('ArchivedExercisesScreen', () => {
     expect(voador.getByText('Voador')).toBeOnTheScreen();
     expect(voador.getByText('Peito')).toBeOnTheScreen();
     expect(screen.queryByText('Crossover na polia')).not.toBeOnTheScreen();
+  });
+
+  it('draws each one as the card of the Exercícios list with the archive foot (mockup 176)', async () => {
+    const db = createTestDb();
+    seedDatabase(db);
+    const id = find(db, 'Voador').id;
+    const now = jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 11, 7, 12, 33).getTime());
+    archiveExercise(db, id);
+    now.mockRestore();
+    await renderWithProviders(<ArchivedExercisesScreen />, { db });
+
+    const card = screen.getByTestId(`archived-row-${id}`);
+    expect(card).toHaveStyle({ backgroundColor: colors.surface1, borderColor: colors.line1 });
+    const foot = within(card).getByTestId('archived-foot');
+    expect(foot).toHaveStyle({ backgroundColor: colors.surface0 });
+    expect(within(foot).getByText('Arquivado em 07/12/2026')).toBeOnTheScreen();
+    expect(within(foot).getByRole('button', { name: 'Reativar' })).toHaveStyle({ minHeight: 48 });
+    // Never done: no "última vez em".
+    expect(within(card).queryByText(/última vez em/)).not.toBeOnTheScreen();
   });
 
   it('brings an exercise back with a toast', async () => {

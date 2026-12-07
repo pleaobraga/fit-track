@@ -15,7 +15,7 @@ type Props = {
   text: string;
   accessibilityLabel: string;
   onPress: () => void;
-  /** The smaller one that sits in a column title (caption type, tighter insets). */
+  /** The smaller one that sits in a column title (caption type on one line; mockup 139). */
   compact?: boolean;
 };
 
@@ -67,6 +67,6 @@ const createStyles = (colors: ColorPalette) =>
       borderColor: colors.line3,
       borderRadius: radius.sm,
     },
-    selectorCompact: { paddingVertical: 2, paddingLeft: 6, paddingRight: 2 },
+    selectorCompact: { paddingVertical: 5, paddingLeft: 8, paddingRight: 3 },
     pressed: { backgroundColor: colors.surface2 },
   });

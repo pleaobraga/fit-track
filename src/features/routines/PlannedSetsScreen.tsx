@@ -35,12 +35,23 @@ const MEASURE_OPTIONS: Option<Measure>[] = [
   { value: 'time', label: 'Tempo', icon: 'clock' },
 ];
 
-/** "Aquecimento 1", "Trabalho 1", "Trabalho 2": each kind is numbered on its own. */
-function setLabels(sets: SetDraft[]): string[] {
+type SetLabel = {
+  /** "Aquecimento 1", "Trabalho 2": the whole word, for a screen reader. */
+  full: string;
+  /** "Aquec. 1", "Trab. 2": what the marker of the row says (mockup 139, option 1). */
+  short: string;
+};
+
+/** Each kind is numbered on its own: "Aquecimento 1", "Trabalho 1", "Trabalho 2". */
+function setLabels(sets: SetDraft[]): SetLabel[] {
   const seen = { warmup: 0, work: 0 };
   return sets.map((set) => {
     seen[set.kind] += 1;
-    return `${set.kind === 'warmup' ? 'Aquecimento' : 'Trabalho'} ${seen[set.kind]}`;
+    const warmup = set.kind === 'warmup';
+    return {
+      full: `${warmup ? 'Aquecimento' : 'Trabalho'} ${seen[set.kind]}`,
+      short: `${warmup ? 'Aquec.' : 'Trab.'} ${seen[set.kind]}`,
+    };
   });
 }
 
@@ -154,7 +165,8 @@ export default function PlannedSetsScreen() {
               // starts every row afresh, and no typed text can end up on another set.
               key={`${exercise.exerciseId}-${exercise.sets.length}-${setIndex}`}
               set={set}
-              label={labels[setIndex] ?? ''}
+              label={labels[setIndex]?.full ?? ''}
+              shortLabel={labels[setIndex]?.short ?? ''}
               measure={measure}
               loadType={loadType}
               onChange={(patch) => editor.updateSet(index, setIndex, patch)}
@@ -233,6 +245,7 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface1,
       overflow: 'hidden',
     },
+    // The row of the column titles is 44 dp tall by itself (`PlannedSetsColumns`).
     panelHeader: {
       paddingHorizontal: spacing.sm,
       borderBottomWidth: 1,

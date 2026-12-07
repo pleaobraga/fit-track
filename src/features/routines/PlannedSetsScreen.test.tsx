@@ -114,11 +114,29 @@ describe('PlannedSetsScreen', () => {
     const db = seededDb();
     await renderPlannedSets(db, '0');
 
-    expect(screen.getByText('Aquecimento 1')).toBeOnTheScreen();
-    expect(screen.getByText('Trabalho 1')).toBeOnTheScreen();
-    expect(screen.getByText('Trabalho 2')).toBeOnTheScreen();
-    expect(screen.queryByText('Aquecimento 2')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Trabalho 3')).not.toBeOnTheScreen();
+    // Mockup 139, option 1: the marker says the short word, so the two fields have room.
+    expect(screen.getByText('Aquec. 1')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 1')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 2')).toBeOnTheScreen();
+    expect(screen.queryByText('Aquec. 2')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Trab. 3')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Aquecimento 1')).not.toBeOnTheScreen();
+    // A screen reader still hears the whole word.
+    expect(screen.getByLabelText('Carga do Aquecimento 1')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Remover Trabalho 2' })).toBeOnTheScreen();
+  });
+
+  it('keeps the marker to 76 dp and gives the column titles a row of 44 dp (mockup 139, option 1)', async () => {
+    const db = seededDb();
+    await renderPlannedSets(db, '0');
+
+    // 320 dp of panel - 2 of border - 16 inside - 76 marker - 44 "✕" - 3 gaps of 8 = 2 fields of 79.
+    expect(screen.getAllByTestId('planned-set-marker')[0]).toHaveStyle({ width: 76 });
+    expect(screen.getByTestId('planned-sets-columns')).toHaveStyle({ minHeight: 44 });
+    // The selectors stay inside their columns: no negative margin reaching into the gaps.
+    const selector = screen.getByRole('button', { name: 'Tipo de carga: peso total' });
+    expect(selector.parent).not.toHaveStyle({ marginHorizontal: -4 });
+    expect(selector).toHaveStyle({ paddingVertical: 5, paddingLeft: 8 });
   });
 
   it('titles the load column "Cada lado" for a per-side exercise, and names its fields so', async () => {
@@ -496,8 +514,8 @@ describe('PlannedSetsScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Trabalho' }));
 
     expect(setsOf(0).map((set) => set.kind)).toEqual(['warmup', 'warmup', 'work', 'work', 'work']);
-    expect(screen.getByText('Aquecimento 2')).toBeOnTheScreen();
-    expect(screen.getByText('Trabalho 3')).toBeOnTheScreen();
+    expect(screen.getByText('Aquec. 2')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 3')).toBeOnTheScreen();
   });
 
   it('removes a set with its X', async () => {
@@ -507,7 +525,7 @@ describe('PlannedSetsScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Remover Trabalho 2' }));
 
     expect(setsOf(0).map((set) => set.kind)).toEqual(['warmup', 'work']);
-    expect(screen.queryByText('Trabalho 2')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Trab. 2')).not.toBeOnTheScreen();
   });
 
   it('shows the exercise with its group, the routine and variation in the top bar', async () => {

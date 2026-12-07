@@ -22,7 +22,7 @@ describe('LoadTypeSelector', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('is tighter and keeps to one line in a column title', async () => {
+  it('uses the smaller type and keeps to one line in a column title', async () => {
     await render(
       <LoadTypeSelector
         compact
@@ -32,8 +32,11 @@ describe('LoadTypeSelector', () => {
       />,
     );
 
+    // Mockup 139: caption type on one line, 5 dp above and below (about 29 dp tall).
     expect(screen.getByRole('button', { name: 'Tipo de carga: peso total' })).toHaveStyle({
-      paddingLeft: 6,
+      paddingVertical: 5,
+      paddingLeft: 8,
+      paddingRight: 3,
     });
     expect(screen.getByText('Peso total').props.numberOfLines).toBe(1);
   });

@@ -115,8 +115,8 @@ const createStyles = (colors: ColorPalette) =>
     // Room for the unit, so a long number still centres in the space that is left.
     withSuffix: { paddingRight: 22 },
     // "min" is 19,5 dp wide at 12 pt and the widest time, "44:44", 43,1 dp at 16 pt (Barlow SemiBold:
-    // "4" 0,585 em, ":" 0,355 em; "99:59" is only 39,4 dp): in a 76 dp column on a 360 dp screen that
-    // leaves 44 dp for the number (76 - 2 border - 4 - 26 padding), under 1 dp of slack. The unit sits
+    // "4" 0,585 em, ":" 0,355 em; "99:59" is only 39,4 dp): in the 79 dp column of a 360 dp screen
+    // (mockup 139) that leaves 47 dp for the number (79 - 2 border - 4 - 26 padding). The unit sits
     // closer to the edge and the left padding shrinks to keep the number centred in what is left.
     withWideSuffix: { paddingLeft: spacing.xs, paddingRight: 26 },
     focused: { borderColor: colors.accent },

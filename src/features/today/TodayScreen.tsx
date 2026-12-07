@@ -6,6 +6,7 @@ import { useDb } from '@/db/DbProvider';
 import { registerAbsence, undoAbsence } from '@/db/repositories/planning';
 import type { StartOption } from '@/db/repositories/workoutQueries';
 import { formatLongDate, formatTimeRange, todayIsoDate } from '@/domain/dates';
+import { byNextDate } from '@/domain/planning/order';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitleParts } from '@/domain/workouts/titles';
@@ -51,16 +52,6 @@ function closestNext(
     }
   }
   return closest;
-}
-
-/**
- * The routines by their next planned day, the closest first (validation point A7). Two routines of
- * the same day keep the order of the routine list, and one with no known day goes last.
- */
-function byNextDate(options: StartOption[], nextDates: Record<string, string>): StartOption[] {
-  // A `yyyy-mm-dd` date sorts as text; the sort is stable, so ties stay as they came.
-  const dateOf = (option: StartOption) => nextDates[option.routineId] ?? '9999-12-31';
-  return [...options].sort((one, other) => dateOf(one).localeCompare(dateOf(other)));
 }
 
 export default function TodayScreen() {

@@ -4,6 +4,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { todayIsoDate } from '@/domain/dates';
 import { relativeDayLabel } from '@/domain/planning/calendar';
+import { byNextDate } from '@/domain/planning/order';
 import type { StartOption } from '@/db/repositories/workoutQueries';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
@@ -32,7 +33,10 @@ function optionDetail(nextDate: string | undefined): string | null {
   return `programada para ${relativeDayLabel(nextDate, todayIsoDate())}`;
 }
 
-/** "Qual ficha você vai fazer?": one row per routine that can be started, the current one marked. */
+/**
+ * "Qual ficha você vai fazer?": one row per routine that can be started, by the next planned day,
+ * the current one marked.
+ */
 export function RoutineSwitchSheet({
   visible,
   options,
@@ -64,7 +68,8 @@ export function RoutineSwitchSheet({
           Qual ficha você vai fazer?
         </AppText>
         <View accessibilityRole="radiogroup">
-          {options.map((option) => {
+          {/* By the next planned day, like "Outras fichas" (point 5). */}
+          {byNextDate(options, nextDates).map((option) => {
             const selected = option.routineId === currentRoutineId;
             const detail = optionDetail(nextDates[option.routineId]);
             return (

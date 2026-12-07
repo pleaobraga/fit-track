@@ -314,6 +314,53 @@ describe('ReviewWorkoutScreen', () => {
     }
   });
 
+  it('lists the routines in the sheet by their next planned day, like "Outras fichas" (point 5)', async () => {
+    // Monday, 30/11/2026. Only the clock is faked: timers and microtasks stay real.
+    jest.useFakeTimers({
+      now: new Date(2026, 10, 30, 18, 52),
+      doNotFake: [
+        'nextTick',
+        'setImmediate',
+        'clearImmediate',
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'performance',
+      ],
+    });
+    try {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [1] } });
+      const only = (name: string, weekdays: number[], startDate?: string) =>
+        saveTestRoutine(db, {
+          name,
+          recurrence: { type: 'weekdays', weekdays },
+          ...(startDate ? { startDate } : {}),
+          variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+        });
+      only('Ficha B', [4]);
+      only('Ficha C', [2], '2027-06-07');
+      only('Ficha Z', [2]);
+      await renderReview(db, routineId);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+
+      // Today, tomorrow, Thursday, then the one with no known day; not alphabetical.
+      const names = screen
+        .getAllByRole('radio')
+        .map((row) => within(row).getAllByText(/^Ficha /)[0]?.props.children);
+      expect(names).toEqual(['Ficha A', 'Ficha Z', 'Ficha B', 'Ficha C']);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('shows the variation names on the review tabs, with "a da vez" and "próxima"', async () => {
     const db = seededDb();
     const routineId = saveNamedRoutineA(db);

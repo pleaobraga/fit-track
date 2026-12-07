@@ -5,19 +5,20 @@ import { StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { registerAbsence, undoAbsence } from '@/db/repositories/planning';
 import type { StartOption } from '@/db/repositories/workoutQueries';
-import { formatLongDate, formatTime, todayIsoDate } from '@/domain/dates';
+import { formatLongDate, formatTimeRange, todayIsoDate } from '@/domain/dates';
+import { byNextDate } from '@/domain/planning/order';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { elapsedNow } from '@/domain/workouts/timing';
-import { workoutTitle } from '@/domain/workouts/titles';
+import { workoutTitleParts } from '@/domain/workouts/titles';
 import { useAttempt } from '@/errors/useAttempt';
 import { useColors } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
-import { IconButton } from '@/ui/IconButton';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
+import { useFootGuard } from '../workout/useFootGuard';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { AbsenceCard } from './AbsenceCard';
 import { IncompleteBanner } from './IncompleteBanner';
@@ -58,7 +59,7 @@ export default function TodayScreen() {
   const router = useRouter();
   const db = useDb();
   const toast = useToast();
-  const attempt = useAttempt('Hoje');
+  const attempt = useAttempt('Treinos');
   const { active, incomplete, doneToday, options, nextDates, ...day } = useToday();
   // A workout of today settles the day: no planned card, absence, rest card or "Não fui hoje".
   const dayOpen = doneToday.length === 0;
@@ -66,6 +67,13 @@ export default function TodayScreen() {
   const absenceToday = dayOpen ? day.absenceToday : null;
   const now = new Date();
   const [onlyIncomplete] = incomplete;
+
+  // Registering or undoing an absence swaps the card of the day for one of another height, so the
+  // rows and the buttons move under the finger: for a moment after it, they take no press (the
+  // second tap of a double tap on "Não fui hoje" used to open the routine that slid under it).
+  const justChanged = useFootGuard(planned ? 'planned' : absenceToday ? 'absence' : 'open', false, {
+    atMount: false,
+  });
 
   // Set from the press until the screen shows the absence, so a double tap writes and says it once.
   const registering = useRef(false);
@@ -80,7 +88,7 @@ export default function TodayScreen() {
   };
 
   const markAbsence = () => {
-    if (!planned || registering.current) return;
+    if (!planned || registering.current || justChanged()) return;
     registering.current = true;
     const date = todayIsoDate();
     if (!attempt('registrar falta', () => registerAbsence(db, date, planned.routineId, date))) {
@@ -94,8 +102,10 @@ export default function TodayScreen() {
     });
   };
 
-  const startRoutine = (routineId: string) =>
+  const startRoutine = (routineId: string) => {
+    if (justChanged()) return;
     router.push({ pathname: '/workout/review', params: { routineId } });
+  };
 
   const rows = (list: StartOption[]) =>
     list.map((option) => (
@@ -107,7 +117,10 @@ export default function TodayScreen() {
         onStart={dayOpen ? () => startRoutine(option.routineId) : undefined}
       />
     ));
-  const others = planned ? options.filter((item) => item.routineId !== planned.routineId) : options;
+  const others = byNextDate(
+    planned ? options.filter((item) => item.routineId !== planned.routineId) : options,
+    nextDates,
+  );
 
   const openIncomplete = () =>
     router.push(
@@ -121,30 +134,24 @@ export default function TodayScreen() {
       <View style={styles.header}>
         <View style={styles.headerText}>
           <AppText variant="title" numberOfLines={1}>
-            Hoje
-          </AppText>
-          <AppText variant="body" color={colors.textSecondary}>
-            {formatLongDate(now)}
+            Treinos
           </AppText>
         </View>
-        <IconButton
-          icon="settings"
-          accessibilityLabel="Configurações"
-          onPress={() => router.push('/settings')}
-        />
       </View>
 
       <IncompleteBanner items={incomplete} today={now} onPress={openIncomplete} />
 
       {active ? (
         <>
-          <SectionLabel>Em andamento</SectionLabel>
+          <SectionLabel>{formatLongDate(now)}</SectionLabel>
           <WorkoutCard
             testID={`workout-card-${active.id}`}
-            title={workoutTitle(active)}
-            detail={`início ${formatTime(active.startedAt)}, ${formatMinutes(
-              elapsedNow(active, now.getTime()) / SECOND_MS,
-            )}`}
+            title={workoutTitleParts(active)}
+            detail={formatMinutes(elapsedNow(active, now.getTime()) / SECOND_MS)}
+            setsProgress={`${active.exercises.reduce(
+              (sum, ex) => sum + ex.sets.filter((s) => s.completedAt !== null).length,
+              0,
+            )} / ${active.exercises.reduce((sum, ex) => sum + ex.sets.length, 0)}`}
             place={active.placeName}
             groups={[...new Set(active.exercises.map((item) => item.groupName))]}
           >
@@ -158,37 +165,38 @@ export default function TodayScreen() {
         </>
       ) : (
         <>
-          {doneToday.length > 0 ? (
-            <>
-              <SectionLabel>Feito hoje</SectionLabel>
-              {doneToday.map((item) => (
+          <SectionLabel>{formatLongDate(now)}</SectionLabel>
+          {doneToday.length > 0
+            ? doneToday.map((item) => (
                 <WorkoutCard
                   key={item.id}
                   testID={`workout-card-${item.id}`}
-                  title={item.title}
-                  detail={`${formatTime(item.startedAt)} a ${formatTime(
-                    item.endedAt ?? item.startedAt,
-                  )}, ${formatMinutes(item.durationMs / SECOND_MS)}`}
+                  title={item.titleParts}
+                  detail={formatMinutes(item.durationMs / SECOND_MS)}
+                  detailSecondary={formatTimeRange(item.startedAt, item.endedAt)}
                   place={item.placeName}
                   groups={item.groups}
                   notConcluded={item.status === 'incomplete'}
                   onPress={() => router.push(`/workout/${item.id}`)}
                 />
-              ))}
-            </>
-          ) : null}
+              ))
+            : null}
 
           {planned ? (
-            <>
-              <SectionLabel>Programada para hoje</SectionLabel>
-              <PlannedCard entry={planned} onStart={() => startRoutine(planned.routineId)} />
-            </>
+            <PlannedCard
+              entry={planned}
+              headerLabel="Programada para hoje"
+              onStart={() => startRoutine(planned.routineId)}
+              onAbsence={markAbsence}
+            />
           ) : null}
           {!planned && absenceToday ? (
-            <>
-              <SectionLabel>Programada para hoje</SectionLabel>
-              <AbsenceCard entry={absenceToday} onUndo={() => undoToday(todayIsoDate())} />
-            </>
+            <AbsenceCard
+              entry={absenceToday}
+              onUndo={() => {
+                if (!justChanged()) undoToday(todayIsoDate());
+              }}
+            />
           ) : null}
           {dayOpen && !planned && !absenceToday && options.length > 0 ? (
             <RestCard next={closestNext(options, nextDates)} />
@@ -212,11 +220,6 @@ export default function TodayScreen() {
               />
             </View>
           ) : null}
-          {planned ? (
-            <View style={styles.absence}>
-              <Button label="Não fui hoje" icon="close" variant="outline" onPress={markAbsence} />
-            </View>
-          ) : null}
         </>
       )}
       <View style={styles.end} />
@@ -236,6 +239,5 @@ const styles = StyleSheet.create({
   section: { marginTop: spacing.xl },
   empty: { paddingVertical: spacing.xxl, gap: spacing.lg },
   emptyText: { textAlign: 'center' },
-  absence: { marginTop: spacing.xl },
   end: { height: spacing.xl },
 });

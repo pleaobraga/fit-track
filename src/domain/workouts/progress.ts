@@ -42,6 +42,17 @@ export function setOrdinal(sets: { kind: SetKind }[], index: number): number {
   return sets.slice(0, index + 1).filter((set) => set.kind === kind).length;
 }
 
+const KIND_LABEL: Record<SetKind, string> = { warmup: 'Aquec.', work: 'Trab.' };
+
+/**
+ * "Aquec. 1", "Trab. 2": the name of a set under its dumbbell, capitalised like the markers of
+ * Séries previstas (point 8). Counts inside a line stay lowercase ("1 aquec. + 3 trab.").
+ */
+export function setLabel(sets: { kind: SetKind }[], index: number): string {
+  const kind = sets[index]?.kind ?? 'work';
+  return `${KIND_LABEL[kind]} ${setOrdinal(sets, index)}`;
+}
+
 /** "9 séries: 4 aquec. + 5 trab."; "1 série: 1 trab." */
 export function describeSetCount(sets: { kind: SetKind }[]): string {
   const noun = sets.length === 1 ? 'série' : 'séries';

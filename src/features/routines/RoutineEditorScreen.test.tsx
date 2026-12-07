@@ -156,6 +156,25 @@ describe('RoutineEditorScreen: fields', () => {
     expectWarning('Nada mudou');
   });
 
+  it('puts − , + and the number of rest days in a recessed well (mockup 153)', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 3 } }));
+
+    const well = screen.getByTestId('rest-days-well');
+    expect(well).toHaveStyle({ backgroundColor: colors.surface0, borderColor: colors.line1 });
+    expect(within(well).getByText('3 dias de descanso')).toBeOnTheScreen();
+  });
+
+  it('gives "Nome" and "Descanso entre séries" a full line each (mockup 153)', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+
+    const card = screen.getByTestId('routine-name-rest');
+    expect(card).not.toHaveStyle({ flexDirection: 'row' });
+    expect(within(card).getByLabelText('Nome')).toBeOnTheScreen();
+    expect(within(card).getByLabelText('Descanso entre séries')).toBeOnTheScreen();
+  });
+
   it('keeps the number of rest days when switching to weekdays and back', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db, { recurrence: { type: 'rest_days', restDays: 1 } }));
@@ -220,7 +239,7 @@ describe('RoutineEditorScreen: fields', () => {
     const field = () => screen.getByLabelText('Descanso entre séries');
     const clock = () => within(field()).getByTestId('leading-icon-clock', hidden);
 
-    expect(field()).toHaveStyle({ borderColor: colors.surface3 });
+    expect(field()).toHaveStyle({ borderColor: colors.line1 });
     expect(clock().props.stroke).toBe(colors.textMuted);
 
     await fireEvent.press(field());
@@ -228,7 +247,7 @@ describe('RoutineEditorScreen: fields', () => {
     expect(clock().props.stroke).toBe(colors.accent);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(field()).toHaveStyle({ borderColor: colors.surface3 });
+    expect(field()).toHaveStyle({ borderColor: colors.line1 });
   });
 
   it('takes the cursor and the outline away from the name when the rest list opens', async () => {
@@ -249,7 +268,7 @@ describe('RoutineEditorScreen: fields', () => {
     expect(dismiss).toHaveBeenCalledTimes(1);
     expect(screen.getAllByRole('radio', { name: /^\d\d:\d\d$/ })).toHaveLength(5);
     expect(rest()).toHaveStyle({ borderColor: colors.accent });
-    expect(name()).toHaveStyle({ borderColor: colors.surface3 });
+    expect(name()).toHaveStyle({ borderColor: colors.line1 });
     dismiss.mockRestore();
   });
 
@@ -353,10 +372,14 @@ describe('RoutineEditorScreen: fields', () => {
   });
 });
 
+const openExercisesTab = () => fireEvent.press(screen.getByRole('radio', { name: /^Exercícios/ }));
+const openDetailsTab = () => fireEvent.press(screen.getByRole('radio', { name: 'Detalhes' }));
+
 describe('RoutineEditorScreen: variations and exercises', () => {
   it('shows each exercise with its group tag and set summary', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
 
     const row = within(screen.getAllByTestId(/^exercise-row-/)[0]!);
     expect(row.getByText('Leg press 45°')).toBeOnTheScreen();
@@ -368,6 +391,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
   it('labels the variations and switches the list with them', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
 
     expect(screen.getByRole('button', { name: 'A1' })).toBeSelected();
     await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
@@ -379,6 +403,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
   it('duplicates the variation with the plus button', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
 
     await fireEvent.press(screen.getByLabelText('Duplicar variação'));
 
@@ -391,6 +416,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
   it('removes a variation after a long press and a confirmation', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
 
     await fireEvent(screen.getByRole('button', { name: 'A2' }), 'longPress');
     expect(screen.getByText('Remover a variação A2?')).toBeOnTheScreen();
@@ -408,6 +434,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
     const db = seededDb();
     await renderEditor(db, ficha(db, 'Ficha C'));
     await fireEvent.press(screen.getByRole('switch', { name: 'Variação de ficha' }));
+    await openExercisesTab();
 
     await fireEvent(screen.getByRole('button', { name: 'C' }), 'longPress');
 
@@ -418,6 +445,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
     const db = seededDb();
     const id = saveTestRoutine(db);
     await renderEditor(db, id);
+    await openExercisesTab();
 
     await fireEvent.press(screen.getByText('Puxada alta pela frente'));
 
@@ -427,6 +455,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
   it('opens the planned sets of a new routine under the "new" segment', async () => {
     const db = seededDb();
     await renderEditor(db, 'new');
+    await openExercisesTab();
     await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
     await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
 
@@ -438,6 +467,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
   it('opens the picker in multiple mode excluding the exercises of the variation, and adds the picks', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
 
@@ -461,6 +491,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
     const db = seededDb();
     jest.spyOn(console, 'error').mockImplementation(() => {});
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
     await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
 
     await act(async () => deliverPickedIds(['unknown']));
@@ -476,6 +507,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
     const db = seededDb();
     const id = saveTestRoutine(db);
     await renderEditor(db, id);
+    await openExercisesTab();
 
     await reorder('exercise-list', 0, 2);
 
@@ -494,6 +526,7 @@ describe('RoutineEditorScreen: variations and exercises', () => {
   it('takes an exercise out of the list with the accessible action "Tirar da ficha"', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
     expect(exerciseNames()).toContain('Puxada alta pela frente');
 
     await fireEvent(
@@ -536,19 +569,19 @@ describe('RoutineEditorScreen: saving', () => {
     expect(scroll).not.toHaveBeenCalled();
     expect(listRoutines(db)).toHaveLength(0);
 
+    await openDetailsTab();
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Treino B');
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
   });
 
-  it('scrolls the list to the top to show the name error', async () => {
+  it('switches back to Detalhes to show the name error', async () => {
     const db = seededDb();
-    const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
     await renderEditor(db, 'new');
+    await openExercisesTab();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(screen.getByText('Informe o nome da ficha.')).toBeOnTheScreen();
-    expect(scroll).toHaveBeenCalledWith({ offset: 0, animated: true });
   });
 
   it('saves from the top bar, shows a toast and goes back', async () => {
@@ -569,6 +602,7 @@ describe('RoutineEditorScreen: saving', () => {
     const db = seededDb();
     await renderEditor(db, 'new');
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha N');
+    await openExercisesTab();
     await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
     await act(async () => deliverPickedIds([exerciseId(db, 'Voador')]));
 
@@ -667,6 +701,7 @@ describe('RoutineEditorScreen: leaving', () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha Z');
+    await openExercisesTab();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Adicionar exercício' }));
 
@@ -1086,6 +1121,7 @@ describe('RoutineEditorScreen: variation names', () => {
     const db = seededDb();
     const id = saveTestRoutine(db);
     await renderEditor(db, id);
+    await openExercisesTab();
 
     expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('A1');
     expect(screen.getByLabelText(NAME_FIELD).props.maxLength).toBe(20);
@@ -1100,6 +1136,7 @@ describe('RoutineEditorScreen: variation names', () => {
   it('renames the selected variation and shows the new name on its tab', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
 
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Foco peito');
 
@@ -1117,6 +1154,7 @@ describe('RoutineEditorScreen: variation names', () => {
   it('fills the name field and the tabs with the number alone for a routine that is not "Ficha X"', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db, { name: 'Peito e ombro' }));
+    await openExercisesTab();
 
     expect(screen.getByLabelText(NAME_FIELD).props.value).toBe('1');
     expect(screen.getByRole('button', { name: '1' })).toBeOnTheScreen();
@@ -1127,6 +1165,7 @@ describe('RoutineEditorScreen: variation names', () => {
   it('lays the tabs in a single row that scrolls sideways', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
 
     const tabs = screen.getByTestId('variation-tabs');
     expect(tabs.props.horizontal).toBe(true);
@@ -1136,6 +1175,7 @@ describe('RoutineEditorScreen: variation names', () => {
   it('does not count typing the automatic label back as a change', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
 
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Foco peito');
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'A1');
@@ -1148,6 +1188,7 @@ describe('RoutineEditorScreen: variation names', () => {
   it('starts a duplicated variation without a name', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Foco peito');
 
     await fireEvent.press(screen.getByLabelText('Duplicar variação'));
@@ -1160,6 +1201,7 @@ describe('RoutineEditorScreen: variation names', () => {
   it('uses the same label in the dialog that removes a variation', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
     await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Pernas');
 
@@ -1172,6 +1214,7 @@ describe('RoutineEditorScreen: variation names', () => {
     const db = seededDb();
     const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset');
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
     await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), '');
     // An emptied name still has a tab.
@@ -1193,6 +1236,7 @@ describe('RoutineEditorScreen: variation names', () => {
   it('shows the duplicate-name error under the field', async () => {
     const db = seededDb();
     await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
     await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'A1');
     // Both tabs read "A1" now: the first one is the original variation.
@@ -1212,6 +1256,7 @@ describe('RoutineEditorScreen: variation names', () => {
     const db = seededDb();
     const id = saveTestRoutine(db);
     await renderEditor(db, id);
+    await openExercisesTab();
     await fireEvent.changeText(screen.getByLabelText(NAME_FIELD), 'Foco peito');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
@@ -1228,17 +1273,30 @@ describe('RoutineEditorScreen: variation names', () => {
 describe('RoutineEditorScreen: variation switch', () => {
   const SWITCH = 'Variação de ficha';
 
-  it('starts a new routine with the switch off, "Exercícios" and no tabs or name field', async () => {
+  it('starts a new routine with the switch off and no variation bar in the Exercícios tab', async () => {
     const db = seededDb();
     await renderEditor(db, 'new');
 
     expect(screen.getByRole('switch', { name: SWITCH })).not.toBeChecked();
     expect(screen.getByText('versões diferentes da mesma ficha')).toBeOnTheScreen();
-    expect(screen.getByText('Exercícios')).toBeOnTheScreen();
+    await openExercisesTab();
     expect(screen.queryByTestId('variation-tabs')).not.toBeOnTheScreen();
     expect(screen.queryByLabelText('Nome desta variação')).not.toBeOnTheScreen();
     expect(screen.queryByText('Variações e exercícios')).not.toBeOnTheScreen();
     expect(screen.queryByText('Variações de ficha')).not.toBeOnTheScreen();
+    expect(screen.getByText('EXERCÍCIOS')).toBeOnTheScreen();
+  });
+
+  it('labels the exercises with the selected variation (mockup 152 · Option 2)', async () => {
+    const db = seededDb();
+    await renderEditor(db, saveTestRoutine(db));
+    await openExercisesTab();
+
+    expect(screen.getByText('EXERCÍCIOS DA VARIAÇÃO A1')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'A2' }));
+
+    expect(screen.getByText('EXERCÍCIOS DA VARIAÇÃO A2')).toBeOnTheScreen();
   });
 
   it('shows "Variações de ficha", the tab and the name field once the switch is on, and saving changes nothing', async () => {
@@ -1246,12 +1304,12 @@ describe('RoutineEditorScreen: variation switch', () => {
     await renderEditor(db, ficha(db, 'Ficha C'));
 
     await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
-
     expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+
+    await openExercisesTab();
     expect(screen.getByText('Variações de ficha')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'C' })).toBeSelected();
     expect(screen.getByLabelText('Nome desta variação').props.value).toBe('C');
-    expect(screen.queryByText('Exercícios')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
     expectWarning('Nada mudou');
@@ -1262,9 +1320,9 @@ describe('RoutineEditorScreen: variation switch', () => {
     await renderEditor(db, saveTestRoutine(db));
 
     expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    await openExercisesTab();
     expect(screen.getByRole('button', { name: 'A1' })).toBeSelected();
     expect(screen.getByRole('button', { name: 'A2' })).toBeOnTheScreen();
-    expect(screen.queryByText('Exercícios')).not.toBeOnTheScreen();
   });
 
   it('opens with the switch on for a single variation with its own name', async () => {
@@ -1276,6 +1334,7 @@ describe('RoutineEditorScreen: variation switch', () => {
     await renderEditor(db, id);
 
     expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    await openExercisesTab();
     expect(screen.getByRole('button', { name: 'Foco peito' })).toBeSelected();
     expect(screen.getByLabelText('Nome desta variação').props.value).toBe('Foco peito');
   });
@@ -1288,6 +1347,7 @@ describe('RoutineEditorScreen: variation switch', () => {
 
     expectWarning('Apague as outras variações para desligar.');
     expect(screen.getByRole('switch', { name: SWITCH })).toBeChecked();
+    await openExercisesTab();
     expect(screen.getByRole('button', { name: 'A2' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
@@ -1304,7 +1364,7 @@ describe('RoutineEditorScreen: variation switch', () => {
     await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
 
     expect(screen.getByRole('switch', { name: SWITCH })).not.toBeChecked();
-    expect(screen.getByText('Exercícios')).toBeOnTheScreen();
+    await openExercisesTab();
     expect(screen.queryByTestId('variation-tabs')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
@@ -1312,7 +1372,9 @@ describe('RoutineEditorScreen: variation switch', () => {
     expect(screen.getByText('Ficha salva')).toBeOnTheScreen();
     expect(getRoutineDraft(db, id)?.draft.variations.map((v) => v.name ?? null)).toEqual([null]);
 
+    await openDetailsTab();
     await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await openExercisesTab();
 
     expect(screen.getByLabelText('Nome desta variação').props.value).toBe('C');
   });
@@ -1327,6 +1389,7 @@ describe('RoutineEditorScreen: variation switch', () => {
 
     await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
     await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await openExercisesTab();
 
     expect(screen.getByRole('button', { name: 'Foco peito' })).toBeSelected();
     expect(screen.getByLabelText('Nome desta variação').props.value).toBe('Foco peito');
@@ -1352,6 +1415,7 @@ describe('RoutineEditorScreen: variation switch', () => {
     await renderEditor(db, 'new');
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ficha D');
     await fireEvent.press(screen.getByRole('switch', { name: SWITCH }));
+    await openExercisesTab();
     await fireEvent.press(screen.getByLabelText('Duplicar variação'));
 
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));

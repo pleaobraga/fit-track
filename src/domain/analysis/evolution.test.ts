@@ -42,6 +42,7 @@ function session(
     date: `2026-11-${String(day).padStart(2, '0')}`,
     startedAt: new Date(2026, 10, day, 18, 0).getTime(),
     title: 'Ficha B',
+    titleParts: { name: 'Ficha B', variation: null },
     placeId: null,
     placeName: null,
     routineName: 'Ficha B',
@@ -83,6 +84,7 @@ describe('evolutionPoints by reps', () => {
       companion: 8,
       position: 1,
       title: 'Ficha A, Foco peito',
+      titleParts: { name: 'Ficha A', variation: 'Foco peito' },
       workoutId: 'w-11-26',
     });
     expect(pointAt(2, points)).toMatchObject({ maxValue: 72500, companion: 6 });

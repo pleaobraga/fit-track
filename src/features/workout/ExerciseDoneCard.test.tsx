@@ -23,7 +23,7 @@ function doneSet(index: number, overrides: Partial<WorkoutSet> = {}): WorkoutSet
 }
 
 describe('ExerciseDoneCard', () => {
-  it('says "Séries deste exercício feitas" with the line and "+ Mais uma série", which calls onAddSet', async () => {
+  it('says "Séries deste exercício feitas" with the line and "Mais uma série", which calls onAddSet', async () => {
     const onAddSet = jest.fn();
     await render(
       <ExerciseDoneCard
@@ -34,9 +34,13 @@ describe('ExerciseDoneCard', () => {
 
     expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
     expect(screen.getByText('4 de 4 séries')).toBeOnTheScreen();
+    // The + is the accent plus icon, not text (D10, mockup 149 · Option 1).
+    expect(screen.getByText('Mais uma série')).toBeOnTheScreen();
+    expect(screen.queryByText('+ Mais uma série')).toBeNull();
+    expect(screen.getByTestId('add-set-plus', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(onAddSet).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByRole('button', { name: '+ Mais uma série' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais uma série' }));
 
     expect(onAddSet).toHaveBeenCalledTimes(1);
   });

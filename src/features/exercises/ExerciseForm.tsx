@@ -12,18 +12,15 @@ import {
 } from '@/db/repositories/exercises';
 import type { MuscleGroup } from '@/db/repositories/muscleGroups';
 import { ValidationError } from '@/db/types';
-import type { LoadType } from '@/domain/loadType';
-import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
-import { useColors } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Menu } from '@/ui/Menu';
 import { Screen } from '@/ui/Screen';
-import { Segmented } from '@/ui/Segmented';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
@@ -43,16 +40,6 @@ type Props = {
   initialName: string;
 };
 
-const MEASURE_OPTIONS: { value: Measure; label: string }[] = [
-  { value: 'reps', label: 'Repetições' },
-  { value: 'time', label: 'Tempo' },
-];
-
-const LOAD_TYPE_OPTIONS: { value: LoadType; label: string }[] = [
-  { value: 'total', label: 'Peso total' },
-  { value: 'per_side', label: 'Cada lado' },
-];
-
 type Errors = { name?: string; group?: string };
 
 function sameChoice(a: GroupChoice, b: GroupChoice): boolean {
@@ -69,29 +56,22 @@ function groupInput(choice: GroupChoice, newGroupName: string): SaveExerciseInpu
 
 export function ExerciseForm({ groups, exercise, initialName }: Props) {
   const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
 
   const savedName = exercise?.name ?? '';
-  const savedMeasure: Measure = exercise?.measure ?? 'reps';
-  const savedLoadType: LoadType = exercise?.loadType ?? 'total';
   const savedChoice: GroupChoice = exercise ? { type: 'group', id: exercise.group.id } : null;
   const [name, setName] = useState(exercise?.name ?? initialName);
-  const [measure, setMeasure] = useState<Measure>(savedMeasure);
-  const [loadType, setLoadType] = useState<LoadType>(savedLoadType);
   const [choice, setChoice] = useState<GroupChoice>(savedChoice);
   const [newGroupName, setNewGroupName] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   // What "Sair" in the "Sair sem salvar?" dialog does: go back, or archive (which also goes back).
   const [pendingExit, setPendingExit] = useState<'back' | 'archive' | null>(null);
 
-  const hasChanges =
-    name !== savedName ||
-    measure !== savedMeasure ||
-    loadType !== savedLoadType ||
-    !sameChoice(choice, savedChoice);
+  const hasChanges = name !== savedName || !sameChoice(choice, savedChoice);
 
   useEffect(() => {
     if (!hasChanges) return undefined;
@@ -116,8 +96,6 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
       saved = saveExercise(db, {
         id: exercise?.id,
         name,
-        measure,
-        loadType,
         group: groupInput(choice, newGroupName),
       });
     } catch (error) {
@@ -181,47 +159,32 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
         }
       />
       <View style={styles.fields}>
-        <TextField
-          label="Nome"
-          value={name}
-          placeholder="Nome do exercício"
-          error={errors.name}
-          onChangeText={(text) => {
-            setName(text);
-            setErrors((current) => ({ ...current, name: undefined }));
-          }}
-        />
-        <View style={styles.measure}>
-          <AppText variant="caption" color={colors.textMuted}>
-            Como se mede
-          </AppText>
-          <Segmented options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
+        <View style={styles.card}>
+          <TextField
+            label="Nome"
+            value={name}
+            placeholder="Nome do exercício"
+            error={errors.name}
+            onChangeText={(text) => {
+              setName(text);
+              setErrors((current) => ({ ...current, name: undefined }));
+            }}
+          />
+          <GroupPicker
+            groups={groups}
+            choice={choice}
+            onChoose={(next) => {
+              setChoice(next);
+              setErrors((current) => ({ ...current, group: undefined }));
+            }}
+            newGroupName={newGroupName}
+            onChangeNewGroupName={(text) => {
+              setNewGroupName(text);
+              setErrors((current) => ({ ...current, group: undefined }));
+            }}
+            error={errors.group}
+          />
         </View>
-        <View style={styles.measure}>
-          <AppText variant="caption" color={colors.textMuted}>
-            Tipo de carga
-          </AppText>
-          <Segmented options={LOAD_TYPE_OPTIONS} value={loadType} onChange={setLoadType} />
-          {loadType === 'per_side' ? (
-            <AppText variant="caption" color={colors.textMuted}>
-              Você anota o peso de um lado só; o app conta em dobro no trabalho.
-            </AppText>
-          ) : null}
-        </View>
-        <GroupPicker
-          groups={groups}
-          choice={choice}
-          onChoose={(next) => {
-            setChoice(next);
-            setErrors((current) => ({ ...current, group: undefined }));
-          }}
-          newGroupName={newGroupName}
-          onChangeNewGroupName={(text) => {
-            setNewGroupName(text);
-            setErrors((current) => ({ ...current, group: undefined }));
-          }}
-          error={errors.group}
-        />
       </View>
       {exercise ? (
         <>
@@ -254,8 +217,16 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  fields: { gap: spacing.lg, marginTop: spacing.md },
-  measure: { gap: 5 },
-  hint: { marginTop: 14, lineHeight: 17 },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    fields: { gap: spacing.md, marginTop: spacing.md },
+    card: {
+      gap: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
+    hint: { marginTop: 14, lineHeight: 17 },
+  });

@@ -5,18 +5,24 @@ import { shortWeekday } from '@/domain/planning/calendar';
 import { formatWork } from '@/domain/analysis/work';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { PlaceLine } from '../places/PlaceLine';
 
 const SECOND_MS = 1000;
 
-type Props = { item: HistoryItem; onPress: () => void };
+type Props = {
+  item: HistoryItem;
+  first?: boolean;
+  last?: boolean;
+  onPress: () => void;
+};
 
-/** One ended workout (mockup 09, ".hrow"): its day, title, duration, warning and work. */
-export function HistoryRow({ item, onPress }: Props) {
+/** One ended workout (mockup 96 Option 2): grouped inside a month surface1 card with surface0 date badge. */
+export function HistoryRow({ item, first = false, last = false, onPress }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
@@ -24,7 +30,13 @@ export function HistoryRow({ item, onPress }: Props) {
       testID={`history-row-${item.id}`}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        first && styles.first,
+        last && styles.last,
+        !last && styles.divider,
+        pressed && styles.pressed,
+      ]}
     >
       <View style={styles.day}>
         <AppText variant="number" style={styles.dayNumber}>
@@ -35,14 +47,17 @@ export function HistoryRow({ item, onPress }: Props) {
         </AppText>
       </View>
       <View style={styles.main}>
-        <AppText variant="body" numberOfLines={2} style={styles.title}>
-          {item.title}
-        </AppText>
+        <RoutineTitle
+          parts={item.titleParts}
+          variant="body"
+          numberOfLines={2}
+          textStyle={styles.title}
+        />
         {item.timesKnown || item.status === 'incomplete' || item.placeName !== null ? (
           <View style={styles.meta}>
             {item.timesKnown ? (
               <View style={styles.metaItem}>
-                <Icon name="clock" size={14} color={colors.textMuted} />
+                <Icon name="clock" size={13} color={colors.textMuted} />
                 <AppText variant="caption" color={colors.textMuted}>
                   {formatMinutes(item.durationMs / SECOND_MS)}
                 </AppText>
@@ -50,7 +65,7 @@ export function HistoryRow({ item, onPress }: Props) {
             ) : null}
             {item.status === 'incomplete' ? (
               <View style={styles.metaItem}>
-                <Icon name="alert" size={14} color={colors.accent} />
+                <Icon name="alert" size={13} color={colors.accent} />
                 <AppText variant="caption" color={colors.accent}>
                   não concluído
                 </AppText>
@@ -74,22 +89,47 @@ export function HistoryRow({ item, onPress }: Props) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    // "grid-template-columns: 40px 1fr auto; gap: 12px; padding: 9px 0".
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,
-      paddingVertical: 9,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      backgroundColor: colors.surface1,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: colors.line1,
+    },
+    first: {
+      borderTopWidth: 1,
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+    },
+    last: {
+      borderBottomWidth: 1,
+      borderBottomLeftRadius: radius.xl,
+      borderBottomRightRadius: radius.xl,
+    },
+    divider: {
       borderBottomWidth: 1,
       borderBottomColor: colors.line1,
     },
-    pressed: { opacity: 0.6 },
-    day: { width: 40, alignItems: 'center' },
-    dayNumber: { fontSize: 22, lineHeight: 22 },
-    weekday: { fontSize: 11, lineHeight: 15 },
+    pressed: { backgroundColor: colors.surface2 },
+    day: {
+      width: 40,
+      height: 42,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    dayNumber: { fontSize: 17, lineHeight: 19 },
+    weekday: { fontSize: 9.5, lineHeight: 12, textTransform: 'uppercase' },
     main: { flex: 1 },
     title: { fontFamily: fontFamilies.semiBold },
-    meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2, marginTop: 2 },
+    meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2, marginTop: 3 },
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     work: { alignItems: 'flex-end' },
     workValue: { fontSize: 17, lineHeight: 19 },

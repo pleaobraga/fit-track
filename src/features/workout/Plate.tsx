@@ -10,34 +10,115 @@ export type PlateState = 'done' | 'pending' | 'add';
 type Dimensions = {
   width: number;
   height: number;
-  /** Width of each of the two weights; the handle is what is left between them. */
-  weight: number;
-  /** Thickness of the handle. */
+  outerWidth: number;
+  outerHeight: number;
+  innerWidth: number;
+  innerHeight: number;
+  /** Gap between the outer and inner plate on each side. */
+  plateGap: number;
+  /** Thickness of the center bar. */
   handle: number;
+  borderWidth: number;
+  outerRadius: number;
+  innerRadius: number;
 };
 
-// Sizes of the lying-down dumbbell, from mockup 18 option B (and the mini one of mockup 01).
+// Lying-down 2-plate-per-side dumbbell matching MiniPlates (mockups 77/82), scaled for large/small/mini.
 const WORK: Record<PlateSize, Dimensions> = {
-  large: { width: 50, height: 34, weight: 13, handle: 4 },
-  small: { width: 34, height: 22, weight: 9, handle: 3 },
-  mini: { width: 16, height: 8, weight: 5, handle: 2 },
+  large: {
+    width: 50,
+    height: 34,
+    outerWidth: 6.5,
+    outerHeight: 21,
+    innerWidth: 8,
+    innerHeight: 32,
+    plateGap: 1.5,
+    handle: 4.5,
+    borderWidth: 2,
+    outerRadius: 2.5,
+    innerRadius: 3,
+  },
+  small: {
+    width: 34,
+    height: 22,
+    outerWidth: 4.5,
+    outerHeight: 13.5,
+    innerWidth: 5.5,
+    innerHeight: 20,
+    plateGap: 1,
+    handle: 3,
+    borderWidth: 1.6,
+    outerRadius: 1.8,
+    innerRadius: 2.2,
+  },
+  mini: {
+    width: 19,
+    height: 12,
+    outerWidth: 2.5,
+    outerHeight: 7,
+    innerWidth: 3,
+    innerHeight: 10.5,
+    plateGap: 0.6,
+    handle: 1.6,
+    borderWidth: 1.2,
+    outerRadius: 1,
+    innerRadius: 1,
+  },
 };
+
 const WARMUP: Record<PlateSize, Dimensions> = {
-  large: { width: 36, height: 22, weight: 9, handle: 4 },
-  small: { width: 24, height: 14, weight: 6, handle: 3 },
-  mini: { width: 12, height: 6, weight: 4, handle: 2 },
+  large: {
+    width: 38,
+    height: 24,
+    outerWidth: 5,
+    outerHeight: 15,
+    innerWidth: 6,
+    innerHeight: 22,
+    plateGap: 1.5,
+    handle: 3.5,
+    borderWidth: 1.8,
+    outerRadius: 2,
+    innerRadius: 2.5,
+  },
+  small: {
+    width: 26,
+    height: 16,
+    outerWidth: 3.5,
+    outerHeight: 10,
+    innerWidth: 4.5,
+    innerHeight: 15,
+    plateGap: 0.8,
+    handle: 2.4,
+    borderWidth: 1.4,
+    outerRadius: 1.5,
+    innerRadius: 1.8,
+  },
+  mini: {
+    width: 19,
+    height: 12,
+    outerWidth: 2.5,
+    outerHeight: 7,
+    innerWidth: 3,
+    innerHeight: 10.5,
+    plateGap: 0.6,
+    handle: 1.6,
+    borderWidth: 1.2,
+    outerRadius: 1,
+    innerRadius: 1,
+  },
 };
+
 // The dashed dumbbell that offers one more set; it has no mini version.
-const ADD: Record<PlateSize, Dimensions> = {
-  large: { width: 32, height: 22, weight: 9, handle: 0 },
-  small: { width: 26, height: 16, weight: 7, handle: 0 },
-  mini: { width: 26, height: 16, weight: 7, handle: 0 },
+const ADD: Record<PlateSize, { width: number; height: number; weight: number }> = {
+  large: { width: 32, height: 22, weight: 9 },
+  small: { width: 26, height: 16, weight: 7 },
+  mini: { width: 26, height: 16, weight: 7 },
 };
 
 const HALO_SPREAD: Record<PlateSize, number> = { large: 4, small: 3, mini: 0 };
 const HALO_OPACITY: Record<SetKind, number> = { work: 0.18, warmup: 0.24 };
-// A warm-up that is still to do keeps a dimmed blue outline at the small sizes (mockup 18).
-const DIMMED_WARMUP_OPACITY = 0.65;
+// Pending non-current dumbbells keep their kind colour at softer contrast so active and done sets pop.
+const PENDING_OPACITY = 0.58;
 /** A held plate is drawn a little bigger than the others. */
 const HELD_SCALE = 1.12;
 
@@ -52,27 +133,71 @@ type Props = {
   testID?: string;
 };
 
-/** One set drawn as a lying-down dumbbell: two weights joined by a thin handle. */
+/** One set drawn as a lying-down 2-plate-per-side dumbbell (or dashed add slot). */
 export function Plate({ kind, state, current, size, held = false, testID }: Props) {
   const colors = useColors();
-  const kindColor = kind === 'warmup' ? colors.warmup : colors.accent;
-  const isAdd = state === 'add';
-  const { width, height, weight, handle } = (isAdd ? ADD : kind === 'warmup' ? WARMUP : WORK)[size];
-  const filled = state === 'done';
-  const outlined = !filled;
-  const dimmed = state === 'pending' && !current && kind === 'warmup' && size !== 'large';
-  const color = isAdd
-    ? colors.textMuted
-    : outlined && !current && !dimmed
-      ? colors.line3
-      : kindColor;
-  const borderWidth = isAdd ? 1.5 : size === 'mini' ? 1.5 : 2;
-  const radius = size === 'mini' ? 2 : 3;
-  const spread = HALO_SPREAD[size];
+  const kindColor = kind === 'warmup' ? colors.warmupSet : colors.workSet;
 
-  const weightBox = (side: 'left' | 'right') => (
-    <View style={[styles.weightSlot, { width: weight, [side]: 0 }]}>
-      {current && !isAdd && spread > 0 ? (
+  if (state === 'add') {
+    const { width, height, weight } = ADD[size];
+    const radius = size === 'mini' ? 2 : 3;
+    const addSide = (side: 'left' | 'right') => (
+      <View style={[styles.weightSlot, { width: weight, [side]: 0 }]}>
+        <View
+          style={[
+            styles.weight,
+            {
+              borderRadius: radius,
+              backgroundColor: colors.background,
+              borderColor: colors.textMuted,
+              borderWidth: 1.5,
+              borderStyle: 'dashed',
+            },
+          ]}
+        />
+      </View>
+    );
+    return (
+      <View
+        testID={testID}
+        pointerEvents="none"
+        style={[{ width, height }, held && { transform: [{ scale: HELD_SCALE }] }]}
+      >
+        {addSide('left')}
+        {addSide('right')}
+        <View style={styles.plus}>
+          <Icon name="plus" size={size === 'large' ? 14 : 12} color={colors.textSecondary} />
+        </View>
+      </View>
+    );
+  }
+
+  const dim = (kind === 'warmup' ? WARMUP : WORK)[size];
+  const filled = state === 'done';
+  const dimmed = state === 'pending' && !current;
+  const spread = HALO_SPREAD[size];
+  const barWidth = Math.max(2, dim.width - 2 * (dim.outerWidth + dim.plateGap + dim.innerWidth));
+  const plateStyle = (w: number, h: number, r: number) => ({
+    width: w,
+    height: h,
+    borderRadius: r,
+    backgroundColor: filled ? kindColor : 'transparent',
+    borderColor: kindColor,
+    borderWidth: filled ? 0 : dim.borderWidth,
+  });
+
+  return (
+    <View
+      testID={testID}
+      pointerEvents="none"
+      style={[
+        styles.dumbbell,
+        { width: dim.width, height: dim.height },
+        dimmed && { opacity: PENDING_OPACITY },
+        held && { transform: [{ scale: HELD_SCALE }] },
+      ]}
+    >
+      {current && spread > 0 ? (
         <View
           style={[
             styles.halo,
@@ -81,64 +206,36 @@ export function Plate({ kind, state, current, size, held = false, testID }: Prop
               bottom: -spread,
               left: -spread,
               right: -spread,
-              borderRadius: radius + spread,
+              borderRadius: dim.innerRadius + spread + 2,
               backgroundColor: kindColor,
               opacity: HALO_OPACITY[kind],
             },
           ]}
         />
       ) : null}
+      <View style={plateStyle(dim.outerWidth, dim.outerHeight, dim.outerRadius)} />
+      <View style={{ width: dim.plateGap }} />
+      <View style={plateStyle(dim.innerWidth, dim.innerHeight, dim.innerRadius)} />
       <View
-        style={[
-          styles.weight,
-          { borderRadius: radius },
-          filled
-            ? { backgroundColor: color }
-            : {
-                backgroundColor: colors.background,
-                borderColor: color,
-                borderWidth,
-                borderStyle: isAdd ? 'dashed' : 'solid',
-              },
-        ]}
+        style={{
+          width: barWidth,
+          height: dim.handle,
+          backgroundColor: kindColor,
+        }}
       />
-    </View>
-  );
-
-  return (
-    <View
-      testID={testID}
-      pointerEvents="none"
-      style={[
-        { width, height },
-        dimmed && { opacity: DIMMED_WARMUP_OPACITY },
-        held && { transform: [{ scale: HELD_SCALE }] },
-      ]}
-    >
-      {handle > 0 ? (
-        <View
-          style={{
-            position: 'absolute',
-            left: weight,
-            right: weight,
-            top: (height - handle) / 2,
-            height: handle,
-            backgroundColor: color,
-          }}
-        />
-      ) : null}
-      {weightBox('left')}
-      {weightBox('right')}
-      {isAdd ? (
-        <View style={styles.plus}>
-          <Icon name="plus" size={size === 'large' ? 14 : 12} color={colors.textSecondary} />
-        </View>
-      ) : null}
+      <View style={plateStyle(dim.innerWidth, dim.innerHeight, dim.innerRadius)} />
+      <View style={{ width: dim.plateGap }} />
+      <View style={plateStyle(dim.outerWidth, dim.outerHeight, dim.outerRadius)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  dumbbell: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   weightSlot: { position: 'absolute', top: 0, bottom: 0 },
   weight: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   halo: { position: 'absolute' },

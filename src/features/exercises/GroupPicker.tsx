@@ -41,12 +41,19 @@ export function GroupPicker({
           <Chip
             key={group.id}
             label={group.name}
-            dashed={!group.isBuiltin}
             selected={choice?.type === 'group' && choice.id === group.id}
             onPress={() => onChoose({ type: 'group', id: group.id })}
           />
         ))}
-        <Chip label="Outro" selected={isOther} onPress={() => onChoose({ type: 'other' })} />
+        {/* "+ Outro" is the add button of the list (mockup 156 · Option 2); groups you created
+            look like the others. */}
+        <Chip
+          label="Outro"
+          icon="plus"
+          dashed
+          selected={isOther}
+          onPress={() => onChoose({ type: 'other' })}
+        />
       </View>
       {isOther ? (
         <View style={styles.newGroup}>

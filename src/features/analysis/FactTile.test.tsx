@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 
-import { colors } from '@/theme/tokens';
+import { colors, fontFamilies } from '@/theme/tokens';
 
 import { FactTile } from './FactTile';
 
@@ -38,4 +38,31 @@ it('draws only the note for no change', async () => {
   expect(screen.queryByText('=')).toBeNull();
   expect(screen.queryByTestId('diff-up')).toBeNull();
   expect(screen.queryByTestId('diff-down')).toBeNull();
+});
+
+it('paints the start of the note in its colour, in semibold (mockup 180)', async () => {
+  await render(
+    <FactTile
+      label="Trabalho total"
+      value="1.282 kg"
+      note="que na A1 anterior"
+      noteLead={{ text: '2.438 kg a menos', color: colors.danger }}
+    />,
+  );
+  expect(screen.getByText('2.438 kg a menos')).toHaveStyle({
+    color: colors.danger,
+    fontFamily: fontFamilies.semiBold,
+  });
+  expect(screen.getByText('2.438 kg a menos que na A1 anterior')).toBeOnTheScreen();
+});
+
+it('keeps the note under the figure, or puts it beside it, aligned right (mockup 179, option 2)', async () => {
+  const { rerender } = await render(
+    <FactTile label="Duração" value="66 min" note="09:46 – 10:52" />,
+  );
+  expect(screen.getByTestId('fact-tile')).not.toHaveStyle({ flexDirection: 'row' });
+
+  await rerender(<FactTile label="Duração" value="66 min" note="09:46 – 10:52" noteBeside />);
+  expect(screen.getByTestId('fact-tile')).toHaveStyle({ flexDirection: 'row' });
+  expect(screen.getByText('09:46 – 10:52')).toHaveStyle({ textAlign: 'right' });
 });

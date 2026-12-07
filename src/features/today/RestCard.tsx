@@ -38,19 +38,24 @@ export function RestCard({ next }: Props) {
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     card: {
-      marginTop: spacing.xl,
+      // 8 dp under the date in every state of the day (mockup 150, D11).
+      marginTop: spacing.sm,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,
       padding: spacing.lg,
       borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
     tile: {
       width: 44,
       height: 44,
       borderRadius: radius.lg,
-      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -97,17 +97,56 @@ describe('WorkoutAnalysisScreen', () => {
     await renderAnalysis(db, id);
 
     expect(screen.getByText('Análise do treino')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
-    expect(screen.getByText('concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
+    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
     expect(screen.getByText('quinta, 26 de novembro')).toBeOnTheScreen();
+    const link = screen.getByRole('button', { name: 'Ver as séries deste treino' });
+    expect(screen.getByTestId('sets-link-icon', { includeHiddenElements: true })).toHaveProp(
+      'stroke',
+      colors.accent,
+    );
+    expect(link).toBeOnTheScreen();
     expect(screen.getByText('Duração')).toBeOnTheScreen();
     // Twelve sets, one a minute: 18:20 to 18:31. The estimate: 12 × 60 s of sets and 11 × 60 s of rest.
     expect(screen.getByText('11 min')).toBeOnTheScreen();
-    expect(screen.getByText('18:20 a 18:31, previsto 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('18:20 – 18:31, previsto 23 min')).toBeOnTheScreen();
     expect(screen.getByText('Trabalho total')).toBeOnTheScreen();
     expect(screen.getByText('4.200 kg')).toBeOnTheScreen();
     expect(screen.getByText('420 kg a mais que na A1 anterior')).toBeOnTheScreen();
+    // The amount and "a mais" in green (mockup 180).
+    expect(screen.getByText('420 kg a mais')).toHaveStyle({ color: colors.up });
     expect(screen.queryByText(TIMED_LINE)).toBeNull();
+  });
+
+  it('draws the two facts one under the other, each with its note beside the figure (mockup 179, option 2)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    wholeA1(db, routineId, new Date(2026, 10, 19, 18, 20), [100, 50, 40, 20]);
+    const id = wholeA1(db, routineId, new Date(2026, 10, 26, 18, 20), [90, 45, 36, 18]);
+
+    await renderAnalysis(db, id);
+
+    expect(screen.getByTestId('analysis-facts')).toHaveStyle({ flexDirection: 'column' });
+    for (const tile of screen.getAllByTestId('fact-tile')) {
+      expect(tile).toHaveStyle({ flexDirection: 'row' });
+    }
+    // Less work than the previous time: the amount and "a menos" in red.
+    expect(screen.getByText('420 kg a menos')).toHaveStyle({ color: colors.danger });
+    expect(screen.getByText('420 kg a menos que na A1 anterior')).toBeOnTheScreen();
+  });
+
+  it('draws the routine name at 26 pt, on two lines at most', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const id = wholeA1(db, routineId, new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
+
+    await renderAnalysis(db, id);
+
+    const name = screen.getByText('Ficha A');
+    expect(name).toHaveStyle({ fontSize: 26, lineHeight: 30 });
+    expect(name.props.numberOfLines).toBe(2);
   });
 
   it('shows the place under the status line, and nothing for a workout without place', async () => {
@@ -121,7 +160,8 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByLabelText('Local: Smart Fit Centro')).toBeOnTheScreen();
     expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
     // The title stays the workout's, without the place.
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     await first.unmount();
 
     await renderAnalysis(db, plain);
@@ -205,7 +245,8 @@ describe('WorkoutAnalysisScreen', () => {
 
     await renderAnalysis(db, id);
 
-    expect(screen.getByText('Ficha B, variação B2')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha B')).toBeOnTheScreen();
+    expect(screen.getByText('B2')).toBeOnTheScreen();
     expect(screen.getByText('primeira vez da B2')).toBeOnTheScreen();
   });
 
@@ -257,7 +298,7 @@ describe('WorkoutAnalysisScreen', () => {
 
     await renderAnalysis(db, id);
 
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.getByLabelText(`${REMADA}, 0 kg`)).toBeOnTheScreen();
     expect(screen.getByLabelText(`${PUXADA}, 0 kg`)).toBeOnTheScreen();
     expect(screen.getByLabelText('Costas, 0 kg')).toBeOnTheScreen();
@@ -358,7 +399,7 @@ describe('WorkoutAnalysisScreen', () => {
 
     await renderAnalysis(db, id);
 
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.getByText('sexta, 20 de novembro')).toBeOnTheScreen();
     expect(screen.getByText('–')).toBeOnTheScreen();
     expect(screen.getByText('horário não informado, previsto 23 min')).toBeOnTheScreen();
@@ -441,7 +482,7 @@ describe('WorkoutAnalysisScreen', () => {
     await act(async () => notifyWorkoutsChanged());
 
     expect(screen.getByText('42 min')).toBeOnTheScreen();
-    expect(screen.getByText('18:20 a 19:02, previsto 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('18:20 – 19:02, previsto 23 min')).toBeOnTheScreen();
   });
 
   it('reads once on mount and reports a failed read once, keeping the way back', async () => {

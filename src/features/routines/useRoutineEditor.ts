@@ -7,6 +7,7 @@ import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
 import { showsVariations } from '@/domain/routines/recurrence';
 import type { LoadType } from '@/domain/loadType';
+import type { Measure } from '@/domain/measure';
 import type { Recurrence, RoutineDraft } from '@/domain/routines/types';
 
 import {
@@ -22,6 +23,7 @@ import {
   removeSetAt,
   removeVariationAt,
   setLoadTypeFor,
+  setMeasureFor,
   setVariationNameAt,
   updateSetAt,
   type SetKind,
@@ -70,6 +72,8 @@ export type RoutineEditor = {
    * to the routine) and nothing is saved: the caller has already stored it on the exercise.
    */
   setLoadType(exerciseId: string, loadType: LoadType): void;
+  /** Mirrors `setLoadType` for the exercise's measure (repetitions or time). */
+  setMeasure(exerciseId: string, measure: Measure): void;
   removeExercise(index: number): void;
   moveExercise(from: number, to: number): void;
   addSet(exerciseIndex: number, kind: SetKind): void;
@@ -169,6 +173,12 @@ export function useRoutineEditor(id?: string): RoutineEditor {
   const setLoadType = useCallback(
     (exerciseId: string, loadType: LoadType) =>
       changeDraft((draft) => setLoadTypeFor(draft, exerciseId, loadType)),
+    [changeDraft],
+  );
+
+  const setMeasure = useCallback(
+    (exerciseId: string, measure: Measure) =>
+      changeDraft((draft) => setMeasureFor(draft, exerciseId, measure)),
     [changeDraft],
   );
 
@@ -275,6 +285,7 @@ export function useRoutineEditor(id?: string): RoutineEditor {
       })),
     addExercises,
     setLoadType,
+    setMeasure,
     removeExercise: (index) =>
       changeDraft((draft, selected) => removeExerciseAt(draft, selected, index)),
     moveExercise: (from, to) =>

@@ -33,6 +33,17 @@ export type ColorPalette = {
   warmupFill: string;
   /** High-contrast ink drawn over `warmupFill`. */
   onWarmup: string;
+  /** Soft tile behind warm-up/secondary icons and tags (mockups 76–104). */
+  warmupTile: string;
+  /** Dedicated colour tokens for sets (mockups 112): only where sets are defined or displayed. */
+  warmupSet: string;
+  warmupSetFill: string;
+  onWarmupSet: string;
+  warmupSetTile: string;
+  workSet: string;
+  workSetFill: string;
+  onWorkSet: string;
+  workSetTile: string;
   /** Semantic name for the aviso toast highlight (matches `warmup`). */
   info: string;
   infoSurface: string;
@@ -45,9 +56,31 @@ export type ColorPalette = {
   onDangerStrong: string;
   /** Triangle of a value that went up on the set card's diff and evolution views. */
   up: string;
+  /** Soft tile behind completed/positive badges (e.g. "✓ Feito" in mockups 78, 83, 97, 103). */
+  upSurface: string;
+  /** A workout in progress (mockups 135 and 138): the status tag and the card's left rail. */
+  live: string;
+  liveSurface: string;
+  liveLine: string;
+  /** The time pill on a filled accent button (the paused foot): its fill and its edge. */
+  onAccentPill: string;
+  onAccentPillLine: string;
   dangerSurface: string;
   dangerLine: string;
+  /**
+   * The simulator's combinations A to F, one colour each (mockup 164, D30): the bar and letter,
+   * and the tile behind the letter. None is the green or the red of "up" and "down".
+   */
+  combinations: readonly CombinationColor[];
 };
+
+export type CombinationColor = { color: string; tile: string };
+
+const SHARED_COMBINATIONS: readonly CombinationColor[] = [
+  { color: '#A78BFA', tile: '#231C3D' }, // D violet
+  { color: '#FB923C', tile: '#36200F' }, // E orange
+  { color: '#F472B6', tile: '#371528' }, // F pink
+];
 
 export type ThemeDefinition = {
   id: ThemeId;
@@ -78,6 +111,15 @@ const OCEAN_COLORS: ColorPalette = {
   warmup: '#5EEAD4',
   warmupFill: '#0F766E',
   onWarmup: '#FFFFFF',
+  warmupTile: '#0D3033',
+  warmupSet: '#38BDF8',
+  warmupSetFill: '#0284C7',
+  onWarmupSet: '#FFFFFF',
+  warmupSetTile: '#0E3145',
+  workSet: '#F2B824',
+  workSetFill: '#F2B824',
+  onWorkSet: '#FFFFFF',
+  workSetTile: '#2E250B',
   info: '#5EEAD4',
   infoSurface: '#0C282B',
   infoLine: '#1D6B68',
@@ -86,8 +128,20 @@ const OCEAN_COLORS: ColorPalette = {
   dangerStrong: '#C8403C',
   onDangerStrong: '#FFFFFF',
   up: '#4ADE80',
+  upSurface: '#0F332B',
+  live: '#F2B824',
+  liveSurface: '#2E250B',
+  liveLine: '#6E5412',
+  onAccentPill: 'rgba(7, 19, 26, 0.30)',
+  onAccentPillLine: 'rgba(255, 255, 255, 0.22)',
   dangerSurface: '#28131B',
   dangerLine: '#75293E',
+  combinations: [
+    { color: '#38BDF8', tile: '#0E3145' }, // A blue
+    { color: '#5EEAD4', tile: '#0D3033' }, // B turquoise
+    { color: '#F2B824', tile: '#2E250B' }, // C yellow
+    ...SHARED_COMBINATIONS,
+  ],
 };
 
 const CLASSIC_COLORS: ColorPalette = {
@@ -112,6 +166,15 @@ const CLASSIC_COLORS: ColorPalette = {
   warmup: '#5B9BF0',
   warmupFill: '#5B9BF0',
   onWarmup: '#000000',
+  warmupTile: '#12233B',
+  warmupSet: '#5B9BF0',
+  warmupSetFill: '#5B9BF0',
+  onWarmupSet: '#000000',
+  warmupSetTile: '#12233B',
+  workSet: '#F2B824',
+  workSetFill: '#F2B824',
+  onWorkSet: '#000000',
+  workSetTile: '#3A2E0A',
   info: '#5B9BF0',
   infoSurface: '#101827',
   infoLine: '#3D5F92',
@@ -120,8 +183,20 @@ const CLASSIC_COLORS: ColorPalette = {
   dangerStrong: '#C8403C',
   onDangerStrong: '#FFFFFF',
   up: '#5FD4A8',
+  upSurface: '#112B22',
+  live: '#F2B824',
+  liveSurface: '#3A2E0A',
+  liveLine: '#8C7A3A',
+  onAccentPill: 'rgba(0, 0, 0, 0.14)',
+  onAccentPillLine: 'rgba(0, 0, 0, 0.18)',
   dangerSurface: '#1F1413',
   dangerLine: '#6A3F3A',
+  combinations: [
+    { color: '#F2B824', tile: '#3A2E0A' }, // A yellow
+    { color: '#5B9BF0', tile: '#12233B' }, // B blue
+    { color: '#5EEAD4', tile: '#0D3033' }, // C turquoise
+    ...SHARED_COMBINATIONS,
+  ],
 };
 
 export const THEMES: Record<ThemeId, ThemeDefinition> = {

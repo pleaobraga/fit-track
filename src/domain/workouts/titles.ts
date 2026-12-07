@@ -50,3 +50,18 @@ export function workoutShortTitle(w: TitleSource): string {
   // The number alone says nothing in a top bar: the old form, the routine name and the number.
   return legacyAutomaticVariationLabel(w.routineName, w.variationIndex, w.variationCount);
 }
+
+/** A title in two parts: the routine name, and the variation to show beside it as a tag (or none). */
+export type TitleParts = { name: string; variation: string | null };
+
+/**
+ * The parts of `workoutTitle`, for the screens that draw the variation as a tag: "Ficha A" + "A1",
+ * "Ficha A" + "Foco peito", or "Ficha C" alone. They come from the data, never from splitting the
+ * title text: a routine named "Peito, ombro e tríceps" keeps its whole name.
+ */
+export function workoutTitleParts(w: TitleSource): TitleParts {
+  if (w.variationCount <= 1 && !hasCustomVariationName(w)) {
+    return { name: w.routineName, variation: null };
+  }
+  return { name: w.routineName, variation: w.variationLabel };
+}

@@ -32,7 +32,8 @@ describe('WorkoutScreen', () => {
 
     await renderWithProviders(<WorkoutScreen />, { db });
 
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(mockDismissTo).not.toHaveBeenCalled();
   });
 

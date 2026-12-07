@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { formatSeconds } from '@/domain/duration';
+import { formatClockTime } from '@/domain/duration';
 import { describeRecurrence, draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
@@ -34,7 +34,7 @@ export function RoutineSnapshot({ routine }: Props) {
       <Fact label="Nome" value={routine.name} />
       <Fact
         label="Descanso entre séries"
-        value={routine.restSeconds === null ? 'não definido' : formatSeconds(routine.restSeconds)}
+        value={routine.restSeconds === null ? 'não definido' : formatClockTime(routine.restSeconds)}
       />
       <Fact label="Quando ela se repete" value={describeRecurrence(routine.recurrence)} />
       {routine.variations.map((variation, variationIndex) => (
@@ -66,12 +66,16 @@ export function RoutineSnapshot({ routine }: Props) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    // Recessed inside the version card it opens from.
     box: {
       gap: spacing.md,
-      marginTop: spacing.md,
-      padding: spacing.lg,
-      borderRadius: radius.xl,
-      backgroundColor: colors.surface1,
+      marginHorizontal: spacing.md,
+      marginBottom: spacing.md,
+      padding: spacing.md,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
     },
     fact: { gap: 2 },
     variation: { gap: spacing.sm },

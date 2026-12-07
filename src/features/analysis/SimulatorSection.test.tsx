@@ -8,6 +8,7 @@ import { listErrors } from '@/errors/errorLog';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { colors } from '@/theme/tokens';
 
 import { deliverPickedIds } from '../exercises/pickerResult';
 import { SimulatorSection } from './SimulatorSection';
@@ -314,6 +315,18 @@ describe('SimulatorSection', () => {
     expect(
       screen.getByRole('button', { name: 'Repetições da combinação B, 10, toque para digitar' }),
     ).toBeOnTheScreen();
+  });
+
+  it('gives each of the six combinations its own colour (mockup 164, D30)', async () => {
+    await renderSection();
+    for (let added = 0; added < 4; added += 1) await press('Adicionar combinação');
+
+    const barColor = (letter: string) =>
+      StyleSheet.flatten(screen.getByTestId(`combination-bar-${letter}`, HIDDEN).props.style)
+        .backgroundColor;
+    expect(['A', 'B', 'C', 'D', 'E', 'F'].map(barColor)).toEqual(
+      colors.combinations.map((combination) => combination.color),
+    );
   });
 
   it('adds combinations up to six and then hides the button', async () => {

@@ -33,3 +33,8 @@ it('shows no comma key for seconds', async () => {
   expect(screen.getByLabelText('9')).toBeOnTheScreen();
   expect(screen.getByLabelText('OK')).toBeOnTheScreen();
 });
+
+it('draws keys 48 dp high (validation point F)', async () => {
+  await render(<NumberPad mode="load" canConfirm onKey={jest.fn()} onConfirm={jest.fn()} />);
+  expect(screen.getByLabelText('7')).toHaveStyle({ height: 48 });
+});

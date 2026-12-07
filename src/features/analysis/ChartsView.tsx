@@ -1,5 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import {
@@ -16,9 +16,6 @@ import {
   formatMax,
   formatTotal,
   positionChanges,
-  inTotal,
-  setLine,
-  setsSeparator,
   spokenChange,
   spokenMax,
   spokenSetsLine,
@@ -29,16 +26,21 @@ import {
 import { outsideLegend, positionChangeText } from '@/domain/analysis/position';
 import { formatWorkNumber, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatIsoDayMonth } from '@/domain/dates';
+import { MONTH_ABBREVIATIONS } from '@/domain/planning/calendar';
 import { formatLoad } from '@/domain/load';
 import { formatSetTime, type Measure } from '@/domain/measure';
 import { placeLabel } from '@/domain/places';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { BarChart } from './charts/BarChart';
 import { LineChart } from './charts/LineChart';
-import { PositionChip } from './PositionChip';
+import { LoadsTable } from '../workout/LoadsTable';
+import type { PlateBarItem } from '../workout/PlateBar';
+import { positionText } from './NumberBlock';
 import type { Evolution } from './useEvolution';
 
 const GRAMS_PER_KILO = 1000;
@@ -84,7 +86,7 @@ function Legend({ usual, shape }: { usual: number; shape: 'dot' | 'bar' }) {
             cx={11}
             cy={5}
             r={4}
-            fill={colors.background}
+            fill={colors.surface1}
             stroke={colors.text}
             strokeWidth={2}
           />
@@ -225,7 +227,7 @@ export function ChartsView({ evolution }: { evolution: Evolution }) {
         </AppText>
       ) : null}
       <AppText variant="label" color={colors.textMuted} style={styles.section}>
-        Treinos com este exercício
+        TREINOS COM ESTE EXERCÍCIO
       </AppText>
     </View>
   );
@@ -252,74 +254,148 @@ type RowProps = {
   onPress: () => void;
 };
 
+/** The work sets of a workout as the plates of the "Cargas" table: all done, loads as recorded. */
+function plateItems(sets: readonly SessionSet[]): PlateBarItem[] {
+  return sets.map((set, index) => ({
+    key: String(index),
+    kind: set.kind,
+    state: 'done',
+    current: false,
+    measure: set.measure,
+    today: {
+      loadType: set.loadType,
+      loadGrams: set.loadGrams,
+      reps: set.reps,
+      seconds: set.seconds,
+    },
+  }));
+}
+
+/** "2.163 kg" as its number and its unit, so the unit can be drawn smaller; a time stays whole. */
+function splitTotal(text: string): { amount: string; unit: string | null } {
+  const match = /^([\d.,]+) (kg)$/.exec(text);
+  return match
+    ? { amount: match[1] ?? text, unit: match[2] ?? null }
+    : { amount: text, unit: null };
+}
+
+/** "28" and "NOV": the day square of a workout of the list (mockup 181 · Option 1). */
+function dayParts(iso: string): { day: string; month: string } {
+  const [, month, day] = iso.split('-');
+  const name = MONTH_ABBREVIATIONS[Number(month) - 1] ?? '';
+  return { day: day ?? '', month: name.replace('.', '').toUpperCase() };
+}
+
 /**
- * One workout of the list (mockup 29, ".v29-row"): the position at the left; the day, the title
- * and, if the position changed, how; at the right the work sets and the work. A row whose position
- * changed has its own tinted background, and the list leaves a gap between one block and the next.
+ * One workout of the list (mockups 181 · Option 1 and 182 · C): the day in a square, the routine
+ * and "5º exercício do treino" beside it (with the place and how the position changed, if so), the
+ * work in big figures on the right, and "Cargas" in a recessed foot as wide as the card, which opens
+ * the loads table of the work sets in place ("Ocultar cargas" closes it). Tapping the card opens the
+ * workout. A row whose position changed has its own tinted background.
  */
 export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const [expanded, setExpanded] = useState(false);
   const { point, changedFrom } = row;
   const changed = changedFrom !== null;
+  const prefix = CHART_TITLES[measure].totalPrefix;
+  const total = splitTotal(formatTotal(point.total, measure));
+  const date = dayParts(point.date);
   return (
-    <Pressable
-      testID={`evolution-row-${point.workoutId}`}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, changed && styles.rowChanged, pressed && styles.pressed]}
+    <View
+      testID={`evolution-card-${point.workoutId}`}
+      style={[styles.card, changed && styles.cardChanged]}
     >
-      <PositionChip position={point.position} changed={changed} />
-      <View testID={`evolution-text-${point.workoutId}`} style={styles.rowText}>
-        <AppText variant="body" style={styles.rowDate}>
-          {formatIsoDayMonth(point.date)}
-        </AppText>
-        <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
-          {point.title}
-        </AppText>
-        {showPlace ? (
-          <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
-            {placeLabel(point.placeName)}
+      <Pressable
+        testID={`evolution-row-${point.workoutId}`}
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        <View style={styles.day} accessible accessibilityLabel={formatIsoDayMonth(point.date)}>
+          <AppText variant="number" style={styles.dayNumber}>
+            {date.day}
           </AppText>
-        ) : null}
-        {changed ? (
-          <AppText variant="caption" color={colors.accent}>
-            {positionChangeText(changedFrom, point.position)}
+          <AppText variant="caption" color={colors.textMuted} style={styles.dayMonth}>
+            {date.month}
           </AppText>
-        ) : null}
-      </View>
-      <View style={styles.rowValues}>
+        </View>
+        <View testID={`evolution-text-${point.workoutId}`} style={styles.rowText}>
+          {/* The variation is a tag, which goes under a name that leaves it no room (mockup 140, C3). */}
+          <RoutineTitle
+            testID={`evolution-title-${point.workoutId}`}
+            parts={point.titleParts}
+            variant="body"
+            textStyle={styles.rowName}
+            numberOfLines={1}
+            tagWraps
+          />
+          <AppText variant="caption" color={colors.textMuted}>
+            <Text style={styles.rowPosition}>{positionText(point.position)}</Text>
+            {' do treino'}
+          </AppText>
+          {showPlace ? (
+            <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+              {placeLabel(point.placeName)}
+            </AppText>
+          ) : null}
+          {changed ? (
+            <AppText variant="caption" color={colors.accent}>
+              {positionChangeText(changedFrom, point.position)}
+            </AppText>
+          ) : null}
+        </View>
+        <View
+          style={styles.rowValues}
+          accessible
+          accessibilityLabel={`${prefix} ${spokenTotal(point.total, measure)}`}
+        >
+          <AppText variant="caption" color={colors.textMuted}>
+            <Text style={styles.rowTotal}>{total.amount}</Text>
+            {total.unit === null ? null : ` ${total.unit}`}
+          </AppText>
+          <AppText variant="caption" color={colors.textMuted} style={styles.rowPrefix}>
+            {prefix}
+          </AppText>
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={expanded ? 'Ocultar cargas' : 'Cargas'}
+        accessibilityState={{ expanded }}
+        // Drawn 44 dp; the touch reaches 48 dp upwards, inside the card.
+        hitSlop={{ top: 4 }}
+        onPress={() => setExpanded((open) => !open)}
+        style={({ pressed }) => [styles.foot, pressed && styles.footPressed]}
+      >
+        <Icon
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          size={14}
+          color={expanded ? colors.accent : colors.textSecondary}
+        />
         <AppText
-          testID={`evolution-sets-${point.workoutId}`}
           variant="caption"
-          style={styles.rowSets}
+          color={expanded ? colors.accent : colors.textSecondary}
+          style={styles.footText}
+        >
+          {expanded ? 'Ocultar cargas' : 'Cargas'}
+        </AppText>
+      </Pressable>
+      {expanded ? (
+        <View
+          testID={`evolution-loads-${point.workoutId}`}
           accessibilityLabel={spokenSetsLine(point.workSets)}
+          style={styles.expanded}
         >
-          {unbreakableSetsLine(point.workSets)}
-        </AppText>
-        <AppText
-          variant="caption"
-          color={colors.textMuted}
-          accessibilityLabel={`${CHART_TITLES[measure].totalPrefix} ${spokenTotal(point.total, measure)}`}
-        >
-          {`${CHART_TITLES[measure].totalPrefix} ${formatTotal(point.total, measure)}`}
-        </AppText>
-      </View>
-    </Pressable>
+          <LoadsTable
+            testID={`evolution-plates-${point.workoutId}`}
+            items={plateItems(point.workSets)}
+          />
+        </View>
+      ) : null}
+    </View>
   );
-}
-
-const NO_BREAK_SPACE = '\u00a0';
-
-/**
- * The sets of a workout on one line ("70 × 10, 75 × 8", "0:50 · 10 kg × 0:45"): the line may break
- * between two sets but never inside one, so a set is never left half on each line ("22 ×" / "8").
- * The loads are totals, as in `setsLine`.
- */
-export function unbreakableSetsLine(sets: readonly SessionSet[]): string {
-  return sets
-    .map((set) => setLine(inTotal(set)).replace(/ /g, NO_BREAK_SPACE))
-    .join(setsSeparator(sets));
 }
 
 /** The space between two blocks of the list: the tinted ones must not run into each other. */
@@ -330,7 +406,14 @@ export function RowGap() {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    chart: { marginTop: 14 },
+    chart: {
+      marginTop: 12,
+      padding: spacing.md,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
     heading: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -353,25 +436,68 @@ const createStyles = (colors: ColorPalette) =>
     },
     note: { marginTop: spacing.md },
     section: { marginTop: spacing.md, marginBottom: spacing.xs },
+    // A bordered card (mockup 181 · Option 1) as wide as the chart cards above it.
+    card: {
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
+    },
+    cardChanged: { backgroundColor: colors.accentSurface, borderColor: colors.accentDim },
     row: {
-      minHeight: 48,
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      paddingVertical: 9,
-      // The block reaches 8 past the text on each side (mockup 29, ".v29-row.chg"); the list is wider
-      // by as much, so the tint is not cut off.
-      marginHorizontal: -8,
-      paddingHorizontal: 8,
-      borderRadius: 10,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
     },
     gap: { height: 10 },
-    rowChanged: { backgroundColor: colors.accentSurface },
     pressed: { opacity: 0.6 },
-    // The left column keeps at least a third of the row, so a long list of sets never squeezes the
-    // title down to a few letters; the sets give way (breaking between sets) before it does.
+    // The day in a square, as the Treinos tab of Análises.
+    day: {
+      width: 42,
+      height: 42,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    dayNumber: { fontSize: 18, lineHeight: 19 },
+    dayMonth: {
+      fontFamily: fontFamilies.semiBold,
+      fontSize: 9.5,
+      lineHeight: 12,
+      letterSpacing: 0.5,
+    },
+    rowName: { fontFamily: fontFamilies.semiBold, fontSize: 15, lineHeight: 20 },
+    rowPosition: { fontFamily: fontFamilies.semiBold, color: colors.textSecondary },
+    rowTotal: { fontFamily: fontFamilies.condensedSemiBold, color: colors.text, fontSize: 20 },
+    rowPrefix: { fontSize: 11, lineHeight: 15 },
+    foot: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    footPressed: { backgroundColor: colors.surface2 },
+    footText: { fontFamily: fontFamilies.semiBold },
+    expanded: {
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface0,
+      paddingHorizontal: 12,
+      paddingTop: 10,
+      paddingBottom: 12,
+    },
+    // The middle column keeps at least a third of the row, so the work never squeezes the name.
     rowText: { flex: 1, minWidth: '35%' },
-    rowDate: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
-    rowValues: { maxWidth: '50%', flexShrink: 1, alignItems: 'flex-end' },
-    rowSets: { fontSize: 13, lineHeight: 18, textAlign: 'right' },
+    rowValues: { flexShrink: 0, alignItems: 'flex-end' },
   });

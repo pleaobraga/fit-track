@@ -65,19 +65,50 @@ export function compareWorkText(
   source: TitleSource,
   firstWhere?: 'place' | 'none' | null,
 ): string {
+  const { lead, rest } = compareWork(current, previous, source, firstWhere);
+  return lead === null ? rest : `${lead.text} ${rest}`;
+}
+
+/**
+ * The comparison of `compareWorkText` in two parts: `lead`, the amount with "a mais" / "a menos"
+ * and the way it went, drawn in green or red (mockup 180), or null when nothing went up or down;
+ * and `rest`, the remaining words.
+ */
+export type WorkComparison = {
+  lead: { text: string; direction: 'up' | 'down' } | null;
+  rest: string;
+};
+
+export function compareWork(
+  current: number,
+  previous: number | null,
+  source: TitleSource,
+  firstWhere?: 'place' | 'none' | null,
+): WorkComparison {
   const mentionsLabel =
     !hasCustomVariationName(source) &&
     SHORT_LABEL_PATTERN.test(source.routineName.trim()) &&
     source.variationCount > 1;
-  if (previous === null) {
-    if (firstWhere)
-      return firstWhere === 'place' ? 'primeira vez neste local' : 'primeira vez sem local';
-    if (mentionsLabel) return `primeira vez da ${source.variationLabel}`;
-    return source.variationCount > 1 ? 'primeira vez desta variação' : 'primeira vez desta ficha';
-  }
+  if (previous === null)
+    return { lead: null, rest: firstTimeText(source, mentionsLabel, firstWhere) };
   const difference = roundedKilograms(current) - roundedKilograms(previous);
   const before = mentionsLabel ? `${source.variationLabel} anterior` : 'vez anterior';
-  if (difference === 0) return `igual à ${before}`;
+  if (difference === 0) return { lead: null, rest: `igual à ${before}` };
   const amount = formatWorkNumber(Math.abs(difference) * 1000);
-  return `${amount} kg a ${difference > 0 ? 'mais' : 'menos'} que na ${before}`;
+  const up = difference > 0;
+  return {
+    lead: { text: `${amount} kg a ${up ? 'mais' : 'menos'}`, direction: up ? 'up' : 'down' },
+    rest: `que na ${before}`,
+  };
+}
+
+function firstTimeText(
+  source: TitleSource,
+  mentionsLabel: boolean,
+  firstWhere?: 'place' | 'none' | null,
+): string {
+  if (firstWhere)
+    return firstWhere === 'place' ? 'primeira vez neste local' : 'primeira vez sem local';
+  if (mentionsLabel) return `primeira vez da ${source.variationLabel}`;
+  return source.variationCount > 1 ? 'primeira vez desta variação' : 'primeira vez desta ficha';
 }

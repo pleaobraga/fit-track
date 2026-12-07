@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { ExerciseListItem } from '@/db/repositories/exercises';
 import { formatDayMonth, parseIsoDate } from '@/domain/dates';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { spacing, type ColorPalette } from '@/theme/tokens';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
@@ -13,8 +13,8 @@ import { HighlightedName } from './HighlightedName';
 type Props = { item: ExerciseListItem; query: string; onPress: () => void };
 
 /**
- * One exercise of the list: its name (with the search matches marked), group tag, the day it was
- * last done (nothing when it never was) and a chevron.
+ * One exercise of the list (mockup 93 Option 1): tactile surface1 card without chevron,
+ * group tag on the right, and calendar icon beside the last-done date when present.
  */
 export function ExerciseRow({ item, query, onPress }: Props) {
   const colors = useColors();
@@ -24,36 +24,47 @@ export function ExerciseRow({ item, query, onPress }: Props) {
       testID={`exercise-row-${item.id}`}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={styles.text}>
-        <View style={styles.title}>
+      <View style={styles.top}>
+        <View style={styles.name}>
           <HighlightedName name={item.name} query={query} />
-          <Tag label={item.group.name} />
         </View>
-        {item.lastDoneOn ? (
+        <Tag label={item.group.name} />
+      </View>
+      {item.lastDoneOn ? (
+        <View style={styles.meta}>
+          <Icon name="calendar" size={13} color={colors.textMuted} />
           <AppText variant="caption" color={colors.textMuted}>
             {`última vez em ${formatDayMonth(parseIsoDate(item.lastDoneOn).getTime())}`}
           </AppText>
-        ) : null}
-      </View>
-      <Icon name="chevron-right" size={17} color={colors.textMuted} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    row: {
+    card: {
       minHeight: 56,
+      marginBottom: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 11,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      justifyContent: 'center',
+      gap: 6,
+    },
+    pressed: { backgroundColor: colors.surface2 },
+    top: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.md,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+      justifyContent: 'space-between',
+      gap: spacing.sm,
     },
-    pressed: { backgroundColor: colors.surface0 },
-    text: { flex: 1, gap: 4 },
-    title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+    name: { flex: 1 },
+    meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   });

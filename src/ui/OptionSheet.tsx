@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, type ReactElement } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
@@ -19,13 +19,16 @@ export type Option<T extends string | number = number> = {
   description?: string;
   /** Makes the row a switch drawn at its right, in this state. Only in a sheet without `value`. */
   switchValue?: boolean;
-  /** Draws the label and the icon in the accent colour, and the icon's tile in a dark yellow, to stand out from the rest. */
+  /** Draws the label and the icon in the accent colour, and the icon's tile in a tinted accent, to stand out from the rest. */
   accent?: boolean;
+  /** Draws the label and the icon in the danger colour, and the icon's tile in a tinted danger surface. */
+  danger?: boolean;
 };
 
 type Props<T extends string | number> = {
   visible: boolean;
-  title: string;
+  /** The text of the title, or what stands for it: a routine name with its tag (`RoutineTitle`). */
+  title: string | ReactElement;
   /** A line under the title, in small muted type. */
   subtitle?: string;
   options: Option<T>[];
@@ -33,8 +36,12 @@ type Props<T extends string | number> = {
   value?: T;
   /** The button under the list: "Cancelar" when left out. */
   closeLabel?: string;
-  /** A row under the options, in the accent colour with its icon, that is not a choice (mockup 39, "+ Novo local"). */
-  action?: { label: string; icon: IconName; onPress: () => void };
+  /**
+   * A row under the options, in the accent colour with its icon, that is not a choice (mockup 39,
+   * "+ Novo local"). With `checked` it stands for a value off the list ("✎ Outro valor", mockup
+   * 174): a chevron at its right, or the check while that value is the chosen one.
+   */
+  action?: { label: string; icon: IconName; onPress: () => void; checked?: boolean };
   onSelect: (value: T) => void;
   onClose: () => void;
 };
@@ -73,9 +80,13 @@ export function OptionSheet<T extends string | number>({
         style={styles.backdrop}
       />
       <View style={[styles.sheet, { paddingBottom: spacing.xl + bottomInset }]}>
-        <AppText variant="heading" style={subtitle ? styles.titleWithSubtitle : styles.title}>
-          {title}
-        </AppText>
+        {typeof title === 'string' ? (
+          <AppText variant="heading" style={subtitle ? styles.titleWithSubtitle : styles.title}>
+            {title}
+          </AppText>
+        ) : (
+          <View style={subtitle ? styles.titleWithSubtitle : styles.title}>{title}</View>
+        )}
         {subtitle ? (
           <AppText variant="caption" color={colors.textMuted} style={styles.subtitle}>
             {subtitle}
@@ -112,11 +123,23 @@ export function OptionSheet<T extends string | number>({
                   ]}
                 >
                   {option.icon ? (
-                    <View style={[styles.tile, option.accent && styles.tileAccent]}>
+                    <View
+                      style={[
+                        styles.tile,
+                        option.accent && styles.tileAccent,
+                        option.danger && styles.tileDanger,
+                      ]}
+                    >
                       <Icon
                         name={option.icon}
                         size={20}
-                        color={option.accent ? colors.accent : colors.textSecondary}
+                        color={
+                          option.danger
+                            ? colors.danger
+                            : option.accent
+                              ? colors.accent
+                              : colors.textSecondary
+                        }
                         testID={`option-icon-${option.icon}`}
                       />
                     </View>
@@ -125,7 +148,13 @@ export function OptionSheet<T extends string | number>({
                     <AppText
                       variant="body"
                       style={selected && styles.selectedText}
-                      color={selected || option.accent ? colors.accent : colors.text}
+                      color={
+                        option.danger
+                          ? colors.danger
+                          : selected || option.accent
+                            ? colors.accent
+                            : colors.text
+                      }
                     >
                       {option.label}
                     </AppText>
@@ -144,6 +173,9 @@ export function OptionSheet<T extends string | number>({
           {action ? (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={
+                action.checked === undefined ? undefined : { checked: action.checked }
+              }
               onPress={action.onPress}
               style={({ pressed }) => [styles.option, pressed && styles.pressed]}
             >
@@ -153,9 +185,23 @@ export function OptionSheet<T extends string | number>({
                 color={colors.accent}
                 testID={`option-icon-${action.icon}`}
               />
-              <AppText variant="body" color={colors.accent}>
+              <AppText
+                variant="body"
+                color={colors.accent}
+                style={[styles.text, action.checked === true && styles.selectedText]}
+              >
                 {action.label}
               </AppText>
+              {action.checked === true ? (
+                <Icon name="check" size={20} color={colors.accent} testID="option-action-check" />
+              ) : action.checked === false ? (
+                <Icon
+                  name="chevron-right"
+                  size={18}
+                  color={colors.accent}
+                  testID="option-action-chevron"
+                />
+              ) : null}
             </Pressable>
           ) : null}
         </ScrollView>
@@ -206,6 +252,7 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'center',
     },
     tileAccent: { backgroundColor: colors.accentTile },
+    tileDanger: { backgroundColor: colors.dangerSurface },
     optionWithLine: { paddingVertical: spacing.md },
     // The label and the line under it, in one column that takes the room left of the row.
     text: { flex: 1 },

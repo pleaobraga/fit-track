@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import type { AnalysisExerciseItem } from '@/db/repositories/analysisQueries';
 import { layoutEvent } from '@/testing/scrollViewProbe';
+import { colors } from '@/theme/tokens';
 
 import { AnalysisExerciseRow, metaText } from './AnalysisExerciseRow';
 
@@ -13,6 +14,7 @@ const squat: AnalysisExerciseItem = {
   groupName: 'Quadríceps',
   workoutCount: 5,
   lastDate: '2026-11-28',
+  maxLoadGrams: 67_600,
 };
 
 const press: AnalysisExerciseItem = {
@@ -22,6 +24,7 @@ const press: AnalysisExerciseItem = {
   groupName: 'Peito',
   workoutCount: 6,
   lastDate: '2026-11-24',
+  maxLoadGrams: 24_000,
 };
 
 const HIDDEN = { includeHiddenElements: true };
@@ -199,6 +202,30 @@ describe('AnalysisExerciseRow', () => {
     expect(metaText({ ...squat, workoutCount: 1, lastDate: '2026-03-05' })).toBe(
       '1 treino · última vez em 05/03',
     );
+  });
+
+  describe('the heaviest load (mockup 163, D29)', () => {
+    it('shows it at the right in the accent, with "máx." under it, and reads it out', async () => {
+      await render(<AnalysisExerciseRow item={squat} query="" onPress={jest.fn()} />);
+
+      const max = within(screen.getByTestId('analysis-exercise-max-squat'));
+      expect(max.getByText('67,6')).toHaveStyle({ color: colors.accent });
+      expect(max.getByText('kg')).toBeOnTheScreen();
+      expect(max.getByText('máx.')).toHaveStyle({ color: colors.textMuted });
+      expect(screen.getByTestId('analysis-exercise-max-squat')).toHaveProp(
+        'accessibilityLabel',
+        'carga máxima 67,6 kg',
+      );
+    });
+
+    it('leaves it out for an exercise never done with a load', async () => {
+      await render(
+        <AnalysisExerciseRow item={{ ...squat, maxLoadGrams: 0 }} query="" onPress={jest.fn()} />,
+      );
+
+      expect(screen.queryByTestId('analysis-exercise-max-squat')).not.toBeOnTheScreen();
+      expect(screen.queryByText('máx.')).not.toBeOnTheScreen();
+    });
   });
 
   it('calls onPress when pressed', async () => {

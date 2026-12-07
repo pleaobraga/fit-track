@@ -68,11 +68,12 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
       borderWidth: 1,
-      borderColor: colors.surface3,
-      backgroundColor: colors.surface1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
     },
     active: { borderColor: colors.accent },
     placeholder: { letterSpacing: 2 },
-    pressed: { backgroundColor: colors.surface0 },
+    // Lights up under the finger like the other rows (H4).
+    pressed: { backgroundColor: colors.surface2 },
     value: { flex: 1 },
   });

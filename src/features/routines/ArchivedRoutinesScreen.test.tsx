@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { archiveRoutine, listRoutines } from '@/db/repositories/routines';
 import { listErrors } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { colors } from '@/theme/tokens';
 import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import ArchivedRoutinesScreen from './ArchivedRoutinesScreen';
@@ -55,14 +56,32 @@ describe('ArchivedRoutinesScreen', () => {
     expect(row.getByText('Ficha C')).toBeOnTheScreen();
     expect(row.getByText('Quadríceps')).toBeOnTheScreen();
     expect(row.getByText('Abdômen')).toBeOnTheScreen();
+    expect(row.getByText('Nenhum treino feito com ela.')).toBeOnTheScreen();
     expect(
-      row.getByText('Arquivada em 30/11/2026. Nenhum treino feito com ela.'),
+      within(row.getByTestId('archived-foot')).getByText('Arquivada em 30/11/2026'),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText(
+      within(screen.getByTestId('archived-note')).getByText(
         'Fichas arquivadas não entram no calendário. Os treinos feitos com elas continuam no histórico e nas análises.',
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('draws each one as the card of the Fichas list, with the whole name (mockup 171)', async () => {
+    const { db, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+
+    const card = screen.getByTestId(`archived-row-${c}`);
+    expect(card).toHaveStyle({ backgroundColor: colors.surface1, borderColor: colors.line1 });
+    expect(within(card).getByText('Ficha C')).not.toHaveProp('numberOfLines', 1);
+    expect(within(card).getByTestId('archived-foot')).toHaveStyle({
+      backgroundColor: colors.surface0,
+    });
+    expect(within(card).getByRole('button', { name: 'Reativar' })).toHaveStyle({ minHeight: 48 });
+    expect(screen.getByTestId('archived-note')).toHaveStyle({
+      backgroundColor: colors.surface0,
+      borderColor: colors.line1,
+    });
   });
 
   it('opens an archived routine from the archived list', async () => {

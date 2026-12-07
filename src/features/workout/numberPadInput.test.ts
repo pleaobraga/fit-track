@@ -51,6 +51,19 @@ describe('pressKey', () => {
   });
 });
 
+describe('a load step, with two decimals (user, 07/12/2026)', () => {
+  it('takes a second decimal only when asked', () => {
+    expect(pressKey('1,2', '5', 'load', false)).toBe('1,2');
+    expect(pressKey('1,2', '5', 'load', false, 2)).toBe('1,25');
+    expect(pressKey('1,25', '9', 'load', false, 2)).toBe('1,25');
+  });
+
+  it('reads it in grams', () => {
+    expect(parsePadValue('1,25', 'load')).toBeNull();
+    expect(parsePadValue('1,25', 'load', 2)).toBe(1250);
+  });
+});
+
 describe('parsePadValue', () => {
   it('reads a load in grams', () => {
     expect(parsePadValue('67,5', 'load')).toBe(67500);

@@ -27,9 +27,8 @@ import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
 import { reportError } from '@/errors/reportError';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -175,14 +174,22 @@ export function SimulatorSection() {
         <AppText variant="caption" color={colors.textMuted} style={styles.hint}>
           Compare combinações de séries, repetições e carga pelo trabalho.
         </AppText>
-        <View style={styles.useLast}>
-          <Button
-            variant="outline"
-            icon="dumbbell"
-            label="Usar a última sessão de um exercício"
-            onPress={openPicker}
-          />
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Usar a última sessão de um exercício"
+          onPress={openPicker}
+          style={({ pressed }) => [styles.useLast, pressed && styles.useLastPressed]}
+        >
+          <View style={styles.useLastLeft}>
+            <View style={[styles.useLastIcon, { backgroundColor: colors.accentTile }]}>
+              <Icon name="dumbbell" size={15} color={colors.accent} />
+            </View>
+            <AppText variant="label" color={colors.text} style={styles.useLastText}>
+              Usar a última sessão de um exercício
+            </AppText>
+          </View>
+          <Icon name="chevron-right" size={16} color={colors.accent} />
+        </Pressable>
         {items.map((item, index) => (
           <CombinationCard
             key={combinationLetter(index)}
@@ -209,7 +216,10 @@ export function SimulatorSection() {
           />
         ))}
         <View style={styles.verdict}>
-          <AppText variant="body">{describeDifference(items)}</AppText>
+          <Icon name="bolt" size={16} color={colors.accent} />
+          <AppText variant="body" style={styles.verdictText}>
+            {describeDifference(items)}
+          </AppText>
         </View>
         {items.length < MAX_COMBINATIONS ? (
           <Pressable
@@ -245,27 +255,56 @@ const createStyles = (colors: ColorPalette) =>
     list: { flex: 1 },
     listContent: { paddingBottom: spacing.xl },
     hint: { marginTop: 10 },
-    useLast: { marginTop: 10 },
-    // The sentence of mockup 09 ".verdict": the accent's tint and its dimmed line.
+    useLast: {
+      minHeight: 48,
+      marginTop: 10,
+      paddingHorizontal: 11,
+      paddingVertical: 8,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    useLastPressed: { backgroundColor: colors.surface2 },
+    useLastLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    useLastIcon: {
+      width: 28,
+      height: 28,
+      borderRadius: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    useLastText: { flex: 1, fontFamily: fontFamilies.semiBold },
     verdict: {
       marginTop: 12,
-      paddingVertical: 12,
-      paddingHorizontal: 14,
-      borderRadius: 14,
+      paddingVertical: 11,
+      paddingHorizontal: 12,
+      borderRadius: radius.lg,
       borderWidth: 1,
-      borderColor: colors.accentDim,
-      backgroundColor: colors.accentSurface,
+      borderColor: colors.accent,
+      backgroundColor: colors.accentTile,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
     },
+    verdictText: { flex: 1 },
     add: {
-      minHeight: 44,
-      marginTop: 12,
+      // 48 dp, the smallest touch (validation point F: grows 2 dp).
+      minHeight: 48,
+      marginTop: 10,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
       borderWidth: 1,
+      borderStyle: 'dashed',
       borderColor: colors.accent,
-      borderRadius: 11,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface0,
     },
     addPressed: { opacity: 0.8 },
     // Full width, down to the tab bar: cancels the screen's side padding.

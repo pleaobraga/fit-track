@@ -14,8 +14,6 @@ type ButtonProps = {
   action: Exclude<FootAction, { type: 'pad' }>;
   /** The colour of the kind of the set: conclude, save, start and stop. */
   color: string;
-  /** Ink colour drawn over a filled button; defaults to the matching `onAccent` / `onWarmup`. */
-  onColor?: string;
   /** For conclude and saveCorrection: `canConfirm`. The others are always enabled. */
   enabled: boolean;
   /** The name under "Próximo exercício". */
@@ -79,7 +77,7 @@ export function LogSetFoot({ action, covered = false, onPress, ...rest }: Props)
   );
 }
 
-function FootButton({ action, color, onColor, enabled, nextName, onPress: press }: ButtonProps) {
+function FootButton({ action, color, enabled, nextName, onPress: press }: ButtonProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   if (action.type === 'nextExercise') {
@@ -109,17 +107,27 @@ function FootButton({ action, color, onColor, enabled, nextName, onPress: press 
   const icon = ICONS[action.type];
   const filled = action.type !== 'finish' && action.type !== 'back';
   const fillColor =
-    color === colors.accent
-      ? colors.accentFill
-      : color === colors.warmup
-        ? colors.warmupFill
-        : color;
+    color === colors.workSet
+      ? colors.workSetFill
+      : color === colors.warmupSet
+        ? colors.warmupSetFill
+        : color === colors.accent
+          ? colors.accentFill
+          : color === colors.warmup
+            ? colors.warmupFill
+            : color;
   const textColor = filled
-    ? (onColor ??
-      (color === colors.warmup || color === colors.warmupFill ? colors.onWarmup : colors.onAccent))
+    ? color === colors.workSet || color === colors.workSetFill
+      ? colors.onWorkSet
+      : color === colors.warmupSet || color === colors.warmupSetFill
+        ? colors.onWarmupSet
+        : color === colors.warmup || color === colors.warmupFill
+          ? colors.onWarmup
+          : colors.onAccent
     : action.type === 'finish'
       ? colors.accent
       : colors.text;
+  const compact = action.type === 'saveCorrection';
   return (
     <Pressable
       accessibilityRole="button"
@@ -128,6 +136,7 @@ function FootButton({ action, color, onColor, enabled, nextName, onPress: press 
       onPress={press}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.buttonCompact,
         styles.row,
         filled && { backgroundColor: fillColor },
         action.type === 'finish' && styles.finish,
@@ -136,8 +145,12 @@ function FootButton({ action, color, onColor, enabled, nextName, onPress: press 
         !enabled && styles.disabled,
       ]}
     >
-      <Icon name={icon} size={20} color={textColor} testID={`foot-icon-${icon}`} />
-      <AppText variant="heading" color={textColor} style={styles.label}>
+      <Icon name={icon} size={compact ? 18 : 20} color={textColor} testID={`foot-icon-${icon}`} />
+      <AppText
+        variant="heading"
+        color={textColor}
+        style={[styles.label, compact && styles.labelCompact]}
+      >
         {label}
       </AppText>
     </Pressable>
@@ -153,11 +166,13 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    buttonCompact: { minHeight: 48 },
     row: { flexDirection: 'row', gap: 10 },
     next: { backgroundColor: colors.accentFill, paddingHorizontal: spacing.lg },
     finish: { borderWidth: 1.5, borderColor: colors.accent },
     back: { borderWidth: 1.5, borderColor: colors.line2 },
     label: { fontFamily: fontFamilies.semiBold, fontSize: 18 },
+    labelCompact: { fontSize: 16 },
     nextName: { opacity: 0.75 },
     pressed: { opacity: 0.85 },
     disabled: { opacity: 0.4 },

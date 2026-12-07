@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { CalendarDay, DayEntry } from '@/db/repositories/planning';
 import { monthGrid, shortWeekday } from '@/domain/planning/calendar';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { DayMark } from './DayMark';
@@ -22,10 +22,14 @@ type Props = {
 const MAX_MARKS = 2;
 const DIMMED_OPACITY = 0.4;
 
+// The legend draws only the marks, which read the kind, the status and the letter.
+const NO_TITLE = { name: '', variation: null };
+
 const WORKOUT_SAMPLE = {
   kind: 'workout',
   workoutId: '',
   title: '',
+  titleParts: NO_TITLE,
   letter: 'A',
   timesKnown: false,
   startedAt: 0,
@@ -44,6 +48,7 @@ const LEGEND: { label: string; entry: DayEntry }[] = [
       routineId: '',
       variationIndex: 0,
       title: '',
+      titleParts: NO_TITLE,
       letter: 'A',
       groups: [],
       exerciseCount: 0,
@@ -51,7 +56,10 @@ const LEGEND: { label: string; entry: DayEntry }[] = [
     },
   },
   { label: 'não concluído', entry: { ...WORKOUT_SAMPLE, letter: 'B', status: 'incomplete' } },
-  { label: 'não fui', entry: { kind: 'absence', routineId: '', title: '', letter: 'C' } },
+  {
+    label: 'não fui',
+    entry: { kind: 'absence', routineId: '', title: '', titleParts: NO_TITLE, letter: 'C' },
+  },
 ];
 
 function dayNumber(iso: string): string {
@@ -91,10 +99,10 @@ export function MonthView({ year, month, days, today, onPressDay }: Props) {
   return (
     <View>
       <View style={styles.grid}>
-        <View style={styles.week}>
+        <View style={[styles.week, styles.headerStrip]}>
           {(weeks[0] ?? []).map((date) => (
             <View key={date} style={[styles.cell, styles.headerCell]}>
-              <AppText variant="caption" color={colors.textMuted}>
+              <AppText variant="caption" color={colors.textMuted} style={styles.headerLabel}>
                 {shortWeekday(date)}
               </AppText>
             </View>
@@ -161,9 +169,15 @@ const createStyles = (colors: ColorPalette) =>
       overflow: 'hidden',
     },
     week: { flexDirection: 'row' },
+    headerStrip: { backgroundColor: colors.surface1 },
     weekSeparator: { borderTopWidth: 1, borderTopColor: colors.line1 },
     cell: { flex: 1 },
     headerCell: { alignItems: 'center', paddingVertical: spacing.sm },
+    headerLabel: {
+      fontFamily: fontFamilies.semiBold,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+    },
     dayCell: { minHeight: 58, alignItems: 'center', paddingTop: spacing.sm },
     cellSeparator: { borderLeftWidth: 1, borderLeftColor: colors.line1 },
     today: { backgroundColor: colors.surface1 },

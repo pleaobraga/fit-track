@@ -94,11 +94,14 @@ describe('HistorySection', () => {
     expect(rowIds()).toEqual([completed, incomplete, october]);
     const months = screen.getAllByText(/ de 2026$/).map((node) => node.props.children);
     expect(months).toEqual(['novembro de 2026', 'outubro de 2026']);
+    // Shown in capitals (mockup 165, D31).
+    expect(screen.getByText('novembro de 2026')).toHaveStyle({ textTransform: 'uppercase' });
 
     const row = within(screen.getByTestId(`history-row-${completed}`));
     expect(row.getByText('28')).toBeOnTheScreen();
     expect(row.getByText('sáb')).toBeOnTheScreen();
-    expect(row.getByText('Ficha A, variação A2')).toBeOnTheScreen();
+    expect(row.getByText('Ficha A')).toBeOnTheScreen();
+    expect(row.getByText('A2')).toBeOnTheScreen();
     expect(row.getByText('42 min')).toBeOnTheScreen();
     expect(row.getByText('1.600 kg')).toBeOnTheScreen();
     expect(row.getByText('trabalho')).toBeOnTheScreen();
@@ -147,8 +150,8 @@ describe('HistorySection', () => {
     await renderWithProviders(<HistorySection />, { db });
 
     const row = screen.getByTestId(`history-row-${launched}`);
-    // The title's column holds the title and nothing else: the row under it is not even drawn.
-    const column = within(row).getByText('Ficha A, variação A1').parent;
+    // The title's column holds the title (RoutineTitle) and nothing else: the row under it is not even drawn.
+    const column = within(row).getByText('Ficha A').parent?.parent;
     expect(React.Children.toArray(column?.props.children)).toHaveLength(1);
     expect(within(row).queryByText('não concluído')).not.toBeOnTheScreen();
     expect(within(row).queryByLabelText(/^Local:/)).not.toBeOnTheScreen();

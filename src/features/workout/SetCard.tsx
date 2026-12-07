@@ -27,17 +27,7 @@ const KIND_OPTIONS: { value: SetKind; label: string }[] = [
 
 /** The colour of a kind of set: warm-up vs work highlight. */
 export function kindColor(kind: SetKind, palette: ColorPalette = defaultColors): string {
-  return kind === 'warmup' ? palette.warmup : palette.accent;
-}
-
-/** Filled button background and ink colour for a kind of set. */
-export function kindFill(
-  kind: SetKind,
-  palette: ColorPalette = defaultColors,
-): { bg: string; fg: string } {
-  return kind === 'warmup'
-    ? { bg: palette.warmupFill, fg: palette.onWarmup }
-    : { bg: palette.accentFill, fg: palette.onAccent };
+  return kind === 'warmup' ? palette.warmupSet : palette.workSet;
 }
 
 type Props = {
@@ -83,29 +73,28 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
   };
 
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <AppText variant="heading" color={color} style={styles.title}>
-          {`${logSet.ordinal}ª série`}
-        </AppText>
-        <View style={styles.kind}>
-          <Segmented
-            options={KIND_OPTIONS}
-            value={kind}
-            onChange={logSet.setKind}
-            selectedTextColor={color}
-            recessed
-            low
-          />
+    <View>
+      <View style={styles.card}>
+        <View style={styles.header}>
+          <AppText variant="heading" color={color} style={styles.title}>
+            {`${logSet.ordinal}ª série`}
+          </AppText>
+          <View style={styles.kind}>
+            <Segmented
+              options={KIND_OPTIONS}
+              value={kind}
+              onChange={logSet.setKind}
+              selectedTextColor={color}
+              low
+            />
+          </View>
         </View>
-      </View>
 
-      {step === 'start' ? (
-        <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
-      ) : step === 'running' ? (
-        <StopwatchRunning color={color} elapsedSeconds={logSet.stopwatch.elapsedSeconds} />
-      ) : (
-        <>
+        {step === 'start' ? (
+          <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
+        ) : step === 'running' ? (
+          <StopwatchRunning color={color} elapsedSeconds={logSet.stopwatch.elapsedSeconds} />
+        ) : (
           <View testID="set-fields" style={styles.fields}>
             <SetValue
               mode="load"
@@ -141,23 +130,28 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
               />
             )}
           </View>
+        )}
+      </View>
 
-          {logSet.mode === 'correct' ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={removable ? undefined : { disabled: true }}
-              disabled={!removable}
-              onPress={removeSelected}
-              style={[styles.remove, !removable && styles.removeDisabled]}
-            >
-              <Icon name="close" size={15} color={colors.danger} />
-              <AppText variant="label" color={colors.danger} style={styles.removeLabel}>
-                Remover série
-              </AppText>
-            </Pressable>
-          ) : null}
-        </>
-      )}
+      {step !== 'start' && step !== 'running' && logSet.mode === 'correct' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={removable ? undefined : { disabled: true }}
+          disabled={!removable}
+          hitSlop={{ top: 4, bottom: 4 }}
+          onPress={removeSelected}
+          style={({ pressed }) => [
+            styles.remove,
+            pressed && removable && styles.removePressed,
+            !removable && styles.removeDisabled,
+          ]}
+        >
+          <Icon name="close" size={15} color={colors.danger} />
+          <AppText variant="label" color={colors.danger} style={styles.removeLabel}>
+            Remover série
+          </AppText>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -165,8 +159,8 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     card: {
-      gap: spacing.md,
-      padding: 14,
+      gap: 10,
+      padding: 12,
       borderRadius: radius.xl,
       backgroundColor: colors.surface1,
       borderWidth: 1,
@@ -178,12 +172,18 @@ const createStyles = (colors: ColorPalette) =>
     // The two tactile metric blocks side by side, stretched to identical height.
     fields: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
     remove: {
-      minHeight: 44,
+      marginTop: 8,
+      minHeight: 40,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: spacing.sm,
+      gap: 10,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.dangerLine,
+      backgroundColor: colors.dangerSurface,
     },
+    removePressed: { opacity: 0.78 },
     removeDisabled: { opacity: 0.4 },
     removeLabel: { fontFamily: fontFamilies.semiBold },
   });

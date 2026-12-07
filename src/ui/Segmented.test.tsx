@@ -26,9 +26,9 @@ it('reports the chosen value', async () => {
   expect(onChange).toHaveBeenCalledWith('weekdays');
 });
 
-it('draws an option 44 high, and 34 high when low, with the touch still reaching 44', async () => {
+it('draws an option 48 high (point F), and 34 high when low, with the touch still reaching 44', async () => {
   const view = await render(<Segmented options={options} value="interval" onChange={() => {}} />);
-  expect(screen.getByRole('radio', { name: 'Dias da semana' })).toHaveStyle({ minHeight: 44 });
+  expect(screen.getByRole('radio', { name: 'Dias da semana' })).toHaveStyle({ minHeight: 48 });
   await view.rerender(<Segmented options={options} value="interval" onChange={() => {}} low />);
   const option = screen.getByRole('radio', { name: 'Dias da semana' });
   expect(option).toHaveStyle({ minHeight: 34 });
@@ -53,14 +53,13 @@ it('fills the selected option with the colour it is given', async () => {
   });
 });
 
-it('draws a recessed track with a surface2 selected pill and coloured text when requested', async () => {
+it('always draws a recessed track, with a surface2 selected pill and coloured text when requested', async () => {
   await render(
     <Segmented
       options={options}
       value="interval"
       onChange={() => {}}
       selectedTextColor={colors.accent}
-      recessed
       low
     />,
   );
@@ -90,7 +89,7 @@ it('draws a compact segmented control', async () => {
 it('keeps the regular size when it is not compact', async () => {
   await render(<Segmented options={options} value="interval" onChange={() => {}} />);
   expect(screen.getByRole('radio', { name: 'Descanso em dias' })).toHaveStyle({
-    minHeight: 44,
+    minHeight: 48,
     flex: 1,
   });
   expect(screen.getByText('Descanso em dias')).toHaveStyle({ fontSize: 13 });
@@ -111,7 +110,7 @@ it('brings the labels closer to the edges and keeps them on one line in a dense 
   await render(<Segmented options={four} value="workouts" onChange={() => {}} dense />);
   expect(screen.getByRole('radio', { name: 'Exercícios' })).toHaveStyle({
     paddingHorizontal: 2,
-    minHeight: 44,
+    minHeight: 48,
     flex: 1,
   });
   expect(screen.getByText('Exercícios').props.numberOfLines).toBe(1);

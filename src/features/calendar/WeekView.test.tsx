@@ -16,11 +16,18 @@ const WEEK = [
   '2026-12-06',
 ];
 
+/** The parts of a title of these tests: "Ficha A, variação A1" is "Ficha A" with the tag "A1". */
+function partsOf(title: string): WorkoutEntry['titleParts'] {
+  const [name = title, variation = null] = title.split(', variação ');
+  return { name, variation };
+}
+
 function workout(overrides: Partial<WorkoutEntry> = {}): WorkoutEntry {
-  return {
+  const entry: WorkoutEntry = {
     kind: 'workout',
     workoutId: 'w1',
     title: 'Ficha A, variação A1',
+    titleParts: { name: 'Ficha A', variation: 'A1' },
     letter: 'A',
     status: 'completed',
     timesKnown: true,
@@ -31,6 +38,7 @@ function workout(overrides: Partial<WorkoutEntry> = {}): WorkoutEntry {
     placeName: null,
     ...overrides,
   };
+  return { ...entry, titleParts: overrides.titleParts ?? partsOf(entry.title) };
 }
 
 const planned: DayEntry = {
@@ -38,6 +46,7 @@ const planned: DayEntry = {
   routineId: 'r1',
   variationIndex: 0,
   title: 'Ficha C',
+  titleParts: { name: 'Ficha C', variation: null },
   letter: 'C',
   groups: [],
   exerciseCount: 3,
@@ -77,7 +86,8 @@ describe('WeekView', () => {
     );
 
     const done = screen.getByTestId('week-day-2026-11-30');
-    expect(within(done).getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(within(done).getByText('Ficha A')).toBeOnTheScreen();
+    expect(within(done).getByText('A1')).toBeOnTheScreen();
     expect(within(done).getByText('42 min')).toBeOnTheScreen();
     expect(within(done).getByTestId('day-mark-done')).toHaveTextContent('A');
 
@@ -109,13 +119,20 @@ describe('WeekView', () => {
     await renderWeek(
       week({
         '2026-12-01': [
-          { kind: 'absence', routineId: 'r1', title: 'Ficha B, variação B1', letter: 'B' },
+          {
+            kind: 'absence',
+            routineId: 'r1',
+            title: 'Ficha B, variação B1',
+            titleParts: { name: 'Ficha B', variation: 'B1' },
+            letter: 'B',
+          },
         ],
       }),
     );
 
     const absent = screen.getByTestId('week-day-2026-12-01');
-    expect(within(absent).getByText('Ficha B, variação B1')).toBeOnTheScreen();
+    expect(within(absent).getByText('Ficha B')).toBeOnTheScreen();
+    expect(within(absent).getByText('B1')).toBeOnTheScreen();
     expect(within(absent).getByText('não fui')).toBeOnTheScreen();
     expect(within(absent).getByTestId('day-mark-absence')).toBeOnTheScreen();
   });
@@ -124,16 +141,24 @@ describe('WeekView', () => {
     await renderWeek(
       week({
         '2026-12-03': [planned],
-        '2026-12-05': [{ ...planned, title: 'Ficha A, variação A2', letter: 'A' }],
+        '2026-12-05': [
+          {
+            ...planned,
+            title: 'Ficha A, variação A2',
+            titleParts: partsOf('Ficha A, variação A2'),
+            letter: 'A',
+          },
+        ],
       }),
     );
 
     const today = screen.getByTestId('week-day-2026-12-03');
     expect(within(today).getByText('hoje')).toBeOnTheScreen();
-    expect(within(today).getByText('cerca de 50 min')).toBeOnTheScreen();
+    expect(within(today).getByText('50 min')).toBeOnTheScreen();
+    expect(within(today).queryByText(/cerca de/)).not.toBeOnTheScreen();
     expect(within(today).getByTestId('day-mark-planned')).toHaveTextContent('C');
     const later = screen.getByTestId('week-day-2026-12-05');
-    expect(within(later).getByText('cerca de 50 min')).toBeOnTheScreen();
+    expect(within(later).getByText('50 min')).toBeOnTheScreen();
     expect(within(later).queryByText('hoje')).not.toBeOnTheScreen();
     expect(screen.getAllByText('hoje')).toHaveLength(1);
   });
@@ -164,8 +189,10 @@ describe('WeekView', () => {
     );
 
     const day = screen.getByTestId('week-day-2026-12-01');
-    expect(within(day).getByText('Ficha A, variação A1')).toBeOnTheScreen();
-    expect(within(day).getByText('Ficha B, variação B1')).toBeOnTheScreen();
+    expect(within(day).getByText('Ficha A')).toBeOnTheScreen();
+    expect(within(day).getByText('A1')).toBeOnTheScreen();
+    expect(within(day).getByText('Ficha B')).toBeOnTheScreen();
+    expect(within(day).getByText('B1')).toBeOnTheScreen();
     expect(within(day).getByText('42 min')).toBeOnTheScreen();
     expect(within(day).getByText('não concluído, 18 min')).toBeOnTheScreen();
     expect(within(day).getByTestId('day-mark-done')).toHaveTextContent('A');
@@ -268,14 +295,22 @@ describe('WeekView', () => {
     it('leaves a planned entry and an absence as they were', async () => {
       await renderWeek(
         week({
-          '2026-12-01': [{ kind: 'absence', routineId: 'r1', title: 'Ficha B', letter: 'B' }],
+          '2026-12-01': [
+            {
+              kind: 'absence',
+              routineId: 'r1',
+              title: 'Ficha B',
+              titleParts: { name: 'Ficha B', variation: null },
+              letter: 'B',
+            },
+          ],
           '2026-12-04': [planned],
         }),
       );
 
       expect(screen.queryByLabelText(/^Local:/)).not.toBeOnTheScreen();
       expect(screen.getByText('não fui')).toBeOnTheScreen();
-      expect(screen.getByText('cerca de 50 min')).toBeOnTheScreen();
+      expect(screen.getByText('50 min')).toBeOnTheScreen();
     });
   });
 

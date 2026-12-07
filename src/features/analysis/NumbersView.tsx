@@ -13,12 +13,11 @@ import {
 } from '@/domain/analysis/comparison';
 import { TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import type { ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Segmented } from '@/ui/Segmented';
 
-import { RowGap } from './ChartsView';
-import { DATE_COLUMN, NumberBlock } from './NumberBlock';
+import { DATE_COLUMN, NumberBlock, TABLE_INSET } from './NumberBlock';
 import { PositionSummary } from './PositionSummary';
 import type { Evolution } from './useEvolution';
 
@@ -72,17 +71,24 @@ export function NumbersHeader({ evolution }: { evolution: Evolution }) {
         </AppText>
         <Segmented options={COMPARE_OPTIONS} value={compare} onChange={setCompare} compact />
       </View>
-      <View style={styles.headers}>
-        <View style={styles.dateSpace} />
+      {/* The top of the single table (mockup 162): the column titles on a recessed strip. */}
+      <View testID="numbers-headers" style={styles.headers}>
+        <AppText
+          variant="caption"
+          color={colors.textMuted}
+          style={[styles.header, styles.dateHeader]}
+        >
+          DATA
+        </AppText>
         {pickColumns(NUMBER_HEADERS[measure], columns).map((header) => (
           <AppText
             key={header}
             variant="caption"
-            color={colors.textFaint}
+            color={colors.textMuted}
             numberOfLines={1}
-            style={styles.header}
+            style={[styles.header, styles.valueHeader]}
           >
-            {header}
+            {header.toUpperCase()}
           </AppText>
         ))}
       </View>
@@ -106,10 +112,13 @@ export function NumbersView({ evolution }: { evolution: Evolution }) {
     <View>
       <NumbersHeader evolution={evolution} />
       {rows.map((row, index) => (
-        <View key={row.workoutId}>
-          {index > 0 ? <RowGap /> : null}
-          <NumberBlock row={row} headers={headers} columns={columns} />
-        </View>
+        <NumberBlock
+          key={row.workoutId}
+          row={row}
+          headers={headers}
+          columns={columns}
+          last={index === rows.length - 1}
+        />
       ))}
     </View>
   );
@@ -126,14 +135,26 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'space-between',
       gap: 8,
     },
-    // ".v30-hd": 12 above, a thin line under, columns right-aligned over the numbers.
     headers: {
       flexDirection: 'row',
+      alignItems: 'center',
       marginTop: 12,
-      paddingBottom: 4,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+      paddingHorizontal: TABLE_INSET,
+      paddingVertical: 9,
+      borderTopLeftRadius: radius.lg,
+      borderTopRightRadius: radius.lg,
+      borderTopWidth: 1,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
     },
-    dateSpace: { width: DATE_COLUMN },
-    header: { flex: 1, fontSize: 10.5, lineHeight: 15, textAlign: 'right' },
+    header: {
+      fontFamily: fontFamilies.semiBold,
+      fontSize: 10.5,
+      lineHeight: 15,
+      letterSpacing: 0.6,
+    },
+    dateHeader: { width: DATE_COLUMN },
+    valueHeader: { flex: 1, textAlign: 'right' },
   });

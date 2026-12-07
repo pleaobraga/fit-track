@@ -16,7 +16,7 @@ const BEFORE_RIGHT_EDGE = 14;
 type Props = {
   /** Where the held plate is in the window; null until it is measured. */
   anchor: PlateAnchor | null;
-  /** The plate's label ("trab. 3"): the X says "Remover trab. 3". */
+  /** The plate's label ("Trab. 3"): the X says "Remover Trab. 3". */
   label: string;
   onRemove: () => void;
   onCancel: () => void;

@@ -32,6 +32,7 @@ import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
+import { slopTo48 } from '@/ui/touch';
 
 import { ExerciseDoneCard } from './ExerciseDoneCard';
 import {
@@ -53,6 +54,7 @@ import {
 import { PlateBar, type PlateAnchor } from './PlateBar';
 import { RemoveSetOverlay } from './RemoveSetOverlay';
 import { kindColor, SetCard } from './SetCard';
+import { WORDS } from './valueFields';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
 import { useKeepAwakeWhile } from './useKeepAwakeWhile';
@@ -60,7 +62,7 @@ import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
 import { ValueEditScreen } from './ValueEditScreen';
-import { PausedDim, WorkoutTopBar } from './WorkoutTopBar';
+import { PausedDim, ResumeWorkoutFoot, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Registrar série';
 
@@ -379,6 +381,14 @@ export default function LogSetScreen() {
     skip();
   };
 
+  // Only tighten the vertical spacing above the card when returning to a done set where
+  // "✕ Remover série" sits below it; otherwise keep the original generous gap below the table.
+  const showingRemove =
+    !logSet.exerciseComplete &&
+    logSet.timedStep !== 'start' &&
+    logSet.timedStep !== 'running' &&
+    logSet.mode === 'correct';
+
   return (
     <Screen>
       {pad && workout.pausedAt === null ? null : ended ? (
@@ -390,11 +400,12 @@ export default function LogSetScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Resumo do treino"
+              hitSlop={slopTo48(44)}
               onPress={goBack}
               style={({ pressed }) => [styles.summary, pressed && styles.pressed]}
             >
               <Icon name="back" size={17} />
-              <AppText variant="label">Resumo do treino</AppText>
+              <AppText variant="label">Resumo</AppText>
             </Pressable>
           }
         />
@@ -408,6 +419,12 @@ export default function LogSetScreen() {
             value={padValue ?? valueOf(pad.field)}
             stepGrams={stepGrams}
             canConfirm={padValue !== null}
+            context={{
+              title: `${WORDS[pad.field].title} · ${logSet.ordinal}ª série`,
+              subtitle: exercise.exerciseName,
+            }}
+            loadType={logSet.loadType}
+            diff={logSet.diffWith(pad.field, padValue)}
             onStep={stepPad}
             onKey={pressPadKey}
             onConfirm={confirmPad}
@@ -424,7 +441,10 @@ export default function LogSetScreen() {
             showsVerticalScrollIndicator={false}
           >
             <>
-              <View testID="exercise-name-row" style={styles.nameRow}>
+              <View
+                testID="exercise-name-row"
+                style={[styles.nameRow, showingRemove && styles.nameRowCompact]}
+              >
                 <AppText
                   variant="title"
                   numberOfLines={2}
@@ -436,6 +456,7 @@ export default function LogSetScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Menu do exercício"
                   accessibilityValue={hasSettings ? { text: 'com ajustes do aparelho' } : undefined}
+                  hitSlop={slopTo48(44)}
                   onPress={() => {
                     if (!justSwitched()) setMenuOpen(true);
                   }}
@@ -454,10 +475,11 @@ export default function LogSetScreen() {
                 <Tag label={exercise.groupName} />
                 <SetCountText sets={exercise.sets} variant="label" />
               </View>
-              <View style={styles.bar}>
+              <View testID="log-set-bar" style={[styles.bar, showingRemove && styles.barCompact]}>
                 <PlateBar
                   items={logSet.items}
                   size="large"
+                  cards
                   lastLabel={logSet.lastLabel}
                   todayLabel={logSet.todayLabel}
                   onPressItem={(key) => {
@@ -472,7 +494,10 @@ export default function LogSetScreen() {
               </View>
             </>
 
-            <View style={styles.card}>
+            <View
+              testID="set-card-container"
+              style={[styles.card, showingRemove && styles.cardCompact]}
+            >
               {logSet.exerciseComplete ? (
                 <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
               ) : (
@@ -490,6 +515,11 @@ export default function LogSetScreen() {
             </View>
           </ScrollView>
         )}
+      </PausedDim>
+
+      {workout.pausedAt !== null ? (
+        <ResumeWorkoutFoot workout={workout} />
+      ) : (
         <LogSetFoot
           action={action}
           color={kindColor(logSet.kind, colors)}
@@ -506,7 +536,7 @@ export default function LogSetScreen() {
           covered={overFoot}
           onPress={pressFoot}
         />
-      </PausedDim>
+      )}
 
       {armed && armedItem ? (
         <RemoveSetOverlay
@@ -598,7 +628,8 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.md,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: colors.line2,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
     pressed: { backgroundColor: colors.surface2 },
     // The name and its menu button (mockup 71): the button is 44 high, the name has two lines to grow into.
@@ -609,8 +640,11 @@ const createStyles = (colors: ColorPalette) =>
       marginTop: spacing.sm,
       minHeight: 44,
     },
+    nameRowCompact: { marginTop: spacing.xs },
     // The group tag, then the count of sets; they wrap onto a second line when they do not fit.
+    // 10 dp from the name (mockup 185 · option 2).
     subline: {
+      marginTop: 10,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
@@ -623,6 +657,7 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.line2,
+      backgroundColor: colors.surface1,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -635,6 +670,9 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: 4,
       backgroundColor: colors.accent,
     },
-    bar: { marginTop: spacing.sm, marginBottom: spacing.lg },
+    // 10 dp more above the dumbbells than before, in both cases (mockup 185 · option 2).
+    bar: { marginTop: 18, marginBottom: spacing.lg },
+    barCompact: { marginTop: 14, marginBottom: 0 },
     card: { marginTop: spacing.md },
+    cardCompact: { marginTop: spacing.sm },
   });

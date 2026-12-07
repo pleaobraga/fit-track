@@ -1,4 +1,4 @@
-import { formatSeconds } from '@/domain/duration';
+import { formatClockTime } from '@/domain/duration';
 import { describeRecurrence, draftVariationLabels } from '@/domain/routines/recurrence';
 import type {
   RoutineDraft,
@@ -33,10 +33,10 @@ function summarizeRest(previous: RoutineDraft, next: RoutineDraft): string[] {
   if (previous.restSeconds === next.restSeconds) return [];
   if (next.restSeconds === null) return ['Descanso entre séries removido.'];
   if (previous.restSeconds === null) {
-    return [`Descanso entre séries definido em ${formatSeconds(next.restSeconds)}.`];
+    return [`Descanso entre séries definido em ${formatClockTime(next.restSeconds)}.`];
   }
   return [
-    `Descanso entre séries passou de ${formatSeconds(previous.restSeconds)} para ${formatSeconds(next.restSeconds)}.`,
+    `Descanso entre séries passou de ${formatClockTime(previous.restSeconds)} para ${formatClockTime(next.restSeconds)}.`,
   ];
 }
 

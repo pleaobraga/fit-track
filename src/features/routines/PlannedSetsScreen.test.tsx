@@ -1,6 +1,7 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { eq, sql } from 'drizzle-orm';
 import { useEffect } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { listExercises, saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
 import { getRoutineDraft } from '@/db/repositories/routines';
@@ -114,11 +115,29 @@ describe('PlannedSetsScreen', () => {
     const db = seededDb();
     await renderPlannedSets(db, '0');
 
-    expect(screen.getByText('Aquecimento 1')).toBeOnTheScreen();
-    expect(screen.getByText('Trabalho 1')).toBeOnTheScreen();
-    expect(screen.getByText('Trabalho 2')).toBeOnTheScreen();
-    expect(screen.queryByText('Aquecimento 2')).not.toBeOnTheScreen();
-    expect(screen.queryByText('Trabalho 3')).not.toBeOnTheScreen();
+    // Mockup 139, option 1: the marker says the short word, so the two fields have room.
+    expect(screen.getByText('Aquec. 1')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 1')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 2')).toBeOnTheScreen();
+    expect(screen.queryByText('Aquec. 2')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Trab. 3')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Aquecimento 1')).not.toBeOnTheScreen();
+    // A screen reader still hears the whole word.
+    expect(screen.getByLabelText('Carga do Aquecimento 1')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Remover Trabalho 2' })).toBeOnTheScreen();
+  });
+
+  it('keeps the marker to 76 dp and gives the column titles a row of 48 dp (mockup 139, option 1; point F)', async () => {
+    const db = seededDb();
+    await renderPlannedSets(db, '0');
+
+    // 320 dp of panel - 2 of border - 16 inside - 76 marker - 44 "✕" - 3 gaps of 8 = 2 fields of 79.
+    expect(screen.getAllByTestId('planned-set-marker')[0]).toHaveStyle({ width: 76 });
+    expect(screen.getByTestId('planned-sets-columns')).toHaveStyle({ minHeight: 48 });
+    // The selectors stay inside their columns: no negative margin reaching into the gaps.
+    const selector = screen.getByRole('button', { name: 'Tipo de carga: peso total' });
+    expect(selector.parent).not.toHaveStyle({ marginHorizontal: -4 });
+    expect(selector).toHaveStyle({ paddingVertical: 5, paddingLeft: 8 });
   });
 
   it('titles the load column "Cada lado" for a per-side exercise, and names its fields so', async () => {
@@ -185,13 +204,32 @@ describe('PlannedSetsScreen', () => {
       expect(screen.queryByText('o trabalho conta os dois lados')).not.toBeOnTheScreen();
     });
 
-    it('leaves "Tipo" and the repetitions title as plain text', async () => {
+    it('leaves "Tipo" as plain text and makes both load type and measure column titles buttons', async () => {
       const db = seededDb();
       await renderPlannedSets(db, '0');
 
       expect(screen.getByText('Tipo')).toBeOnTheScreen();
-      expect(screen.getByText('Repetições')).toBeOnTheScreen();
-      expect(screen.queryByRole('button', { name: /^Tipo$|^Repetições$/ })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Tipo$/ })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Tipo de carga: peso total' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Medida: repetições' })).toBeOnTheScreen();
+    });
+
+    it('switches the exercise measure between Repetições and Tempo from the column title without marking the routine dirty', async () => {
+      const db = seededDb();
+      const id = await renderPlannedSets(db, '0');
+      const name = exercisesOfDraft()[0]?.exerciseName ?? '';
+      const before = getRoutineDraft(db, id)?.version;
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Medida: repetições' }));
+      expect(screen.getByText('Como se mede')).toBeOnTheScreen();
+      expect(screen.getByRole('radio', { name: 'Repetições' })).toBeChecked();
+      await fireEvent.press(screen.getByRole('radio', { name: 'Tempo' }));
+
+      expect(listExercises(db).find((item) => item.name === name)?.measure).toBe('time');
+      expect(screen.getByRole('button', { name: 'Medida: tempo' })).toBeOnTheScreen();
+      expect(screen.getByLabelText('Tempo do Trabalho 1')).toBeOnTheScreen();
+      expect(editor.dirty).toBe(false);
+      expect(getRoutineDraft(db, id)?.version).toBe(before);
     });
 
     it('opens the sheet "Tipo de carga" with both choices and the current one checked', async () => {
@@ -477,8 +515,8 @@ describe('PlannedSetsScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Trabalho' }));
 
     expect(setsOf(0).map((set) => set.kind)).toEqual(['warmup', 'warmup', 'work', 'work', 'work']);
-    expect(screen.getByText('Aquecimento 2')).toBeOnTheScreen();
-    expect(screen.getByText('Trabalho 3')).toBeOnTheScreen();
+    expect(screen.getByText('Aquec. 2')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 3')).toBeOnTheScreen();
   });
 
   it('removes a set with its X', async () => {
@@ -488,14 +526,18 @@ describe('PlannedSetsScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Remover Trabalho 2' }));
 
     expect(setsOf(0).map((set) => set.kind)).toEqual(['warmup', 'work']);
-    expect(screen.queryByText('Trabalho 2')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Trab. 2')).not.toBeOnTheScreen();
   });
 
   it('shows the exercise with its group, the routine and variation in the top bar', async () => {
     const db = seededDb();
     await renderPlannedSets(db, '1');
 
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    // The variation is a tag beside the routine name (mockup 140, C1), never written out.
+    const title = within(screen.getByTestId('planned-sets-title'));
+    expect(title.getByText('Ficha A')).toBeOnTheScreen();
+    expect(title.getByText('A1')).toBeOnTheScreen();
+    expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
     expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
     expect(screen.getByText('Costas')).toBeOnTheScreen();
     expect(
@@ -505,7 +547,7 @@ describe('PlannedSetsScreen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('titles the planned sets with the name: "Ficha A, Foco peito"', async () => {
+  it('titles the planned sets with the name of the variation in the tag: "Ficha A" + "Foco peito"', async () => {
     const db = seededDb();
     const base = routineDraft(db);
     const [a1, a2] = base.variations;
@@ -513,11 +555,22 @@ describe('PlannedSetsScreen', () => {
     const id = saveTestRoutine(db, { variations: [{ ...a1, name: 'Foco peito' }, a2] });
     await renderPlannedSets(db, '0', { routineId: id });
 
-    expect(screen.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    const title = within(screen.getByTestId('planned-sets-title'));
+    expect(title.getByText('Ficha A')).toBeOnTheScreen();
+    expect(title.getByText('Foco peito')).toBeOnTheScreen();
     expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
   });
 
-  it('keeps "variação" for an unnamed variation of a routine that has named ones', async () => {
+  it('sends the tag to the line below when the routine name leaves no room for it', async () => {
+    const db = seededDb();
+    await renderPlannedSets(db, '0');
+
+    const title = screen.getByTestId('planned-sets-title');
+    expect(StyleSheet.flatten(title.props.style).flexWrap).toBe('wrap');
+    expect(within(title).getByText('Ficha A')).toHaveProp('numberOfLines', 1);
+  });
+
+  it('tags an unnamed variation of a routine that has named ones with its automatic label', async () => {
     const db = seededDb();
     const base = routineDraft(db);
     const [a1, a2] = base.variations;
@@ -527,17 +580,20 @@ describe('PlannedSetsScreen', () => {
 
     await act(async () => editor.selectVariation(1));
 
-    expect(screen.getByText('Ficha A, variação A2')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('planned-sets-title')).getByText('A2')).toBeOnTheScreen();
+    expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
   });
 
   it('follows the name typed in the editor', async () => {
     const db = seededDb();
     await renderPlannedSets(db, '0');
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    const title = within(screen.getByTestId('planned-sets-title'));
+    expect(title.getByText('A1')).toBeOnTheScreen();
 
     await act(async () => editor.setVariationName(0, 'Foco peito'));
 
-    expect(screen.getByText('Ficha A, Foco peito')).toBeOnTheScreen();
+    expect(title.getByText('Foco peito')).toBeOnTheScreen();
+    expect(title.queryByText('A1')).not.toBeOnTheScreen();
   });
 
   it('titles the planned sets with the routine name and the name given to its only variation', async () => {
@@ -548,7 +604,9 @@ describe('PlannedSetsScreen', () => {
     });
     await renderPlannedSets(db, '0', { routineId: id });
 
-    expect(screen.getByText('Ficha C, Tudo')).toBeOnTheScreen();
+    const title = within(screen.getByTestId('planned-sets-title'));
+    expect(title.getByText('Ficha C')).toBeOnTheScreen();
+    expect(title.getByText('Tudo')).toBeOnTheScreen();
   });
 
   it('titles the planned sets with the routine name alone when its only variation has no name', async () => {
@@ -571,7 +629,8 @@ describe('PlannedSetsScreen', () => {
     expect(screen.queryByText('Tirar da ficha')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Tirar da ficha' })).not.toBeOnTheScreen();
-    expect(textsInOrder().at(-1)).toBe('Pronto');
+    expect(screen.getByRole('button', { name: 'Pronto' })).toBeOnTheScreen();
+    expect(textsInOrder().at(-1)).toBe('Trabalho');
     expect(mockPush).not.toHaveBeenCalled();
   });
 

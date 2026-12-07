@@ -28,6 +28,7 @@ import {
   seededDb,
 } from '@/testing/routineFixtures';
 import { expectWarning } from '@/testing/toastAssertions';
+import { colors } from '@/theme/tokens';
 import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
 
 import { ACTION_CHANGE_GUARD_MS, footClock } from './useFootGuard';
@@ -141,14 +142,31 @@ describe('ReviewWorkoutScreen', () => {
     expect(a1).not.toBeSelected();
     expect(within(a1).getByText('próxima')).toBeOnTheScreen();
     expect(screen.getByText('1 exercício')).toBeOnTheScreen();
-    expect(
-      screen.getByText(`cerca de ${formatMinutes(option?.estimatedSeconds ?? 0)}`),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(formatMinutes(option?.estimatedSeconds ?? 0))).toBeOnTheScreen();
+    expect(screen.queryByText(/cerca de/)).not.toBeOnTheScreen();
     expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
     expect(screen.queryByText('Leg press 45°')).not.toBeOnTheScreen();
-    expect(
-      screen.getByText('O que você mudar aqui vale só para hoje. A ficha não é alterada.'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('O que você mudar aqui vale só para hoje.')).toBeOnTheScreen();
+    expect(screen.queryByText(/A ficha não é alterada/)).not.toBeOnTheScreen();
+  });
+
+  it('gathers the routine, its variations, the place and the counts in one panel (D3, mockup 142)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+
+    // The button says "Trocar"; the screen reader still hears "Trocar ficha".
+    const swap = screen.getByRole('button', { name: 'Trocar ficha' });
+    expect(within(swap).getByText('Trocar')).toBeOnTheScreen();
+    // The place without its "Local" caption.
+    expect(screen.queryByText('Local')).not.toBeOnTheScreen();
+    // The list has its header with "+ Adicionar", and no button at its end.
+    expect(screen.getByText('EXERCÍCIOS')).toBeOnTheScreen();
+    const add = screen.getByRole('button', { name: 'Adicionar exercício' });
+    expect(within(add).getByText('Adicionar')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Adicionar exercício' })).toHaveLength(1);
+    // The time is clean, never "~".
+    expect(screen.queryByText(/~/)).not.toBeOnTheScreen();
   });
 
   it('shows the planned sets of every exercise, with its group and its set drawing', async () => {
@@ -157,7 +175,7 @@ describe('ReviewWorkoutScreen', () => {
     await renderReview(db, routineId);
 
     expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
-    expect(screen.getByText('cerca de 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('23 min')).toBeOnTheScreen();
     const row = rowOf('Leg press 45°');
     expect(row.getByText('Quadríceps')).toBeOnTheScreen();
     expect(row.getByText('1 aquec. + 2 trab.')).toBeOnTheScreen();
@@ -198,10 +216,19 @@ describe('ReviewWorkoutScreen', () => {
       screen.getByRole('button', { name: 'Tirar Leg press 45° do treino de hoje' }),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
-    expect(screen.getByText('Qual ficha você vai fazer?')).toBeOnTheScreen();
+    // The title of the other sheets, and the routine tile of "Outras fichas" (mockup 176, G1).
+    expect(screen.getByText('Qual ficha você vai fazer?')).toHaveStyle({ fontSize: 16 });
+    const tile = screen.getAllByTestId(/^switch-tile-/)[0];
+    expect(StyleSheet.flatten(tile?.props.style)).toMatchObject({
+      width: 42,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+    });
     const current = screen.getByRole('radio', { name: /Ficha A/ });
     expect(current).toBeChecked();
-    expect(within(current).getByText(/variação A1$/)).toBeOnTheScreen();
+    // The variation is a tag beside the routine name (mockup 140, C4), never written out.
+    expect(within(current).getByText('A1')).toBeOnTheScreen();
+    expect(within(current).queryByText(/variação/)).not.toBeOnTheScreen();
     const other = screen.getByRole('radio', { name: /Ficha C/ });
     expect(other).not.toBeChecked();
     expect(within(other).queryByText(/variação/)).not.toBeOnTheScreen();
@@ -269,15 +296,66 @@ describe('ReviewWorkoutScreen', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
 
       const sheet = (name: RegExp) => screen.getByRole('radio', { name });
-      expect(
-        within(sheet(/Ficha A/)).getByText('programada para hoje, variação A1'),
-      ).toBeOnTheScreen();
-      expect(
-        within(sheet(/Ficha B/)).getByText('programada para amanhã, variação B1'),
-      ).toBeOnTheScreen();
+      // The line under the name says the day alone; the variation is the tag beside the name.
+      expect(within(sheet(/Ficha A/)).getByText('programada para hoje')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha A/)).getByText('A1')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha B/)).getByText('programada para amanhã')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha B/)).getByText('B1')).toBeOnTheScreen();
       expect(within(sheet(/Ficha C/)).getByText('programada para quinta')).toBeOnTheScreen();
-      // No known day: only the variation, as before.
-      expect(within(sheet(/Ficha D/)).getByText('variação D1')).toBeOnTheScreen();
+      // No known day: the name and its tag, with no line under them.
+      expect(within(sheet(/Ficha D/)).getByText('D1')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha D/)).queryByText(/programada/)).not.toBeOnTheScreen();
+      expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
+      // A name that leaves no room sends the tag to the line below.
+      const title = screen.getByTestId(`switch-title-${routineId}`);
+      expect(StyleSheet.flatten(title.props.style).flexWrap).toBe('wrap');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('lists the routines in the sheet by their next planned day, like "Outras fichas" (point 5)', async () => {
+    // Monday, 30/11/2026. Only the clock is faked: timers and microtasks stay real.
+    jest.useFakeTimers({
+      now: new Date(2026, 10, 30, 18, 52),
+      doNotFake: [
+        'nextTick',
+        'setImmediate',
+        'clearImmediate',
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'performance',
+      ],
+    });
+    try {
+      const db = seededDb();
+      const routineId = saveTestRoutine(db, { recurrence: { type: 'weekdays', weekdays: [1] } });
+      const only = (name: string, weekdays: number[], startDate?: string) =>
+        saveTestRoutine(db, {
+          name,
+          recurrence: { type: 'weekdays', weekdays },
+          ...(startDate ? { startDate } : {}),
+          variations: [{ exercises: [exerciseDraft(db, 'Voador')] }],
+        });
+      only('Ficha B', [4]);
+      only('Ficha C', [2], '2027-06-07');
+      only('Ficha Z', [2]);
+      await renderReview(db, routineId);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Trocar ficha' }));
+
+      // Today, tomorrow, Thursday, then the one with no known day; not alphabetical.
+      const names = screen
+        .getAllByRole('radio')
+        .map((row) => within(row).getAllByText(/^Ficha /)[0]?.props.children);
+      expect(names).toEqual(['Ficha A', 'Ficha Z', 'Ficha B', 'Ficha C']);
     } finally {
       jest.useRealTimers();
     }
@@ -370,7 +448,7 @@ describe('ReviewWorkoutScreen', () => {
     expect(screen.getByRole('button', { name: /B2/ })).not.toBeSelected();
   });
 
-  it('says the name in the routine sheet: "programada para hoje, Foco peito"', async () => {
+  it('tags the routine of the sheet with the name of its variation: "Foco peito"', async () => {
     // Monday, 30/11/2026. Only the clock is faked: timers and microtasks stay real.
     jest.useFakeTimers({
       now: new Date(2026, 10, 30, 18, 52),
@@ -427,16 +505,17 @@ describe('ReviewWorkoutScreen', () => {
 
       const sheet = (name: RegExp) => screen.getByRole('radio', { name });
       // The day is the planner's (one workout a day); what matters here is the name after it.
-      expect(within(sheet(/Ficha E/)).getByText(/^programada para .+, Costas$/)).toBeOnTheScreen();
+      expect(within(sheet(/Ficha E/)).getByText(/^programada para [^,]+$/)).toBeOnTheScreen();
+      expect(within(sheet(/Ficha E/)).getByText('Costas')).toBeOnTheScreen();
       expect(within(sheet(/Ficha F/)).getByText(/^programada para [^,]+$/)).toBeOnTheScreen();
-      expect(
-        within(sheet(/Ficha A/)).getByText('programada para hoje, Foco peito'),
-      ).toBeOnTheScreen();
-      expect(
-        within(sheet(/Ficha B/)).getByText('programada para amanhã, variação B1'),
-      ).toBeOnTheScreen();
-      // No known day: only the name, with no "variação".
+      expect(within(sheet(/Ficha F/)).getAllByText(/./)).toHaveLength(2);
+      expect(within(sheet(/Ficha A/)).getByText('programada para hoje')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha A/)).getByText('Foco peito')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha B/)).getByText('programada para amanhã')).toBeOnTheScreen();
+      expect(within(sheet(/Ficha B/)).getByText('B1')).toBeOnTheScreen();
+      // No known day: the name and its tag.
       expect(within(sheet(/Ficha D/)).getByText('Pernas')).toBeOnTheScreen();
+      expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
     }
@@ -460,7 +539,7 @@ describe('ReviewWorkoutScreen', () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     await renderReview(db, routineId);
-    expect(screen.getByText('cerca de 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('23 min')).toBeOnTheScreen();
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Tirar Rosca direta com barra do treino de hoje' }),
@@ -468,7 +547,7 @@ describe('ReviewWorkoutScreen', () => {
 
     expect(screen.getByText('3 exercícios')).toBeOnTheScreen();
     // 9 sets: 9 minutes of sets and 8 of rest.
-    expect(screen.getByText('cerca de 17 min')).toBeOnTheScreen();
+    expect(screen.getByText('17 min')).toBeOnTheScreen();
     expect(screen.queryByText('Rosca direta com barra')).not.toBeOnTheScreen();
   });
 
@@ -879,15 +958,13 @@ describe('ReviewWorkoutScreen launching a workout for a past day', () => {
     expect(screen.getByText('quarta, 25 de novembro')).toBeOnTheScreen();
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
     expect(screen.getByText('4 exercícios')).toBeOnTheScreen();
-    expect(screen.queryByText(/cerca de/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/\d+ min/)).not.toBeOnTheScreen();
     expect(
       screen.getByText(
         'O treino é criado sem horário. Depois você preenche as séries e, se quiser, o início e o fim.',
       ),
     ).toBeOnTheScreen();
-    expect(
-      screen.queryByText('O que você mudar aqui vale só para hoje. A ficha não é alterada.'),
-    ).not.toBeOnTheScreen();
+    expect(screen.queryByText('O que você mudar aqui vale só para hoje.')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Lançar treino' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Iniciar treino' })).not.toBeOnTheScreen();
     expect(workoutCount(db)).toBe(0);
@@ -1167,14 +1244,13 @@ describe('ReviewWorkoutScreen place', () => {
     await fireEvent.press(screen.getByRole('radio', { name }));
   }
 
-  it('shows the field "Local" with the place of the last workout', async () => {
+  it('shows the place of the last workout in the place field', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     const smartFit = createPlace(db, 'Smart Fit Centro');
     workoutAt(db, routineId, 20, smartFit.id);
     await renderReview(db, routineId);
 
-    expect(screen.getByText('Local')).toBeOnTheScreen();
     const field = screen.getByRole('button', { name: 'Local: Smart Fit Centro' });
     expect(within(field).getByText('Smart Fit Centro')).toBeOnTheScreen();
   });
@@ -1184,11 +1260,11 @@ describe('ReviewWorkoutScreen place', () => {
     const routineId = saveTestRoutine(db);
     await renderReview(db, routineId);
 
-    const field = screen.getByRole('button', { name: 'Local: sem local' });
+    const field = screen.getByRole('button', { name: 'Local: Sem local' });
     expect(within(field).getByText('Sem local')).toBeOnTheScreen();
   });
 
-  it('shows "sem local" when the last workout had none, although an older one had a place', async () => {
+  it('shows "Sem local" when the last workout had none, although an older one had a place', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     const smartFit = createPlace(db, 'Smart Fit Centro');
@@ -1196,7 +1272,7 @@ describe('ReviewWorkoutScreen place', () => {
     workoutAt(db, routineId, 22, null);
     await renderReview(db, routineId);
 
-    expect(screen.getByRole('button', { name: 'Local: sem local' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Local: Sem local' })).toBeOnTheScreen();
   });
 
   it('keeps a long place name on one line, cut with an ellipsis', async () => {
@@ -1247,7 +1323,7 @@ describe('ReviewWorkoutScreen place', () => {
     await renderReview(db, routineId);
 
     await choose('Sem local');
-    expect(screen.getByRole('button', { name: 'Local: sem local' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Local: Sem local' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
 
     expect(getActiveWorkout(db)?.placeId).toBeNull();

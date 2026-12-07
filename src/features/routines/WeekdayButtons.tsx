@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { slopTo48 } from '@/ui/touch';
 
 /** Monday = 1 ... Sunday = 7, as the routine rules number them. */
 const DAYS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
@@ -24,6 +25,9 @@ export function WeekdayButtons({ selected, onToggle }: Props) {
             accessibilityRole="togglebutton"
             accessibilityState={{ selected: on }}
             onPress={() => onToggle(weekday)}
+            // 44 dp drawn; the touch reaches 48 dp up and down (validation point F). Across, the seven
+            // days fill the row.
+            hitSlop={{ top: slopTo48(44), bottom: slopTo48(44) }}
             style={[styles.day, on && styles.on]}
           >
             <AppText

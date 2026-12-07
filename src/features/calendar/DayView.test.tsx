@@ -114,20 +114,25 @@ describe('DayView', () => {
   it('shows a past workout with times, duration against the estimate, status and exercises', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
-    const id = endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
-    const estimate = formatMinutes(getWorkout(db, id)?.estimatedSeconds ?? 0).replace(/ min$/, '');
+    endedWorkout(db, routineId, at(11, 26, 18, 20), 42);
     await renderDay(db, dayOf(db, '2026-11-26'));
 
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
-    expect(screen.getByText(`18:20 a 19:02, 42 min de ${estimate} previstos`)).toBeOnTheScreen();
-    expect(screen.getByText('concluído')).toBeOnTheScreen();
-    expect(screen.queryByText('não concluído')).not.toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
+    expect(screen.getByText('42 min')).toBeOnTheScreen();
+    expect(screen.getByText('18:20 – 19:02')).toBeOnTheScreen();
+    expect(screen.queryByText(/previstos/)).not.toBeOnTheScreen();
+    // "✓ Feito", as the finished workout and its analysis (mockup 166, D36).
+    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Não concluído')).not.toBeOnTheScreen();
     for (const name of A1_EXERCISES) {
       expect(screen.getByTestId(`workout-exercise-${name}`)).toBeOnTheScreen();
     }
-    // The sets are the plain table under the dumbbells: what was done is under each one.
+    // Collapsed by default (mockup 82): pressing "Cargas" reveals the table under the dumbbells.
     const first = within(screen.getByTestId('workout-exercise-Leg press 45°'));
-    expect(first.getAllByText('50', { includeHiddenElements: true })).toHaveLength(3);
+    await fireEvent.press(first.getByRole('button', { name: 'Cargas' }));
+    expect(screen.getAllByText('50', { includeHiddenElements: true })).toHaveLength(3);
     expect(screen.queryByText(/séries:/)).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Desfazer falta' })).not.toBeOnTheScreen();
@@ -143,7 +148,8 @@ describe('DayView', () => {
     const block = within(screen.getByTestId(`day-workout-${ended}`));
     expect(block.getByLabelText('Local: Smart Fit Centro')).toBeOnTheScreen();
     expect(block.getByText('Smart Fit Centro')).toBeOnTheScreen();
-    expect(block.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(block.getByText('Ficha A')).toBeOnTheScreen();
+    expect(block.getByText('A1')).toBeOnTheScreen();
   });
 
   it('shows the place of a workout in progress', async () => {
@@ -174,9 +180,10 @@ describe('DayView', () => {
     endedWorkout(db, routineId, at(11, 26, 18, 20), 10, 1);
     await renderDay(db, dayOf(db, '2026-11-26'));
 
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
-    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
-    expect(screen.getByText(/^18:20 a 18:30, 10 min de \d+ previstos$/)).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
+    expect(screen.queryByText('Feito')).not.toBeOnTheScreen();
+    expect(screen.getByText('10 min')).toBeOnTheScreen();
+    expect(screen.getByText('18:20 – 18:30')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
     // The only set done is a warm-up: no exercise is done, all of them wait in the card.
     expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
@@ -192,7 +199,7 @@ describe('DayView', () => {
 
     expect(screen.getByText('horário não informado')).toBeOnTheScreen();
     expect(screen.queryByText(/previstos/)).not.toBeOnTheScreen();
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
   });
@@ -205,7 +212,8 @@ describe('DayView', () => {
     await renderDay(db, dayOf(db, '2026-11-26'));
 
     const first = within(screen.getByTestId('workout-exercise-Leg press 45°'));
-    expect(first.getAllByText('50', { includeHiddenElements: true })).toHaveLength(2);
+    await fireEvent.press(first.getByRole('button', { name: 'Cargas' }));
+    expect(screen.getAllByText('50', { includeHiddenElements: true })).toHaveLength(2);
     for (const name of A1_EXERCISES.slice(1)) {
       expect(screen.queryByTestId(`workout-exercise-${name}`)).not.toBeOnTheScreen();
     }
@@ -286,7 +294,8 @@ describe('DayView', () => {
     };
     await renderDay(db, unread);
 
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.queryByText('Nenhum exercício feito.')).not.toBeOnTheScreen();
     expect(screen.queryByTestId(/^workout-exercise-/)).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /não feitos?$/ })).not.toBeOnTheScreen();
@@ -322,10 +331,11 @@ describe('DayView', () => {
     const id = startTestWorkout(db, { routineId, now: at(11, 30, 18, 0) });
     await renderDay(db, dayOf(db, TODAY));
 
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.queryByTestId('workout-exercise-Leg press 45°')).not.toBeOnTheScreen();
-    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
-    expect(screen.queryByText('não concluído')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Feito')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Não concluído')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar treino' }));
 
@@ -378,9 +388,10 @@ describe('DayView', () => {
     if (entry?.kind !== 'planned') throw new Error('Expected a planned future day');
     await renderDay(db, future, '2026-11-29');
 
-    expect(screen.getByText(entry.title)).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('planejado')).toBeOnTheScreen();
-    expect(screen.getByText(`cerca de ${formatMinutes(entry.estimatedSeconds)}`)).toBeOnTheScreen();
+    expect(screen.getByText(formatMinutes(entry.estimatedSeconds))).toBeOnTheScreen();
     // Each group once among the groups of the day, and once more as the tag of each of its exercises.
     expect(screen.getAllByText('Quadríceps')).toHaveLength(2);
     expect(screen.getAllByText('Costas')).toHaveLength(3);
@@ -394,13 +405,16 @@ describe('DayView', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('shows the start card when the planned day is today', async () => {
+  it('shows the start card of the Treinos tab when the planned day is today (mockup 191)', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
     await renderDay(db, dayOf(db, TODAY));
 
-    expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
-    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+    // The whole B2 card: the header inside it and "Não fui hoje" at its foot, nothing above it.
+    const card = within(screen.getByTestId('planned-card'));
+    expect(card.getByText('Programada para hoje')).toBeOnTheScreen();
+    expect(screen.getAllByText('Programada para hoje')).toHaveLength(1);
+    expect(card.getByRole('button', { name: 'Não fui hoje' })).toBeOnTheScreen();
     expect(screen.queryByText('planejado')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Começar treino' }));
@@ -415,15 +429,29 @@ describe('DayView', () => {
     const notify = jest.spyOn(workoutHook, 'notifyWorkoutsChanged');
     await renderDay(db, dayOf(db, '2026-11-26'));
 
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
-    expect(screen.getByText('não fui')).toBeOnTheScreen();
-    expect(screen.getByText('A ficha passou para o dia seguinte.')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
+    // The absence card of the Treinos tab (mockup 167, D33): "Não fui" on another day.
+    const card = within(screen.getByTestId('absence-card'));
+    expect(card.getByText('Não fui')).toBeOnTheScreen();
+    expect(screen.queryByText('Não fui hoje')).not.toBeOnTheScreen();
+    expect(card.getByText('Passou para o próximo dia')).toBeOnTheScreen();
+    expect(screen.queryByText('A ficha passou para o dia seguinte.')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Desfazer falta' }));
 
     expect(dayOf(db, '2026-11-26').entries).toEqual([]);
     expect(screen.getByText('Falta desfeita')).toBeOnTheScreen();
     expect(notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('says "Não fui hoje" on the absence of today, as the Treinos tab', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, TODAY, routineId, TODAY);
+    await renderDay(db, dayOf(db, TODAY));
+
+    expect(within(screen.getByTestId('absence-card')).getByText('Não fui hoje')).toBeOnTheScreen();
   });
 
   it('undoes the absence once when the button is pressed twice', async () => {
@@ -631,12 +659,15 @@ describe('DayView', () => {
     finishWorkout(db, second);
     await renderDay(db, dayOf(db, '2026-11-24'));
 
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('Ficha C')).toBeOnTheScreen();
-    expect(screen.getByText('concluído')).toBeOnTheScreen();
-    expect(screen.getByText('não concluído')).toBeOnTheScreen();
-    expect(screen.getByText('08:00 a 08:42, 42 min de', { exact: false })).toBeOnTheScreen();
-    expect(screen.getByText('19:00 a 19:05, 5 min de', { exact: false })).toBeOnTheScreen();
+    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.getByText('Não concluído')).toBeOnTheScreen();
+    expect(screen.getByText('42 min')).toBeOnTheScreen();
+    expect(screen.getByText('08:00 – 08:42')).toBeOnTheScreen();
+    expect(screen.getByText('5 min')).toBeOnTheScreen();
+    expect(screen.getByText('19:00 – 19:05')).toBeOnTheScreen();
     expect(screen.getByTestId('workout-exercise-Leg press 45°')).toBeOnTheScreen();
     // The second one only has a warm-up done: its exercise waits in the card.
     expect(screen.queryByTestId('workout-exercise-Voador')).not.toBeOnTheScreen();

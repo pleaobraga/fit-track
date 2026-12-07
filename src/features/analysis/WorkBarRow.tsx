@@ -4,7 +4,7 @@ import { spokenSeconds, type Diff } from '@/domain/analysis/comparison';
 import { formatWork } from '@/domain/analysis/work';
 import { formatSetTime } from '@/domain/measure';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { fontFamilies, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { DiffValue } from './DiffValue';
@@ -15,6 +15,10 @@ type Props = {
   work: number;
   /** The share of the biggest work of the list; the callers may hand in 0, 1, a bit more, or NaN. */
   fraction: number;
+  /** Fill colour of the progress bar (defaults to `colors.accent`; `colors.warmup` for muscle groups in 97). */
+  barColor?: string;
+  /** Draws a top hairline `line1` divider between stacked items inside a card (mockup 100 Option 2). */
+  divided?: boolean;
   /** The total time of an exercise done by time, which has no work to show. */
   timedSeconds?: number | null;
   /** A second line under the bar (mockup 37, ".l2"): a note on the left, the difference on the right. */
@@ -26,12 +30,18 @@ function clampFraction(fraction: number): number {
 }
 
 /**
- * One line of a work comparison: the label, the work, and a bar as long as its share of the
- * biggest one (mockup 15, ".hb"). With no work there is no bar; an exercise done by time shows
- * its total time instead. The row is one element for a screen reader: "Supino reto, 560 kg", and
- * with a footer "Quadríceps, 12.400 kg, 15 séries, 1.150 kg a mais que na semana anterior".
+ * One line of a work comparison (mockups 97 and 100 Option 2): label, work, rounded progress bar
+ * over a surface0 track, 12 dp vertical padding and optional hairline top divider.
  */
-export function WorkBarRow({ label, work, fraction, timedSeconds, footer }: Props) {
+export function WorkBarRow({
+  label,
+  work,
+  fraction,
+  barColor,
+  divided = false,
+  timedSeconds,
+  footer,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const hasWork = work > 0;
@@ -47,7 +57,7 @@ export function WorkBarRow({ label, work, fraction, timedSeconds, footer }: Prop
           ? `${label}, ${spokenValue}`
           : `${label}, ${spokenValue}, ${footer.spoken}`
       }
-      style={styles.row}
+      style={[styles.row, divided && styles.divided]}
     >
       <View style={styles.line}>
         <AppText
@@ -63,10 +73,18 @@ export function WorkBarRow({ label, work, fraction, timedSeconds, footer }: Prop
         </AppText>
       </View>
       {hasWork ? (
-        <View
-          testID="work-bar"
-          style={[styles.bar, { width: `${clampFraction(fraction) * 100}%` }]}
-        />
+        <View style={styles.track}>
+          <View
+            testID="work-bar"
+            style={[
+              styles.bar,
+              {
+                width: `${clampFraction(fraction) * 100}%`,
+                backgroundColor: barColor ?? colors.accent,
+              },
+            ]}
+          />
+        </View>
       ) : null}
       {footer !== undefined ? (
         <View style={styles.footer}>
@@ -82,22 +100,26 @@ export function WorkBarRow({ label, work, fraction, timedSeconds, footer }: Prop
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    // The border is the baseline the bars grow from; rows that touch draw it as one line.
-    row: { paddingVertical: 6, borderLeftWidth: 1, borderLeftColor: colors.line2 },
-    line: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingLeft: 8 },
-    label: { flexShrink: 1 },
+    // 12 dp vertical padding per row + subtle line1 divider (mockup 100 Option 2).
+    row: { paddingVertical: 12 },
+    divided: { borderTopWidth: 1, borderTopColor: colors.line1 },
+    line: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+    label: { flexShrink: 1, fontFamily: fontFamilies.semiBold },
     value: { fontFamily: fontFamilies.semiBold },
     footer: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      marginTop: 4,
-      paddingLeft: 8,
+      marginTop: 5,
+    },
+    track: {
+      height: 7,
+      marginTop: 6,
+      borderRadius: radius.full,
+      backgroundColor: colors.surface0,
+      overflow: 'hidden',
     },
     bar: {
-      height: 10,
-      marginTop: 4,
-      borderTopRightRadius: 4,
-      borderBottomRightRadius: 4,
-      backgroundColor: colors.accent,
+      height: '100%',
+      borderRadius: radius.full,
     },
   });

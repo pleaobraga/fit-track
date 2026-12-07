@@ -66,14 +66,14 @@ describe('summarizeChanges', () => {
 
   it('reports a rest change', () => {
     expect(summarizeChanges(base(), { ...base(), restSeconds: 90 })).toEqual([
-      'Descanso entre séries passou de 1 min para 1 min 30 s.',
+      'Descanso entre séries passou de 01:00 para 01:30.',
     ]);
   });
 
   it('reports a rest that was set', () => {
     expect(
       summarizeChanges({ ...base(), restSeconds: null }, { ...base(), restSeconds: 90 }),
-    ).toEqual(['Descanso entre séries definido em 1 min 30 s.']);
+    ).toEqual(['Descanso entre séries definido em 01:30.']);
   });
 
   it('reports a rest that was removed', () => {
@@ -220,7 +220,7 @@ describe('summarizeChanges', () => {
     });
     expect(summarizeChanges(previous, next)).toEqual([
       'Nome passou de "Ficha A" para "Ficha B".',
-      'Descanso entre séries passou de 1 min para 1 min 30 s.',
+      'Descanso entre séries passou de 01:00 para 01:30.',
       'Repetição passou de "a cada 4 dias" para "toda quinta".',
       'B1: Leg press 45° passou de 3 para 4 séries de trabalho.',
       'B2: Remada unilateral com halter no lugar de Remada curvada com barra.',

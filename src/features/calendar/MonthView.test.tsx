@@ -12,6 +12,7 @@ function workout(overrides: Partial<WorkoutEntry> = {}): WorkoutEntry {
     kind: 'workout',
     workoutId: 'w1',
     title: 'Ficha A, variação A1',
+    titleParts: { name: 'Ficha A', variation: 'A1' },
     letter: 'A',
     status: 'completed',
     timesKnown: true,
@@ -29,6 +30,7 @@ const planned: DayEntry = {
   routineId: 'r1',
   variationIndex: 0,
   title: 'Ficha C',
+  titleParts: { name: 'Ficha C', variation: null },
   letter: 'C',
   groups: [],
   exerciseCount: 3,
@@ -98,7 +100,15 @@ describe('MonthView', () => {
         '2026-12-01': [workout()],
         '2026-12-02': [workout({ status: 'incomplete', letter: 'B' })],
         '2026-12-03': [planned],
-        '2026-12-04': [{ kind: 'absence', routineId: 'r1', title: 'Ficha B', letter: 'B' }],
+        '2026-12-04': [
+          {
+            kind: 'absence',
+            routineId: 'r1',
+            title: 'Ficha B',
+            titleParts: { name: 'Ficha B', variation: null },
+            letter: 'B',
+          },
+        ],
       }),
     );
 

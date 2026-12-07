@@ -1,4 +1,4 @@
-import { formatClock, formatClockTime, formatSeconds } from '@/domain/duration';
+import { formatClock, formatClockTime, formatHoursMinutes, formatSeconds } from '@/domain/duration';
 
 describe('formatSeconds', () => {
   it('formats minutes and seconds', () => {
@@ -43,5 +43,20 @@ describe('formatClock', () => {
 
   it('keeps a zero seconds part', () => {
     expect(formatClock(120)).toBe('2:00');
+  });
+});
+
+describe('formatHoursMinutes', () => {
+  it('writes hours and minutes with two digits each', () => {
+    expect(formatHoursMinutes(0)).toBe('00:00');
+    expect(formatHoursMinutes(59)).toBe('00:00');
+    expect(formatHoursMinutes(60)).toBe('00:01');
+    expect(formatHoursMinutes(25 * 60)).toBe('00:25');
+    expect(formatHoursMinutes(60 * 60)).toBe('01:00');
+    expect(formatHoursMinutes(75 * 60 + 40)).toBe('01:15');
+  });
+
+  it('clamps negative durations to 00:00', () => {
+    expect(formatHoursMinutes(-30)).toBe('00:00');
   });
 });

@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
-import { useColors } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ArchivedLink } from '@/ui/ArchivedLink';
 import { HeaderButton } from '@/ui/HeaderButton';
-import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { SearchField } from '@/ui/SearchField';
 
@@ -18,6 +18,7 @@ import { useMuscleGroups } from './useMuscleGroups';
 
 export default function ExerciseListScreen() {
   const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const { items } = useExercises();
   const { items: archived } = useExercises({ archived: true });
@@ -58,16 +59,13 @@ export default function ExerciseListScreen() {
         }
         ListFooterComponent={
           archived.length > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/exercises/archived')}
-              style={styles.archivedLink}
-            >
-              <AppText variant="label" color={colors.textMuted}>
-                {`Exercícios arquivados (${archived.length})`}
-              </AppText>
-              <Icon name="chevron-right" size={17} color={colors.textMuted} />
-            </Pressable>
+            <View style={styles.archived}>
+              <ArchivedLink
+                label="Exercícios arquivados"
+                count={archived.length}
+                onPress={() => router.push('/exercises/archived')}
+              />
+            </View>
           ) : undefined
         }
       />
@@ -75,24 +73,18 @@ export default function ExerciseListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-  },
-  title: { flex: 1 },
-  listContent: { paddingBottom: spacing.xl },
-  empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
-  archivedLink: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.lg,
-    paddingHorizontal: 2,
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.md,
+    },
+    title: { flex: 1 },
+    listContent: { paddingTop: spacing.xs, paddingBottom: spacing.xl },
+    empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
+    archived: { marginTop: spacing.md },
+  });

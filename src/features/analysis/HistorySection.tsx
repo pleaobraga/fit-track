@@ -5,7 +5,7 @@ import { SectionList, StyleSheet, View } from 'react-native';
 import type { HistoryFilter } from '@/db/repositories/workoutQueries';
 import { groupHistoryByMonth } from '@/domain/analysis/history';
 import { useColors } from '@/theme/ThemeProvider';
-import { spacing } from '@/theme/tokens';
+import { fontFamilies, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Chip } from '@/ui/Chip';
 
@@ -36,8 +36,8 @@ type Props = {
 };
 
 /**
- * The "Treinos" section of the analyses: the filter chips and the ended workouts by month. It
- * keeps the filter itself unless the caller passes `filter` and `onFilterChange`.
+ * The "Treinos" section of the analyses (mockup 96 Option 2): global 89 tinted filter chips
+ * and ended workouts grouped by month inside unified surface1 + line1 cards.
  */
 export function HistorySection({ filter: given, onFilterChange }: Props) {
   const colors = useColors();
@@ -72,8 +72,13 @@ export function HistorySection({ filter: given, onFilterChange }: Props) {
         testID="history-list"
         sections={sections}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <HistoryRow item={item} onPress={() => router.push(`/analysis/workout/${item.id}`)} />
+        renderItem={({ item, index, section }) => (
+          <HistoryRow
+            item={item}
+            first={index === 0}
+            last={index === section.data.length - 1}
+            onPress={() => router.push(`/analysis/workout/${item.id}`)}
+          />
         )}
         renderSectionHeader={({ section }) => (
           <AppText variant="caption" color={colors.textMuted} style={styles.month}>
@@ -95,7 +100,15 @@ export function HistorySection({ filter: given, onFilterChange }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
-  month: { marginTop: spacing.md },
+  // In capitals like the labels of the workout analysis and the week (mockup 165, D31).
+  month: {
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+    marginLeft: 2,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    fontFamily: fontFamilies.semiBold,
+  },
   listContent: { paddingBottom: spacing.xl },
   // Mockup 15, ".quiet": 96 below the filters.
   empty: { marginTop: 96 },

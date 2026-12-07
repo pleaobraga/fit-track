@@ -423,6 +423,7 @@ describe('listExerciseSessions', () => {
       date: '2026-11-24',
       startedAt: at(24).getTime(),
       title: 'Ficha A, variação A1',
+      titleParts: { name: 'Ficha A', variation: 'A1' },
       routineName: 'Ficha A',
       variationLabel: 'A1',
       placeId: null,
@@ -687,6 +688,7 @@ describe('listAnalysisExercises', () => {
         groupName: 'Quadríceps',
         workoutCount: 1,
         lastDate: '2026-11-22',
+        maxLoadGrams: 100_000,
       },
       {
         id: archived,
@@ -695,6 +697,7 @@ describe('listAnalysisExercises', () => {
         groupName: 'Costas',
         workoutCount: 1,
         lastDate: '2026-11-20',
+        maxLoadGrams: 40_000,
       },
       {
         id: rosca,
@@ -703,10 +706,32 @@ describe('listAnalysisExercises', () => {
         groupName: 'Bíceps',
         workoutCount: 2,
         lastDate: '2026-11-26',
+        maxLoadGrams: 32_000,
       },
     ]);
     // An exercise never done is absent.
     expect(items.find((item) => item.name === 'Agachamento livre')).toBeUndefined();
+  });
+
+  it('gives the heaviest work set of all workouts, a set recorded per side doubled (D29)', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    finishTestWorkout(db, {
+      routineId,
+      start: at(20),
+      done: [{ exercise: ROSCA, sets: [work(30_000, 10), work(34_000, 8)] }],
+    });
+    const perSide = finishTestWorkout(db, {
+      routineId,
+      start: at(24),
+      done: [{ exercise: ROSCA, sets: [work(18_000, 10)] }],
+    });
+    markPerSide(db, perSide, 18_000);
+
+    // 18 kg each side is 36 kg in all, heavier than the 34 kg of the 20th.
+    expect(listAnalysisExercises(db).find((item) => item.name === ROSCA)?.maxLoadGrams).toBe(
+      36_000,
+    );
   });
 
   it('breaks a tie of normalized names by the exercise id', () => {
@@ -796,6 +821,8 @@ describe('only work sets count', () => {
         groupName: 'Bíceps',
         workoutCount: 1,
         lastDate: '2026-11-20',
+        // The warm-up of 20 kg was lighter anyway; only work sets count.
+        maxLoadGrams: 30_000,
       },
     ]);
     expect(getLastRepsSession(db, rosca)?.date).toBe('2026-11-20');

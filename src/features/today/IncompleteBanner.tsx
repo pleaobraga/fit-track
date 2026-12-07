@@ -66,7 +66,8 @@ export function IncompleteBanner({ items, today, onPress }: Props) {
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     banner: {
-      minHeight: 44,
+      // 48 dp as mockup 122 draws it (validation point F).
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,

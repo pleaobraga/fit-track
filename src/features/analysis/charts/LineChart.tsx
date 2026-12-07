@@ -73,8 +73,8 @@ export function LineChart({ marks, ticks, formatTick, months, selected, onSelect
           cx={plot.xs[index]}
           cy={ys[index]}
           r={index === active ? SELECTED_POINT_RADIUS : POINT_RADIUS}
-          fill={mark.hollow ? colors.background : colors.text}
-          stroke={mark.hollow ? colors.text : colors.background}
+          fill={mark.hollow ? colors.surface1 : colors.text}
+          stroke={mark.hollow ? colors.text : colors.surface1}
           strokeWidth={POINT_OUTLINE}
         />
       ))}

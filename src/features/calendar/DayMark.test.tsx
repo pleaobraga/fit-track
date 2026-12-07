@@ -10,6 +10,7 @@ const workout = {
   kind: 'workout',
   workoutId: 'w1',
   title: 'Ficha A, variação A1',
+  titleParts: { name: 'Ficha A', variation: 'A1' },
   letter: 'A',
   status: 'completed',
   timesKnown: true,
@@ -25,13 +26,20 @@ const planned: DayEntry = {
   routineId: 'r1',
   variationIndex: 0,
   title: 'Ficha B, variação B1',
+  titleParts: { name: 'Ficha B', variation: 'B1' },
   letter: 'B',
   groups: [],
   exerciseCount: 4,
   estimatedSeconds: 2400,
 };
 
-const absence: DayEntry = { kind: 'absence', routineId: 'r1', title: 'Ficha C', letter: 'C' };
+const absence: DayEntry = {
+  kind: 'absence',
+  routineId: 'r1',
+  title: 'Ficha C',
+  titleParts: { name: 'Ficha C', variation: null },
+  letter: 'C',
+};
 
 function styleOf(testID: string) {
   return StyleSheet.flatten(screen.getByTestId(testID).props.style);

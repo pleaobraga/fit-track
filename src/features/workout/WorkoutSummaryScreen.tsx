@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import { useDb } from '@/db/DbProvider';
@@ -11,22 +11,25 @@ import {
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
 import { formatTime } from '@/domain/dates';
-import { formatClock } from '@/domain/duration';
+import { formatClockTime } from '@/domain/duration';
 import { formatMinutes } from '@/domain/workouts/estimate';
-import { isWorkoutComplete } from '@/domain/workouts/progress';
+import { isDone, isWorkoutComplete } from '@/domain/workouts/progress';
 import { initialSelection } from '@/domain/workouts/selection';
 import { elapsedNow } from '@/domain/workouts/timing';
-import { workoutTitle } from '@/domain/workouts/titles';
+import { workoutTitleParts } from '@/domain/workouts/titles';
 import type { Workout, WorkoutExercise } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
 import { WorkoutPlaceField } from '@/features/places/WorkoutPlaceField';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { spacing, type ColorPalette } from '@/theme/tokens';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { HeaderButton } from '@/ui/HeaderButton';
+import { Icon, type IconName } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -39,7 +42,7 @@ import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { useWorkoutEditDraft } from './useWorkoutEditDraft';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
-import { PausedDim, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
+import { PausedDim, ResumeWorkoutFoot, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Resumo do treino';
 const CLOCK_REFRESH_MS = 20_000;
@@ -51,15 +54,33 @@ function setOfTheTurn(exercise: WorkoutExercise): string | null {
   return selection.type === 'set' ? selection.setId : null;
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+function Fact({
+  label,
+  icon,
+  iconColor,
+  wide = false,
+  children,
+}: {
+  label: string;
+  icon: IconName;
+  iconColor: string;
+  /** Wider than the others: "49 min de 49" fits beside its icon (mockup 143). */
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.fact}>
-      <AppText variant="caption" color={colors.textSecondary}>
+    <View style={[styles.fact, wide && styles.factWide]}>
+      <AppText variant="caption" color={colors.textMuted}>
         {label}
       </AppText>
-      <AppText variant="number">{children}</AppText>
+      <View style={styles.factValueRow}>
+        <Icon name={icon} size={14} color={iconColor} />
+        <AppText variant="number" numberOfLines={1} style={styles.factValue}>
+          {children}
+        </AppText>
+      </View>
     </View>
   );
 }
@@ -88,10 +109,11 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   const { finish } = useFinishWorkout(workout);
   const [endAsked, setEndAsked] = useState(false);
   const [pickingPlace, setPickingPlace] = useState(false);
-  // "Cancelar" of the sheet of the places is drawn where the foot and the exercises are: the second
-  // tap of a double tap on it, or on a place, must not act on what lies under it once it closes.
+  const paused = workout.pausedAt !== null;
+  // "Cancelar" of the sheet of the places and "Continuar treino" when paused are drawn where the
+  // foot is: the second tap of a double tap on them must not act on what lies under once closed.
   // Nothing guards a screen just opened: the button that opened it is on another screen.
-  const guarded = useFootGuard('summary', pickingPlace, { atMount: false });
+  const guarded = useFootGuard('summary', pickingPlace || paused, { atMount: false });
 
   // The row whose exercise the picker is going to replace.
   const swapping = useRef<string | null>(null);
@@ -206,56 +228,72 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
     open();
   };
 
-  const estimatedMinutes = formatMinutes(workout.estimatedSeconds).replace(/ min$/, '');
+  // Exercises with every set done, for the label of the list (mockup 148, D9).
+  const doneCount = exercises.filter(
+    (exercise) => !exercise.skipped && exercise.sets.length > 0 && exercise.sets.every(isDone),
+  ).length;
+  const summaryPanel = (
+    <View style={styles.panel}>
+      <RoutineTitle parts={workoutTitleParts(workout)} />
+      <WorkoutPlaceField
+        workout={workout}
+        screen={SCREEN}
+        onOpenChange={setPickingPlace}
+        guarded={guarded}
+      />
+      <View style={styles.facts}>
+        <Fact label="Início" icon="play" iconColor={colors.accent}>
+          {formatTime(workout.startedAt)}
+        </Fact>
+        <Fact label="Tempo" icon="clock" iconColor={colors.warmup} wide>
+          {/* Only the time done, never against the estimate (mockup 178). */}
+          {formatMinutes(elapsedNow(workout, now) / SECOND_MS)}
+        </Fact>
+        <Fact label="Descanso" icon="timer" iconColor={colors.accent}>
+          {formatClockTime(workout.restSeconds)}
+        </Fact>
+      </View>
+    </View>
+  );
 
   return (
     <Screen>
       <WorkoutTopBar
         workout={workout}
+        hidePause={editing}
         left={
           <AppText variant="heading" numberOfLines={1}>
             Resumo do treino
           </AppText>
         }
         actions={
-          <TopBarIconButton
-            icon="edit"
-            label="Editar exercícios"
-            active={editing}
-            onPress={toggleEditing}
-          />
+          <>
+            <TopBarIconButton
+              icon="edit"
+              label="Editar exercícios"
+              active={editing}
+              onPress={toggleEditing}
+            />
+            {editing ? (
+              <HeaderButton
+                label="Salvar"
+                accessibilityLabel="Salvar alterações"
+                icon="check"
+                onPress={save}
+              />
+            ) : null}
+          </>
         }
       />
 
       <PausedDim paused={workout.pausedAt !== null}>
-        <AppText variant="title" numberOfLines={2} style={styles.title}>
-          {workoutTitle(workout)}
-        </AppText>
-        <View style={styles.facts}>
-          <Fact label="Início">{formatTime(workout.startedAt)}</Fact>
-          <Fact label="Tempo">
-            {formatMinutes(elapsedNow(workout, now) / SECOND_MS)}
-            <AppText variant="caption" color={colors.textMuted}>
-              {` de ${estimatedMinutes}`}
-            </AppText>
-          </Fact>
-          <Fact label="Descanso">{formatClock(workout.restSeconds)}</Fact>
-        </View>
-        <View style={styles.place}>
-          <WorkoutPlaceField
-            workout={workout}
-            screen={SCREEN}
-            onOpenChange={setPickingPlace}
-            guarded={guarded}
-          />
-        </View>
-
         {editing ? (
           <ReorderableList
             testID="summary-edit-list"
             style={styles.list}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            ListHeaderComponent={summaryPanel}
             data={draft.rows}
             keyExtractor={(row) => row.key}
             onReorder={({ from, to }: ReorderableListReorderEvent) => draft.move(from, to)}
@@ -282,18 +320,6 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
                 }
               />
             )}
-            ListFooterComponent={
-              <View style={styles.add}>
-                <OutlinedAction
-                  label="Adicionar exercício"
-                  icon="plus"
-                  color={colors.accent}
-                  onPress={() =>
-                    openPicker(() => addPicker.open({ mode: 'multiple', exclude: rowIds }))
-                  }
-                />
-              </View>
-            }
           />
         ) : (
           <ScrollView
@@ -302,6 +328,10 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
           >
+            {summaryPanel}
+            <AppText variant="label" color={colors.textMuted} style={styles.listLabel}>
+              {`EXERCÍCIOS (${doneCount} DE ${exercises.length} ${doneCount === 1 ? 'FEITO' : 'FEITOS'})`}
+            </AppText>
             {exercises.map((exercise, position) => {
               const highlighted = position === inProgress;
               return (
@@ -331,33 +361,54 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
             </View>
           </ScrollView>
         )}
-
-        {editing ? (
-          <View style={styles.footer}>
-            <Button label="Salvar alterações" icon="check" variant="primary" onPress={save} />
-          </View>
-        ) : isWorkoutComplete(exercises) ? (
-          <View style={styles.footer}>
-            <Button
-              label="Encerrar treino"
-              icon="finish"
-              variant="primary"
-              onPress={() => {
-                if (!guarded()) setEndAsked(true);
-              }}
-            />
-          </View>
-        ) : inProgress !== null && inProgressExercise ? (
-          <View style={styles.footer}>
-            <Button
-              label={`Continuar: ${inProgressExercise.exerciseName}`}
-              icon="play"
-              variant="primary"
-              onPress={() => open(inProgress)}
-            />
-          </View>
-        ) : null}
       </PausedDim>
+
+      {paused ? (
+        <ResumeWorkoutFoot workout={workout} />
+      ) : editing ? (
+        <View style={styles.footer}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => openPicker(() => addPicker.open({ mode: 'multiple', exclude: rowIds }))}
+            style={({ pressed }) => [styles.addFoot, pressed && styles.addFootPressed]}
+          >
+            <Icon name="plus" size={18} color={colors.accent} />
+            <AppText variant="heading" color={colors.accent}>
+              Adicionar exercício
+            </AppText>
+          </Pressable>
+        </View>
+      ) : isWorkoutComplete(exercises) ? (
+        <View style={styles.footer}>
+          <Button
+            label="Encerrar treino"
+            icon="finish"
+            variant="primary"
+            onPress={() => {
+              if (!guarded()) setEndAsked(true);
+            }}
+          />
+        </View>
+      ) : inProgress !== null && inProgressExercise ? (
+        <View style={styles.footer}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Continuar: ${inProgressExercise.exerciseName}`}
+            onPress={() => open(inProgress)}
+            style={({ pressed }) => [styles.continue, pressed && styles.continuePressed]}
+          >
+            <Icon name="play" size={18} color={colors.onAccent} />
+            <View style={styles.continueText}>
+              <AppText variant="label" color={colors.onAccent} style={styles.continueCaption}>
+                Continuar
+              </AppText>
+              <AppText variant="heading" color={colors.onAccent} numberOfLines={1}>
+                {inProgressExercise.exerciseName}
+              </AppText>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
 
       <ConfirmDialog
         visible={endAsked}
@@ -376,23 +427,59 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    title: { marginTop: spacing.md },
-    facts: {
-      flexDirection: 'row',
-      gap: spacing.xxl,
-      paddingVertical: spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+    panel: {
+      marginTop: spacing.sm,
+      marginBottom: spacing.xs,
+      padding: spacing.md,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      gap: spacing.sm,
     },
-    fact: { gap: 2 },
-    // Under the three facts, with the same bottom border: the four do not fit in a row of 360 dp.
-    place: {
-      paddingVertical: spacing.xs,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+    facts: { flexDirection: 'row', gap: 6 },
+    fact: {
+      flex: 1,
+      paddingHorizontal: 8,
+      paddingVertical: 7,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+      gap: 2,
     },
+    factWide: { flex: 4 / 3 },
+    factValueRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    factValue: { flexShrink: 1, fontSize: 16, lineHeight: 20 },
     list: { flex: 1 },
     listContent: { paddingBottom: spacing.lg },
     add: { marginTop: spacing.lg, alignItems: 'flex-start' },
+    addFoot: {
+      minHeight: 50,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors.accent,
+      backgroundColor: colors.surface0,
+    },
+    addFootPressed: { opacity: 0.8 },
     footer: { paddingTop: spacing.md },
+    listLabel: { marginTop: spacing.md, fontSize: 12, lineHeight: 17, letterSpacing: 0.6 },
+    // "Continuar" small over the exercise's name, the ▷ before them (mockup 168 · Option 2).
+    continue: {
+      minHeight: 58,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingHorizontal: 18,
+      borderRadius: radius.lg,
+      backgroundColor: colors.accentFill,
+    },
+    continuePressed: { opacity: 0.8 },
+    continueText: { flex: 1, minWidth: 0 },
+    continueCaption: { fontSize: 12, lineHeight: 16, opacity: 0.8 },
   });

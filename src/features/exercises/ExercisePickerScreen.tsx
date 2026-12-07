@@ -10,6 +10,7 @@ import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { SearchField } from '@/ui/SearchField';
 import { TopBar } from '@/ui/TopBar';
+import { slopTo48 } from '@/ui/touch';
 
 import { GroupFilterStrip } from './GroupFilterStrip';
 import { PickerRow } from './PickerRow';
@@ -105,8 +106,20 @@ export default function ExercisePickerScreen() {
 
   return (
     <Screen>
-      <TopBar title={title} onBack={() => router.back()} />
-      <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" autoFocus />
+      <TopBar
+        title={title}
+        onBack={() => router.back()}
+        right={
+          mode === 'multiple' && checked.length > 0 ? (
+            <View testID="picker-count" style={styles.countBadge}>
+              <AppText variant="caption" color={colors.accent} style={styles.countText}>
+                {`${checked.length} selec.`}
+              </AppText>
+            </View>
+          ) : undefined
+        }
+      />
+      <SearchField value={query} onChangeText={setQuery} placeholder="Buscar exercício" />
       <GroupFilterStrip groups={groups} selectedId={groupId} onSelect={setGroupId} />
       <FlatList
         showsVerticalScrollIndicator={false}
@@ -140,6 +153,7 @@ export default function ExercisePickerScreen() {
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => router.push({ pathname: '/exercises/new', params: { name } })}
+                  hitSlop={slopTo48(44)}
                   style={({ pressed }) => [styles.create, pressed && styles.createPressed]}
                 >
                   <Icon name="plus" size={17} color={colors.accent} />
@@ -170,6 +184,14 @@ export default function ExercisePickerScreen() {
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     list: { flex: 1 },
+    countBadge: {
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.full,
+      backgroundColor: colors.accentTile,
+      borderWidth: 0,
+    },
+    countText: { fontWeight: '600' },
     empty: { alignItems: 'center', marginTop: 70 },
     emptyText: { marginTop: spacing.xs, textAlign: 'center' },
     create: {

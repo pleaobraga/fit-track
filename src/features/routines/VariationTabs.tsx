@@ -61,7 +61,7 @@ export function VariationTabs({ labels, selected, onSelect, onDuplicate, onRemov
             >
               <AppText
                 variant="body"
-                color={on ? colors.text : colors.textSecondary}
+                color={on ? colors.accent : colors.textSecondary}
                 style={on && styles.textSelected}
               >
                 {label(index)}
@@ -98,16 +98,29 @@ export function VariationTabs({ labels, selected, onSelect, onDuplicate, onRemov
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    // 48 dp, the smallest touch (validation point F: the variation tabs grow 4 dp).
     tab: {
-      minWidth: 44,
-      minHeight: 44,
+      minWidth: 48,
+      minHeight: 48,
       paddingHorizontal: spacing.lg,
       borderRadius: radius.md,
-      backgroundColor: colors.surface1,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    selected: { backgroundColor: colors.surface3 },
+    selected: { backgroundColor: colors.accentTile, borderColor: colors.accent },
     textSelected: { fontFamily: fontFamilies.semiBold },
-    plus: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    plus: {
+      width: 48,
+      height: 48,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: colors.accent,
+      backgroundColor: colors.surface0,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
   });

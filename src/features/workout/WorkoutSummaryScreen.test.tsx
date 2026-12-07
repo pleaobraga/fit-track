@@ -9,11 +9,11 @@ import {
   setCurrentPosition,
   setExerciseSkipped,
 } from '@/db/repositories/workouts';
-import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { finishWorkout, pauseWorkout } from '@/db/repositories/workoutLifecycle';
 import * as workouts from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { formatTime } from '@/domain/dates';
-import { formatClock } from '@/domain/duration';
+import { formatClockTime } from '@/domain/duration';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';
@@ -71,21 +71,26 @@ const exerciseOf = (db: Db, workoutId: string, position: number) => {
 const block = (name: string) => within(screen.getByTestId(`workout-exercise-${name}`));
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
+/** The scrolling list: the name of the exercise in progress is also on the foot button. */
+const list = () => within(screen.getByTestId('workout-summary-scroll'));
 describe('WorkoutSummaryScreen', () => {
-  it('shows the title, the start time, the elapsed time against the estimate and the rest time', async () => {
+  it('shows the title, the start time, the elapsed time alone and the rest time', async () => {
     const startedAt = Date.now() - 26.25 * 60_000;
     const { db, workoutId } = await renderSummary({ now: startedAt });
     const workout = getWorkout(db, workoutId);
-    const estimate = Math.round((workout?.estimatedSeconds ?? 0) / 60);
 
     expect(screen.getByText('Resumo do treino')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('Início')).toBeOnTheScreen();
     expect(screen.getByText(formatTime(startedAt))).toBeOnTheScreen();
     expect(screen.getByText('Tempo')).toBeOnTheScreen();
-    expect(screen.getByText(`26 min de ${estimate}`)).toBeOnTheScreen();
+    // Only the time done, never against the estimate (mockup 178).
+    expect(screen.getByText('26 min')).toBeOnTheScreen();
+    expect(screen.queryByText(/ de \d/)).not.toBeOnTheScreen();
     expect(screen.getByText('Descanso')).toBeOnTheScreen();
-    expect(screen.getByText(formatClock(workout?.restSeconds ?? 0))).toBeOnTheScreen();
+    // The rest on the clock, like the routine editor and the settings (point 6): "01:30".
+    expect(screen.getByText(formatClockTime(workout?.restSeconds ?? 0))).toBeOnTheScreen();
     // The summary is where the workout starts: there is no arrow back from it.
     expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeOnTheScreen();
   });
@@ -95,13 +100,13 @@ describe('WorkoutSummaryScreen', () => {
     try {
       const startedAt = Date.now();
       await renderSummary({ now: startedAt });
-      expect(screen.getByText(/^0 min de /)).toBeOnTheScreen();
+      expect(screen.getByText('0 min')).toBeOnTheScreen();
 
       await act(async () => {
         jest.advanceTimersByTime(20_000 * 4);
       });
 
-      expect(screen.getByText(/^1 min de /)).toBeOnTheScreen();
+      expect(screen.getByText('1 min')).toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
     }
@@ -115,9 +120,14 @@ describe('WorkoutSummaryScreen', () => {
       },
     });
 
-    for (const name of NAMES) expect(screen.getByText(name)).toBeOnTheScreen();
-    expect(screen.getAllByText('3 séries: 1 aquec. + 2 trab.')).toHaveLength(4);
+    for (const name of NAMES) expect(list().getByText(name)).toBeOnTheScreen();
+    expect(screen.getAllByText('1 aquec. + 2 trab.')).toHaveLength(4);
     expect(screen.getAllByText('Costas').length).toBeGreaterThan(0);
+    await fireEvent.press(
+      within(screen.getByTestId('workout-exercise-Leg press 45°')).getByRole('button', {
+        name: 'Cargas',
+      }),
+    );
     const [done] = exerciseOf(db, workoutId, 0).sets;
     const doneColumn = within(
       screen.getByTestId(`plate-bar-${exerciseOf(db, workoutId, 0).id}-item-${done?.id}`),
@@ -143,13 +153,26 @@ describe('WorkoutSummaryScreen', () => {
       },
     });
 
-    expect(screen.getByText('Puxada alta pela frente')).toHaveStyle({ color: colors.accent });
+    expect(list().getByText('Puxada alta pela frente')).toHaveStyle({ color: colors.accent });
     expect(screen.getByText('Leg press 45°')).toHaveStyle({ color: colors.text });
+    await fireEvent.press(
+      within(screen.getByTestId('workout-exercise-Puxada alta pela frente')).getByRole('button', {
+        name: 'Cargas',
+      }),
+    );
     // The set of the turn is the one marked on the bar of the highlighted exercise.
     const turn = exerciseOf(db, workoutId, 2).sets[1];
     expect(
       screen.getByTestId(`plate-bar-${exerciseOf(db, workoutId, 2).id}-item-${turn?.id}`),
     ).toBeSelected();
+
+    // Two lines: "Continuar" small over the name of the exercise (mockup 168 · Option 2, D34).
+    const foot = screen.getByRole('button', { name: 'Continuar: Puxada alta pela frente' });
+    expect(within(foot).getByText('Continuar')).toBeOnTheScreen();
+    expect(within(foot).getByText('Puxada alta pela frente').props.numberOfLines).toBe(1);
+    expect(foot).toHaveStyle({ minHeight: 58 });
+    // The label of the list counts the exercises with every set done (mockup 148, D9).
+    expect(screen.getByText(/^EXERCÍCIOS \(\d+ DE \d+ FEITOS?\)$/)).toBeOnTheScreen();
 
     await press('Continuar: Puxada alta pela frente');
 
@@ -165,7 +188,7 @@ describe('WorkoutSummaryScreen', () => {
       },
     });
 
-    expect(screen.getByText('Puxada alta pela frente')).toHaveStyle({ color: colors.accent });
+    expect(list().getByText('Puxada alta pela frente')).toHaveStyle({ color: colors.accent });
     expect(
       screen.getByRole('button', { name: 'Continuar: Puxada alta pela frente' }),
     ).toBeOnTheScreen();
@@ -206,9 +229,7 @@ describe('WorkoutSummaryScreen', () => {
 
     expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
     expect(
-      block('Agachamento livre').getByText(
-        'trocado, era Remada curvada com barra. 3 séries: 1 aquec. + 2 trab.',
-      ),
+      block('Agachamento livre').getByText('trocado, era Remada curvada com barra.'),
     ).toBeOnTheScreen();
     expect(screen.queryByText(/trocado, era Leg press/)).not.toBeOnTheScreen();
   });
@@ -223,13 +244,13 @@ describe('WorkoutSummaryScreen', () => {
     });
     expect(screen.getByText('pulado')).toBeOnTheScreen();
     expect(screen.getByText('toque para desfazer')).toBeOnTheScreen();
-    expect(screen.getAllByText('3 séries: 1 aquec. + 2 trab.')).toHaveLength(3);
+    expect(screen.getAllByText('1 aquec. + 2 trab.')).toHaveLength(3);
 
     await fireEvent.press(screen.getByText('Remada curvada com barra'));
 
     expect(getWorkout(db, workoutId)?.exercises[1]?.skipped).toBe(false);
     expect(screen.queryByText('pulado')).not.toBeOnTheScreen();
-    expect(screen.getAllByText('3 séries: 1 aquec. + 2 trab.')).toHaveLength(4);
+    expect(screen.getAllByText('1 aquec. + 2 trab.')).toHaveLength(4);
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -251,7 +272,7 @@ describe('WorkoutSummaryScreen', () => {
     expect(exercises).toHaveLength(5);
     expect(exercises[4]?.exerciseId).toBe(added);
     expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
-    expect(screen.getByText('2 séries: 2 trab.')).toBeOnTheScreen();
+    expect(screen.getByText('2 trab.')).toBeOnTheScreen();
   });
 
   it('dims the list while paused and ends the workout from the top bar', async () => {
@@ -261,7 +282,7 @@ describe('WorkoutSummaryScreen', () => {
         completeSet(database, first?.id ?? '', { kind: 'warmup', loadGrams: 25_000, reps: 12 });
       },
     });
-    expect(screen.getByText('Leg press 45°')).toBeOnTheScreen();
+    expect(list().getByText('Leg press 45°')).toBeOnTheScreen();
 
     await press('Pausar treino');
 
@@ -272,7 +293,11 @@ describe('WorkoutSummaryScreen', () => {
       screen.queryByRole('button', { name: 'Continuar: Leg press 45°' }),
     ).not.toBeOnTheScreen();
 
+    // "Encerrar" takes no press right after the pause (it is drawn where the pause button was).
+    const paused = footClock.now();
+    const clock = jest.spyOn(footClock, 'now').mockReturnValue(paused + ACTION_CHANGE_GUARD_MS);
     await press('Encerrar');
+    clock.mockRestore();
 
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
     expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
@@ -405,7 +430,7 @@ describe('WorkoutSummaryScreen', () => {
       expect(buttons.indexOf('Editar exercícios')).toBe(buttons.indexOf('Pausar treino') - 1);
       expect(screen.getByRole('button', { name: 'Editar exercícios' })).not.toBeSelected();
       for (const name of NAMES)
-        expect(block(name).getByText('3 séries: 1 aquec. + 2 trab.')).toBeOnTheScreen();
+        expect(block(name).getByText('1 aquec. + 2 trab.')).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: /^Arrastar/ })).not.toBeOnTheScreen();
       expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Continuar: Leg press 45°' })).toBeOnTheScreen();
@@ -445,6 +470,7 @@ describe('WorkoutSummaryScreen', () => {
       await edit();
 
       expect(screen.getByRole('button', { name: 'Editar exercícios' })).toBeSelected();
+      expect(screen.queryByRole('button', { name: 'Pausar treino' })).not.toBeOnTheScreen();
       expect(screen.getByTestId('summary-edit-list')).toBeOnTheScreen();
       expect(rowNames()).toEqual(NAMES);
       for (const name of NAMES) {
@@ -487,9 +513,9 @@ describe('WorkoutSummaryScreen', () => {
         plate?.queryAll((node) => StyleSheet.flatten(node.props.style)?.backgroundColor === color, {
           includeSelf: true,
         }).length;
-      // The done warm-up is filled in its colour; a pending work set is only outlined.
-      expect(painted(warmup, colors.warmup)).toBe(3);
-      expect(painted(work, colors.accent)).toBe(0);
+      // The done warm-up is filled in its colour; a pending work set is only outlined (5-part 19x12 dumbbell).
+      expect(painted(warmup, colors.warmupSet)).toBe(5);
+      expect(painted(work, colors.workSet)).toBe(1);
     });
 
     it('shows only the handle on an exercise with a done set', async () => {
@@ -611,7 +637,7 @@ describe('WorkoutSummaryScreen', () => {
         'Rosca direta com barra',
         'Remada curvada com barra',
       ]);
-      expect(screen.getByText('Remada curvada com barra')).toHaveStyle({ color: colors.accent });
+      expect(list().getByText('Remada curvada com barra')).toHaveStyle({ color: colors.accent });
       await press('Continuar: Remada curvada com barra');
       expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}/exercise/3`);
     });
@@ -738,16 +764,22 @@ describe('WorkoutSummaryScreen', () => {
     });
 
     it('hides the pencil while paused and gives it back, with the draft, on continue', async () => {
-      await renderSummary();
+      const { db, workoutId } = await renderSummary();
       await edit();
       await reorder('summary-edit-list', 0, 1);
+      expect(screen.queryByRole('button', { name: 'Pausar treino' })).not.toBeOnTheScreen();
 
-      await press('Pausar treino');
+      await act(async () => {
+        pauseWorkout(db, workoutId);
+        notifyWorkoutsChanged();
+      });
       expect(screen.queryByRole('button', { name: 'Editar exercícios' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Salvar alterações' })).not.toBeOnTheScreen();
       expect(screen.queryByTestId('summary-edit-list')).not.toBeOnTheScreen();
 
-      await press('Continuar');
+      await press('Continuar treino');
       expect(screen.getByRole('button', { name: 'Editar exercícios' })).toBeSelected();
+      expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeOnTheScreen();
       expect(rowNames()).toEqual([NAMES[1], NAMES[0], NAMES[2], NAMES[3]]);
     });
   });
@@ -758,10 +790,12 @@ describe('WorkoutSummaryScreen', () => {
         .getAllByTestId(/^review-row-/)
         .map((row) => row.props.testID.replace('review-row-', ''));
 
-    it('shows "sem local" under the three facts, and the place of the workout when it has one', async () => {
+    it('shows "Sem local" in the place line, and the place of the workout when it has one', async () => {
       await renderSummary();
-      expect(screen.getByText('Local')).toBeOnTheScreen();
-      expect(screen.getByText('sem local')).toBeOnTheScreen();
+      // One line: the pin tile, the name and the arrow, with no "Local" caption (mockup 143, D4).
+      expect(screen.queryByText('Local')).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Local: Sem local' })).toBeOnTheScreen();
+      expect(screen.getByText('Sem local')).toBeOnTheScreen();
       await screen.unmount();
 
       const db = seededDb();
@@ -769,7 +803,7 @@ describe('WorkoutSummaryScreen', () => {
       const workoutId = startTestWorkout(db, { placeId: place.id });
       await renderWithProviders(<Harness workoutId={workoutId} />, { db });
       expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
-      expect(screen.queryByText('sem local')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Sem local')).not.toBeOnTheScreen();
     });
 
     it('changes the place of the workout in progress from the summary', async () => {

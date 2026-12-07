@@ -1,4 +1,4 @@
-import { isDone, setOrdinal } from './progress';
+import { isDone, setLabel, setOrdinal } from './progress';
 import type { SetKind, WorkoutSet } from './types';
 
 /**
@@ -18,17 +18,10 @@ export type Slot = {
   setId: string | null;
 };
 
-const KIND_LABEL: Record<SetKind, string> = { warmup: 'aquec.', work: 'trab.' };
-
 function indexOfSet(sets: WorkoutSet[], setId: string): number {
   const index = sets.findIndex((set) => set.id === setId);
   if (index === -1) throw new Error(`Set not found in the workout: ${setId}`);
   return index;
-}
-
-/** Position of the current set in `sets`, or where the tentative set would be inserted. */
-function selectionIndex(sets: WorkoutSet[], selection: Selection): number {
-  return selection.type === 'set' ? indexOfSet(sets, selection.setId) : selection.index;
 }
 
 export function selectionKind(sets: WorkoutSet[], selection: Selection): SetKind {
@@ -54,17 +47,6 @@ export function selectNewAtEnd(sets: WorkoutSet[], kind: SetKind): Selection {
   return { type: 'tentative', kind, index: sets.length };
 }
 
-/**
- * Switches the kind of the set being done. It goes to the first pending set of that kind;
- * with none, to a tentative set of that kind at the current point. Planned sets keep their kind.
- */
-export function selectKind(sets: WorkoutSet[], selection: Selection, kind: SetKind): Selection {
-  if (selectionKind(sets, selection) === kind) return selection;
-  const pending = sets.find((set) => set.kind === kind && !isDone(set));
-  if (pending) return { type: 'set', setId: pending.id };
-  return { type: 'tentative', kind, index: selectionIndex(sets, selection) };
-}
-
 /** The sets in order, with the tentative set (if any) inserted at its index. */
 export function buildSlots(sets: WorkoutSet[], selection: Selection): Slot[] {
   const items: { key: string; kind: SetKind; done: boolean; setId: string | null }[] = sets.map(
@@ -80,7 +62,7 @@ export function buildSlots(sets: WorkoutSet[], selection: Selection): Slot[] {
       key: item.key,
       kind: item.kind,
       ordinal,
-      label: `${KIND_LABEL[item.kind]} ${ordinal}`,
+      label: setLabel(items, index),
       state: item.done ? 'done' : 'pending',
       current: selection.type === 'set' ? item.setId === selection.setId : item.setId === null,
       setId: item.setId,

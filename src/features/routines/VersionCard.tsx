@@ -4,7 +4,7 @@ import type { RoutineVersionItem } from '@/db/repositories/routines';
 import { formatDateTime } from '@/domain/dates';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { RoutineSnapshot } from './RoutineSnapshot';
@@ -16,12 +16,15 @@ type Props = {
   onPress: () => void;
 };
 
-/** One saved version: number, date and time, what changed, and the routine itself once opened. */
+/**
+ * One saved version in its own card (mockup 171): number with the tinted "atual" tag on the
+ * current one, date and time, what changed, and the routine itself once opened.
+ */
 export function VersionCard({ item, opened, onPress }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.card}>
+    <View testID="version-card" style={styles.card}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: opened !== null }}
@@ -34,9 +37,11 @@ export function VersionCard({ item, opened, onPress }: Props) {
               {`Versão ${item.version}`}
             </AppText>
             {item.isCurrent ? (
-              <AppText variant="caption" color={colors.accent}>
-                atual
-              </AppText>
+              <View testID="version-current" style={styles.current}>
+                <AppText variant="caption" color={colors.accent} style={styles.currentText}>
+                  atual
+                </AppText>
+              </View>
             ) : null}
           </View>
           <AppText variant="caption" color={colors.textMuted}>
@@ -56,11 +61,25 @@ export function VersionCard({ item, opened, onPress }: Props) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    card: { paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.line1 },
-    header: { minHeight: 44, gap: 5 },
-    pressed: { opacity: 0.8 },
-    line: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-    name: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+    card: {
+      marginTop: spacing.sm,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
+    },
+    header: { minHeight: 48, gap: 5, paddingHorizontal: 14, paddingVertical: 12 },
+    pressed: { backgroundColor: colors.surface2 },
+    line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    name: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    current: {
+      paddingHorizontal: 7,
+      paddingVertical: 1,
+      borderRadius: radius.sm,
+      backgroundColor: colors.accentTile,
+    },
+    currentText: { fontFamily: fontFamilies.semiBold },
     version: { fontSize: 20, lineHeight: 24 },
     sentence: { fontFamily: fontFamilies.regular, lineHeight: 19 },
   });

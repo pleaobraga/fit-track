@@ -14,14 +14,16 @@ import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
 import { DiffValue } from './DiffValue';
-import { PositionChip } from './PositionChip';
 
 type Triple<T> = [T, T, T];
 
 const ALL_COLUMNS: readonly ColumnIndex[] = [0, 1, 2];
 
 /** The width of the first column of the grid, the one of the date, in both the blocks and the header. */
-export const DATE_COLUMN = 70;
+export const DATE_COLUMN = 76;
+
+/** How far inside the table's border its text starts, in the rows and in the column titles. */
+export const TABLE_INSET = 12;
 
 /** A number of the view (14 pt semibold) and, beside it, its unit smaller and muted (mockup 30, ".v30-v"). */
 export function ValueCell({ value }: { value: Value }) {
@@ -76,23 +78,31 @@ type Props = {
   headers?: Triple<string>;
   /** The columns shown; the others are neither drawn nor read aloud. */
   columns?: readonly ColumnIndex[];
+  /** The last row of the table: it closes the card with the bottom border and corners. */
+  last?: boolean;
 };
 
+/** "1º exercício": where the exercise was in the workout (D35). */
+export function positionText(position: number): string {
+  return `${ordinal(position)} exercício`;
+}
+
 /**
- * One workout of the numbers view (mockup 30, ".v30-r"): the date and the position at the left;
+ * One workout of the numbers view, a row of the single table of mockup 162 (D26): the date and,
+ * under it, "1º exercício" at the left;
  * at the right, on a grid of equal columns, the three numbers (two when the load is left out) and, under each, how it
  * compares with the workout it is compared to, or the note that says there is none. A workout
  * whose position changed has its own tinted background and says from where, underneath. The whole
  * block is one stop for a screen reader: date, position, each number with its difference.
  */
-export function NumberBlock({ row, headers, columns = ALL_COLUMNS }: Props) {
+export function NumberBlock({ row, headers, columns = ALL_COLUMNS, last = false }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const changed = row.changedFrom !== null;
   const values = pickColumns(row.values, columns);
   const diffs = row.diffs === null ? null : pickColumns(row.diffs, columns);
   const spoken = [
-    `${formatIsoDayMonth(row.date)}, ${ordinal(row.position)}`,
+    `${formatIsoDayMonth(row.date)}, ${positionText(row.position)}`,
     ...spokenColumns(headers && pickColumns(headers, columns), values, diffs),
   ];
   if (row.note !== null) spoken.push(row.note);
@@ -103,16 +113,16 @@ export function NumberBlock({ row, headers, columns = ALL_COLUMNS }: Props) {
       testID={`number-block-${row.workoutId}`}
       accessible
       accessibilityLabel={spoken.join('. ')}
-      style={[styles.block, changed && styles.changed]}
+      style={[styles.block, changed && styles.changed, last && styles.last]}
     >
       <View style={styles.grid}>
         <View style={styles.dateColumn}>
           <AppText variant="body" style={styles.date}>
             {formatIsoDayMonth(row.date)}
           </AppText>
-          <View style={styles.chip}>
-            <PositionChip position={row.position} changed={changed} />
-          </View>
+          <AppText variant="caption" color={colors.textMuted} style={styles.position}>
+            {positionText(row.position)}
+          </AppText>
         </View>
         <View style={styles.columns}>
           <View style={styles.line}>
@@ -144,20 +154,27 @@ export function NumberBlock({ row, headers, columns = ALL_COLUMNS }: Props) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    // The list leaves the gap between two blocks. The background reaches 8 past the content (the
-    // list's own overhang, mockup 30 ".v30-r": margin 0 -10) so the text stays in line with the
-    // column header and the rest of the screen.
+    // A row of the single table (mockup 162): the sides of the card, a hairline above it (under the
+    // column titles for the first one); the last one closes the card.
     block: {
-      marginHorizontal: -8,
-      paddingVertical: 9,
-      paddingHorizontal: 8,
-      borderRadius: radius.md,
+      paddingVertical: 10,
+      paddingHorizontal: TABLE_INSET,
+      borderTopWidth: 1,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
     },
     changed: { backgroundColor: colors.accentSurface },
+    last: {
+      borderBottomWidth: 1,
+      borderBottomLeftRadius: radius.lg,
+      borderBottomRightRadius: radius.lg,
+    },
     grid: { flexDirection: 'row', alignItems: 'flex-start' },
     dateColumn: { width: DATE_COLUMN },
     date: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
-    chip: { marginTop: 3 },
+    position: { fontSize: 11, lineHeight: 15, marginTop: 1 },
     // Equal columns (three, or two without the load); the second line sits 3 under the first.
     columns: { flex: 1, rowGap: 3 },
     line: { flexDirection: 'row' },

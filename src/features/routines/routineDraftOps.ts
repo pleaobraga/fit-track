@@ -201,6 +201,29 @@ export function setLoadTypeFor(
   };
 }
 
+/**
+ * Gives the exercise this measure in every variation that has it, keeping the planned numbers.
+ * Mirrors `setLoadTypeFor`: not part of `draftKey`, so changing it never marks the routine dirty.
+ */
+export function setMeasureFor(
+  draft: RoutineDraft,
+  exerciseId: string,
+  measure: Measure,
+): RoutineDraft {
+  const changes = (exercise: RoutineExerciseDraft) =>
+    exercise.exerciseId === exerciseId && exercise.measure !== measure;
+  if (!draft.variations.some((variation) => variation.exercises.some(changes))) return draft;
+  return {
+    ...draft,
+    variations: draft.variations.map((variation) => ({
+      ...variation,
+      exercises: variation.exercises.map((exercise) =>
+        changes(exercise) ? { ...exercise, measure } : exercise,
+      ),
+    })),
+  };
+}
+
 export function removeExerciseAt(
   draft: RoutineDraft,
   variationIndex: number,

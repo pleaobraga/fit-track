@@ -161,7 +161,7 @@ describe('RoutineListScreen', () => {
     await renderWithProviders(<RoutineListScreen />, { db });
 
     expect(screen.getByText('Você ainda não tem fichas.')).toBeOnTheScreen();
-    expect(screen.getByText('Fichas arquivadas (1)')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Fichas arquivadas (1)' })).toBeOnTheScreen();
   });
 
   it('reads the routines again when told they changed', async () => {
@@ -174,6 +174,6 @@ describe('RoutineListScreen', () => {
     await act(async () => notifyRoutinesChanged());
 
     expect(screen.queryByText('Ficha A')).not.toBeOnTheScreen();
-    expect(screen.getByText('Fichas arquivadas (1)')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Fichas arquivadas (1)' })).toBeOnTheScreen();
   });
 });

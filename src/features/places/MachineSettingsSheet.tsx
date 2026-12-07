@@ -52,7 +52,7 @@ type FieldProps = {
   centered?: boolean;
 };
 
-/** A field with the border and the background of the app's text fields, yellow with the cursor. */
+/** A field with the border and the background of the app's text fields, accent with the cursor. */
 function Field({ centered = false, ...rest }: FieldProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -365,8 +365,9 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
       borderWidth: 1,
-      borderColor: colors.surface3,
-      backgroundColor: colors.surface1,
+      // Recessed like the app's text fields (mockup 176, G1).
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
       color: colors.text,
     },
     nameField: { flex: 1 },

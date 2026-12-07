@@ -12,14 +12,17 @@ import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { LoadTypeSelector } from '@/ui/LoadTypeSelector';
 import { LOAD_TYPE_TITLES } from '@/ui/loadTypeOptions';
+import { slopTo48 } from '@/ui/touch';
 
 import type { SetPatch } from './routineDraftOps';
 import { SetNumberField } from './SetNumberField';
 
 type Props = {
   set: SetDraft;
-  /** "Aquecimento 1", "Trabalho 2", ... */
+  /** "Aquecimento 1", "Trabalho 2", ...: the name a screen reader hears, in the fields and the X. */
   label: string;
+  /** "Aquec. 1", "Trab. 2", ...: what the marker says, short so the fields have room (mockup 139). */
+  shortLabel: string;
   /** What the exercise is measured by: the second field plans repetitions or seconds. */
   measure: Measure;
   /** How the exercise's load is written: with "cada lado" the field says so to a screen reader. */
@@ -40,7 +43,15 @@ const MAX_CLOCK_LENGTH = 5;
  * measure is shown; the other one may be left over in the draft and stays untouched. The load keeps the text as typed ("62,5"), and the draft gets the grams whenever the text
  * is a valid load; while it is not, the draft stays as it was and the field shows the error.
  */
-export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemove }: Props) {
+export function PlannedSetRow({
+  set,
+  label,
+  shortLabel,
+  measure,
+  loadType,
+  onChange,
+  onRemove,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   // The text the user typed in the load field, kept only for this row's own set: the screen gives
@@ -78,13 +89,22 @@ export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemov
   const seconds = set.seconds ?? null;
   const timeText = timeDigits ?? (seconds === null ? '' : formatSetTime(seconds));
 
-  const markerBackground = set.kind === 'warmup' ? colors.warmupFill : colors.accentFill;
-  const markerTextColor = set.kind === 'warmup' ? colors.onWarmup : colors.onAccent;
+  const markerBackground = set.kind === 'warmup' ? colors.warmupSetTile : colors.workSetTile;
+  const markerBorder = set.kind === 'warmup' ? colors.warmupSet : colors.workSet;
+  const markerTextColor = set.kind === 'warmup' ? colors.warmupSet : colors.workSet;
   return (
     <View style={styles.row}>
-      <View style={[styles.marker, { backgroundColor: markerBackground }]}>
-        <AppText variant="label" color={markerTextColor} style={styles.markerText}>
-          {label}
+      <View
+        testID="planned-set-marker"
+        style={[styles.marker, { backgroundColor: markerBackground, borderColor: markerBorder }]}
+      >
+        <AppText
+          variant="label"
+          color={markerTextColor}
+          numberOfLines={1}
+          style={styles.markerText}
+        >
+          {shortLabel}
         </AppText>
       </View>
       <SetNumberField
@@ -124,6 +144,8 @@ export function PlannedSetRow({ set, label, measure, loadType, onChange, onRemov
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Remover ${label}`}
+        // Drawn 44 dp; the touch reaches 48 dp in the row's padding (validation point F).
+        hitSlop={slopTo48(44)}
         onPress={onRemove}
         style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
       >
@@ -142,41 +164,47 @@ export function PlannedSetsColumns({
   measure,
   loadType,
   onPressLoadType,
+  onPressMeasure,
 }: {
   measure: Measure;
   loadType: LoadType;
   onPressLoadType: () => void;
+  onPressMeasure: () => void;
 }): ReactElement {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.columns}>
+    <View testID="planned-sets-columns" style={styles.columns}>
       <View style={styles.markerColumn}>
         <AppText variant="caption" color={colors.textMuted}>
           Tipo
         </AppText>
       </View>
       <View style={styles.fieldColumn}>
-        <View style={styles.loadSelector}>
-          <LoadTypeSelector
-            compact
-            text={LOAD_TYPE_TITLES[loadType]}
-            accessibilityLabel={`Tipo de carga: ${LOAD_TYPE_WORDS[loadType]}`}
-            onPress={onPressLoadType}
-          />
-        </View>
+        <LoadTypeSelector
+          compact
+          text={LOAD_TYPE_TITLES[loadType]}
+          accessibilityLabel={`Tipo de carga: ${LOAD_TYPE_WORDS[loadType]}`}
+          onPress={onPressLoadType}
+        />
       </View>
       <View style={styles.fieldColumn}>
-        <AppText variant="caption" color={colors.textMuted}>
-          {measure === 'time' ? 'Tempo' : 'Repetições'}
-        </AppText>
+        <LoadTypeSelector
+          compact
+          text={measure === 'time' ? 'Tempo' : 'Repetições'}
+          accessibilityLabel={`Medida: ${measure === 'time' ? 'tempo' : 'repetições'}`}
+          onPress={onPressMeasure}
+        />
       </View>
       <View style={styles.removeColumn} />
     </View>
   );
 }
 
-const MARKER_WIDTH = 100;
+// Mockup 139, option 1: "Aquec. 1" in 76 dp leaves 79 dp to each field on a 360 dp screen (320 of
+// panel - 2 of border - 16 inside - 76 - 44 of the X - 3 gaps of 8), enough for "122,5 kg" and
+// "10:00 min". With "Aquecimento 1" in 100 dp the fields had 67 dp and cut those numbers.
+const MARKER_WIDTH = 76;
 const REMOVE_WIDTH = 44;
 
 const createStyles = (colors: ColorPalette) =>
@@ -191,10 +219,11 @@ const createStyles = (colors: ColorPalette) =>
     },
     marker: {
       width: MARKER_WIDTH,
-      height: 34,
+      height: 36,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: radius.sm,
+      borderWidth: 1,
     },
     markerText: { fontFamily: fontFamilies.semiBold },
     remove: {
@@ -204,17 +233,18 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'center',
       borderRadius: radius.md,
     },
-    pressed: { backgroundColor: colors.surface1 },
+    pressed: { backgroundColor: colors.surface2 },
     columns: {
       flexDirection: 'row',
+      alignItems: 'center',
       gap: spacing.sm,
-      paddingTop: spacing.md,
-      paddingBottom: spacing.xs,
+      // 48 dp, so the selectors' touch reaches 48 dp inside it (validation point F).
+      minHeight: 48,
     },
     markerColumn: { width: MARKER_WIDTH },
-    fieldColumn: { flex: 1, alignItems: 'center' },
-    // A column is about 76 dp wide on a 360 dp screen and the selector is a little wider than that
-    // with "Peso total": the negative margins let it take the gaps beside the column.
-    loadSelector: { marginHorizontal: -spacing.xs },
+    // As tall as the row, so the touch area of the selector (its own 29 dp plus the slop around it)
+    // has the 48 dp of the row to spread over. "Repetições ⌄", the widest, is 3 dp wider than the
+    // 79 dp column and takes 1,5 dp of each gap; the two selectors stay 6 dp apart.
+    fieldColumn: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
     removeColumn: { width: REMOVE_WIDTH },
   });

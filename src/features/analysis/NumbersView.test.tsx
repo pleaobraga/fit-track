@@ -116,8 +116,11 @@ describe('NumbersView', () => {
     expect(screen.getByText('Comparar com')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'vez anterior' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'mesma posição' })).not.toBeChecked();
-    for (const header of ['maior carga', 'reps', 'trabalho']) {
-      expect(screen.getByText(header)).toHaveStyle({ color: colors.textFaint });
+    // One table (mockup 162): the column titles in capitals on the recessed strip at its top.
+    const headers = screen.getByTestId('numbers-headers');
+    expect(headers).toHaveStyle({ backgroundColor: colors.surface0, borderColor: colors.line1 });
+    for (const header of ['DATA', 'MAIOR CARGA', 'REPS', 'TRABALHO']) {
+      expect(within(headers).getByText(header)).toHaveStyle({ color: colors.textMuted });
     }
     expect(
       screen.getAllByTestId(/^number-block-/).map((item) => String(item.props.testID)),
@@ -130,7 +133,7 @@ describe('NumbersView', () => {
     // 26/11 against 18/11: 75 against 70 kg, 8 against 6 reps, 1.300 against 1.070 kg of work.
     const latest = block(ids.nov26);
     expect(latest.getByText('26/11')).toBeOnTheScreen();
-    expect(latest.getByText('1º')).toBeOnTheScreen();
+    expect(latest.getByText('1º exercício')).toBeOnTheScreen();
     expect(latest.getByText('75')).toBeOnTheScreen();
     expect(latest.getAllByText('kg')[0]).toHaveStyle({ color: colors.textMuted });
     expect(latest.getByText('8')).toBeOnTheScreen();
@@ -200,7 +203,6 @@ describe('NumbersView', () => {
     expect(changed.getByText('mudou de 3º para 1º')).toHaveStyle({ color: colors.accent });
     expect(screen.getByTestId(`number-block-${ids.nov26}`)).toHaveStyle({
       backgroundColor: colors.accentSurface,
-      borderRadius: 12,
     });
     expect(block(ids.nov18).getByText('mudou de 1º para 3º')).toBeOnTheScreen();
     // 11/11 followed a workout in the same position.
@@ -208,15 +210,30 @@ describe('NumbersView', () => {
     expect(screen.getByTestId(`number-block-${ids.nov11}`)).not.toHaveStyle({
       backgroundColor: colors.accentSurface,
     });
-    // One gap of 10 between a block and the next.
-    expect(screen.getAllByTestId('evolution-gap')).toHaveLength(7);
-    expect(screen.getAllByTestId('evolution-gap')[0]).toHaveStyle({ height: 10 });
+    // Rows of one table: no gap between them, a hairline above each, and the last closes the card.
+    expect(screen.queryByTestId('evolution-gap')).not.toBeOnTheScreen();
+    expect(screen.getByTestId(`number-block-${ids.nov11}`)).toHaveStyle({
+      borderTopWidth: 1,
+      borderColor: colors.line1,
+    });
+    expect(screen.getByTestId(`number-block-${ids.nov11}`)).not.toHaveStyle({
+      borderBottomWidth: 1,
+    });
+    expect(screen.getByTestId(`number-block-${ids.sep29}`)).toHaveStyle({
+      borderBottomWidth: 1,
+      borderBottomLeftRadius: 14,
+    });
   });
 
   it('shows the summary per position only when there is more than one', async () => {
     const { db, exerciseId } = benchHistory();
     await renderNumbers(db, exerciseId);
 
+    // The thin border of the other cards (mockup 163, D27).
+    expect(screen.getByTestId('position-card-1')).toHaveStyle({
+      borderWidth: 1,
+      borderColor: colors.line1,
+    });
     const usual = within(screen.getByTestId('position-card-1'));
     expect(usual.getByText('1º do treino')).toBeOnTheScreen();
     expect(usual.getByText('6 treinos')).toBeOnTheScreen();
@@ -308,11 +325,11 @@ describe('NumbersView', () => {
     await renderNumbers(db, exerciseId);
 
     // No workout of the period had a load: the "carga" column is not there.
-    for (const header of ['maior tempo', 'tempo total']) {
+    for (const header of ['MAIOR TEMPO', 'TEMPO TOTAL']) {
       expect(screen.getByText(header)).toBeOnTheScreen();
     }
-    expect(screen.queryByText('carga')).not.toBeOnTheScreen();
-    expect(screen.queryByText('maior carga')).not.toBeOnTheScreen();
+    expect(screen.queryByText('CARGA')).not.toBeOnTheScreen();
+    expect(screen.queryByText('MAIOR CARGA')).not.toBeOnTheScreen();
     expect(
       screen.getByText('Séries por tempo não entram no trabalho (carga × repetições).'),
     ).toBeOnTheScreen();
@@ -336,7 +353,7 @@ describe('NumbersView', () => {
 
     await renderNumbers(db, exerciseId);
 
-    for (const header of ['maior tempo', 'carga', 'tempo total']) {
+    for (const header of ['MAIOR TEMPO', 'CARGA', 'TEMPO TOTAL']) {
       expect(screen.getByText(header)).toBeOnTheScreen();
     }
     expect(block(older).getByText('10')).toBeOnTheScreen();
@@ -388,13 +405,13 @@ describe('NumbersView', () => {
     await renderNumbers(db, exerciseId);
 
     expect(screen.getByTestId(`number-block-${ids.nov26}`)).toHaveAccessibleName(
-      '26/11, 1º. maior carga 75 kg, 5 kg a mais. reps 8, 2 repetições a mais. trabalho 1.300 kg, 230 kg a mais. mudou de 3º para 1º',
+      '26/11, 1º exercício. maior carga 75 kg, 5 kg a mais. reps 8, 2 repetições a mais. trabalho 1.300 kg, 230 kg a mais. mudou de 3º para 1º',
     );
     expect(screen.getByTestId(`number-block-${ids.sep29}`)).toHaveAccessibleName(
-      '29/09, 1º. maior carga 70 kg. reps 8. trabalho 1.210 kg. primeiro treino do período',
+      '29/09, 1º exercício. maior carga 70 kg. reps 8. trabalho 1.210 kg. primeiro treino do período',
     );
     expect(screen.getByTestId(`number-block-${ids.oct06}`)).toHaveAccessibleName(
-      '06/10, 1º. maior carga 70 kg, igual. reps 9, 1 repetição a mais. trabalho 1.280 kg, 70 kg a mais',
+      '06/10, 1º exercício. maior carga 70 kg, igual. reps 9, 1 repetição a mais. trabalho 1.280 kg, 70 kg a mais',
     );
   });
 });

@@ -52,9 +52,9 @@ async function renderField(placeName: string | null = null) {
 const openSheet = () => fireEvent.press(screen.getByRole('button', { name: /^Local/ }));
 
 describe('WorkoutPlaceField', () => {
-  it('shows the place of the workout, and "sem local" for one without', async () => {
+  it('shows the place of the workout, and "Sem local" for one without', async () => {
     await renderField('Smart Fit Centro');
-    expect(screen.getByText('Local')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Local: Smart Fit Centro' })).toBeOnTheScreen();
     expect(screen.getByText('Smart Fit Centro')).toBeOnTheScreen();
     expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
   });
@@ -67,10 +67,10 @@ describe('WorkoutPlaceField', () => {
     expect(screen.getByText(name).props.numberOfLines).toBe(1);
   });
 
-  it('says "sem local" for a workout without a place', async () => {
+  it('says "Sem local" for a workout without a place', async () => {
     await renderField();
-    expect(screen.getByText('Local')).toBeOnTheScreen();
-    expect(screen.getByText('sem local')).toBeOnTheScreen();
+    expect(screen.queryByText('Local')).not.toBeOnTheScreen();
+    expect(screen.getByText('Sem local')).toBeOnTheScreen();
   });
 
   it('opens the sheet of the places when pressed', async () => {
@@ -111,7 +111,7 @@ describe('WorkoutPlaceField', () => {
     expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
     // The field read the workout again.
     expect(screen.getByText('Bluefit Savassi')).toBeOnTheScreen();
-    expect(screen.queryByText('sem local')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Sem local')).not.toBeOnTheScreen();
   });
 
   it('tells the other screens that read workouts (Hoje, the calendar) once the place is saved', async () => {
@@ -160,7 +160,7 @@ describe('WorkoutPlaceField', () => {
 
     expect(getWorkout(db, workoutId)?.placeId).toBeNull();
     expect(screen.getByText('Local salvo')).toBeOnTheScreen();
-    expect(screen.getByText('sem local')).toBeOnTheScreen();
+    expect(screen.getByText('Sem local')).toBeOnTheScreen();
   });
 
   it('saves nothing when the same place is picked', async () => {

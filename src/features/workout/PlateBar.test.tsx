@@ -12,7 +12,7 @@ const warmupDone: PlateBarItem = {
   state: 'done',
   current: false,
   measure: 'reps',
-  label: 'aquec. 1',
+  label: 'Aquec. 1',
   today: { loadGrams: 30000, reps: 10, seconds: null },
   last: { measure: 'reps', loadGrams: 30000, reps: 10, seconds: null },
 };
@@ -22,7 +22,7 @@ const workDone: PlateBarItem = {
   state: 'done',
   current: false,
   measure: 'reps',
-  label: 'trab. 1',
+  label: 'Trab. 1',
   today: { loadGrams: 62500, reps: 9, seconds: null },
   last: { measure: 'reps', loadGrams: 60000, reps: 8, seconds: null },
 };
@@ -32,7 +32,7 @@ const workNow: PlateBarItem = {
   state: 'pending',
   current: true,
   measure: 'reps',
-  label: 'trab. 2',
+  label: 'Trab. 2',
   today: 'now',
   last: { measure: 'reps', loadGrams: 65000, reps: 7, seconds: null },
 };
@@ -42,7 +42,7 @@ const workPending: PlateBarItem = {
   state: 'pending',
   current: false,
   measure: 'reps',
-  label: 'trab. 3',
+  label: 'Trab. 3',
   today: null,
   last: 'none',
 };
@@ -61,7 +61,7 @@ const column = (key: string) => within(screen.getByTestId(`plate-bar-item-${key}
 describe('with a lastLabel', () => {
   it('writes the label of each plate and today’s load and reps in the "hoje" column', async () => {
     await render(<PlateBar items={items} size="large" lastLabel="26/11" />);
-    for (const label of ['aquec. 1', 'trab. 1', 'trab. 2', 'trab. 3', 'série']) {
+    for (const label of ['Aquec. 1', 'Trab. 1', 'Trab. 2', 'Trab. 3', 'série']) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
     expect(column('k1').getByText('hoje')).toBeOnTheScreen();
@@ -76,8 +76,8 @@ describe('with a lastLabel', () => {
     const current = screen.getByTestId('plate-bar-item-k2');
     expect(current).toBeSelected();
     expect(screen.getByTestId('plate-bar-item-k1')).not.toBeSelected();
-    expect(column('k2').getByText('hoje')).toHaveStyle({ color: colors.accent });
-    expect(column('k1').getByText('hoje')).not.toHaveStyle({ color: colors.accent });
+    expect(column('k2').getByText('hoje')).toHaveStyle({ color: colors.workSet });
+    expect(column('k1').getByText('hoje')).not.toHaveStyle({ color: colors.workSet });
     // Two dashes in "hoje"; last time's 65 and 7 are still there.
     expect(column('k2').getAllByText('–')).toHaveLength(2);
     expect(column('k2').getByText('65')).toBeOnTheScreen();
@@ -92,13 +92,13 @@ describe('with a lastLabel', () => {
       today: 'now',
     };
     await render(<PlateBar items={[warmupNow]} size="large" lastLabel="26/11" />);
-    expect(column('w1').getByText('hoje')).toHaveStyle({ color: colors.warmup });
+    expect(column('w1').getByText('hoje')).toHaveStyle({ color: colors.warmupSet });
   });
 
   it('writes the given label over the column of the open workout, in the colour of the current set', async () => {
     await render(<PlateBar items={items} size="large" lastLabel="10/11" todayLabel="24/11" />);
-    expect(column('k2').getByText('24/11')).toHaveStyle({ color: colors.accent });
-    expect(column('k1').getByText('24/11')).not.toHaveStyle({ color: colors.accent });
+    expect(column('k2').getByText('24/11')).toHaveStyle({ color: colors.workSet });
+    expect(column('k1').getByText('24/11')).not.toHaveStyle({ color: colors.workSet });
     expect(column('k2').getByText('10/11')).toBeOnTheScreen();
     expect(screen.queryByText('hoje')).not.toBeOnTheScreen();
   });
@@ -137,9 +137,9 @@ describe('without a lastLabel', () => {
     expect(column('k1').getByText('9')).toBeOnTheScreen();
     // Last time is not shown at all.
     expect(screen.queryByText('60')).toBeNull();
-    expect(column('k2').getByText('carga')).toHaveStyle({ color: colors.accent });
+    expect(column('k2').getByText('carga')).toHaveStyle({ color: colors.workSet });
     expect(column('k2').getAllByText('–')).toHaveLength(2);
-    expect(column('k1').getByText('carga')).not.toHaveStyle({ color: colors.accent });
+    expect(column('k1').getByText('carga')).not.toHaveStyle({ color: colors.workSet });
   });
 
   it('leaves the cells of a pending set empty at the small size and dashed at the large size', async () => {
@@ -165,14 +165,14 @@ describe('sets measured by time', () => {
     state: 'done',
     current: false,
     measure: 'time',
-    label: 'trab. 1',
+    label: 'Trab. 1',
     today: { loadGrams: 0, reps: null, seconds: 50 },
     last: { measure: 'time', loadGrams: 0, reps: null, seconds: 45 },
   };
   const timedLong: PlateBarItem = {
     ...timedDone,
     key: 't2',
-    label: 'trab. 2',
+    label: 'Trab. 2',
     today: { loadGrams: 0, reps: null, seconds: 70 },
     last: { measure: 'reps', loadGrams: 0, reps: 15, seconds: null },
   };
@@ -181,7 +181,7 @@ describe('sets measured by time', () => {
     key: 't3',
     state: 'pending',
     current: true,
-    label: 'trab. 3',
+    label: 'Trab. 3',
     today: 'now',
     last: 'none',
   };
@@ -200,7 +200,7 @@ describe('sets measured by time', () => {
     expect(column('t1').getByText('tempo')).toBeOnTheScreen();
     expect(column('t1').queryByText('reps')).toBeNull();
     // A set still to do is headed by its measure too, in the colour of the turn.
-    expect(column('t3').getByText('tempo')).toHaveStyle({ color: colors.accent });
+    expect(column('t3').getByText('tempo')).toHaveStyle({ color: colors.workSet });
     expect(screen.getAllByText('tempo')).toHaveLength(2);
     expect(screen.getAllByText('reps')).toHaveLength(1);
   });
@@ -384,7 +384,7 @@ describe('the bar', () => {
     expect(screen.queryByText(/›/)).toBeNull();
 
     // One more set at the end: no scroll event, but it is out of sight at the right.
-    const extra: PlateBarItem = { ...workPending, key: 'k4', label: 'trab. 4' };
+    const extra: PlateBarItem = { ...workPending, key: 'k4', label: 'Trab. 4' };
     await rerender(<PlateBar items={[...noneCurrent, extra]} size="large" />);
 
     expect(screen.getByText('2 ›')).toBeOnTheScreen();
@@ -474,7 +474,7 @@ describe('removing', () => {
     expect(hint).toHaveStyle({ color: colors.textMuted });
     expect(StyleSheet.flatten(hint.props.style)).toMatchObject({ marginTop: 10 });
     // The labels under the plates stay.
-    expect(screen.getByText('trab. 1')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 1')).toBeOnTheScreen();
   });
 
   it('draws the held plate at 1.12 of its size, and only that one', async () => {
@@ -578,5 +578,53 @@ describe('the load row is always the total load', () => {
     // Both per side: last time 15 per side is 30, today 20 per side is 40.
     expect(column('k7').getByText('30')).toBeOnTheScreen();
     expect(column('k7').getByText('40')).toBeOnTheScreen();
+  });
+});
+
+describe('mini-cards (D1, mockup 141 · Option 1)', () => {
+  const card = (key: string) =>
+    StyleSheet.flatten(screen.getByTestId(`plate-bar-item-${key}-card`).props.style);
+
+  it('puts each set in a rounded surface0 card with a line1 border', async () => {
+    await render(<PlateBar items={items} size="large" cards />);
+    expect(card('k1')).toMatchObject({
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
+    });
+  });
+
+  it('draws the current set on surface1 with a border in the colour of its kind', async () => {
+    await render(<PlateBar items={items} size="large" cards />);
+    expect(card('k2')).toMatchObject({
+      backgroundColor: colors.surface1,
+      borderColor: colors.workSet,
+    });
+    const warmupNow = {
+      ...warmupDone,
+      state: 'pending' as const,
+      current: true,
+      today: 'now' as const,
+    };
+    await render(<PlateBar items={[warmupNow, workPending]} size="large" cards />);
+    expect(card('w1')).toMatchObject({ borderColor: colors.warmupSet });
+  });
+
+  it('keeps the 78 dp step of each set, so scrolling and the edge marks do not change', async () => {
+    await render(<PlateBar items={items} size="large" cards />);
+    expect(StyleSheet.flatten(screen.getByTestId('plate-bar-item-k1').props.style)).toMatchObject({
+      width: 78,
+    });
+  });
+
+  it('gives the dashed plate no card', async () => {
+    await render(<PlateBar items={items} size="large" cards />);
+    expect(screen.queryByTestId('plate-bar-item-add-card')).toBeNull();
+  });
+
+  it('draws no card without the option', async () => {
+    await render(<PlateBar items={items} size="large" />);
+    expect(screen.queryByTestId('plate-bar-item-k1-card')).toBeNull();
   });
 });

@@ -12,9 +12,12 @@ export const PLACE_NAME_MAX = 40;
 export const PLACE_NAME_EMPTY = 'Informe o nome do local.';
 export const PLACE_NAME_TAKEN = 'Já existe um local com esse nome.';
 
-/** The place of a workout in a sentence or a fact: its name, or "sem local". */
+/**
+ * The place of a workout where its name goes: its name, or "Sem local", capitalised like a name
+ * (mockup 189, option 1). Inside a sentence the words stay lowercase ("primeira vez sem local").
+ */
 export function placeLabel(name: string | null): string {
-  return name ?? 'sem local';
+  return name ?? NO_PLACE_LABEL;
 }
 
 /** `placeId`, or NO_PLACE_KEY for none. */

@@ -1,6 +1,5 @@
 import { formatIsoDate } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
-import { placeLabel } from '@/domain/places';
 import { normalizeText } from '@/domain/text';
 
 import type { ExerciseSession } from './evolution';
@@ -29,10 +28,14 @@ function textCell(value: string): string {
   return FORMULA_START.test(value) ? `'${value}` : value;
 }
 
+/** The `local` cell of a workout without a place. */
+const CSV_NO_PLACE = 'sem local';
+
 /**
  * Header plus one row per done set, newest workout first, sets in list order. A session already
  * has a done work set; its done warm-up sets are written too, with the kind in the `tipo` column.
- * The `local` column is the name of the workout's place, or "sem local".
+ * The `local` column is the name of the workout's place, or "sem local": data, so it keeps the
+ * lowercase of the first exports (the screens write "Sem local", mockup 189).
  */
 export function csvTable(sessions: readonly ExerciseSession[], exerciseName: string): string[][] {
   const newestFirst = [...sessions].sort((a, b) => b.startedAt - a.startedAt);
@@ -43,7 +46,7 @@ export function csvTable(sessions: readonly ExerciseSession[], exerciseName: str
         formatIsoDate(session.date),
         textCell(session.routineName),
         textCell(session.variationLabel),
-        textCell(placeLabel(session.placeName)),
+        textCell(session.placeName ?? CSV_NO_PLACE),
         String(session.position),
         textCell(exerciseName),
         String(index + 1),

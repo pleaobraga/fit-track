@@ -8,6 +8,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { PlaceLine } from '../places/PlaceLine';
 import { DayMark } from './DayMark';
@@ -77,9 +78,7 @@ function EntryContent({ entry, isToday }: { entry: DayEntry; isToday: boolean })
   return (
     <View style={styles.entry}>
       <View style={styles.entryText}>
-        <AppText variant="heading" numberOfLines={1}>
-          {entry.title}
-        </AppText>
+        <RoutineTitle parts={entry.titleParts} variant="heading" numberOfLines={1} />
         {entry.kind === 'workout' ? <WorkoutDetail entry={entry} /> : null}
         {entry.kind === 'absence' ? (
           <View style={styles.detail}>
@@ -90,7 +89,7 @@ function EntryContent({ entry, isToday }: { entry: DayEntry; isToday: boolean })
           <View style={styles.detail}>
             {isToday ? <Detail>hoje</Detail> : null}
             <Icon name="clock" size={13} color={colors.textMuted} />
-            <Detail>{`cerca de ${formatMinutes(entry.estimatedSeconds)}`}</Detail>
+            <Detail>{formatMinutes(entry.estimatedSeconds)}</Detail>
           </View>
         ) : null}
       </View>
@@ -133,13 +132,23 @@ export function WeekView({ days, today, onPressDay }: Props) {
             onPress={() => onPressDay(day.date)}
             style={[styles.row, index > 0 && styles.rowSeparator, isToday && styles.today]}
           >
-            <View style={styles.date}>
-              <AppText variant="number" color={isToday ? colors.accent : colors.text}>
-                {dayNumber(day.date)}
-              </AppText>
-              <AppText variant="caption" color={isToday ? colors.accent : colors.textMuted}>
-                {shortWeekday(day.date)}
-              </AppText>
+            <View style={styles.dateWrap}>
+              <View style={[styles.dateSquare, isToday && styles.dateSquareToday]}>
+                <AppText
+                  variant="number"
+                  color={isToday ? colors.accent : colors.text}
+                  style={styles.dateNumber}
+                >
+                  {dayNumber(day.date)}
+                </AppText>
+                <AppText
+                  variant="caption"
+                  color={isToday ? colors.accent : colors.textMuted}
+                  style={styles.dateWeekday}
+                >
+                  {shortWeekday(day.date)}
+                </AppText>
+              </View>
             </View>
             <View style={styles.content}>
               {day.entries.length === 0 ? (
@@ -170,22 +179,40 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: radius.xl,
       overflow: 'hidden',
     },
-    row: { flexDirection: 'row', minHeight: 56, backgroundColor: 'transparent' },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 58,
+      paddingHorizontal: 11,
+      paddingVertical: 8,
+      gap: 10,
+      backgroundColor: 'transparent',
+    },
     rowSeparator: { borderTopWidth: 1, borderTopColor: colors.line1 },
     today: { backgroundColor: colors.surface1 },
-    date: {
-      width: 52,
+    dateWrap: { justifyContent: 'center' },
+    dateSquare: {
+      width: 40,
+      height: 42,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface0,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRightWidth: 1,
-      borderRightColor: colors.line1,
     },
-    content: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.md, gap: spacing.sm },
+    dateSquareToday: {
+      borderColor: colors.accent,
+      backgroundColor: colors.accentTile,
+    },
+    dateNumber: { fontSize: 16, lineHeight: 18 },
+    dateWeekday: { fontSize: 9.5, lineHeight: 12, textTransform: 'uppercase' },
+    content: { flex: 1, justifyContent: 'center', gap: spacing.xs },
     entry: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.md,
-      paddingVertical: spacing.sm,
+      paddingVertical: 2,
     },
     entryText: { flex: 1 },
     detail: { flexDirection: 'row', alignItems: 'center', gap: 6 },

@@ -10,14 +10,19 @@ import { TAB_BAR_HEIGHT } from '@/ui/layout';
 import { TabBarButton } from './TabBarButton';
 
 const tabs: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: 'Hoje', icon: 'dumbbell' },
+  { name: 'index', title: 'Treinos', icon: 'weightlifter' },
   { name: 'calendar', title: 'Calendário', icon: 'calendar' },
   { name: 'routines', title: 'Fichas', icon: 'routines' },
-  { name: 'exercises', title: 'Exercícios', icon: 'plate' },
+  { name: 'exercises', title: 'Exerc.', icon: 'dumbbell' },
   { name: 'analysis', title: 'Análises', icon: 'chart' },
+  { name: 'settings', title: 'Config.', icon: 'settings' },
 ];
 
-/** The five tabs of the app, styled after the mockups' tab bar. */
+/**
+ * The six tabs of the app (mockups 113 Option 3, 116 Option 2 & 117 Option 3), styled after the mockups'
+ * tab bar. The second tab carries the title of its screen in full, "Calendário": at 10 pt it takes about
+ * 47 dp of the 60 dp a tab has on the 360 dp screen.
+ */
 export default function TabsLayout() {
   const { bottom } = useSafeAreaInsets();
   const colors = useColors();
@@ -41,10 +46,11 @@ export default function TabsLayout() {
         },
         tabBarLabel: ({ focused, color, children }) => (
           <Text
+            numberOfLines={1}
             style={{
               color,
               fontFamily: focused ? fontFamilies.semiBold : fontFamilies.medium,
-              fontSize: 11,
+              fontSize: 10,
               marginTop: 3,
             }}
           >
@@ -59,7 +65,7 @@ export default function TabsLayout() {
           name={name}
           options={{
             title,
-            tabBarIcon: ({ color }) => <Icon name={icon} size={22} color={String(color)} />,
+            tabBarIcon: ({ color }) => <Icon name={icon} size={20} color={String(color)} />,
           }}
         />
       ))}

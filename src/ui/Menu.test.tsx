@@ -33,3 +33,14 @@ it('draws a line above an item marked as separated', async () => {
   expect(items[0]).not.toHaveStyle({ borderTopWidth: 1 });
   expect(items[1]).toHaveStyle({ borderTopWidth: 1 });
 });
+
+it('opens from three dots lying down, like the menus of the workout screens (mockup 159)', async () => {
+  await render(<Menu items={[{ label: 'Duplicar', icon: 'copy', onPress: () => {} }]} />);
+
+  expect(
+    screen.getByTestId('header-icon-more-horizontal', { includeHiddenElements: true }),
+  ).toBeOnTheScreen();
+  expect(
+    screen.queryByTestId('header-icon-more', { includeHiddenElements: true }),
+  ).not.toBeOnTheScreen();
+});

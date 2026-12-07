@@ -13,8 +13,6 @@ type Props<T extends string> = {
   selectedColor?: string;
   /** Draws the selected option on a neutral surface pill with its text in this colour (a set's kind on its card). */
   selectedTextColor?: string;
-  /** Recessed track for a control sitting inside a surface1 card, so the track stays visible. */
-  recessed?: boolean;
   /** Smaller text and padding, sized to its content: the "Comparar com" control of the numbers view. */
   compact?: boolean;
   /** Four options in one row of a 360 dp screen (the analyses tab): 2 dp each side of a label instead of 8, and the label on one line. */
@@ -42,7 +40,6 @@ export function Segmented<T extends string>({
   onChange,
   selectedColor,
   selectedTextColor,
-  recessed,
   compact,
   dense,
   low,
@@ -53,17 +50,13 @@ export function Segmented<T extends string>({
     if (!selected) return colors.textMuted;
     if (selectedColor !== undefined) return colors.background;
     if (selectedTextColor !== undefined) return selectedTextColor;
-    return colors.text;
+    return colors.accent;
   };
 
   return (
     <View
       accessibilityRole="radiogroup"
-      style={[
-        styles.container,
-        recessed && styles.recessedContainer,
-        compact && styles.compactContainer,
-      ]}
+      style={[styles.container, compact && styles.compactContainer]}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -80,7 +73,7 @@ export function Segmented<T extends string>({
               compact && styles.compactOption,
               dense && !compact && styles.denseOption,
               low && !compact && styles.lowOption,
-              selected && (recessed ? styles.recessedSelected : styles.selected),
+              selected && styles.selected,
               selected && selectedColor !== undefined && { backgroundColor: selectedColor },
             ]}
           >
@@ -161,16 +154,14 @@ const createStyles = (colors: ColorPalette) =>
       flexDirection: 'row',
       padding: 3,
       borderRadius: radius.md,
-      backgroundColor: colors.surface1,
-    },
-    recessedContainer: {
       backgroundColor: colors.surface0,
       borderWidth: 1,
       borderColor: colors.line1,
     },
     option: {
       flex: 1,
-      minHeight: 44,
+      // 48 dp, the smallest touch (validation point F: the tabs grow 4 dp).
+      minHeight: 48,
       paddingHorizontal: spacing.sm,
       borderRadius: 9,
       alignItems: 'center',
@@ -178,8 +169,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     denseOption: { paddingHorizontal: DENSE_OPTION_PADDING },
     lowOption: { minHeight: 34 },
-    selected: { backgroundColor: colors.surface3 },
-    recessedSelected: { backgroundColor: colors.surface2 },
+    selected: { backgroundColor: colors.surface2 },
     text: { textAlign: 'center' },
     textSelected: { fontFamily: fontFamilies.semiBold },
     // Mockup 30, ".v30-cmp .seg3 span": 5 × 9 padding, 11.5 pt text, no stretching.

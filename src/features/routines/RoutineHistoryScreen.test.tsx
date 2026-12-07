@@ -1,9 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import { saveRoutine, listRoutineVersions } from '@/db/repositories/routines';
 import { formatDateTime } from '@/domain/dates';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { colors } from '@/theme/tokens';
 import { routineDraft, seededDb, workSet } from '@/testing/routineFixtures';
 
 import RoutineHistoryScreen from './RoutineHistoryScreen';
@@ -72,10 +73,26 @@ describe('RoutineHistoryScreen', () => {
     expect(texts).toEqual(['Versão 2', 'atual', 'Versão 1']);
   });
 
-  it('shows the note about old workouts under the versions', async () => {
+  it('draws each version as a card and "atual" as a tinted tag (mockup 171)', async () => {
     const db = seededDb();
     await renderHistory(db, twoVersions(db));
 
+    const cards = screen.getAllByTestId('version-card');
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(card).toHaveStyle({ backgroundColor: colors.surface1, borderColor: colors.line1 });
+    }
+    expect(within(cards[0]!).getByTestId('version-current')).toHaveStyle({
+      backgroundColor: colors.accentTile,
+    });
+    expect(within(cards[1]!).queryByTestId('version-current')).not.toBeOnTheScreen();
+  });
+
+  it('shows the note about old workouts under the versions, in a recessed box', async () => {
+    const db = seededDb();
+    await renderHistory(db, twoVersions(db));
+
+    expect(screen.getByTestId('history-note')).toHaveStyle({ backgroundColor: colors.surface0 });
     expect(
       screen.getByText(
         'Os treinos antigos continuam mostrando a ficha como ela era no dia em que foram feitos.',
@@ -91,7 +108,7 @@ describe('RoutineHistoryScreen', () => {
     await fireEvent.press(screen.getByText('Versão 1'));
 
     expect(screen.getByText('Descanso entre séries')).toBeOnTheScreen();
-    expect(screen.getByText('1 min')).toBeOnTheScreen();
+    expect(screen.getByText('01:00')).toBeOnTheScreen();
     expect(screen.getByText('a cada 4 dias')).toBeOnTheScreen();
     expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('A2')).toBeOnTheScreen();
@@ -136,7 +153,7 @@ describe('RoutineHistoryScreen', () => {
 
     await fireEvent.press(screen.getByText('Versão 2'));
 
-    expect(screen.getByText('1 min 30 s')).toBeOnTheScreen();
+    expect(screen.getByText('01:30')).toBeOnTheScreen();
     expect(screen.getByText('toda seg, qua e sex')).toBeOnTheScreen();
     expect(screen.queryByText('a cada 4 dias')).not.toBeOnTheScreen();
     expect(screen.getByText('1 aquec. + 3 trab.')).toBeOnTheScreen();

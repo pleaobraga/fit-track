@@ -13,7 +13,7 @@ async function setup(overrides: Partial<Parameters<typeof RemoveSetOverlay>[0]> 
   await render(
     <RemoveSetOverlay
       anchor={anchor}
-      label="trab. 3"
+      label="Trab. 3"
       onRemove={onRemove}
       onCancel={onCancel}
       {...overrides}
@@ -22,7 +22,7 @@ async function setup(overrides: Partial<Parameters<typeof RemoveSetOverlay>[0]> 
   return { onRemove, onCancel };
 }
 
-const theX = () => screen.getByRole('button', { name: 'Remover trab. 3' });
+const theX = () => screen.getByRole('button', { name: 'Remover Trab. 3' });
 
 it('places the X at the top right corner of the measured plate', async () => {
   await setup();
@@ -34,7 +34,7 @@ it('places the X at the top right corner of the measured plate', async () => {
 it('does not offer the X until the plate is measured', async () => {
   const { onRemove, onCancel } = await setup({ anchor: null });
 
-  expect(screen.queryByRole('button', { name: 'Remover trab. 3' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Remover Trab. 3' })).not.toBeOnTheScreen();
   expect(screen.queryByTestId('remove-set-icon', { includeHiddenElements: true })).toBeNull();
   // A press where the X would be is a press on the backdrop: it cancels and removes nothing.
   await fireEvent.press(screen.getByRole('button', { name: 'Cancelar remoção' }));

@@ -16,38 +16,45 @@ import {
   Clock,
   Copy,
   Delete,
-  Disc,
+  Diff,
   Download,
   Dumbbell,
   Ellipsis,
   EllipsisVertical,
+  FileText,
   GripVertical,
   History,
   Info,
   List,
+  Lock,
   MapPin,
   Minus,
+  Palette,
   Pencil,
   Play,
   Plus,
   Repeat,
   Search,
-  Settings2,
+  Settings,
   SkipForward,
   SlidersHorizontal,
+  Smartphone,
+  Timer,
   Trash2,
   TriangleAlert,
   Undo2,
   Upload,
   X,
+  Zap,
   type LucideIcon,
 } from 'lucide-react-native';
 
 import { useColors } from '@/theme/ThemeProvider';
 
 import { PauseIcon } from './PauseIcon';
+import { WeightlifterIcon } from './WeightlifterIcon';
 
-/** The glyphs drawn by lucide; `pause` is the one that is not (see `PauseIcon`). */
+/** The glyphs drawn by lucide; `pause` and `weightlifter` are custom SVGs. */
 const icons = {
   back: ChevronLeft,
   more: EllipsisVertical,
@@ -83,13 +90,12 @@ const icons = {
   // Tab bar and top bar glyphs: the lucide shapes closest to the ones in the mockups.
   dumbbell: Dumbbell,
   routines: ClipboardList,
-  plate: Disc,
   chart: ChartColumn,
   // The analysis screens: the line chart and the list of the view switch, and the export button.
   'chart-line': ChartLine,
   list: List,
   download: Download,
-  settings: Settings2,
+  settings: Settings,
   // The workout screens: resume, stop, skip an exercise, elapsed time. (The pause icon is drawn by PauseIcon.)
   play: Play,
   stop: CircleStop,
@@ -105,9 +111,18 @@ const icons = {
   adjust: SlidersHorizontal,
   // The backspace key of the number pad.
   backspace: Delete,
+  // Settings and simulator icons (mockups 95 and 99).
+  bolt: Zap,
+  palette: Palette,
+  timer: Timer,
+  // "Incremento da carga": the plus over the minus (mockup 172, G2).
+  diff: Diff,
+  smartphone: Smartphone,
+  'file-text': FileText,
+  lock: Lock,
 } satisfies Record<string, LucideIcon>;
 
-export type IconName = keyof typeof icons | 'pause';
+export type IconName = keyof typeof icons | 'pause' | 'weightlifter';
 
 type Props = {
   name: IconName;
@@ -120,6 +135,9 @@ export function Icon({ name, size = 22, color, testID }: Props) {
   const colors = useColors();
   const resolvedColor = color ?? colors.text;
   if (name === 'pause') return <PauseIcon size={size} color={resolvedColor} testID={testID} />;
+  if (name === 'weightlifter') {
+    return <WeightlifterIcon size={size} color={resolvedColor} testID={testID} />;
+  }
   const Glyph = icons[name];
   return <Glyph size={size} color={resolvedColor} strokeWidth={1.8} testID={testID} />;
 }

@@ -64,6 +64,12 @@ export function CombinationCard({
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // One colour per letter, A to F (mockup 164, D30); a letter past F starts the list again.
+  const letterIndex = Math.max(0, letter.charCodeAt(0) - 65);
+  const tone = colors.combinations[letterIndex % colors.combinations.length];
+  const barColor = tone?.color ?? colors.accent;
+  const badgeBg = tone?.tile ?? colors.accentTile;
+
   return (
     <View
       onLayout={(event) => onLayoutY(event.nativeEvent.layout.y)}
@@ -75,9 +81,16 @@ export function CombinationCard({
           accessibilityLabel={`Combinação ${letter}, ${work} de trabalho`}
           style={styles.title}
         >
-          <AppText variant="number" style={[styles.name, tight && styles.nameTight]}>
-            {`Combinação ${letter}`}
-          </AppText>
+          <View style={styles.nameRow}>
+            <View style={[styles.badge, { backgroundColor: badgeBg }]}>
+              <AppText variant="label" color={barColor} style={styles.badgeText}>
+                {letter}
+              </AppText>
+            </View>
+            <AppText variant="number" style={[styles.name, tight && styles.nameTight]}>
+              {`Combinação ${letter}`}
+            </AppText>
+          </View>
           <View style={styles.result}>
             <AppText variant="number" style={[styles.work, tight && styles.workTight]}>
               {work}
@@ -115,7 +128,10 @@ export function CombinationCard({
       >
         <View
           testID={`combination-bar-${letter}`}
-          style={[styles.bar, { width: `${Math.min(1, Math.max(0, fraction)) * 100}%` }]}
+          style={[
+            styles.bar,
+            { width: `${Math.min(1, Math.max(0, fraction)) * 100}%`, backgroundColor: barColor },
+          ]}
         />
       </View>
       <View style={[styles.fields, tight && styles.fieldsTight]}>
@@ -169,45 +185,61 @@ const createStyles = (colors: ColorPalette) =>
     card: {
       marginTop: 10,
       paddingTop: 12,
-      paddingHorizontal: 14,
-      paddingBottom: 14,
-      borderRadius: 16,
+      paddingHorizontal: 13,
+      paddingBottom: 13,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
     cardTight: { marginTop: 8, paddingTop: 9, paddingBottom: 11 },
-    header: { flexDirection: 'row', alignItems: 'baseline' },
+    header: { flexDirection: 'row', alignItems: 'center' },
     headerRemovable: { alignItems: 'center', gap: 6 },
     title: {
       flex: 1,
       flexDirection: 'row',
       justifyContent: 'space-between',
-      alignItems: 'baseline',
+      alignItems: 'center',
       gap: 8,
     },
-    name: { fontSize: 20, lineHeight: 22, flexShrink: 1 },
-    nameTight: { fontSize: 19 },
+    nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+    badge: {
+      width: 24,
+      height: 24,
+      borderRadius: 7,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    badgeText: { fontFamily: fontFamilies.semiBold },
+    name: { fontSize: 19, lineHeight: 22, flexShrink: 1 },
+    nameTight: { fontSize: 18 },
     result: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1 },
-    work: { fontSize: 24, lineHeight: 26 },
-    workTight: { fontSize: 22 },
+    work: { fontSize: 22, lineHeight: 26 },
+    workTight: { fontSize: 20 },
     workUnit: { marginLeft: 4 },
     remove: {
       width: 28,
       height: 28,
       borderRadius: 9,
-      backgroundColor: colors.surface2,
+      backgroundColor: colors.surface0,
+      borderWidth: 1,
+      borderColor: colors.line1,
       alignItems: 'center',
       justifyContent: 'center',
     },
     removeTight: { width: 24, height: 24, borderRadius: radius.sm },
     pressed: { opacity: 0.8 },
     source: { marginTop: 3 },
-    // The border is the baseline the bar grows from (mockup 15, ".simbar").
-    track: { marginTop: 8, borderLeftWidth: 1, borderLeftColor: colors.line2 },
+    track: {
+      marginTop: 8,
+      height: 6,
+      borderRadius: radius.full,
+      backgroundColor: colors.surface0,
+      overflow: 'hidden',
+    },
     bar: {
-      height: 8,
-      borderTopRightRadius: 4,
-      borderBottomRightRadius: 4,
-      backgroundColor: colors.accent,
+      height: '100%',
+      borderRadius: radius.full,
     },
     fields: { flexDirection: 'row', gap: 8, marginTop: 10 },
     fieldsTight: { marginTop: 8 },
@@ -216,9 +248,9 @@ const createStyles = (colors: ColorPalette) =>
       paddingVertical: 5,
       paddingHorizontal: 9,
       borderWidth: 1,
-      borderColor: colors.surface3,
+      borderColor: colors.line1,
       borderRadius: 10,
-      backgroundColor: colors.background,
+      backgroundColor: colors.surface0,
     },
     fieldTight: { paddingVertical: 3 },
     // The open field has a 2 dp border: the padding gives one back, so the box does not grow.

@@ -35,6 +35,7 @@ const exercise: WorkoutExercise = {
 };
 
 const column = (setId: string) => within(screen.getByTestId(`plate-bar-we1-item-${setId}`));
+const expandLoads = () => fireEvent.press(screen.getByRole('button', { name: 'Cargas' }));
 
 function timedSet(id: string, seconds: number | null): WorkoutSet {
   return {
@@ -46,6 +47,57 @@ function timedSet(id: string, seconds: number | null): WorkoutSet {
   };
 }
 
+describe('WorkoutExerciseBlock: done check and rail (D9, mockup 148)', () => {
+  const allDone: WorkoutExercise = {
+    ...exercise,
+    sets: [set('s1', 'warmup', [30_000, 10]), set('s2', 'work', [50_000, 8])],
+  };
+
+  it('puts no check before the name, even with every set done (removed on 07/12/2026)', async () => {
+    await render(
+      <WorkoutExerciseBlock exercise={allDone} highlighted={false} onPress={jest.fn()} />,
+    );
+    expect(screen.queryByTestId('exercise-done-check')).toBeNull();
+    expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
+  });
+
+  it('draws a 3 dp accent rail on the exercise of the turn only', async () => {
+    const { rerender } = await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted onPress={jest.fn()} />,
+    );
+    expect(screen.getByTestId('exercise-rail')).toHaveStyle({
+      width: 3,
+      backgroundColor: colors.accent,
+    });
+    await rerender(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    expect(screen.queryByTestId('exercise-rail')).toBeNull();
+  });
+});
+
+describe('WorkoutExerciseBlock: a lower card (mockup 186 · option 2)', () => {
+  it('has 8 dp above, 6 dp between the rows and 11 dp below, room for the 48 dp touch of "Cargas"', async () => {
+    await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    expect(screen.getByTestId('workout-exercise-Remada curvada com barra')).toHaveStyle({
+      paddingTop: 8,
+      paddingBottom: 11,
+    });
+    expect(screen.getByTestId('exercise-summary-row')).toHaveStyle({ marginTop: 6 });
+  });
+
+  it('draws "Cargas" 26 dp tall, its touch still reaching 48 dp', async () => {
+    await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    const cargas = screen.getByRole('button', { name: 'Cargas' });
+    expect(cargas).toHaveStyle({ minHeight: 26, paddingVertical: 0 });
+    expect(cargas.props.hitSlop).toBe(11);
+  });
+});
+
 describe('WorkoutExerciseBlock', () => {
   it('shows the timed exercise in the summary block with "carga tempo"', async () => {
     const plank: WorkoutExercise = {
@@ -56,25 +108,29 @@ describe('WorkoutExerciseBlock', () => {
       sets: [timedSet('p1', 50), timedSet('p2', 70), timedSet('p3', null)],
     };
     await render(<WorkoutExerciseBlock exercise={plank} highlighted={false} onPress={jest.fn()} />);
+    await expandLoads();
 
     const plankColumn = (setId: string) =>
       within(screen.getByTestId(`plate-bar-we2-item-${setId}`));
-    expect(plankColumn('p1').getByText('carga')).toBeOnTheScreen();
-    expect(plankColumn('p1').getByText('tempo')).toBeOnTheScreen();
+    // One table (mockup 183): the row names once, on the left; a set a column.
+    expect(screen.getByText('carga')).toBeOnTheScreen();
+    expect(screen.getByText('tempo')).toBeOnTheScreen();
     expect(plankColumn('p1').getByText('0:50')).toBeOnTheScreen();
     expect(plankColumn('p2').getByText('1:10')).toBeOnTheScreen();
-    expect(plankColumn('p3').getByText('tempo')).toBeOnTheScreen();
+    expect(plankColumn('p3').getAllByText('–')).toHaveLength(2);
     expect(screen.queryByText('reps')).toBeNull();
   });
 
-  it('keeps sets of both measures in one exercise, each with its own header', async () => {
+  it('keeps sets of both measures in one exercise: "reps" on the left, the time as a clock', async () => {
     const mixed: WorkoutExercise = {
       ...exercise,
       sets: [set('s1', 'work', [30_000, 10]), timedSet('s2', 45)],
     };
     await render(<WorkoutExerciseBlock exercise={mixed} highlighted={false} onPress={jest.fn()} />);
-    expect(column('s1').getByText('reps')).toBeOnTheScreen();
-    expect(column('s2').getByText('tempo')).toBeOnTheScreen();
+    await expandLoads();
+    expect(screen.getByText('reps')).toBeOnTheScreen();
+    expect(screen.queryByText('tempo')).toBeNull();
+    expect(column('s1').getByText('10')).toBeOnTheScreen();
     expect(column('s2').getByText('0:45')).toBeOnTheScreen();
   });
 
@@ -83,18 +139,23 @@ describe('WorkoutExerciseBlock', () => {
     await render(
       <WorkoutExerciseBlock exercise={exercise} highlighted currentSetId="s2" onPress={onPress} />,
     );
+    expect(screen.queryByTestId('plate-bar-we1')).toBeNull();
+    await expandLoads();
 
-    // The set of the turn is marked and dashed; the done one has its values; a later pending set
-    // keeps empty cells in the plain small table.
+    // The set of the turn is marked; the done one has its values; the sets still to do have dashes
+    // (mockup 183). Each set has its name under its dumbbell.
     expect(screen.getByTestId('plate-bar-we1-item-s2')).toBeSelected();
     expect(screen.getByTestId('plate-bar-we1-item-s3')).not.toBeSelected();
     expect(column('s2').getAllByText('–')).toHaveLength(2);
-    expect(column('s3').queryByText('–')).toBeNull();
+    expect(column('s3').getAllByText('–')).toHaveLength(2);
     expect(column('s1').getByText('30')).toBeOnTheScreen();
     expect(column('s1').getByText('10')).toBeOnTheScreen();
-    // The plain table: carga | reps, with no comparison with the last time.
-    expect(screen.getAllByText('carga')).toHaveLength(3);
-    expect(screen.getAllByText('reps')).toHaveLength(3);
+    expect(column('s1').getByText('Aquec. 1')).toBeOnTheScreen();
+    expect(column('s2').getByText('Trab. 1')).toBeOnTheScreen();
+    expect(column('s3').getByText('Trab. 2')).toBeOnTheScreen();
+    // One table: carga | reps once, on the left, with no comparison with the last time.
+    expect(screen.getAllByText('carga')).toHaveLength(1);
+    expect(screen.getAllByText('reps')).toHaveLength(1);
 
     await fireEvent.press(screen.getByText('Remada curvada com barra'));
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -110,6 +171,7 @@ describe('WorkoutExerciseBlock', () => {
       <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
     );
     expect(screen.getByText('Remada curvada com barra')).toHaveStyle({ color: colors.text });
+    await expandLoads();
     // Without a current set, no plate is marked.
     expect(screen.getByTestId('plate-bar-we1-item-s2')).not.toBeSelected();
   });
@@ -124,30 +186,25 @@ describe('WorkoutExerciseBlock', () => {
     );
 
     expect(screen.getByText('Costas')).toBeOnTheScreen();
-    expect(
-      screen.getByText(/^trocado, era Leg press 45°\. 3 séries: 1 aquec\. \+ 2 trab\.$/),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('trocado, era Leg press 45°.')).toBeOnTheScreen();
+    // The set count sits beside the dumbbells (mockup 143, D5).
+    expect(screen.getByText('1 aquec. + 2 trab.')).toBeOnTheScreen();
   });
 
   it('leaves the set count out when asked, and still says where a swapped exercise came from', async () => {
     const { rerender } = await render(
-      <WorkoutExerciseBlock
-        exercise={exercise}
-        highlighted={false}
-        showSetCount={false}
-        onPress={jest.fn()}
-      />,
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
     );
 
     expect(screen.queryByText(/séries/)).toBeNull();
-    // The plates and the table are still there.
+    // Collapsed by default, expanding reveals the plates and table (mockup 82).
+    await expandLoads();
     expect(screen.getByTestId('plate-bar-we1-item-s1')).toBeOnTheScreen();
 
     await rerender(
       <WorkoutExerciseBlock
         exercise={{ ...exercise, originalExerciseName: 'Leg press 45°' }}
         highlighted={false}
-        showSetCount={false}
         onPress={jest.fn()}
       />,
     );
@@ -238,6 +295,7 @@ describe('WorkoutExerciseBlock', () => {
       ],
     };
     await render(<WorkoutExerciseBlock exercise={mixed} highlighted={false} onPress={jest.fn()} />);
+    await expandLoads();
 
     expect(column('s1').getByText('40')).toBeOnTheScreen();
     expect(column('s1').queryByText('20')).not.toBeOnTheScreen();

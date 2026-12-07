@@ -4,6 +4,7 @@ import { useColors } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
+import { slopTo48 } from '@/ui/touch';
 
 type Props = {
   label: string;
@@ -36,6 +37,8 @@ export function OutlinedAction({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
+      // Drawn 44 dp high; the touch reaches 48 dp (validation point F).
+      hitSlop={slopTo48(44)}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,

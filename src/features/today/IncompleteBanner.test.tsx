@@ -12,6 +12,7 @@ function item(id: string, startedAt: Date): WorkoutListItem {
   return {
     id,
     title: 'Ficha B, variação B1',
+    titleParts: { name: 'Ficha B', variation: 'B1' },
     shortTitle: 'Ficha B1',
     status: 'incomplete',
     date,
@@ -69,6 +70,11 @@ describe('IncompleteBanner', () => {
     await fireEvent.press(screen.getByRole('button', { name: '1 treino não concluído, de sexta' }));
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('is 48 dp high, as mockup 122 draws it (validation point F)', async () => {
+    await render(<IncompleteBanner items={[friday]} today={monday} onPress={jest.fn()} />);
+    expect(screen.getByRole('button')).toHaveStyle({ minHeight: 48 });
   });
 
   it('shows nothing without unfinished workouts', async () => {

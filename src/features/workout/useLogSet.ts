@@ -20,7 +20,12 @@ import {
   MIN_SET_SECONDS,
   type Measure,
 } from '@/domain/measure';
-import { lastTimeLine, type LastTimeLead, type LastTimeLine } from '@/domain/workouts/lastTimeLine';
+import {
+  lastTimeLine,
+  type LastTimeLead,
+  type LastTimeLine,
+  type ValueDiff,
+} from '@/domain/workouts/lastTimeLine';
 import {
   lastTimeIn,
   lastTimeValues,
@@ -34,7 +39,6 @@ import { isDone } from '@/domain/workouts/progress';
 import {
   buildSlots,
   initialSelection,
-  selectKind,
   selectNewAtEnd,
   selectSet,
   selectionKind,
@@ -88,6 +92,8 @@ export type LogSet = {
   prefillSeconds: number | null; // what "digitar o tempo" opens with: the last time's, else the planned
   stopwatch: { running: boolean; elapsedSeconds: number };
   lastTime: LastTimeLine; // the values on the card now (edits included) against the equivalent set last time
+  /** How `value`, typed for `field` on the edit screen, would differ from the same one last time. */
+  diffWith: (field: ValueDiff['field'], value: number | null) => ValueDiff | null;
   canConfirm: boolean;
   timedStep: TimedStep; // measure 'time' and no time marked: 'running' with the stopwatch on, else 'start'; otherwise 'fields'
   canRemove: boolean; // the exercise has more than one set
@@ -313,15 +319,25 @@ export function useLogSet(workoutId: string, position: number): LogSet {
 
   const selection = usableSelection(sets, view.selection, view.preferKind);
   const selectionKey = selectionKeyOf(selection);
-  const slots = buildSlots(sets, selection);
-  const current = slots.find((slot) => slot.current);
   const selectedSet =
     selection.type === 'set' ? (sets.find((set) => set.id === selection.setId) ?? null) : null;
   const mode: LogSet['mode'] = selectedSet !== null && isDone(selectedSet) ? 'correct' : 'record';
   const edits = view.edits?.selectionKey === selectionKey ? view.edits : null;
 
   const storedKind = selectionKind(sets, selection);
-  const kind = mode === 'correct' ? (edits?.kind ?? storedKind) : storedKind;
+  const kind = edits?.kind ?? storedKind;
+  // Switching between warm-up and work updates the currently selected set in place (never jumps
+  // to another set), so the plate bar previews the new kind and ordinals immediately.
+  const effectiveSets =
+    edits?.kind !== undefined && selection.type === 'set'
+      ? sets.map((set) => (set.id === selection.setId ? { ...set, kind } : set))
+      : sets;
+  const effectiveSelection: Selection =
+    edits?.kind !== undefined && selection.type === 'tentative'
+      ? { ...selection, kind }
+      : selection;
+  const slots = buildSlots(effectiveSets, effectiveSelection);
+  const current = slots.find((slot) => slot.current);
   const ordinal = current?.ordinal ?? 1;
 
   // The measure the set is stored with, or the exercise's for a set not stored yet; the one chosen
@@ -339,15 +355,22 @@ export function useLogSet(workoutId: string, position: number): LogSet {
 
   // A set to do starts from what the plan and the last time say; a done one from what is stored.
   // The numbers are written in the type of the card; the planned load is a number nobody converts,
-  // and means the type of the card.
+  // and means the type of the card. When a pending set's kind is switched in place, fall back to
+  // the first pending planned set of that kind if history and today have nothing to prefill.
+  const plannedSource =
+    selection.type === 'set'
+      ? kind === storedKind
+        ? selectedSet
+        : (sets.find((set) => set.kind === kind && !isDone(set)) ?? null)
+      : null;
   const prefillInput: PrefillInput = {
     sets: setsIn(sets, loadType),
-    kind: storedKind,
+    kind,
     ordinal,
     planned: {
-      loadGrams: selectedSet?.plannedLoadGrams ?? null,
-      reps: selectedSet?.plannedReps ?? null,
-      seconds: selectedSet?.plannedSeconds ?? null,
+      loadGrams: plannedSource?.plannedLoadGrams ?? null,
+      reps: plannedSource?.plannedReps ?? null,
+      seconds: plannedSource?.plannedSeconds ?? null,
     },
     lastSameVariation: lastTimeIn(lastRead.sameVariation, loadType),
     lastAnywhere: lastTimeIn(lastRead.anywhere, loadType),
@@ -534,6 +557,12 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         stopwatchStartedAt === null ? 0 : elapsedSeconds(stopwatchStartedAt, readClock()),
     },
     lastTime: lastTimeFor(loadGrams, reps, seconds),
+    diffWith: (field, value) =>
+      lastTimeFor(
+        field === 'load' ? value : loadGrams,
+        field === 'reps' ? value : reps,
+        field === 'seconds' ? value : seconds,
+      ).diffs.find((diff) => diff.field === field) ?? null,
     canConfirm,
     timedStep,
     canRemove,
@@ -555,11 +584,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       choose(selectSet(slot.setId));
     },
     setKind: (next) => {
-      if (mode === 'correct') {
-        edit({ kind: next === selectedSet?.kind ? undefined : next });
-      } else {
-        choose(selectKind(sets, selection, next));
-      }
+      if (next === kind) return;
+      edit({ kind: next === storedKind ? undefined : next });
     },
     setLoadType: (next) => {
       if (next === loadType) return;

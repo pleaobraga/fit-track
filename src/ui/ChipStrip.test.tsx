@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { ChipStrip } from './ChipStrip';
@@ -30,4 +31,13 @@ it('scrolls sideways with the bar hidden', async () => {
   expect(strip.props.horizontal).toBe(true);
   expect(strip.props.showsHorizontalScrollIndicator).toBe(false);
   expect(strip.props.keyboardShouldPersistTaps).toBe('handled');
+});
+
+it('is 48 dp high around its 32 dp chips, whose touch reaches 48 dp (validation point F)', async () => {
+  await render(<ChipStrip testID="strip" choices={choices} value="a" onChange={() => {}} />);
+  const strip = screen.getByTestId('strip');
+  expect(StyleSheet.flatten(strip.props.contentContainerStyle)).toMatchObject({
+    paddingVertical: 8,
+  });
+  expect(screen.getAllByRole('button')[0]?.props.hitSlop).toEqual({ top: 8, bottom: 8 });
 });

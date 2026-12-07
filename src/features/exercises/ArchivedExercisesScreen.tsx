@@ -3,18 +3,25 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { unarchiveExercise, type ExerciseListItem } from '@/db/repositories/exercises';
+import { formatDayMonth, parseIsoDate } from '@/domain/dates';
 import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
-import { spacing, type ColorPalette } from '@/theme/tokens';
+import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Button } from '@/ui/Button';
+import { ArchivedFoot } from '@/ui/ArchivedFoot';
+import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
+import { describeArchivedOn } from '../routines/archivedText';
 import { useExercises } from './useExercises';
 
+/**
+ * The archived exercises (mockup 176): each one in the card of the Exercícios list, with the
+ * recessed foot of the archived routines (archive day and "Reativar").
+ */
 export default function ArchivedExercisesScreen() {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -39,14 +46,27 @@ export default function ArchivedExercisesScreen() {
         keyExtractor={(item) => item.id}
         initialNumToRender={20}
         renderItem={({ item }) => (
-          <View testID={`archived-row-${item.id}`} style={styles.row}>
-            <View style={styles.text}>
-              <AppText variant="heading" style={styles.name}>
-                {item.name}
-              </AppText>
-              <Tag label={item.group.name} />
+          <View testID={`archived-row-${item.id}`} style={styles.card}>
+            <View style={styles.body}>
+              <View style={styles.top}>
+                <AppText variant="heading" style={styles.name}>
+                  {item.name}
+                </AppText>
+                <Tag label={item.group.name} />
+              </View>
+              {item.lastDoneOn ? (
+                <View style={styles.meta}>
+                  <Icon name="calendar" size={13} color={colors.textMuted} />
+                  <AppText variant="caption" color={colors.textMuted}>
+                    {`última vez em ${formatDayMonth(parseIsoDate(item.lastDoneOn).getTime())}`}
+                  </AppText>
+                </View>
+              ) : null}
             </View>
-            <Button label="Reativar" variant="outline" onPress={() => restore(item)} />
+            <ArchivedFoot
+              label={describeArchivedOn(item.archivedAt ?? 0, 'masculine')}
+              onRestore={() => restore(item)}
+            />
           </View>
         )}
         ListEmptyComponent={
@@ -61,21 +81,29 @@ export default function ArchivedExercisesScreen() {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
+    // The card of the Exercícios list (ExerciseRow, mockup 93).
+    card: {
+      marginBottom: spacing.sm,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
     },
-    text: {
-      flex: 1,
+    body: {
+      minHeight: 48,
+      justifyContent: 'center',
+      gap: 6,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 11,
+    },
+    top: {
       flexDirection: 'row',
-      flexWrap: 'wrap',
       alignItems: 'center',
+      justifyContent: 'space-between',
       gap: spacing.sm,
     },
-    name: { flexShrink: 1 },
+    name: { flex: 1, fontSize: 16 },
+    meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
   });

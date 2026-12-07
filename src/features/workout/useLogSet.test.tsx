@@ -150,10 +150,10 @@ describe('useLogSet', () => {
     expect(result.current.loadGrams).toBe(20_000);
     expect(result.current.reps).toBe(12);
     expect(result.current.items.map((item) => item.label)).toEqual([
-      'aquec. 1',
-      'trab. 1',
-      'trab. 2',
-      'trab. 3',
+      'Aquec. 1',
+      'Trab. 1',
+      'Trab. 2',
+      'Trab. 3',
       'série',
     ]);
   });
@@ -477,9 +477,9 @@ describe('useLogSet', () => {
     await act(async () => notifyWorkoutsChanged());
 
     expect(result.current.items.map((item) => item.label)).toEqual([
-      'aquec. 1',
-      'trab. 1',
-      'trab. 2',
+      'Aquec. 1',
+      'Trab. 1',
+      'Trab. 2',
       'série',
     ]);
     expect(result.current.kind).toBe('warmup');
@@ -557,9 +557,9 @@ describe('useLogSet', () => {
     expect(setsOf(db, workoutId)).toHaveLength(3);
     expect(result.current.mode).toBe('record');
     expect(result.current.items.map((item) => item.label)).toEqual([
-      'aquec. 1',
-      'trab. 1',
-      'trab. 2',
+      'Aquec. 1',
+      'Trab. 1',
+      'Trab. 2',
       'série',
     ]);
   });

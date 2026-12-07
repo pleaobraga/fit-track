@@ -126,3 +126,19 @@ describe('Icon: pause', () => {
     expect(JSON.stringify(toJSON())).not.toContain('lucide-pause');
   });
 });
+
+describe('Icon: weightlifter & settings', () => {
+  it('draws "weightlifter" as the custom barbell bust SVG (mockup 116 Option 2)', async () => {
+    await render(<Icon name="weightlifter" size={20} color="#38BDF8" />);
+    const svg = screen.getByTestId('weightlifter-icon');
+    expect(svg.props.width).toBe(20);
+    expect(svg.props.height).toBe(20);
+  });
+
+  it('draws "settings" as the classic lucide gear', async () => {
+    const { toJSON } = await render(<Icon name="settings" />);
+    const svg = toJSON();
+    if (svg === null || Array.isArray(svg)) throw new Error('expected a single svg');
+    expect(svg.props.className).toBe('lucide lucide-settings');
+  });
+});

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useColors } from '@/theme/ThemeProvider';
-import { colors, type ColorPalette } from '@/theme/tokens';
+import type { ColorPalette } from '@/theme/tokens';
 
 /** Width and height of a triangle: wide enough to read as an arrow next to 13-point text. */
 const TRIANGLE_WIDTH = 9;
@@ -11,9 +11,6 @@ const TRIANGLE_HEIGHT = 8;
 export function diffColor(direction: 'up' | 'down', palette: ColorPalette): string {
   return direction === 'up' ? palette.up : palette.danger;
 }
-
-/** The colour of a value that went up (the app's only green) or down. */
-export const DIFF_COLOR = { up: colors.up, down: colors.danger } as const;
 
 /** A filled triangle drawn with borders: no font glyph, so it looks the same on every phone. */
 export function DiffTriangle({ direction }: { direction: 'up' | 'down' }) {

@@ -162,12 +162,12 @@ export default function ExerciseEvolutionScreen() {
     </View>
   );
 
-  // The two lists are the same list: the same props, the same gap, the same window.
+  // The two lists are the same list: the same props, the same window. The cards under the charts
+  // leave a gap between them; the rows of the numbers table touch (mockup 162).
   const listProps = {
     testID: 'evolution-list',
     style: styles.list,
     contentContainerStyle: styles.listContent,
-    ItemSeparatorComponent: RowGap,
     initialNumToRender: INITIAL_ROWS,
   };
 
@@ -196,8 +196,13 @@ export default function ExerciseEvolutionScreen() {
           showsVerticalScrollIndicator={false}
           data={numberBlocks}
           keyExtractor={(row) => row.workoutId}
-          renderItem={({ item }) => (
-            <NumberBlock row={item} headers={NUMBER_HEADERS[measure]} columns={columns} />
+          renderItem={({ item, index }) => (
+            <NumberBlock
+              row={item}
+              headers={NUMBER_HEADERS[measure]}
+              columns={columns}
+              last={index === numberBlocks.length - 1}
+            />
           )}
           ListHeaderComponent={header}
         />
@@ -205,6 +210,7 @@ export default function ExerciseEvolutionScreen() {
         <FlatList<WorkoutRowData>
           key="charts"
           {...listProps}
+          ItemSeparatorComponent={RowGap}
           showsVerticalScrollIndicator={false}
           data={rows}
           keyExtractor={(row) => row.point.workoutId}

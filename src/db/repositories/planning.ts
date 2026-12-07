@@ -7,7 +7,12 @@ import type { DoneFact, PlanInput, PlannedDay, PlanRoutine } from '@/domain/plan
 import { variationLabel } from '@/domain/routines/recurrence';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { estimateSeconds } from '@/domain/workouts/estimate';
-import { workoutTitle } from '@/domain/workouts/titles';
+import {
+  workoutTitle,
+  workoutTitleParts,
+  type TitleParts,
+  type TitleSource,
+} from '@/domain/workouts/titles';
 import type { WorkoutStatus } from '@/domain/workouts/types';
 
 import { newId } from '../ids';
@@ -23,6 +28,8 @@ export type PlannedEntry = {
   routineId: string;
   variationIndex: number;
   title: string; // "Ficha A, variação A2"
+  /** The same title as the name and the variation tag, for the screens that draw the tag. */
+  titleParts: TitleParts;
   letter: string;
   groups: string[];
   exerciseCount: number;
@@ -33,6 +40,7 @@ export type WorkoutEntry = {
   kind: 'workout';
   workoutId: string;
   title: string;
+  titleParts: TitleParts;
   letter: string;
   status: WorkoutStatus;
   timesKnown: boolean;
@@ -44,7 +52,13 @@ export type WorkoutEntry = {
   placeName: string | null;
 };
 
-export type AbsenceEntry = { kind: 'absence'; routineId: string; title: string; letter: string };
+export type AbsenceEntry = {
+  kind: 'absence';
+  routineId: string;
+  title: string;
+  titleParts: TitleParts;
+  letter: string;
+};
 
 export type DayEntry = PlannedEntry | WorkoutEntry | AbsenceEntry;
 
@@ -221,9 +235,9 @@ function unique(values: string[]): string[] {
   return [...new Set(values)];
 }
 
-function titleOf(draft: RoutineDraft, variationIndex: number): string {
+function titleSourceOf(draft: RoutineDraft, variationIndex: number): TitleSource {
   const variationCount = draft.variations.length;
-  return workoutTitle({
+  return {
     routineName: draft.name,
     variationIndex,
     variationLabel: variationLabel(
@@ -233,7 +247,7 @@ function titleOf(draft: RoutineDraft, variationIndex: number): string {
       draft.variations[variationIndex]?.name ?? null,
     ),
     variationCount,
-  });
+  };
 }
 
 function entryBuilder(
@@ -260,7 +274,8 @@ function entryBuilder(
         kind: 'planned',
         routineId,
         variationIndex,
-        title: titleOf(draft, variationIndex),
+        title: workoutTitle(titleSourceOf(draft, variationIndex)),
+        titleParts: workoutTitleParts(titleSourceOf(draft, variationIndex)),
         letter: routineLetter(draft.name),
         groups: unique(variation.exercises.map((item) => item.groupName)),
         exerciseCount: variation.exercises.length,
@@ -283,7 +298,8 @@ function entryBuilder(
       return {
         kind: 'absence',
         routineId,
-        title: titleOf(draft, variationIndex),
+        title: workoutTitle(titleSourceOf(draft, variationIndex)),
+        titleParts: workoutTitleParts(titleSourceOf(draft, variationIndex)),
         letter: routineLetter(draft.name),
       };
     },
@@ -323,6 +339,7 @@ export function getCalendarDays(db: Db, from: string, to: string, today: string)
       kind: 'workout',
       workoutId: row.id,
       title: workoutTitle(row),
+      titleParts: workoutTitleParts(row),
       letter: routineLetter(row.routineName),
       status: row.status,
       timesKnown: row.timesKnown,

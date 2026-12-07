@@ -150,9 +150,9 @@ describe('ExercisePickerScreen', () => {
     expect(screen.getByTestId('picker-list')).toHaveProp('keyboardDismissMode', 'on-drag');
   });
 
-  it('focuses the search field on open', async () => {
+  it('opens with the keyboard closed: the search waits for a tap (point 9 of the full test)', async () => {
     await openPicker(seededDb());
-    expect(screen.getByPlaceholderText('Buscar exercício')).toHaveProp('autoFocus', true);
+    expect(screen.getByPlaceholderText('Buscar exercício')).not.toHaveProp('autoFocus', true);
   });
 
   it('does not list archived exercises', async () => {
@@ -234,6 +234,19 @@ describe('ExercisePickerScreen', () => {
     await fireEvent.press(row(find(db, 'Remada cavalinho').id));
 
     expect(screen.getByText('Adicionar 1 exercício')).toBeOnTheScreen();
+  });
+
+  it('counts the checked ones as "N selec." in a tinted pill with no border (mockup 155 · Option 2)', async () => {
+    const db = seededDb();
+    await openPicker(db);
+    expect(screen.queryByText(/selec\./)).not.toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByPlaceholderText('Buscar exercício'), 'remada');
+    await fireEvent.press(row(find(db, 'Remada cavalinho').id));
+    await fireEvent.press(row(find(db, 'Remada baixa na polia').id));
+
+    expect(screen.getByText('2 selec.')).toHaveStyle({ color: colors.accent });
+    const pill = screen.getByTestId('picker-count');
+    expect(pill).toHaveStyle({ backgroundColor: colors.accentTile, borderWidth: 0 });
   });
 
   it('keeps what was checked when the search changes', async () => {

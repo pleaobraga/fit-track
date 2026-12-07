@@ -15,7 +15,8 @@ type Props = {
   onConfirm: () => void;
 };
 
-const KEY_HEIGHT = 46;
+/** 48 dp, the smallest touch (validation point F: the keys grow 2 dp). */
+const KEY_HEIGHT = 48;
 const GAP = 6;
 const DIGIT_ROWS: PadKey[][] = [
   ['1', '2', '3'],
@@ -118,6 +119,8 @@ const createStyles = (colors: ColorPalette) =>
       flexDirection: 'row',
       gap: GAP,
       backgroundColor: colors.surface0,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
       paddingHorizontal: spacing.sm,
       paddingTop: 10,
       paddingBottom: spacing.lg,
@@ -128,8 +131,10 @@ const createStyles = (colors: ColorPalette) =>
     side: { flex: 1, gap: GAP },
     key: {
       height: KEY_HEIGHT,
-      borderRadius: radius.sm,
-      backgroundColor: colors.surface2,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
       alignItems: 'center',
       justifyContent: 'center',
     },

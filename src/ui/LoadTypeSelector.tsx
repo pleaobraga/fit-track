@@ -9,13 +9,15 @@ import { Icon } from './Icon';
 
 /** The selector is under the touch size: this much more is touchable on every side. */
 const HIT_SLOP = 8;
+/** The compact one is 29 dp high: 10 dp each side take its touch past 48 dp (validation point F). */
+const COMPACT_HIT_SLOP = 10;
 
 type Props = {
   /** What it says: "peso total" or "cada lado", in the words of the screen. */
   text: string;
   accessibilityLabel: string;
   onPress: () => void;
-  /** The smaller one that sits in a column title (caption type, tighter insets). */
+  /** The smaller one that sits in a column title (caption type on one line; mockup 139). */
   compact?: boolean;
 };
 
@@ -33,7 +35,7 @@ export function LoadTypeSelector({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      hitSlop={HIT_SLOP}
+      hitSlop={compact ? COMPACT_HIT_SLOP : HIT_SLOP}
       style={({ pressed }) => [
         styles.selector,
         compact && styles.selectorCompact,
@@ -67,6 +69,6 @@ const createStyles = (colors: ColorPalette) =>
       borderColor: colors.line3,
       borderRadius: radius.sm,
     },
-    selectorCompact: { paddingVertical: 2, paddingLeft: 6, paddingRight: 2 },
+    selectorCompact: { paddingVertical: 5, paddingLeft: 8, paddingRight: 3 },
     pressed: { backgroundColor: colors.surface2 },
   });

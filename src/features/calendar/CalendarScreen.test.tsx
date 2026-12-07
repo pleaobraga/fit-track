@@ -15,6 +15,7 @@ import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtu
 import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 
+import { ACTION_CHANGE_GUARD_MS } from '../workout/useFootGuard';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import CalendarScreen from './CalendarScreen';
 
@@ -95,7 +96,8 @@ describe('CalendarScreen', () => {
   it('opens on the week of today, Monday to Sunday, with its title', async () => {
     await renderWithProviders(<CalendarScreen />, { db: seededDb() });
 
-    expect(screen.getByText('Calendário')).toBeOnTheScreen();
+    // At the height of the titles of the other tabs: 16 dp from the top (mockup 160, D22).
+    expect(screen.getByText('Calendário')).toHaveStyle({ paddingTop: 16 });
     expect(screen.getByText('30 de nov. a 6 de dez.')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Dia' })).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Mês' })).toBeOnTheScreen();
@@ -137,14 +139,19 @@ describe('CalendarScreen', () => {
     if (planned?.kind !== 'planned') throw new Error('Expected a planned day today');
     await renderWithProviders(<CalendarScreen />, { db });
 
-    expect(within(row('2026-11-30')).getByText(planned.title)).toBeOnTheScreen();
+    const plannedParts = planned.titleParts;
+    expect(within(row('2026-11-30')).getByText(plannedParts.name)).toBeOnTheScreen();
+    if (plannedParts.variation !== null) {
+      expect(within(row('2026-11-30')).getByText(plannedParts.variation)).toBeOnTheScreen();
+    }
     expect(
-      within(row('2026-11-30')).getByText(`cerca de ${formatMinutes(planned.estimatedSeconds)}`),
+      within(row('2026-11-30')).getByText(formatMinutes(planned.estimatedSeconds)),
     ).toBeOnTheScreen();
     expect(within(row('2026-11-30')).getByTestId('day-mark-planned')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Semana anterior' }));
-    expect(within(row('2026-11-24')).getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(within(row('2026-11-24')).getByText('Ficha A')).toBeOnTheScreen();
+    expect(within(row('2026-11-24')).getByText('A1')).toBeOnTheScreen();
     expect(within(row('2026-11-24')).getByText('12 min')).toBeOnTheScreen();
     expect(within(row('2026-11-24')).getByTestId('day-mark-done')).toHaveTextContent('A');
     expect(within(row('2026-11-25')).getByText('não concluído, 1 min')).toBeOnTheScreen();
@@ -177,7 +184,8 @@ describe('CalendarScreen', () => {
     await renderWithProviders(<CalendarScreen />, { db });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Semana anterior' }));
-    expect(within(row('2026-11-24')).getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(within(row('2026-11-24')).getByText('Ficha A')).toBeOnTheScreen();
+    expect(within(row('2026-11-24')).getByText('A1')).toBeOnTheScreen();
     expect(within(row('2026-11-24')).getByText('Ficha C')).toBeOnTheScreen();
     expect(within(row('2026-11-24')).getByTestId('day-mark-done')).toHaveTextContent('A');
     expect(within(row('2026-11-24')).getByTestId('day-mark-incomplete')).toHaveTextContent('C');
@@ -191,6 +199,36 @@ describe('CalendarScreen', () => {
     expect(screen.getByRole('radio', { name: 'Dia', checked: true })).toBeOnTheScreen();
     expect(screen.getByText('sexta, 4 de dezembro')).toBeOnTheScreen();
     expect(screen.queryByTestId('week-day-2026-12-04')).not.toBeOnTheScreen();
+  });
+
+  it('registers an absence of today from "Não fui hoje" on the day view, like the Treinos tab (mockup 191)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderWithProviders(<CalendarScreen />, { db });
+    await fireEvent.press(row('2026-11-30'));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+
+    expect(
+      planning.getCalendarDays(db, '2026-11-30', '2026-11-30', '2026-11-30')[0]?.entries,
+    ).toMatchObject([{ kind: 'absence', routineId }]);
+    expect(within(screen.getByTestId('toast')).getByText('Falta registrada')).toBeOnTheScreen();
+    expect(screen.queryByTestId('planned-card')).not.toBeOnTheScreen();
+    const card = within(screen.getByTestId('absence-card'));
+    expect(card.getByText('Não fui hoje')).toBeOnTheScreen();
+
+    // The card took the place of the one under the finger: a second tap of a double tap does not
+    // undo the absence; a later tap does.
+    jest.setSystemTime(monday + 100);
+    await fireEvent.press(card.getByRole('button', { name: 'Desfazer falta' }));
+    expect(screen.getByTestId('absence-card')).toBeOnTheScreen();
+
+    jest.setSystemTime(monday + 100 + ACTION_CHANGE_GUARD_MS);
+    await fireEvent.press(
+      within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer falta' }),
+    );
+    expect(screen.queryByTestId('absence-card')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
   });
 
   it('opens on the view and day given in the route', async () => {
@@ -309,7 +347,8 @@ describe('CalendarScreen', () => {
 
     await fireEvent.press(row('2026-11-30'));
     expect(screen.getByText('Programada para hoje')).toBeOnTheScreen();
-    expect(screen.getByText('Ficha A, variação A1')).toBeOnTheScreen();
+    expect(screen.getByText('Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('A1')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Próximo dia' }));
     expect(screen.getByText('terça, 1 de dezembro')).toBeOnTheScreen();
@@ -328,12 +367,12 @@ describe('CalendarScreen', () => {
     registerAbsence(db, '2026-11-26', routineId, '2026-11-30');
     mockParams = { view: 'day', date: '2026-11-26' };
     await renderWithProviders(<CalendarScreen />, { db });
-    expect(screen.getByText('não fui')).toBeOnTheScreen();
+    expect(screen.getByText('Não fui')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Desfazer falta' }));
 
     expect(screen.getByText('Falta desfeita')).toBeOnTheScreen();
-    expect(screen.queryByText('não fui')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Não fui')).not.toBeOnTheScreen();
     expect(screen.getByText('descanso')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Desfazer falta' })).not.toBeOnTheScreen();
   });

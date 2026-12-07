@@ -25,7 +25,7 @@ import {
 } from './PlateBar';
 
 /** The narrowest a set's column gets; past that the table scrolls sideways. */
-export const MIN_COLUMN_WIDTH = 52;
+export const MIN_COLUMN_WIDTH = 48;
 const LABELS_WIDTH = 46;
 const HEAD_HEIGHT = 50;
 const ROW_HEIGHT = 26;

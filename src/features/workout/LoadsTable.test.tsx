@@ -88,6 +88,17 @@ describe('LoadsTable (mockups 182 · C and 183)', () => {
     expect(screen.getByTestId('t-item-b')).not.toBeSelected();
   });
 
+  it('fits five sets in the width of the summary card (mockup 183)', async () => {
+    await render(
+      <LoadsTable
+        testID="t"
+        items={['a', 'b', 'c', 'd', 'e'].map((key) => item(key, 'work', null))}
+      />,
+    );
+    await layOut(246);
+    expect(screen.getByTestId('t-scroll')).toHaveProp('scrollEnabled', false);
+  });
+
   it('shares the width between the sets when they fit, without scrolling', async () => {
     await render(
       <LoadsTable
@@ -112,14 +123,14 @@ describe('LoadsTable (mockups 182 · C and 183)', () => {
     );
     await layOut(250);
 
-    expect(screen.getByTestId('t-item-a')).toHaveStyle({ width: 52 });
+    expect(screen.getByTestId('t-item-a')).toHaveStyle({ width: 48 });
     expect(screen.getByTestId('t-scroll')).toHaveProp('scrollEnabled', true);
     expect(screen.getByTestId('t-scroll')).toHaveProp('showsHorizontalScrollIndicator', false);
-    expect(within(screen.getByTestId('t-edge-right')).getByText('3 ›')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('t-edge-right')).getByText('2 ›')).toBeOnTheScreen();
     expect(screen.queryByTestId('t-edge-left')).not.toBeOnTheScreen();
 
     await fireEvent.scroll(screen.getByTestId('t-scroll'), {
-      nativeEvent: { contentOffset: { x: 156, y: 0 } },
+      nativeEvent: { contentOffset: { x: 144, y: 0 } },
     });
 
     expect(within(screen.getByTestId('t-edge-left')).getByText('‹ 3')).toBeOnTheScreen();

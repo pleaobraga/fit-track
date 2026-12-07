@@ -283,7 +283,11 @@ describe('WorkoutSummaryScreen', () => {
       screen.queryByRole('button', { name: 'Continuar: Leg press 45°' }),
     ).not.toBeOnTheScreen();
 
+    // "Encerrar" takes no press right after the pause (it is drawn where the pause button was).
+    const paused = footClock.now();
+    const clock = jest.spyOn(footClock, 'now').mockReturnValue(paused + ACTION_CHANGE_GUARD_MS);
     await press('Encerrar');
+    clock.mockRestore();
 
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
     expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();

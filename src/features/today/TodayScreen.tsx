@@ -17,6 +17,7 @@ import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
+import { useFootGuard } from '../workout/useFootGuard';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { AbsenceCard } from './AbsenceCard';
 import { IncompleteBanner } from './IncompleteBanner';
@@ -66,6 +67,13 @@ export default function TodayScreen() {
   const now = new Date();
   const [onlyIncomplete] = incomplete;
 
+  // Registering or undoing an absence swaps the card of the day for one of another height, so the
+  // rows and the buttons move under the finger: for a moment after it, they take no press (the
+  // second tap of a double tap on "Não fui hoje" used to open the routine that slid under it).
+  const justChanged = useFootGuard(planned ? 'planned' : absenceToday ? 'absence' : 'open', false, {
+    atMount: false,
+  });
+
   // Set from the press until the screen shows the absence, so a double tap writes and says it once.
   const registering = useRef(false);
   useEffect(() => {
@@ -79,7 +87,7 @@ export default function TodayScreen() {
   };
 
   const markAbsence = () => {
-    if (!planned || registering.current) return;
+    if (!planned || registering.current || justChanged()) return;
     registering.current = true;
     const date = todayIsoDate();
     if (!attempt('registrar falta', () => registerAbsence(db, date, planned.routineId, date))) {
@@ -93,8 +101,10 @@ export default function TodayScreen() {
     });
   };
 
-  const startRoutine = (routineId: string) =>
+  const startRoutine = (routineId: string) => {
+    if (justChanged()) return;
     router.push({ pathname: '/workout/review', params: { routineId } });
+  };
 
   const rows = (list: StartOption[]) =>
     list.map((option) => (
@@ -177,7 +187,12 @@ export default function TodayScreen() {
             />
           ) : null}
           {!planned && absenceToday ? (
-            <AbsenceCard entry={absenceToday} onUndo={() => undoToday(todayIsoDate())} />
+            <AbsenceCard
+              entry={absenceToday}
+              onUndo={() => {
+                if (!justChanged()) undoToday(todayIsoDate());
+              }}
+            />
           ) : null}
           {dayOpen && !planned && !absenceToday && options.length > 0 ? (
             <RestCard next={closestNext(options, nextDates)} />

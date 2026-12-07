@@ -24,6 +24,7 @@ import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures
 
 import TodayScreen from './TodayScreen';
 import { resetLaunchResumeForTests } from './useToday';
+import { ACTION_CHANGE_GUARD_MS, footClock } from '../workout/useFootGuard';
 import { notifyWorkoutsChanged, useWorkout } from '../workout/useWorkout';
 
 const mockPush = jest.fn();
@@ -66,6 +67,18 @@ beforeEach(() => {
 });
 
 afterEach(() => jest.useRealTimers());
+
+// The buttons of the day ignore presses for a moment after an absence is registered or undone. By
+// default the clock they read is well past that at every look, so a test may press at once; the
+// tests of the guard itself take the clock in their own hands.
+let footTime: jest.SpyInstance<number, []>;
+beforeEach(() => {
+  let tick = 0;
+  footTime = jest
+    .spyOn(footClock, 'now')
+    .mockImplementation(() => (tick += 2 * ACTION_CHANGE_GUARD_MS));
+});
+afterEach(() => footTime.mockRestore());
 
 function pendingSetIds(db: Db, workoutId: string) {
   return (getWorkout(db, workoutId)?.exercises ?? []).flatMap((item) => item.sets);
@@ -686,6 +699,83 @@ describe('TodayScreen with the planning', () => {
     expect(register).toHaveBeenCalledTimes(1);
     expect(absenceRows(db)).toHaveLength(1);
     register.mockRestore();
+  });
+
+  describe('right after an absence is registered or undone', () => {
+    // The card of the day changes height, so the rows and the buttons move under the finger: the
+    // second tap of a double tap must not act on what took the place of the button.
+    let now = 0;
+    beforeEach(() => {
+      now = 50_000;
+      footTime.mockImplementation(() => now);
+    });
+
+    const undoOnCard = () =>
+      fireEvent.press(
+        within(screen.getByTestId('absence-card')).getByRole('button', { name: 'Desfazer falta' }),
+      );
+
+    it('ignores a routine of the list 100 ms after "Não fui hoje", then lets it through', async () => {
+      const db = seededDb();
+      const { b } = saveWeek(db);
+      await renderWithProviders(<TodayScreen />, { db });
+      await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+
+      now += 100;
+      await fireEvent.press(screen.getByRole('button', { name: 'Começar Ficha B' }));
+      expect(mockPush).not.toHaveBeenCalled();
+
+      now += ACTION_CHANGE_GUARD_MS - 100;
+      await fireEvent.press(screen.getByRole('button', { name: 'Começar Ficha B' }));
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/workout/review',
+        params: { routineId: b },
+      });
+    });
+
+    it('ignores "Desfazer falta" 100 ms after "Não fui hoje", then lets it through', async () => {
+      const db = seededDb();
+      saveWeek(db);
+      await renderWithProviders(<TodayScreen />, { db });
+      await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+
+      now += 100;
+      await undoOnCard();
+      expect(screen.getByTestId('absence-card')).toBeOnTheScreen();
+      expect(absenceRows(db)[0]?.dismissedAt).toBeNull();
+
+      now += ACTION_CHANGE_GUARD_MS - 100;
+      await undoOnCard();
+      expect(screen.queryByTestId('absence-card')).not.toBeOnTheScreen();
+    });
+
+    it('ignores "Começar treino" and "Não fui hoje" 100 ms after the absence is undone', async () => {
+      const db = seededDb();
+      const { a } = saveWeek(db);
+      registerAbsence(db, TODAY, a, TODAY);
+      await renderWithProviders(<TodayScreen />, { db });
+      await undoOnCard();
+
+      now += 100;
+      await fireEvent.press(screen.getByRole('button', { name: 'Começar treino' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Não fui hoje' }));
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.getByTestId('planned-card')).toBeOnTheScreen();
+
+      now += ACTION_CHANGE_GUARD_MS - 100;
+      await fireEvent.press(screen.getByRole('button', { name: 'Começar treino' }));
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the buttons through at once when the screen opens', async () => {
+      const db = seededDb();
+      saveWeek(db);
+      await renderWithProviders(<TodayScreen />, { db });
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Começar Ficha B' }));
+
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('undoes the absence from the toast', async () => {

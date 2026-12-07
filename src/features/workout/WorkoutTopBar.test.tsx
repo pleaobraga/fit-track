@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 
+import { pauseWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import { formatTime } from '@/domain/dates';
 import { renderWithProviders } from '@/testing/renderWithProviders';
@@ -11,6 +12,7 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 import { colors } from '@/theme/tokens';
 
 import { PausedDim, ResumeWorkoutFoot, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
+import { ACTION_CHANGE_GUARD_MS, footClock } from './useFootGuard';
 import { useReloadOnWorkoutsChanged, useWorkout } from './useWorkout';
 
 const mockDismissAll = jest.fn();
@@ -31,6 +33,18 @@ beforeEach(() => {
   mockPush.mockReset();
   order.length = 0;
 });
+
+// "Encerrar" ignores presses for a moment after the pause. By default the clock it reads is well
+// past that at every look, so a test may press at once; the tests of the guard itself take the
+// clock in their own hands.
+let footTime: jest.SpyInstance<number, []>;
+beforeEach(() => {
+  let tick = 0;
+  footTime = jest
+    .spyOn(footClock, 'now')
+    .mockImplementation(() => (tick += 2 * ACTION_CHANGE_GUARD_MS));
+});
+afterEach(() => footTime.mockRestore());
 
 function Reader() {
   useReloadOnWorkoutsChanged(() => order.push('notify'));
@@ -194,6 +208,59 @@ describe('WorkoutTopBar', () => {
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+  });
+
+  describe('right after the pause', () => {
+    // "Encerrar" is drawn where the pause button was: the second tap of a double tap on the pause
+    // must not end the workout.
+    let now = 0;
+    beforeEach(() => {
+      now = 50_000;
+      footTime.mockImplementation(() => now);
+    });
+
+    it('ignores "Encerrar" 100 ms after the pause, then lets it through', async () => {
+      const { db, workoutId } = await renderBar();
+      const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
+      completeSet(db, first?.id ?? '', {
+        kind: first?.kind ?? 'work',
+        loadGrams: 20_000,
+        reps: 10,
+      });
+      await press('Pausar treino');
+
+      now += 100;
+      await press('Encerrar');
+      expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+      expect(mockDismissAll).not.toHaveBeenCalled();
+
+      now += ACTION_CHANGE_GUARD_MS - 100;
+      await press('Encerrar');
+      expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
+      expect(mockDismissAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a workout with no set done when "Encerrar" comes 100 ms after the pause', async () => {
+      const { db, workoutId } = await renderBar();
+      await press('Pausar treino');
+
+      now += 100;
+      await press('Encerrar');
+
+      expect(getWorkout(db, workoutId)).not.toBeNull();
+      expect(screen.queryByText('Treino descartado')).not.toBeOnTheScreen();
+    });
+
+    it('lets "Encerrar" through at once on a workout that was already paused when the bar opened', async () => {
+      const db = seededDb();
+      const workoutId = startTestWorkout(db);
+      pauseWorkout(db, workoutId);
+      await renderWithProviders(<Bar workoutId={workoutId} />, { db });
+
+      await press('Encerrar');
+
+      expect(mockDismissAll).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('renders the actions only while the workout runs, left of the pause button', async () => {

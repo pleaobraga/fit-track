@@ -17,6 +17,7 @@ import { RoutineTitle } from '@/ui/RoutineTitle';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
 import { useFinishWorkout } from './useFinishWorkout';
+import { useFootGuard } from './useFootGuard';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 
@@ -112,6 +113,7 @@ function PauseTimerPill({ workout, onPress }: { workout: Workout; onPress: () =>
  * The top of the workout screens. Running, it holds `left` and the button that pauses. Paused,
  * it holds the workout's name on the left and "Encerrar" in red on the right, with a note of
  * when it was paused (resuming moves to `ResumeWorkoutFoot` at the bottom, mockup 106 option 1).
+ * "Encerrar" takes no press for `ACTION_CHANGE_GUARD_MS` after the pause.
  */
 export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Props) {
   const colors = useColors();
@@ -119,6 +121,14 @@ export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Pro
   const db = useDb();
   const attempt = useAttempt(SCREEN);
   const { finish } = useFinishWorkout(workout);
+  // "Encerrar" is drawn where the pause button was: it ignores the second tap of a double tap on
+  // the pause, which would end the workout (and discard one with no set done) without asking.
+  const justPaused = useFootGuard(workout.pausedAt === null ? 'running' : 'paused', false, {
+    atMount: false,
+  });
+  const end = () => {
+    if (!justPaused()) finish();
+  };
 
   const pause = () => {
     if (attempt('pausar treino', () => pauseWorkout(db, workout.id))) notifyWorkoutsChanged();
@@ -143,7 +153,7 @@ export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Pro
           numberOfLines={1}
           style={styles.title}
         />
-        <OutlinedAction label="Encerrar" icon="stop" color={colors.danger} onPress={finish} />
+        <OutlinedAction label="Encerrar" icon="stop" color={colors.danger} onPress={end} />
       </View>
       <View style={styles.notice}>
         <Icon name="pause" size={16} color={colors.textSecondary} />

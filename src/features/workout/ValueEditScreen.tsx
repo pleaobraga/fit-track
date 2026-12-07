@@ -30,8 +30,10 @@ type Props = {
   loadType?: LoadType;
   /** How the number now typed differs from the same one last time; absent or null: nothing. */
   diff?: ValueDiff | null;
-  /** A step button was pressed: the number it lands on. */
-  onStep: (value: number) => void;
+  /** The kicker at the left of the display; null leaves it out. Absent: the load type or the field. */
+  kicker?: string | null;
+  /** A step button was pressed: the number it lands on. Absent: no step buttons (mockup 174). */
+  onStep?: (value: number) => void;
   onKey: (key: PadKey) => void;
   onConfirm: () => void;
   /** The back button: leaves without keeping what was typed or stepped. */
@@ -94,6 +96,7 @@ export function ValueEditScreen({
   context,
   loadType = 'total',
   diff = null,
+  kicker,
   onStep,
   onKey,
   onConfirm,
@@ -111,8 +114,10 @@ export function ValueEditScreen({
   const stepWord = stepText(field, stepGrams);
 
   // From an empty field "+" lands on the step and "−" on the lowest value.
-  const increase = () => onStep(value === null ? Math.max(min, step) : Math.min(max, value + step));
-  const decrease = () => onStep(value === null ? min : Math.max(min, value - step));
+  const increase = () =>
+    onStep?.(value === null ? Math.max(min, step) : Math.min(max, value + step));
+  const decrease = () => onStep?.(value === null ? min : Math.max(min, value - step));
+  const kickerText = kicker === undefined ? kickerOf(field, loadType) : kicker;
 
   return (
     <View style={styles.screen}>
@@ -147,9 +152,13 @@ export function ValueEditScreen({
           style={styles.display}
         >
           <View style={styles.displayHead}>
-            <AppText variant="caption" color={colors.textMuted} style={styles.kicker}>
-              {kickerOf(field, loadType)}
-            </AppText>
+            {kickerText === null ? (
+              <View />
+            ) : (
+              <AppText variant="caption" color={colors.textMuted} style={styles.kicker}>
+                {kickerText}
+              </AppText>
+            )}
             {diff ? (
               <View testID="edit-diff" style={styles.diff}>
                 <DiffTriangle direction={diff.direction} />
@@ -183,22 +192,24 @@ export function ValueEditScreen({
         </View>
       </View>
 
-      <View style={styles.stepRow}>
-        <StepButton
-          sign={MINUS}
-          text={stepWord}
-          label={`Diminuir ${noun}`}
-          disabled={value !== null && value <= min}
-          onPress={decrease}
-        />
-        <StepButton
-          sign={PLUS}
-          text={stepWord}
-          label={`Aumentar ${noun}`}
-          disabled={value !== null && value >= max}
-          onPress={increase}
-        />
-      </View>
+      {onStep ? (
+        <View style={styles.stepRow}>
+          <StepButton
+            sign={MINUS}
+            text={stepWord}
+            label={`Diminuir ${noun}`}
+            disabled={value !== null && value <= min}
+            onPress={decrease}
+          />
+          <StepButton
+            sign={PLUS}
+            text={stepWord}
+            label={`Aumentar ${noun}`}
+            disabled={value !== null && value >= max}
+            onPress={increase}
+          />
+        </View>
+      ) : null}
 
       <View style={styles.pad}>
         <NumberPad mode={field} canConfirm={canConfirm} onKey={onKey} onConfirm={onConfirm} />

@@ -1,15 +1,23 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 
 import { APP_VERSION } from '@/appInfo';
 import { useDb } from '@/db/DbProvider';
 import { getSettings, updateSettings, type Settings } from '@/db/repositories/settings';
-import { formatClockTime, formatSeconds } from '@/domain/duration';
+import { formatClockTime } from '@/domain/duration';
 import { formatLoad } from '@/domain/load';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
+import {
+  digitsFromSeconds,
+  parsePadValue,
+  pressKey,
+  type PadKey,
+  type PadMode,
+} from '@/features/workout/numberPadInput';
+import { ValueEditScreen } from '@/features/workout/ValueEditScreen';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import {
   fontFamilies,
@@ -24,10 +32,12 @@ import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 import { OptionSheet } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
+import { ToastLayer } from '@/ui/toast/ToastProvider';
 import { useToast } from '@/ui/toast/useToast';
 
 import {
   DEFAULT_REST_OPTIONS,
+  isListed,
   labelFor,
   LOAD_STEP_OPTIONS,
   SECONDS_PER_SET_OPTIONS,
@@ -47,7 +57,23 @@ type ChoiceDefinition = {
   tone: 'accent' | 'warmup';
   options: Option[];
   format: (value: number) => string;
+  /** How "Outro valor" is typed: a load in kg or a time on the clock (mockups 174 and 175). */
+  pad: Extract<PadMode, 'load' | 'seconds'>;
 };
+
+/** The editor of "Outro valor": the setting, what is typed, and whether the next key starts over. */
+type Typing = { definition: ChoiceDefinition; text: string; fresh: boolean };
+
+/** The text the editor starts from: the value now set, as the pad holds it. */
+function padText(pad: ChoiceDefinition['pad'], value: number): string {
+  return pad === 'seconds' ? digitsFromSeconds(value) : formatLoad(value);
+}
+
+/** The typed number, when the setting can take it: a time from 1 s, a load above 0 kg. */
+function typedValue({ definition, text }: Typing): number | null {
+  const value = parsePadValue(text, definition.pad);
+  return value !== null && value > 0 ? value : null;
+}
 
 const secondsPerSet: ChoiceDefinition = {
   key: 'secondsPerSet',
@@ -56,7 +82,8 @@ const secondsPerSet: ChoiceDefinition = {
   icon: 'clock',
   tone: 'accent',
   options: SECONDS_PER_SET_OPTIONS,
-  format: formatSeconds,
+  format: formatClockTime,
+  pad: 'seconds',
 };
 
 const defaultRest: ChoiceDefinition = {
@@ -67,16 +94,19 @@ const defaultRest: ChoiceDefinition = {
   tone: 'warmup',
   options: DEFAULT_REST_OPTIONS,
   format: formatClockTime,
+  pad: 'seconds',
 };
 
 const loadStep: ChoiceDefinition = {
   key: 'loadStepGrams',
-  label: 'Passo da carga',
-  hint: 'dos botões de mais e menos',
-  icon: 'scale',
+  // Name, line and icon of mockups 172 and 173 (G2).
+  label: 'Incremento da carga',
+  hint: 'quanto cada + e − soma ou tira',
+  icon: 'diff',
   tone: 'accent',
   options: LOAD_STEP_OPTIONS,
   format: (grams) => `${formatLoad(grams)} kg`,
+  pad: 'load',
 };
 
 /** Settings tab (mockups 95 Option 1 & 113 Option 3): grouped Treino, Aparência and Sobre cards + local-data notice. */
@@ -89,12 +119,38 @@ export default function SettingsScreen() {
   const [settings, setSettings] = useState(() => getSettings(db));
   const [editing, setEditing] = useState<ChoiceDefinition | null>(null);
   const [editingTheme, setEditingTheme] = useState(false);
+  const [typing, setTyping] = useState<Typing | null>(null);
 
   const choose = (definition: ChoiceDefinition, value: number) => {
     setEditing(null);
     if (!attempt('salvar ajuste', () => updateSettings(db, { [definition.key]: value }))) return;
     setSettings((current) => ({ ...current, [definition.key]: value }));
     toast.show({ message: 'Configuração salva' });
+  };
+
+  // "✎ Outro valor": the app's number editor, without − and + (mockups 174 and 175).
+  const typeOther = (definition: ChoiceDefinition) => {
+    setEditing(null);
+    setTyping({ definition, text: padText(definition.pad, settings[definition.key]), fresh: true });
+  };
+
+  const pressTypingKey = (key: PadKey) =>
+    setTyping((current) =>
+      current === null
+        ? null
+        : {
+            ...current,
+            text: pressKey(current.text, key, current.definition.pad, current.fresh),
+            fresh: false,
+          },
+    );
+
+  const confirmTyping = () => {
+    if (typing === null) return;
+    const value = typedValue(typing);
+    if (value === null) return;
+    setTyping(null);
+    choose(typing.definition, value);
   };
 
   const chooseTheme = (next: ThemeId) => {
@@ -218,9 +274,36 @@ export default function SettingsScreen() {
           title={editing.label}
           options={editing.options}
           value={settings[editing.key]}
+          action={otherValueAction(editing, settings[editing.key], () => typeOther(editing))}
           onSelect={(value) => choose(editing, value)}
           onClose={() => setEditing(null)}
         />
+      ) : null}
+
+      {typing ? (
+        <Modal
+          visible
+          animationType="fade"
+          statusBarTranslucent
+          // The hardware back leaves without keeping what was typed, like the arrow.
+          onRequestClose={() => setTyping(null)}
+        >
+          <Screen>
+            <ValueEditScreen
+              field={typing.definition.pad}
+              text={typing.text}
+              value={parsePadValue(typing.text, typing.definition.pad)}
+              stepGrams={settings.loadStepGrams}
+              canConfirm={typedValue(typing) !== null}
+              context={{ title: typing.definition.label, subtitle: 'outro valor' }}
+              kicker={null}
+              onKey={pressTypingKey}
+              onConfirm={confirmTyping}
+              onBack={() => setTyping(null)}
+            />
+          </Screen>
+          <ToastLayer />
+        </Modal>
       ) : null}
 
       <OptionSheet
@@ -234,6 +317,17 @@ export default function SettingsScreen() {
       />
     </Screen>
   );
+}
+
+/** The last row of a setting's sheet: "Outro valor", with the value when it is off the list. */
+function otherValueAction(definition: ChoiceDefinition, value: number, onPress: () => void) {
+  const listed = isListed(definition.options, value);
+  return {
+    label: listed ? 'Outro valor' : `Outro valor · ${definition.format(value)}`,
+    icon: 'edit' as const,
+    checked: !listed,
+    onPress,
+  };
 }
 
 function SectionTitle({ children }: { children: string }) {

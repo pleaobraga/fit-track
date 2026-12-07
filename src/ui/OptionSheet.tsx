@@ -36,8 +36,12 @@ type Props<T extends string | number> = {
   value?: T;
   /** The button under the list: "Cancelar" when left out. */
   closeLabel?: string;
-  /** A row under the options, in the accent colour with its icon, that is not a choice (mockup 39, "+ Novo local"). */
-  action?: { label: string; icon: IconName; onPress: () => void };
+  /**
+   * A row under the options, in the accent colour with its icon, that is not a choice (mockup 39,
+   * "+ Novo local"). With `checked` it stands for a value off the list ("✎ Outro valor", mockup
+   * 174): a chevron at its right, or the check while that value is the chosen one.
+   */
+  action?: { label: string; icon: IconName; onPress: () => void; checked?: boolean };
   onSelect: (value: T) => void;
   onClose: () => void;
 };
@@ -169,6 +173,9 @@ export function OptionSheet<T extends string | number>({
           {action ? (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={
+                action.checked === undefined ? undefined : { checked: action.checked }
+              }
               onPress={action.onPress}
               style={({ pressed }) => [styles.option, pressed && styles.pressed]}
             >
@@ -178,9 +185,23 @@ export function OptionSheet<T extends string | number>({
                 color={colors.accent}
                 testID={`option-icon-${action.icon}`}
               />
-              <AppText variant="body" color={colors.accent}>
+              <AppText
+                variant="body"
+                color={colors.accent}
+                style={[styles.text, action.checked === true && styles.selectedText]}
+              >
                 {action.label}
               </AppText>
+              {action.checked === true ? (
+                <Icon name="check" size={20} color={colors.accent} testID="option-action-check" />
+              ) : action.checked === false ? (
+                <Icon
+                  name="chevron-right"
+                  size={18}
+                  color={colors.accent}
+                  testID="option-action-chevron"
+                />
+              ) : null}
             </Pressable>
           ) : null}
         </ScrollView>

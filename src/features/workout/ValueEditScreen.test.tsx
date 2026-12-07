@@ -292,3 +292,17 @@ describe('ValueEditScreen: the back button and the pad', () => {
     expect(screen.queryByRole('button', { name: 'Vírgula' })).toBeNull();
   });
 });
+
+describe('ValueEditScreen: a plain number (G2, mockups 174 and 175)', () => {
+  it('has no step buttons without onStep', async () => {
+    await render(edit('load', 2500, '2,5', { onStep: undefined }));
+    expect(screen.queryByRole('button', { name: 'Aumentar carga' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Diminuir carga' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
+  });
+
+  it('leaves the kicker out when it is null', async () => {
+    await render(edit('load', 2500, '2,5', { kicker: null }));
+    expect(screen.queryByText('PESO TOTAL')).toBeNull();
+  });
+});

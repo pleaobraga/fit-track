@@ -82,7 +82,7 @@ describe('OptionSheet', () => {
     );
 
     const row = screen.getByRole('switch', { name: 'Comparar com a última vez' });
-    expect(row).toBeChecked();
+    expect(row).toHaveProp('accessibilityState', { checked: true });
     expect(within(row).getByTestId('option-icon-history', hidden)).toBeOnTheScreen();
     expect(within(row).getByTestId('switch-track')).toHaveStyle({
       backgroundColor: colors.accentFill,
@@ -200,6 +200,32 @@ describe('OptionSheet', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('draws an action that can be checked with a chevron, else the check of a chosen value (G2)', async () => {
+    const action = { label: 'Outro valor', icon: 'edit', onPress: jest.fn() } as const;
+    const sheet = (checked: boolean) => (
+      <OptionSheet
+        visible
+        title="Incremento da carga"
+        options={[{ value: 1000, label: '1 kg' }]}
+        value={checked ? 1500 : 1000}
+        action={{ ...action, checked }}
+        onSelect={jest.fn()}
+        onClose={jest.fn()}
+      />
+    );
+    const { rerender } = await render(sheet(false));
+    let row = screen.getByRole('button', { name: 'Outro valor' });
+    expect(row).toHaveProp('accessibilityState', { checked: false });
+    expect(within(row).getByTestId('option-action-chevron', hidden)).toBeOnTheScreen();
+    expect(within(row).queryByTestId('option-action-check', hidden)).toBeNull();
+
+    await rerender(sheet(true));
+    row = screen.getByRole('button', { name: 'Outro valor' });
+    expect(row).toHaveProp('accessibilityState', { checked: true });
+    expect(within(row).getByTestId('option-action-check', hidden)).toBeOnTheScreen();
+    expect(within(row).queryByTestId('option-action-chevron', hidden)).toBeNull();
   });
 
   it('draws the action row between the last option and the close button', async () => {

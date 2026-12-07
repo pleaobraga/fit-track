@@ -38,7 +38,12 @@ export function SettingRow({
     <>
       {icon ? (
         <View style={[styles.tile, { backgroundColor: iconBg ?? colors.surface0 }]}>
-          <Icon name={icon} size={17} color={iconColor ?? colors.textMuted} />
+          <Icon
+            name={icon}
+            size={17}
+            color={iconColor ?? colors.textMuted}
+            testID={`setting-icon-${icon}`}
+          />
         </View>
       ) : null}
       <View style={styles.text}>

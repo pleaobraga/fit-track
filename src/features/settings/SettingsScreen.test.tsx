@@ -25,10 +25,16 @@ describe('SettingsScreen', () => {
     // At the height of the titles of the other tabs: 16 dp from the top (mockup 160, D22).
     expect(screen.getByText('Configurações')).toHaveStyle({ paddingTop: 16 });
     expect(screen.getByText('Tempo por série')).toBeOnTheScreen();
-    expect(screen.getByText('1 min')).toBeOnTheScreen();
+    // Written on the clock like the default rest (mockup 175).
+    expect(screen.getByText('01:00')).toBeOnTheScreen();
     expect(screen.getByText('Descanso padrão')).toBeOnTheScreen();
     expect(screen.getByText('02:00')).toBeOnTheScreen();
-    expect(screen.getByText('Passo da carga')).toBeOnTheScreen();
+    // Name, line and icon of mockups 172 and 173 (G2).
+    expect(screen.getByText('Incremento da carga')).toBeOnTheScreen();
+    expect(screen.getByText('quanto cada + e − soma ou tira')).toBeOnTheScreen();
+    expect(
+      screen.getByTestId('setting-icon-diff', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
     expect(screen.getByText('2,5 kg')).toBeOnTheScreen();
     expect(screen.getByText('Tema')).toBeOnTheScreen();
     expect(screen.getByText('Oceano')).toBeOnTheScreen();
@@ -55,11 +61,11 @@ describe('SettingsScreen', () => {
     };
 
     expect(await optionsOf('Tempo por série')).toEqual([
-      '30 s',
-      '45 s',
-      '1 min',
-      '1 min 30 s',
-      '2 min',
+      '00:30',
+      '00:45',
+      '01:00',
+      '01:30',
+      '02:00',
     ]);
     expect(await optionsOf('Descanso padrão')).toEqual([
       '01:00',
@@ -68,7 +74,7 @@ describe('SettingsScreen', () => {
       '02:30',
       '03:00',
     ]);
-    expect(await optionsOf('Passo da carga')).toEqual([
+    expect(await optionsOf('Incremento da carga')).toEqual([
       '0,5 kg',
       '1 kg',
       '2 kg',
@@ -81,7 +87,7 @@ describe('SettingsScreen', () => {
   it('chooses a load step of 10 kg and shows it after the screen is opened again', async () => {
     const { db, unmount } = await renderWithProviders(<SettingsScreen />);
 
-    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('Incremento da carga'));
     await fireEvent.press(screen.getByText('10 kg'));
 
     expect(getSettings(db).loadStepGrams).toBe(10000);
@@ -96,7 +102,7 @@ describe('SettingsScreen', () => {
   it('changes the load step', async () => {
     const { db } = await renderWithProviders(<SettingsScreen />);
 
-    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('Incremento da carga'));
     await fireEvent.press(screen.getByText('1 kg'));
 
     expect(getSettings(db).loadStepGrams).toBe(1000);
@@ -109,7 +115,7 @@ describe('SettingsScreen', () => {
     const { db } = await renderWithProviders(<SettingsScreen />);
 
     await fireEvent.press(screen.getByText('Tempo por série'));
-    await fireEvent.press(screen.getByText('1 min 30 s'));
+    await fireEvent.press(screen.getByText('01:30'));
     await fireEvent.press(screen.getByText('Descanso padrão'));
     await fireEvent.press(screen.getByText('03:00'));
 
@@ -128,13 +134,116 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByText('Descanso padrão'));
     expect(screen.getAllByRole('radio')).toHaveLength(5);
     screen.getAllByRole('radio').forEach((radio) => expect(radio).not.toBeChecked());
+    // The value off the list is the one checked, as "Outro valor" (mockup 175).
+    expect(screen.getByRole('button', { name: 'Outro valor · 00:45' })).toHaveProp(
+      'accessibilityState',
+      { checked: true },
+    );
+  });
+
+  it('ends each of the three sheets with "Outro valor"', async () => {
+    await renderWithProviders(<SettingsScreen />);
+
+    for (const row of ['Tempo por série', 'Descanso padrão', 'Incremento da carga']) {
+      await fireEvent.press(screen.getByText(row));
+      const other = screen.getByRole('button', { name: 'Outro valor' });
+      expect(other).toHaveProp('accessibilityState', { checked: false });
+      expect(
+        screen.getByTestId('option-icon-edit', { includeHiddenElements: true }),
+      ).toBeOnTheScreen();
+      await fireEvent.press(screen.getByText('Cancelar'));
+    }
+  });
+
+  it('types a load increment of its own and shows it checked as "Outro valor"', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Incremento da carga'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Outro valor' }));
+
+    // The app's number editor, named for the setting, without the − and + buttons (mockup 174).
+    expect(screen.getByText('outro valor')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Aumentar carga' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Diminuir carga' })).not.toBeOnTheScreen();
+    expect(screen.getByTestId('edit-number')).toHaveTextContent('2,5');
+
+    await fireEvent.press(screen.getByRole('button', { name: '1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Vírgula' }));
+    await fireEvent.press(screen.getByRole('button', { name: '5' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+
+    expect(getSettings(db).loadStepGrams).toBe(1500);
+    expect(screen.queryByTestId('edit-number')).not.toBeOnTheScreen();
+    expect(screen.getByText('1,5 kg')).toBeOnTheScreen();
+    expect(screen.getByText('Configuração salva')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText('Incremento da carga'));
+    expect(screen.getByRole('button', { name: 'Outro valor · 1,5 kg' })).toHaveProp(
+      'accessibilityState',
+      { checked: true },
+    );
+    screen.getAllByRole('radio').forEach((radio) => expect(radio).not.toBeChecked());
+  });
+
+  it('does not take a load increment of zero', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Incremento da carga'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Outro valor' }));
+    await fireEvent.press(screen.getByRole('button', { name: '0' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+
+    expect(getSettings(db).loadStepGrams).toBe(2500);
+    expect(screen.getByTestId('edit-number')).toHaveTextContent('0');
+  });
+
+  it('types a default rest of its own on the clock', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Descanso padrão'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Outro valor' }));
+    for (const key of ['1', '4', '5']) {
+      await fireEvent.press(screen.getByRole('button', { name: key }));
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+
+    expect(getSettings(db).defaultRestSeconds).toBe(105);
+    expect(screen.getByText('01:45')).toBeOnTheScreen();
+  });
+
+  it('types a time per set of its own', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Tempo por série'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Outro valor' }));
+    for (const key of ['4', '0']) {
+      await fireEvent.press(screen.getByRole('button', { name: key }));
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+
+    expect(getSettings(db).secondsPerSet).toBe(40);
+    expect(screen.getByText('00:40')).toBeOnTheScreen();
+  });
+
+  it('leaves the typed value behind when going back', async () => {
+    const { db } = await renderWithProviders(<SettingsScreen />);
+
+    await fireEvent.press(screen.getByText('Incremento da carga'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Outro valor' }));
+    await fireEvent.press(screen.getByRole('button', { name: '7' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar sem guardar' }));
+
+    expect(getSettings(db).loadStepGrams).toBe(2500);
+    expect(screen.queryByTestId('edit-number')).not.toBeOnTheScreen();
+    expect(screen.getByText('2,5 kg')).toBeOnTheScreen();
+    expect(screen.queryByText('Configuração salva')).not.toBeOnTheScreen();
   });
 
   it('says "Configuração salva" after a setting changes', async () => {
     await renderWithProviders(<SettingsScreen />);
     expect(screen.queryByText('Configuração salva')).not.toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('Incremento da carga'));
     await fireEvent.press(screen.getByText('1 kg'));
 
     expect(screen.getByText('Configuração salva')).toBeOnTheScreen();
@@ -150,7 +259,7 @@ describe('SettingsScreen', () => {
       throw new Error('disk full');
     });
 
-    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('Incremento da carga'));
     await fireEvent.press(screen.getByText('1 kg'));
 
     expect(await screen.findByText('Aconteceu um erro')).toBeOnTheScreen();
@@ -167,7 +276,7 @@ describe('SettingsScreen', () => {
       throw new Error('disk full');
     });
 
-    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('Incremento da carga'));
     await fireEvent.press(screen.getByText('1 kg'));
 
     expect(listErrors(db)[0]).toMatchObject({
@@ -178,7 +287,7 @@ describe('SettingsScreen', () => {
     expect(getSettings(db).loadStepGrams).toBe(2500);
 
     // The same change goes through the next time.
-    await fireEvent.press(screen.getByText('Passo da carga'));
+    await fireEvent.press(screen.getByText('Incremento da carga'));
     await fireEvent.press(screen.getByText('1 kg'));
     expect(getSettings(db).loadStepGrams).toBe(1000);
     consoleError.mockRestore();

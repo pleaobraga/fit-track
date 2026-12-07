@@ -122,7 +122,9 @@ describe('DayView', () => {
     expect(screen.getByText('42 min')).toBeOnTheScreen();
     expect(screen.getByText('18:20 – 19:02')).toBeOnTheScreen();
     expect(screen.queryByText(/previstos/)).not.toBeOnTheScreen();
-    expect(screen.getByText('concluído')).toBeOnTheScreen();
+    // "✓ Feito", as the finished workout and its analysis (mockup 166, D36).
+    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
     expect(screen.queryByText('não concluído')).not.toBeOnTheScreen();
     for (const name of A1_EXERCISES) {
       expect(screen.getByTestId(`workout-exercise-${name}`)).toBeOnTheScreen();
@@ -179,7 +181,7 @@ describe('DayView', () => {
     await renderDay(db, dayOf(db, '2026-11-26'));
 
     expect(screen.getByText('não concluído')).toBeOnTheScreen();
-    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Feito')).not.toBeOnTheScreen();
     expect(screen.getByText('10 min')).toBeOnTheScreen();
     expect(screen.getByText('18:20 – 18:30')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar treino' })).not.toBeOnTheScreen();
@@ -332,7 +334,7 @@ describe('DayView', () => {
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
     expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.queryByTestId('workout-exercise-Leg press 45°')).not.toBeOnTheScreen();
-    expect(screen.queryByText('concluído')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Feito')).not.toBeOnTheScreen();
     expect(screen.queryByText('não concluído')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar treino' }));
@@ -426,14 +428,27 @@ describe('DayView', () => {
 
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
     expect(screen.getByText('A1')).toBeOnTheScreen();
-    expect(screen.getByText('não fui')).toBeOnTheScreen();
-    expect(screen.getByText('A ficha passou para o dia seguinte.')).toBeOnTheScreen();
+    // The absence card of the Treinos tab (mockup 167, D33): "Não fui" on another day.
+    const card = within(screen.getByTestId('absence-card'));
+    expect(card.getByText('Não fui')).toBeOnTheScreen();
+    expect(screen.queryByText('Não fui hoje')).not.toBeOnTheScreen();
+    expect(card.getByText('Passou para o próximo dia')).toBeOnTheScreen();
+    expect(screen.queryByText('A ficha passou para o dia seguinte.')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Desfazer falta' }));
 
     expect(dayOf(db, '2026-11-26').entries).toEqual([]);
     expect(screen.getByText('Falta desfeita')).toBeOnTheScreen();
     expect(notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('says "Não fui hoje" on the absence of today, as the Treinos tab', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    registerAbsence(db, TODAY, routineId, TODAY);
+    await renderDay(db, dayOf(db, TODAY));
+
+    expect(within(screen.getByTestId('absence-card')).getByText('Não fui hoje')).toBeOnTheScreen();
   });
 
   it('undoes the absence once when the button is pressed twice', async () => {
@@ -644,7 +659,7 @@ describe('DayView', () => {
     expect(screen.getByText('Ficha A')).toBeOnTheScreen();
     expect(screen.getByText('A1')).toBeOnTheScreen();
     expect(screen.getByText('Ficha C')).toBeOnTheScreen();
-    expect(screen.getByText('concluído')).toBeOnTheScreen();
+    expect(screen.getByText('Feito')).toBeOnTheScreen();
     expect(screen.getByText('não concluído')).toBeOnTheScreen();
     expect(screen.getByText('42 min')).toBeOnTheScreen();
     expect(screen.getByText('08:00 – 08:42')).toBeOnTheScreen();

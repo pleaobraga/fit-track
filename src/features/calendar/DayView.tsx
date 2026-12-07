@@ -32,6 +32,7 @@ import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 
 import { PlaceLine } from '../places/PlaceLine';
+import { AbsenceCard } from '../today/AbsenceCard';
 import { PlannedCard } from '../today/PlannedCard';
 import { openWorkoutExercise } from '../today/useToday';
 import { RoutineGroups } from '../routines/RoutineGroups';
@@ -158,7 +159,7 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
               <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
                 <Icon name="check" size={12} color={colors.up} />
                 <AppText variant="caption" color={colors.up} style={styles.badgeText}>
-                  concluído
+                  Feito
                 </AppText>
               </View>
             ) : (
@@ -352,13 +353,14 @@ function LaunchButton({ date, routineId }: { date: string; routineId: string }) 
 function AbsenceBlock({
   entry,
   date,
+  today,
   launchRoutineId,
 }: {
   entry: AbsenceEntry;
   date: string;
+  today: string;
   launchRoutineId: string | null;
 }) {
-  const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const db = useDb();
   const toast = useToast();
@@ -378,38 +380,10 @@ function AbsenceBlock({
 
   return (
     <View testID="day-absence" style={styles.block}>
-      <View style={styles.card}>
-        <View style={styles.cardBody}>
-          <View style={styles.titleRow}>
-            <View style={styles.titleText}>
-              <TitleWithVariation parts={entry.titleParts} />
-            </View>
-            <View
-              style={[
-                styles.badge,
-                {
-                  backgroundColor: colors.dangerSurface,
-                  borderWidth: 1,
-                  borderColor: colors.danger,
-                },
-              ]}
-            >
-              <Icon name="close" size={12} color={colors.danger} />
-              <AppText variant="caption" color={colors.danger} style={styles.badgeText}>
-                não fui
-              </AppText>
-            </View>
-          </View>
-          <AppText variant="label" color={colors.textSecondary} style={styles.line}>
-            A ficha passou para o dia seguinte.
-          </AppText>
-          <View style={styles.action}>
-            <Button label="Desfazer falta" icon="undo" variant="outline" onPress={undo} />
-          </View>
-        </View>
-      </View>
+      {/* The absence card of the Treinos tab (mockup 167, D33). */}
+      <AbsenceCard entry={entry} onUndo={undo} today={date === today} style={styles.flush} />
       {launchRoutineId !== null ? (
-        <View style={styles.launch}>
+        <View style={styles.launchUnderAbsence}>
           <LaunchButton date={date} routineId={launchRoutineId} />
         </View>
       ) : null}
@@ -495,6 +469,7 @@ export function DayView({ day, today }: Props) {
               key={`absence-${index}`}
               entry={entry}
               date={day.date}
+              today={today}
               launchRoutineId={launchRoutineId}
             />
           );
@@ -621,6 +596,9 @@ const createStyles = (colors: ColorPalette) =>
     line: { marginTop: 2 },
     action: { marginTop: spacing.xs },
     launch: { marginTop: spacing.md },
+    // "Lançar treino neste dia" 8 dp under the absence card (mockup 167).
+    launchUnderAbsence: { marginTop: spacing.sm },
+    flush: { marginTop: 0 },
     launchBtn: {
       minHeight: 48,
       flexDirection: 'row',

@@ -248,7 +248,8 @@ function SectionTitle({ children }: { children: string }) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    title: { marginBottom: spacing.xs },
+    // At the height of the titles of the other tabs (mockup 160, D22).
+    title: { paddingTop: spacing.lg, marginBottom: spacing.xs },
     section: {
       marginTop: spacing.lg,
       marginBottom: spacing.xs,

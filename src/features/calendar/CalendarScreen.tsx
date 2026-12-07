@@ -80,5 +80,6 @@ export default function CalendarScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { marginBottom: spacing.md },
+  // At the height of the titles of the other tabs (mockup 160, D22).
+  title: { paddingTop: spacing.lg, marginBottom: spacing.md },
 });

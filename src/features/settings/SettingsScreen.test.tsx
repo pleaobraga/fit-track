@@ -22,6 +22,8 @@ describe('SettingsScreen', () => {
   it('shows the current values', async () => {
     await renderWithProviders(<SettingsScreen />);
 
+    // At the height of the titles of the other tabs: 16 dp from the top (mockup 160, D22).
+    expect(screen.getByText('Configurações')).toHaveStyle({ paddingTop: 16 });
     expect(screen.getByText('Tempo por série')).toBeOnTheScreen();
     expect(screen.getByText('1 min')).toBeOnTheScreen();
     expect(screen.getByText('Descanso padrão')).toBeOnTheScreen();

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { AbsenceEntry } from '@/db/repositories/planning';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -7,25 +7,32 @@ import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { RoutineTitle } from '@/ui/RoutineTitle';
 
-type Props = { entry: AbsenceEntry; onUndo: () => void };
+type Props = {
+  entry: AbsenceEntry;
+  onUndo: () => void;
+  /** The absence is of today: the pill says "Não fui hoje"; on another day, "Não fui" (D33). */
+  today?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
 
 /**
- * Today after "Não fui hoje" (mockup 124 option 1): mirrors the Treinos card family with
+ * A day after "Não fui hoje" (mockup 124 option 1): mirrors the Treinos card family with
  * RoutineTitle + red "✕ Não fui hoje" pill, recessed "Passou para o próximo dia" strip,
- * and a full-width "↺ Desfazer falta" footer in surface0.
+ * and a full-width "↺ Desfazer falta" footer in surface0. The Calendário Dia shows the same card
+ * (mockup 167), with "✕ Não fui" on a day that is not today.
  */
-export function AbsenceCard({ entry, onUndo }: Props) {
+export function AbsenceCard({ entry, onUndo, today = true, style }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <View testID="absence-card" style={styles.card}>
+    <View testID="absence-card" style={[styles.card, style]}>
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <RoutineTitle parts={entry.titleParts} numberOfLines={2} style={styles.title} />
           <View style={styles.pill}>
             <Icon name="close" size={12} color={colors.danger} />
             <AppText variant="caption" color={colors.danger} style={styles.pillText}>
-              Não fui hoje
+              {today ? 'Não fui hoje' : 'Não fui'}
             </AppText>
           </View>
         </View>

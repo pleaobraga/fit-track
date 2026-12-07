@@ -95,7 +95,8 @@ describe('CalendarScreen', () => {
   it('opens on the week of today, Monday to Sunday, with its title', async () => {
     await renderWithProviders(<CalendarScreen />, { db: seededDb() });
 
-    expect(screen.getByText('Calendário')).toBeOnTheScreen();
+    // At the height of the titles of the other tabs: 16 dp from the top (mockup 160, D22).
+    expect(screen.getByText('Calendário')).toHaveStyle({ paddingTop: 16 });
     expect(screen.getByText('30 de nov. a 6 de dez.')).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Dia' })).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Mês' })).toBeOnTheScreen();
@@ -335,12 +336,12 @@ describe('CalendarScreen', () => {
     registerAbsence(db, '2026-11-26', routineId, '2026-11-30');
     mockParams = { view: 'day', date: '2026-11-26' };
     await renderWithProviders(<CalendarScreen />, { db });
-    expect(screen.getByText('não fui')).toBeOnTheScreen();
+    expect(screen.getByText('Não fui')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Desfazer falta' }));
 
     expect(screen.getByText('Falta desfeita')).toBeOnTheScreen();
-    expect(screen.queryByText('não fui')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Não fui')).not.toBeOnTheScreen();
     expect(screen.getByText('descanso')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Desfazer falta' })).not.toBeOnTheScreen();
   });

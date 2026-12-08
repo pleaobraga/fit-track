@@ -7,7 +7,9 @@ import {
   listExercises,
   saveExercise,
 } from '@/db/repositories/exercises';
+import { getMachineSettings, saveMachineSettings } from '@/db/repositories/machineSettings';
 import { listMuscleGroups } from '@/db/repositories/muscleGroups';
+import { createPlace } from '@/db/repositories/places';
 import { archiveRoutine, getRoutineDraft, saveRoutine } from '@/db/repositories/routines';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
@@ -16,6 +18,7 @@ import { createTestDb } from '@/db/testing/createTestDb';
 import type { Db } from '@/db/types';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { listErrors } from '@/errors/errorLog';
+import { ACTION_CHANGE_GUARD_MS, footClock } from '@/features/workout/useFootGuard';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { colors } from '@/theme/tokens';
 import { startTestWorkout } from '@/testing/workoutFixtures';
@@ -608,5 +611,144 @@ describe('ExerciseFormScreen: existing exercise', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(getExercise(db, exercise.id)?.archivedAt).not.toBeNull();
+  });
+});
+
+describe('ExerciseFormScreen: machine settings by place (mockup 204 · 1 and 2)', () => {
+  const seat = { name: 'Altura do banco', value: '4' };
+  const back = { name: 'Encosto', value: '2' };
+  const grip = { name: 'Pegada', value: 'neutra' };
+
+  beforeEach(() => {
+    // Each press comes long after the last one: the sheet's foot ignores presses right after it changes.
+    let tick = 0;
+    jest.spyOn(footClock, 'now').mockImplementation(() => (tick += 2 * ACTION_CHANGE_GUARD_MS));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  function seed() {
+    const db = seededDb();
+    const row = find(db, 'Remada curvada com barra');
+    const smartFit = createPlace(db, 'Smart Fit Centro').id;
+    const bluefit = createPlace(db, 'Bluefit Savassi').id;
+    return { db, row, smartFit, bluefit };
+  }
+
+  async function renderRow(db: Db) {
+    mockParams = { id: find(db, 'Remada curvada com barra').id };
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+  }
+
+  async function saveSheet() {
+    const buttons = screen.getAllByRole('button', { name: 'Salvar' });
+    await fireEvent.press(buttons[buttons.length - 1] as never);
+  }
+
+  it('shows the default and each place with settings at the end of the form', async () => {
+    const { db, row, smartFit } = seed();
+    saveMachineSettings(db, {
+      exerciseId: row.id,
+      placeId: smartFit,
+      settings: [seat, back, grip],
+    });
+    await renderRow(db);
+
+    expect(screen.getByText('Ajustes do aparelho, por local')).toBeOnTheScreen();
+    expect(screen.getByText('base dos locais novos')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', {
+        name: 'Padrão: Altura do banco 4, Encosto 2, Pegada neutra',
+      }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', {
+        name: 'Smart Fit Centro: Altura do banco 4, Encosto 2, Pegada neutra',
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Bluefit Savassi')).not.toBeOnTheScreen();
+  });
+
+  it('shows "nenhum ajuste anotado" under "Padrão" for an exercise with none', async () => {
+    const { db } = seed();
+    await renderRow(db);
+    expect(screen.getByRole('button', { name: 'Padrão: nenhum ajuste anotado' })).toBeOnTheScreen();
+    expect(screen.getByText('nenhum ajuste anotado')).toBeOnTheScreen();
+  });
+
+  it('shows a place left empty with "nenhum ajuste neste local"', async () => {
+    const { db, row, smartFit, bluefit } = seed();
+    saveMachineSettings(db, { exerciseId: row.id, placeId: smartFit, settings: [seat, back] });
+    saveMachineSettings(db, { exerciseId: row.id, placeId: bluefit, settings: [] });
+    await renderRow(db);
+
+    const empty = screen.getByRole('button', {
+      name: 'Bluefit Savassi: nenhum ajuste neste local',
+    });
+    await fireEvent.press(empty);
+    expect(screen.getByText('Nenhum ajuste anotado neste local.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeOnTheScreen();
+    expect(screen.queryByText('Do padrão.')).not.toBeOnTheScreen();
+  });
+
+  it('has no such section for a new exercise', async () => {
+    const db = seededDb();
+    mockParams = {};
+    await renderWithProviders(<ExerciseFormScreen />, { db });
+    expect(screen.queryByText('Ajustes do aparelho, por local')).not.toBeOnTheScreen();
+  });
+
+  it('changes the default from its row without touching the places that have their own', async () => {
+    const { db, row, smartFit, bluefit } = seed();
+    saveMachineSettings(db, { exerciseId: row.id, placeId: smartFit, settings: [seat, back] });
+    saveMachineSettings(db, { exerciseId: row.id, placeId: smartFit, settings: [seat] });
+    saveMachineSettings(db, { exerciseId: row.id, placeId: bluefit, settings: [] });
+    await renderRow(db);
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Padrão: Altura do banco 4, Encosto 2' }),
+    );
+    expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar' }));
+    await fireEvent.changeText(screen.getByLabelText('Valor de Encosto'), '5');
+    await saveSheet();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Fechar' }).at(-1) as never);
+
+    expect(getMachineSettings(db, row.id, null).settings).toEqual([seat, { ...back, value: '5' }]);
+    expect(getMachineSettings(db, row.id, smartFit).settings).toEqual([seat]);
+    expect(getMachineSettings(db, row.id, bluefit)).toEqual({
+      settings: [],
+      fromDefault: false,
+      leftEmpty: true,
+    });
+    expect(
+      screen.getByRole('button', { name: 'Padrão: Altura do banco 4, Encosto 5' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('opens the settings of a place from its row', async () => {
+    const { db, row, smartFit } = seed();
+    saveMachineSettings(db, { exerciseId: row.id, placeId: smartFit, settings: [seat] });
+    await renderRow(db);
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Smart Fit Centro: Altura do banco 4' }),
+    );
+    expect(screen.getByText('Remada curvada com barra · Smart Fit Centro')).toBeOnTheScreen();
+  });
+
+  it('leaves the form without asking after only the settings changed', async () => {
+    const { db, row } = seed();
+    await renderRow(db);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Padrão: nenhum ajuste anotado' }));
+    await fireEvent.changeText(screen.getByLabelText('Nome do ajuste'), 'Banco');
+    await fireEvent.changeText(screen.getByLabelText('Valor de Banco'), '3');
+    await saveSheet();
+    expect(getMachineSettings(db, row.id, null).settings).toEqual([{ name: 'Banco', value: '3' }]);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Fechar' }).at(-1) as never);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });

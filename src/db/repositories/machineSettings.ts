@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import {
   settingsWrites,
@@ -8,7 +8,7 @@ import {
 } from '@/domain/machineSettings';
 
 import { newId } from '../ids';
-import { exercises, machineSettings } from '../schema';
+import { exercises, machineSettings, places } from '../schema';
 import type { Db } from '../types';
 import { assertPlaceExists } from './places';
 
@@ -132,4 +132,41 @@ export function saveMachineSettings(
     writeList(tx, exerciseId, placeId, writes.place, false);
     writeList(tx, exerciseId, null, writes.default, true);
   });
+}
+
+export type ExerciseSettingsByPlace = {
+  /** The default: the base of every place that never saved a list of its own; [] when there is none. */
+  defaults: MachineSetting[];
+  /**
+   * The places with a list of their own for the exercise (a row), by normalized name. An empty `settings`
+   * is the place left empty on purpose: it shows nothing, not the default.
+   */
+  places: { placeId: string; placeName: string; settings: MachineSetting[] }[];
+};
+
+/**
+ * Every list of the exercise: its default and each place's own, each in its stored order. A spoiled
+ * stored list throws (it must not read as a place left empty).
+ */
+export function listExerciseSettings(db: Db, exerciseId: string): ExerciseSettingsByPlace {
+  const defaults = storedList(db, exerciseId, null) ?? [];
+  const rows = db
+    .select({
+      placeId: places.id,
+      placeName: places.name,
+      settings: machineSettings.settings,
+    })
+    .from(machineSettings)
+    .innerJoin(places, eq(machineSettings.placeId, places.id))
+    .where(eq(machineSettings.exerciseId, exerciseId))
+    .orderBy(asc(places.nameNormalized))
+    .all();
+  return {
+    defaults,
+    places: rows.map((row) => ({
+      placeId: row.placeId,
+      placeName: row.placeName,
+      settings: parseSettings(row.settings),
+    })),
+  };
 }

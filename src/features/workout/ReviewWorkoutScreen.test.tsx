@@ -1300,7 +1300,8 @@ describe('ReviewWorkoutScreen place', () => {
   it('keeps a long place name on one line, cut with an ellipsis', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
-    const name = 'Academia do Condomínio Residencial das Palmeiras Azuis';
+    // The longest name a place takes (40 characters).
+    const name = 'Academia do Condomínio Residencial Azuis';
     const place = createPlace(db, name);
     workoutAt(db, routineId, 20, place.id);
     await renderReview(db, routineId);

@@ -78,7 +78,7 @@ function namesTaken(tx: Db, exceptId: string | null): string[] {
     .map((row) => row.name);
 }
 
-/** The name cleaned (cleanName). ValidationError('name', PLACE_NAME_EMPTY | PLACE_NAME_TAKEN). */
+/** The name cleaned (cleanName). ValidationError('name', PLACE_NAME_EMPTY | PLACE_NAME_LONG | PLACE_NAME_TAKEN). */
 export function createPlace(db: Db, name: string): Place {
   const cleaned = cleanName(name);
   return db.transaction((tx) => {

@@ -28,6 +28,24 @@ export const SETTING_NAME_MAX = 30;
 export const SETTING_VALUE_MAX = 20;
 
 /**
+ * The first setting past a limit, as the field and the message a save refuses it with: a name past
+ * SETTING_NAME_MAX, a value past SETTING_VALUE_MAX; null when every one fits. Give it cleaned settings.
+ */
+export function settingsLengthError(
+  list: readonly MachineSetting[],
+): { field: 'name' | 'value'; message: string } | null {
+  for (const { name, value } of list) {
+    if (name.length > SETTING_NAME_MAX) {
+      return { field: 'name', message: `Use até ${SETTING_NAME_MAX} caracteres.` };
+    }
+    if (value.length > SETTING_VALUE_MAX) {
+      return { field: 'value', message: `Use até ${SETTING_VALUE_MAX} caracteres.` };
+    }
+  }
+  return null;
+}
+
+/**
  * The list of a workout: without place, the default, never marked. In a place: its own list when it saved
  * one (`own` not null); an empty own list is the place left empty (`leftEmpty`, nothing shown); a place
  * that never saved (`own` null) shows the default, marked `fromDefault` when the default has anything.

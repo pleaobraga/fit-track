@@ -1,6 +1,8 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import {
+  cleanSettings,
+  settingsLengthError,
   settingsWrites,
   shownSettings,
   type MachineSetting,
@@ -9,7 +11,7 @@ import {
 
 import { newId } from '../ids';
 import { exercises, machineSettings, places } from '../schema';
-import type { Db } from '../types';
+import { ValidationError, type Db } from '../types';
 import { assertPlaceExists } from './places';
 
 /** The rows of an exercise at a place, or its default row (`placeId` null): never matched by a row id. */
@@ -109,13 +111,16 @@ function writeList(
 /**
  * Saves what the sheet edited, all or nothing, by settingsWrites: a list for the place replaces its row
  * ('[]' stays, the place left empty); a list for the default replaces the default's row, and [] deletes it.
- * Error for an unknown exercise or place.
+ * ValidationError('name' | 'value', 'Use até N caracteres.') past a limit (settingsLengthError); Error for
+ * an unknown exercise or place.
  */
 export function saveMachineSettings(
   db: Db,
   input: { exerciseId: string; placeId: string | null; settings: readonly MachineSetting[] },
 ): void {
   const { exerciseId, placeId, settings } = input;
+  const tooLong = settingsLengthError(cleanSettings(settings));
+  if (tooLong) throw new ValidationError(tooLong.field, tooLong.message);
   db.transaction((tx) => {
     if (
       !tx.select({ id: exercises.id }).from(exercises).where(eq(exercises.id, exerciseId)).get()

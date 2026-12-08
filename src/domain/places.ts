@@ -12,6 +12,7 @@ export const PLACE_NAME_MAX = 40;
 
 export const PLACE_NAME_EMPTY = 'Informe o nome do local.';
 export const PLACE_NAME_TAKEN = 'Já existe um local com esse nome.';
+export const PLACE_NAME_LONG = `Use até ${PLACE_NAME_MAX} caracteres.`;
 
 /**
  * The place of a workout where its name goes: its name, or "Sem local", capitalised like a name
@@ -32,12 +33,14 @@ export function placeIdOf(key: string): string | null {
 }
 
 /**
- * What is wrong with a new name: PLACE_NAME_EMPTY when it is blank, PLACE_NAME_TAKEN when it equals
- * one of `takenNames` after normalizeText; null when it can be saved.
+ * What is wrong with a new name: PLACE_NAME_EMPTY when it is blank, PLACE_NAME_LONG past
+ * PLACE_NAME_MAX characters, PLACE_NAME_TAKEN when it equals one of `takenNames` after
+ * normalizeText; null when it can be saved.
  */
 export function placeNameError(name: string, takenNames: readonly string[]): string | null {
   const normalized = normalizeText(name);
   if (normalized === '') return PLACE_NAME_EMPTY;
+  if (name.length > PLACE_NAME_MAX) return PLACE_NAME_LONG;
   if (takenNames.some((taken) => normalizeText(taken) === normalized)) return PLACE_NAME_TAKEN;
   return null;
 }

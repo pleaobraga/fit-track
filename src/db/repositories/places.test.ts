@@ -126,6 +126,20 @@ describe('renamePlace', () => {
   });
 });
 
+describe('the length of a place name', () => {
+  it('refuses a name of 41 characters on create and on rename, and takes 40 after trimming', () => {
+    const db = seededDb();
+    const forty = 'L'.repeat(40);
+
+    expectRefusal(() => createPlace(db, 'L'.repeat(41)), 'name', 'Use até 40 caracteres.');
+    expect(createPlace(db, `  ${forty}  `).name).toBe(forty);
+
+    const box = createPlace(db, 'Box');
+    expectRefusal(() => renamePlace(db, box.id, 'M'.repeat(41)), 'name', 'Use até 40 caracteres.');
+    expect(renamePlace(db, box.id, 'M'.repeat(40)).name).toBe('M'.repeat(40));
+  });
+});
+
 describe('listPlaces', () => {
   it('lists the places by their latest ended workout, then the never trained by name, with counts and dates', () => {
     const { db, routineId } = setup();

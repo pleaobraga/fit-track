@@ -666,3 +666,60 @@ describe('prefill of the first workout at a place', () => {
     }
   });
 });
+
+describe("prefill from the place's own list", () => {
+  const planned = { loadGrams: 50_000, reps: 12, seconds: null };
+  const elsewhere = lastTime(past('work', 70, 8));
+
+  it("starts a first workout at a place from the planned load of the place's list, before the last time elsewhere", () => {
+    expect(
+      prefill({ planned, plannedAtPlace: true, lastAnywhere: null, lastElsewhere: elsewhere }),
+    ).toEqual({ loadGrams: 50_000, reps: 12 });
+  });
+
+  it('keeps the last time here before the planned load of the place', () => {
+    const here = lastTime(past('work', 60, 10));
+    expect(
+      prefill({ planned, plannedAtPlace: true, lastAnywhere: here, lastElsewhere: elsewhere }),
+    ).toEqual({ loadGrams: 60_000, reps: 10 });
+  });
+
+  it("goes on to the last time elsewhere when the place's list plans nothing", () => {
+    expect(
+      prefill({
+        planned: NO_PLAN,
+        plannedAtPlace: true,
+        lastAnywhere: null,
+        lastElsewhere: elsewhere,
+      }),
+    ).toEqual({ loadGrams: 70_000, reps: 8 });
+  });
+
+  it("keeps the order of part 4 when the plan is the routine's", () => {
+    for (const absent of [{}, { plannedAtPlace: false }]) {
+      expect(prefill({ planned, lastAnywhere: null, lastElsewhere: elsewhere, ...absent })).toEqual(
+        {
+          loadGrams: 70_000,
+          reps: 8,
+        },
+      );
+    }
+  });
+
+  it('opens the time pad on the time the place plans before the time done elsewhere', () => {
+    const timedElsewhere = lastTime(pastTimed('work', 0, 45));
+    const timePlan = { loadGrams: null, reps: null, seconds: 30 };
+    expect(
+      seconds({ planned: timePlan, plannedAtPlace: true, lastElsewhere: timedElsewhere }),
+    ).toBe(30);
+    expect(seconds({ planned: timePlan, lastElsewhere: timedElsewhere })).toBe(45);
+    expect(
+      seconds({
+        planned: timePlan,
+        plannedAtPlace: true,
+        lastAnywhere: lastTime(pastTimed('work', 0, 40)),
+        lastElsewhere: timedElsewhere,
+      }),
+    ).toBe(40);
+  });
+});

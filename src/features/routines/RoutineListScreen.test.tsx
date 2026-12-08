@@ -140,12 +140,21 @@ describe('RoutineListScreen', () => {
     expect(mockPush).toHaveBeenCalledWith(`/routines/${id}`);
   });
 
-  it('opens the editor for a new routine from "Nova ficha"', async () => {
+  it('opens the editor for a new routine from "Nova"', async () => {
     await renderWithProviders(<RoutineListScreen />, { db: seededDb() });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Nova ficha' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Nova' }));
 
     expect(mockPush).toHaveBeenCalledWith('/routines/new');
+    expect(screen.queryByRole('button', { name: 'Nova ficha' })).not.toBeOnTheScreen();
+  });
+
+  it('opens the places from the "Locais" button beside "Nova"', async () => {
+    await renderWithProviders(<RoutineListScreen />, { db: seededDb() });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Locais' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/places');
   });
 
   it('says there are no routines yet', async () => {

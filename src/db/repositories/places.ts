@@ -116,16 +116,16 @@ export function renamePlace(db: Db, id: string, name: string): Place {
   });
 }
 
-/**
- * In one transaction: its workouts become "sem local", its machine settings go, then the place.
- * The default and the other places' settings stay. Part 5 deletes the place's routine lists here too.
- * Error for an unknown id.
- */
 /** One place with its counts, as listPlaces gives it; null for an unknown id. */
 export function getPlace(db: Db, id: string): PlaceListItem | null {
   return listPlaces(db).find((place) => place.id === id) ?? null;
 }
 
+/**
+ * In one transaction: its workouts become "sem local", its machine settings go, then the place.
+ * The default and the other places' settings stay. The place's own routine lists go with it.
+ * Error for an unknown id.
+ */
 export function deletePlace(db: Db, id: string): void {
   db.transaction((tx) => {
     if (!tx.select({ id: places.id }).from(places).where(eq(places.id, id)).get()) {

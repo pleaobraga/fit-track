@@ -4,7 +4,7 @@ import {
   VARIATION_NAME_MAX_LENGTH,
 } from '@/domain/routines/recurrence';
 import { MAX_SET_SECONDS, MIN_SET_SECONDS } from '@/domain/measure';
-import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
+import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { normalizeText } from '@/domain/text';
 
 export type ValidationError = { field: string; message: string };
@@ -82,6 +82,42 @@ function validateVariationNames(draft: RoutineDraft, labels: string[]): Validati
   return errors;
 }
 
+/**
+ * The errors of the exercises of one list: none, an exercise without sets, a planned time out of the
+ * limits. `variationLabel` null: the messages of a routine with one variation ("A ficha está sem exercícios.").
+ */
+export function validateExerciseList(
+  exercises: readonly RoutineExerciseDraft[],
+  variationLabel: string | null,
+): ValidationError[] {
+  const errors: ValidationError[] = [];
+  const where = variationLabel === null ? '' : `, na variação ${variationLabel},`;
+  if (exercises.length === 0) {
+    errors.push({
+      field: 'variations',
+      message:
+        variationLabel === null
+          ? 'A ficha está sem exercícios.'
+          : `A variação ${variationLabel} está sem exercícios.`,
+    });
+  }
+  for (const exercise of exercises) {
+    if (exercise.sets.length === 0) {
+      errors.push({
+        field: 'variations',
+        message: `${exercise.exerciseName}${where} está sem séries.`,
+      });
+    }
+    if (exercise.sets.some((set) => plannedTimeOutOfLimits(set.seconds))) {
+      errors.push({
+        field: 'variations',
+        message: `${exercise.exerciseName}${where} tem um tempo previsto fora do limite.`,
+      });
+    }
+  }
+  return errors;
+}
+
 export function validateRoutine(draft: RoutineDraft): ValidationError[] {
   const errors: ValidationError[] = [];
   if (draft.name.trim() === '') {
@@ -98,30 +134,7 @@ export function validateRoutine(draft: RoutineDraft): ValidationError[] {
       labels[index] || automaticVariationLabel(draft.name, index, draft.variations.length);
     // A routine with one variation has no variations to tell apart: the messages leave it out.
     const only = draft.variations.length === 1;
-    if (variation.exercises.length === 0) {
-      errors.push({
-        field: 'variations',
-        message: only ? 'A ficha está sem exercícios.' : `A variação ${label} está sem exercícios.`,
-      });
-    }
-    for (const exercise of variation.exercises) {
-      if (exercise.sets.length === 0) {
-        errors.push({
-          field: 'variations',
-          message: only
-            ? `${exercise.exerciseName} está sem séries.`
-            : `${exercise.exerciseName}, na variação ${label}, está sem séries.`,
-        });
-      }
-      if (exercise.sets.some((set) => plannedTimeOutOfLimits(set.seconds))) {
-        errors.push({
-          field: 'variations',
-          message: only
-            ? `${exercise.exerciseName} tem um tempo previsto fora do limite.`
-            : `${exercise.exerciseName}, na variação ${label}, tem um tempo previsto fora do limite.`,
-        });
-      }
-    }
+    errors.push(...validateExerciseList(variation.exercises, only ? null : label));
   });
   const { recurrence } = draft;
   if (recurrence.type === 'weekdays' && recurrence.weekdays.length === 0) {

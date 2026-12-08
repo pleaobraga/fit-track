@@ -8,6 +8,7 @@ import {
   placeKey,
   placeLabel,
   placeNameError,
+  workoutCountLine,
 } from './places';
 
 describe('place constants', () => {
@@ -62,5 +63,16 @@ describe('placeNameError', () => {
   it('writes the messages the user approved', () => {
     expect(PLACE_NAME_EMPTY).toBe('Informe o nome do local.');
     expect(PLACE_NAME_TAKEN).toBe('Já existe um local com esse nome.');
+  });
+});
+
+describe('workoutCountLine', () => {
+  it('says the count and the date of the last workout', () => {
+    expect(workoutCountLine(12, '2026-11-30')).toBe('12 treinos · último em 30/11');
+    expect(workoutCountLine(1, '2026-11-24')).toBe('1 treino · último em 24/11');
+  });
+
+  it('says no workout', () => {
+    expect(workoutCountLine(0, null)).toBe('nenhum treino');
   });
 });

@@ -11,9 +11,9 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
-/** The narrowest a set's column gets; past that the table scrolls sideways. */
-const MIN_COLUMN = 48;
-const LABELS_WIDTH = 58;
+/** The narrowest a set's column gets: six sets fit the 360 dp screen; past that the table scrolls sideways. */
+const MIN_COLUMN = 42;
+const LABELS_WIDTH = 56;
 const DASH = '–';
 
 type Row = { label: string; cells: { text: string; color?: string; struck?: boolean }[] };
@@ -68,7 +68,7 @@ function rowsOf(offer: SetsOffer, colors: ColorPalette): Row[] {
  * The sets of the sheet as one table (mockups 214 and 216 · Tela 4): a column per set named "Aquec. 1",
  * "Trab. 2" in its kind's colour, the row names fixed on the left. Sets: today's load and reps (or time),
  * which become the routine's. Loads: the routine's load, struck where it changes, over today's, in the
- * accent where it changed. The columns share the width while each keeps 48 dp; past that it scrolls.
+ * accent where it changed. The columns share the width while each keeps 42 dp; past that it scrolls.
  */
 export function SetsTable({ offer }: { offer: SetsOffer }) {
   const colors = useColors();

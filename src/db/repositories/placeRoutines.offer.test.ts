@@ -104,6 +104,23 @@ describe('placeRoutineOffer', () => {
     });
   });
 
+  it('offers a removal and an addition, not a swap, when the workout swapped nothing (point 1)', () => {
+    const { db, routineId, placeB } = setup();
+    const id = finished(db, routineId, placeB, [
+      { name: 'Agachamento livre' },
+      { name: 'Remada curvada com barra' },
+      { name: 'Puxada alta pela frente' },
+      { name: 'Rosca direta com barra' },
+    ]);
+    expect(placeRoutineOffer(db, id)?.changes).toEqual({
+      swapped: [],
+      removed: ['Leg press 45°'],
+      added: ['Agachamento livre'],
+      reordered: false,
+      setsChanged: 0,
+    });
+  });
+
   it('offers an added exercise and a new order', () => {
     const { db, routineId, placeB } = setup();
     const id = finished(db, routineId, placeB, [

@@ -3,12 +3,23 @@ import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { isDone } from '@/domain/workouts/progress';
 import type { WorkoutExercise } from '@/domain/workouts/types';
 
-/** One exercise of a list as the comparison needs it. Without `sets`, the sets are not compared. */
-export type ListItem = { exerciseId: string; exerciseName: string; sets?: readonly SetDraft[] };
+/**
+ * One exercise of a list as the comparison needs it. Without `sets`, the sets are not compared.
+ * `originalExerciseId`: in a workout, the exercise "Trocar exercício" replaced with this one.
+ */
+export type ListItem = {
+  exerciseId: string;
+  exerciseName: string;
+  sets?: readonly SetDraft[];
+  originalExerciseId?: string | null;
+};
 
 /** What changed from a base list to the current one. Names, never ids, so the screens can say them. */
 export type ListChanges = {
-  /** Removed and added exercises paired in order: what "Trocar exercício" leaves behind. */
+  /**
+   * With `recordedSwaps`, the swaps the workout recorded ("Trocar exercício"); without, the removed
+   * and added exercises paired in order (a place's own list, which records no swap).
+   */
   swapped: { from: string; to: string }[];
   /** Removed exercises left after the pairing, in the order of the base. */
   removed: string[];
@@ -45,15 +56,63 @@ function setKey(sets: readonly SetDraft[]): string {
   );
 }
 
-export function listChanges(base: readonly ListItem[], current: readonly ListItem[]): ListChanges {
+/**
+ * The removed and added exercises as swaps, removals and additions. Recorded: a swap is an added
+ * exercise whose `originalExerciseId` is a removed one (each removed one used once), the rest are
+ * removals and additions (the user, 08/12/2026: a removal and an addition are not a swap). Not
+ * recorded: paired in order.
+ */
+function splitChanges(
+  removed: readonly ListItem[],
+  added: readonly ListItem[],
+  recordedSwaps: boolean,
+): Pick<ListChanges, 'swapped' | 'removed' | 'added'> {
+  if (!recordedSwaps) {
+    const count = Math.min(removed.length, added.length);
+    return {
+      swapped: removed
+        .slice(0, count)
+        .map((from, index) => ({ from: from.exerciseName, to: added[index]?.exerciseName ?? '' })),
+      removed: removed.slice(count).map((item) => item.exerciseName),
+      added: added.slice(count).map((item) => item.exerciseName),
+    };
+  }
+  const used = new Set<number>();
+  const swapped: { from: string; to: string }[] = [];
+  const addedOnly: string[] = [];
+  for (const item of added) {
+    const from = removed.findIndex(
+      (candidate, index) =>
+        !used.has(index) &&
+        item.originalExerciseId != null &&
+        candidate.exerciseId === item.originalExerciseId,
+    );
+    if (from < 0) {
+      addedOnly.push(item.exerciseName);
+      continue;
+    }
+    used.add(from);
+    swapped.push({ from: removed[from]?.exerciseName ?? '', to: item.exerciseName });
+  }
+  return {
+    swapped,
+    removed: removed.filter((_, index) => !used.has(index)).map((item) => item.exerciseName),
+    added: addedOnly,
+  };
+}
+
+export function listChanges(
+  base: readonly ListItem[],
+  current: readonly ListItem[],
+  options: { recordedSwaps?: boolean } = {},
+): ListChanges {
   const pairs = pairsOf(base, current);
   const paired = new Set(pairs.filter((index): index is number => index !== null));
-  const removedAll = base.filter((_, index) => pairs[index] === null).map((e) => e.exerciseName);
-  const addedAll = current.filter((_, index) => !paired.has(index)).map((e) => e.exerciseName);
-  const swapCount = Math.min(removedAll.length, addedAll.length);
-  const swapped = removedAll
-    .slice(0, swapCount)
-    .map((from, index) => ({ from, to: addedAll[index] ?? '' }));
+  const split = splitChanges(
+    base.filter((_, index) => pairs[index] === null),
+    current.filter((_, index) => !paired.has(index)),
+    options.recordedSwaps === true,
+  );
 
   const positions = pairs.filter((index): index is number => index !== null);
   const reordered = positions.some(
@@ -70,13 +129,7 @@ export function listChanges(base: readonly ListItem[], current: readonly ListIte
     }
   });
 
-  return {
-    swapped,
-    removed: removedAll.slice(swapCount),
-    added: addedAll.slice(swapCount),
-    reordered,
-    setsChanged,
-  };
+  return { ...split, reordered, setsChanged };
 }
 
 /** An exercise swapped, removed, added or moved: what makes the end of a workout offer to save. */

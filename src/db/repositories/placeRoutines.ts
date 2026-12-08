@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, max, ne } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, max, ne } from 'drizzle-orm';
 
 import { draftVariationLabels } from '@/domain/routines/recurrence';
 import {
@@ -11,7 +11,7 @@ import {
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { validateExerciseList } from '@/domain/routines/validate';
 
-import { workouts } from '../schema';
+import { workoutExercises, workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
 import { deletePlaceLists, placeListIds, readPlaceLists, writePlaceList } from './placeRoutineRows';
 import { assertPlaceExists } from './places';
@@ -197,10 +197,22 @@ function offerParts(db: Db, workoutId: string) {
   const atPlace = getRoutineDraftAt(db, workout.routineId, workout.placeId);
   const startedFrom = atPlace?.draft.variations[workout.variationIndex]?.exercises;
   if (!startedFrom) return null;
+  // The exercises "Trocar exercício" replaced, in the order of the workout: only these are swaps.
+  const originals = db
+    .select({ originalExerciseId: workoutExercises.originalExerciseId })
+    .from(workoutExercises)
+    .where(eq(workoutExercises.workoutId, workout.id))
+    .orderBy(asc(workoutExercises.position))
+    .all();
   // Names and ids only: a WorkoutSet fits SetDraft by shape and would be compared by mistake.
   const changes = listChanges(
     startedFrom.map(({ exerciseId, exerciseName }) => ({ exerciseId, exerciseName })),
-    workout.exercises.map(({ exerciseId, exerciseName }) => ({ exerciseId, exerciseName })),
+    workout.exercises.map(({ exerciseId, exerciseName }, index) => ({
+      exerciseId,
+      exerciseName,
+      originalExerciseId: originals[index]?.originalExerciseId ?? null,
+    })),
+    { recordedSwaps: true },
   );
   if (!hasListChange(changes)) return null;
   return { workout, placeId: workout.placeId, placeName: workout.placeName, startedFrom, changes };

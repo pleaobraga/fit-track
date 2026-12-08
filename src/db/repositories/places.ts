@@ -6,6 +6,7 @@ import { cleanName, normalizeText } from '@/domain/text';
 import { newId } from '../ids';
 import { machineSettings, places, workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { deletePlaceLists, placeListIds } from './placeRoutineRows';
 
 export type Place = { id: string; name: string };
 
@@ -115,9 +116,14 @@ export function renamePlace(db: Db, id: string, name: string): Place {
   });
 }
 
+/** One place with its counts, as listPlaces gives it; null for an unknown id. */
+export function getPlace(db: Db, id: string): PlaceListItem | null {
+  return listPlaces(db).find((place) => place.id === id) ?? null;
+}
+
 /**
  * In one transaction: its workouts become "sem local", its machine settings go, then the place.
- * The default and the other places' settings stay. Part 5 deletes the place's routine lists here too.
+ * The default and the other places' settings stay. The place's own routine lists go with it.
  * Error for an unknown id.
  */
 export function deletePlace(db: Db, id: string): void {
@@ -130,6 +136,7 @@ export function deletePlace(db: Db, id: string): void {
       .where(eq(workouts.placeId, id))
       .run();
     tx.delete(machineSettings).where(eq(machineSettings.placeId, id)).run();
+    deletePlaceLists(tx, placeListIds(tx, { placeId: id }));
     tx.delete(places).where(eq(places.id, id)).run();
   });
 }

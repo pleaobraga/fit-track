@@ -3,13 +3,16 @@ import type { ReactNode } from 'react';
 
 import { DbProvider } from '@/db/DbProvider';
 import { listExercises, saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
-import { getRoutineDraft } from '@/db/repositories/routines';
+import { createPlace } from '@/db/repositories/places';
+import { getRoutineDraftAt, savePlaceVariation } from '@/db/repositories/placeRoutines';
+import { getRoutineDraft, saveRoutine } from '@/db/repositories/routines';
 import { ValidationError, type Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
 import {
   A1_EXERCISES,
   exerciseDraft,
   exerciseId,
+  routineDraft,
   saveTestRoutine,
   seededDb,
   warmupSet as warmup,
@@ -868,5 +871,61 @@ describe('useRoutineEditor', () => {
       expect(result.current.variationsOn).toBe(true);
       expect(result.current.draft).toBe(before);
     });
+  });
+});
+
+describe('useRoutineEditor and the places lists', () => {
+  function threeVariations(db: Db): string {
+    return saveRoutine(db, {
+      draft: routineDraft(db, {
+        variations: [
+          { exercises: [exerciseDraft(db, 'Leg press 45°')] },
+          { exercises: [exerciseDraft(db, 'Agachamento livre')] },
+          { exercises: [exerciseDraft(db, 'Remada curvada com barra')] },
+        ],
+      }),
+    }).id;
+  }
+
+  it('saves the origin of each variation, so a removed one takes its place lists along', async () => {
+    const db = seededDb();
+    const routineId = threeVariations(db);
+    const place = createPlace(db, 'Smart Fit Centro').id;
+    savePlaceVariation(db, {
+      routineId,
+      placeId: place,
+      variationIndex: 1,
+      exercises: [exerciseDraft(db, 'Rosca direta com barra')],
+    });
+    const { result } = await renderEditor(db, routineId);
+    await act(async () => result.current.removeVariation(0));
+    await act(async () => {
+      result.current.save();
+    });
+    expect(getRoutineDraftAt(db, routineId, place)?.own).toEqual([true, false]);
+    // Saved, the origins are back to where each variation now is.
+    await act(async () => result.current.removeVariation(1));
+    await act(async () => {
+      result.current.save();
+    });
+    expect(getRoutineDraftAt(db, routineId, place)?.own).toEqual([true]);
+  });
+
+  it('gives a duplicated variation no place list', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const place = createPlace(db, 'Smart Fit Centro').id;
+    savePlaceVariation(db, {
+      routineId,
+      placeId: place,
+      variationIndex: 1,
+      exercises: [exerciseDraft(db, 'Rosca direta com barra')],
+    });
+    const { result } = await renderEditor(db, routineId);
+    await act(async () => result.current.duplicateVariation());
+    await act(async () => {
+      result.current.save();
+    });
+    expect(getRoutineDraftAt(db, routineId, place)?.own).toEqual([false, false, true]);
   });
 });

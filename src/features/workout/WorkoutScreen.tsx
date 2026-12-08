@@ -12,11 +12,12 @@ function firstParam(value: string | string[] | undefined): string {
 /**
  * The route `/workout/[id]`: picks the screen for the workout's state. One in progress shows its
  * summary, one that ended (completed or not) shows its detail, and reopening turns the second
- * into the first on the same route. A workout that does not exist goes back to Today.
+ * into the first on the same route. A workout that does not exist goes back to Today. `offer=place`
+ * marks a workout ended just now from a screen: its detail may offer to save its list for its place.
  */
 export default function WorkoutScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; offer?: string | string[] }>();
   const { workout } = useWorkout(firstParam(params.id));
 
   // Only a workout missing from the start sends the user to Today. One that was there and is gone
@@ -32,5 +33,10 @@ export default function WorkoutScreen() {
 
   if (workout === null) return null;
   if (workout.status === 'in_progress') return <WorkoutSummaryScreen workout={workout} />;
-  return <WorkoutDetailScreen workout={workout} />;
+  return (
+    <WorkoutDetailScreen
+      workout={workout}
+      offerPlaceRoutine={firstParam(params.offer) === 'place'}
+    />
+  );
 }

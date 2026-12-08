@@ -6,7 +6,7 @@ import { exerciseId, seededDb } from '@/testing/routineFixtures';
 import { newId } from '../ids';
 import { machineSettings } from '../schema';
 import type { Db } from '../types';
-import { getMachineSettings, saveMachineSettings } from './machineSettings';
+import { getMachineSettings, listExerciseSettings, saveMachineSettings } from './machineSettings';
 import { createPlace, deletePlace } from './places';
 
 const seat: MachineSetting = { name: 'Altura do banco', value: '4' };
@@ -235,5 +235,45 @@ describe('getMachineSettings and saveMachineSettings', () => {
     expect(thrownBy(() => save(s, 'missing', []))).toBeInstanceOf(Error);
     expect(storedRows(s.db, s.row)).toEqual([]);
     expect(storedRows(s.db, 'missing')).toEqual([]);
+  });
+});
+
+describe('listExerciseSettings', () => {
+  const grip: MachineSetting = { name: 'Pegada', value: 'neutra' };
+
+  it('lists the default and each place with a list of its own, by name, a place left empty too', () => {
+    const s = setup();
+    const academia = createPlace(s.db, 'Academia Nova').id;
+    createPlace(s.db, 'Box');
+    saveMachineSettings(s.db, {
+      exerciseId: s.row,
+      placeId: s.smartFit,
+      settings: [seat, back, grip],
+    });
+    saveMachineSettings(s.db, { exerciseId: s.row, placeId: s.bluefit, settings: second });
+    saveMachineSettings(s.db, { exerciseId: s.row, placeId: academia, settings: [] });
+    saveMachineSettings(s.db, { exerciseId: s.fly, placeId: s.smartFit, settings: [seatHigher] });
+
+    expect(listExerciseSettings(s.db, s.row)).toEqual({
+      defaults: [seat, back, grip],
+      places: [
+        { placeId: academia, placeName: 'Academia Nova', settings: [] },
+        { placeId: s.bluefit, placeName: 'Bluefit Savassi', settings: second },
+        { placeId: s.smartFit, placeName: 'Smart Fit Centro', settings: [seat, back, grip] },
+      ],
+    });
+  });
+
+  it('lists no place for an exercise with only a default, and nothing for one with none', () => {
+    const s = setup();
+    saveMachineSettings(s.db, { exerciseId: s.row, placeId: null, settings: first });
+    expect(listExerciseSettings(s.db, s.row)).toEqual({ defaults: first, places: [] });
+    expect(listExerciseSettings(s.db, s.fly)).toEqual({ defaults: [], places: [] });
+  });
+
+  it('refuses a stored list that is not a list of settings when listing', () => {
+    const s = setup();
+    insertRaw(s.db, s.row, s.smartFit, 'x');
+    expect(() => listExerciseSettings(s.db, s.row)).toThrow(Error);
   });
 });

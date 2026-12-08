@@ -4,12 +4,14 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { listExercises, saveExercise, setExerciseLoadType } from '@/db/repositories/exercises';
+import { getMachineSettings, saveMachineSettings } from '@/db/repositories/machineSettings';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { exercises } from '@/db/schema';
 import type { Db } from '@/db/types';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { colors } from '@/theme/tokens';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { expectWarning } from '@/testing/toastAssertions';
 import {
   exerciseDraft,
   exerciseId,
@@ -540,11 +542,9 @@ describe('PlannedSetsScreen', () => {
     expect(screen.queryByText(/variação/)).not.toBeOnTheScreen();
     expect(screen.getByText('Remada curvada com barra')).toBeOnTheScreen();
     expect(screen.getByText('Costas')).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        'Carga e repetições previstas são opcionais: servem de ponto de partida no primeiro treino.',
-      ),
-    ).toBeOnTheScreen();
+    // The machine settings box took the place of the line about optional loads (mockup 203 · 1).
+    expect(screen.queryByText(/são opcionais/)).not.toBeOnTheScreen();
+    expect(screen.queryByText('Séries previstas')).not.toBeOnTheScreen();
   });
 
   it('titles the planned sets with the name of the variation in the tag: "Ficha A" + "Foco peito"', async () => {
@@ -629,23 +629,164 @@ describe('PlannedSetsScreen', () => {
     expect(screen.queryByText('Tirar da ficha')).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Trocar exercício' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Tirar da ficha' })).not.toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Pronto' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeOnTheScreen();
     expect(textsInOrder().at(-1)).toBe('Trabalho');
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('goes back with "Pronto" and with the back button, without a dialog', async () => {
+  it('goes back with the back button, without a dialog, keeping the change in the draft', async () => {
     const db = seededDb();
-    await renderPlannedSets(db, '0');
+    const id = await renderPlannedSets(db, '0');
+    const before = getRoutineDraft(db, id)?.version;
     await fireEvent.changeText(screen.getByLabelText('Carga do Trabalho 1'), '70');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Pronto' }));
-    expect(mockBack).toHaveBeenCalledTimes(1);
-
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
-    expect(mockBack).toHaveBeenCalledTimes(2);
+    expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
     expect(editor.dirty).toBe(true);
+    expect(getRoutineDraft(db, id)?.version).toBe(before);
+  });
+
+  describe('"Salvar" and the machine settings (mockup 203 · 1 and 5)', () => {
+    const settings = [
+      { name: 'Altura do banco', value: '4' },
+      { name: 'Encosto', value: '2' },
+      { name: 'Pegada neutra', value: 'sim' },
+    ];
+
+    it('shows the default machine settings of the exercise, tagged "padrão"', async () => {
+      const db = seededDb();
+      const row = exerciseId(db, 'Leg press 45°');
+      saveMachineSettings(db, { exerciseId: row, placeId: null, settings });
+      await renderPlannedSets(db, '0');
+
+      expect(screen.getByText('AJUSTES DO APARELHO')).toBeOnTheScreen();
+      expect(screen.getByText('padrão')).toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', {
+          name: 'Ajustes do aparelho: Altura do banco 4, Encosto 2, Pegada neutra sim',
+        }),
+      ).toBeOnTheScreen();
+    });
+
+    it('says "nenhum ajuste anotado" for an exercise with no default', async () => {
+      const db = seededDb();
+      await renderPlannedSets(db, '0');
+
+      expect(
+        screen.getByRole('button', { name: 'Ajustes do aparelho: nenhum ajuste anotado' }),
+      ).toBeOnTheScreen();
+      expect(screen.getByText('padrão')).toBeOnTheScreen();
+    });
+
+    it('opens the settings sheet straight on the fields from the box, and saves the default', async () => {
+      const db = seededDb();
+      const row = exerciseId(db, 'Leg press 45°');
+      saveMachineSettings(db, { exerciseId: row, placeId: null, settings: settings.slice(0, 1) });
+      await renderPlannedSets(db, '0');
+
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Ajustes do aparelho: Altura do banco 4' }),
+      );
+      expect(screen.getByText('Cancelar')).toBeOnTheScreen();
+      await fireEvent.changeText(screen.getByLabelText('Valor de Altura do banco'), '6');
+      const sheetButtons = screen.getAllByRole('button', { name: 'Salvar' });
+      await fireEvent.press(sheetButtons[sheetButtons.length - 1] as never);
+
+      expect(getMachineSettings(db, row, null).settings).toEqual([
+        { name: 'Altura do banco', value: '6' },
+      ]);
+      expect(screen.queryByText('Cancelar')).not.toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: 'Ajustes do aparelho: Altura do banco 6' }),
+      ).toBeOnTheScreen();
+      expect(mockBack).not.toHaveBeenCalled();
+    });
+
+    it('saves the routine at once with "Salvar" and goes back', async () => {
+      const db = seededDb();
+      const id = await renderPlannedSets(db, '0');
+      const before = getRoutineDraft(db, id)?.version ?? 0;
+      await fireEvent.changeText(screen.getByLabelText('Carga do Trabalho 1'), '70');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+      const saved = getRoutineDraft(db, id);
+      expect(saved?.version).toBe(before + 1);
+      expect(saved?.draft.variations[0]?.exercises[0]?.sets[1]?.loadGrams).toBe(70_000);
+      expect(mockBack).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Ficha salva')).toBeOnTheScreen();
+    });
+
+    it('only goes back when nothing changed', async () => {
+      const db = seededDb();
+      const id = await renderPlannedSets(db, '0');
+      const before = getRoutineDraft(db, id)?.version;
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(getRoutineDraft(db, id)?.version).toBe(before);
+      expect(mockBack).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Ficha salva')).not.toBeOnTheScreen();
+    });
+
+    async function renderNewRoutine(db: Db) {
+      mockParams = { id: 'new', itemId: '0' };
+      await renderWithProviders(
+        <RoutineEditorProvider id="new">
+          <CaptureEditor />
+          <PlannedSetsScreen />
+        </RoutineEditorProvider>,
+        { db },
+      );
+      await act(async () => editor.addExercises([exerciseId(db, 'Remada curvada com barra')]));
+      mockBack.mockReset();
+    }
+
+    it('only goes back in a routine never saved, keeping the sets in the draft', async () => {
+      const db = seededDb();
+      await renderNewRoutine(db);
+      const routinesBefore = db.all(sql`select id from routines`).length;
+      await fireEvent.press(screen.getByRole('button', { name: 'Aquecimento' }));
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(mockBack).toHaveBeenCalledTimes(1);
+      expect(editor.isNew).toBe(true);
+      expect(db.all(sql`select id from routines`)).toHaveLength(routinesBefore);
+      expect(editor.draft.variations[0]?.exercises[0]?.sets.length).toBeGreaterThan(0);
+      expect(screen.queryByText('Ficha salva')).not.toBeOnTheScreen();
+    });
+
+    it('saves the machine settings at once in a routine never saved', async () => {
+      const db = seededDb();
+      await renderNewRoutine(db);
+      const row = exerciseId(db, 'Remada curvada com barra');
+
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Ajustes do aparelho: nenhum ajuste anotado' }),
+      );
+      await fireEvent.changeText(screen.getByLabelText('Nome do ajuste'), 'Banco');
+      await fireEvent.changeText(screen.getByLabelText('Valor de Banco'), '3');
+      const sheetButtons = screen.getAllByRole('button', { name: 'Salvar' });
+      await fireEvent.press(sheetButtons[sheetButtons.length - 1] as never);
+
+      expect(getMachineSettings(db, row, null).settings).toEqual([{ name: 'Banco', value: '3' }]);
+      expect(editor.isNew).toBe(true);
+    });
+
+    it('warns and stays when the routine cannot be saved', async () => {
+      const db = seededDb();
+      const id = await renderPlannedSets(db, '0');
+      const before = getRoutineDraft(db, id)?.version;
+      await act(async () => editor.setName(''));
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+      expectWarning('Informe o nome da ficha.');
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(getRoutineDraft(db, id)?.version).toBe(before);
+    });
   });
 
   describe('an exercise measured by time', () => {
@@ -663,14 +804,9 @@ describe('PlannedSetsScreen', () => {
       return { db, id };
     }
 
-    it('plans seconds instead of repetitions for a timed exercise, with its own hint and column', async () => {
+    it('plans seconds instead of repetitions for a timed exercise, with its own column', async () => {
       await renderTimed();
 
-      expect(
-        screen.getByText(
-          'Carga e tempo previstos são opcionais: servem de ponto de partida no primeiro treino.',
-        ),
-      ).toBeOnTheScreen();
       expect(screen.getByText('Tempo')).toBeOnTheScreen();
       expect(screen.queryByText('Repetições')).not.toBeOnTheScreen();
       expect(screen.queryByLabelText('Repetições do Trabalho 1')).not.toBeOnTheScreen();
@@ -879,7 +1015,7 @@ describe('PlannedSetsScreen', () => {
       await renderPlannedSets(db, itemId);
 
       expect(mockBack).toHaveBeenCalledTimes(1);
-      expect(screen.queryByText('Pronto')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Salvar')).not.toBeOnTheScreen();
     },
   );
 });

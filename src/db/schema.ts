@@ -340,3 +340,71 @@ export const machineSettings = sqliteTable(
     index('machine_settings_place_id_idx').on(table.placeId),
   ],
 );
+
+/**
+ * A place's own list of exercises for one variation of a routine, once the list was changed for that
+ * place. Without a row the place follows the routine's variation.
+ */
+export const placeRoutines = sqliteTable(
+  'place_routines',
+  {
+    ...entityColumns,
+    placeId: text('place_id')
+      .notNull()
+      .references(() => places.id),
+    routineId: text('routine_id')
+      .notNull()
+      .references(() => routines.id),
+    /** Zero-based position of the routine variation this list stands for at the place. */
+    variationPosition: integer('variation_position').notNull(),
+  },
+  (table) => [
+    uniqueIndex('place_routines_place_routine_variation_unique').on(
+      table.placeId,
+      table.routineId,
+      table.variationPosition,
+    ),
+    index('place_routines_routine_id_idx').on(table.routineId),
+  ],
+);
+
+/** One exercise of a place's own list, like routine_exercises. */
+export const placeRoutineExercises = sqliteTable(
+  'place_routine_exercises',
+  {
+    ...entityColumns,
+    placeRoutineId: text('place_routine_id')
+      .notNull()
+      .references(() => placeRoutines.id),
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => exercises.id),
+    position: integer('position').notNull(),
+  },
+  (table) => [
+    index('place_routine_exercises_place_routine_id_idx').on(table.placeRoutineId),
+    index('place_routine_exercises_exercise_id_idx').on(table.exerciseId),
+  ],
+);
+
+/** One planned set of an exercise of a place's own list, like planned_sets. */
+export const placePlannedSets = sqliteTable(
+  'place_planned_sets',
+  {
+    ...entityColumns,
+    placeRoutineExerciseId: text('place_routine_exercise_id')
+      .notNull()
+      .references(() => placeRoutineExercises.id),
+    kind: text('kind', { enum: ['warmup', 'work'] }).notNull(),
+    position: integer('position').notNull(),
+    /** Load in grams, in the exercise's load type, as in planned_sets; null when not planned. */
+    loadGrams: integer('load_grams'),
+    reps: integer('reps'),
+    /** Planned seconds of a timed set; null for a repetitions one. */
+    seconds: integer('seconds'),
+  },
+  (table) => [
+    index('place_planned_sets_place_routine_exercise_id_idx').on(table.placeRoutineExerciseId),
+    check('place_planned_sets_kind_check', sql`${table.kind} in ('warmup', 'work')`),
+  ],
+);

@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { DbProvider } from '@/db/DbProvider';
 import * as exercisesRepository from '@/db/repositories/exercises';
 import { getExercise, setExerciseLoadType } from '@/db/repositories/exercises';
+import { savePlaceVariation } from '@/db/repositories/placeRoutines';
 import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import { finishWorkout, pauseWorkout } from '@/db/repositories/workoutLifecycle';
 import * as workoutQueries from '@/db/repositories/workoutQueries';
@@ -1851,6 +1852,44 @@ describe('useLogSet: the last time at the place of the workout', () => {
     expect(result.current.lastTime.spoken).toBe('última vez 70 kg, 8 repetições');
     expect(result.current.canToggleLast).toBe(false);
     expect(result.current.lastLabel).toBeUndefined();
+  });
+
+  it("fills the first set at a place from the place's own list, before the last time elsewhere", async () => {
+    const db = seededDb();
+    const { routineId, smartFit, bluefit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000, placeId: smartFit });
+    const plan50 = { ...workSet, loadGrams: 50_000 };
+    savePlaceVariation(db, {
+      routineId,
+      placeId: bluefit,
+      variationIndex: 0,
+      exercises: [exerciseDraft(db, REMADA, [warmupSet, plan50, plan50, plan50])],
+    });
+    const { result } = await renderLogSet(
+      db,
+      startTestWorkout(db, { routineId, placeId: bluefit }),
+    );
+    await toFirstWorkSet(result);
+
+    expect(result.current.loadGrams).toBe(50_000);
+    expect(result.current.lastTime.lastText).toBe('última vez 70 kg × 8');
+    expect(result.current.lastTime.lastText).not.toMatch(/Smart|aqui/);
+    expect(result.current.lastTime.diffs).toEqual([]);
+  });
+
+  it('fills from the last time elsewhere when the place follows the routine', async () => {
+    const db = seededDb();
+    const { routineId, smartFit, bluefit } = setup(db);
+    finishEarlierWorkout(db, routineId, { day: day(26), workLoad: 70_000, placeId: smartFit });
+    const { result } = await renderLogSet(
+      db,
+      startTestWorkout(db, { routineId, placeId: bluefit }),
+    );
+    await toFirstWorkSet(result);
+
+    expect(result.current.loadGrams).toBe(70_000);
+    expect(result.current.lastTime.lastText).toBe('última vez 70 kg × 8');
+    expect(result.current.lastTime.diffs).toEqual([]);
   });
 
   it('starts from a reference elsewhere without place, written "última vez"', async () => {

@@ -3,6 +3,8 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
+import * as placeRoutinesRepository from '@/db/repositories/placeRoutines';
+import { getRoutineDraftAt, hasPlaceVariation } from '@/db/repositories/placeRoutines';
 import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { finishWorkout, markWorkoutCompleted } from '@/db/repositories/workoutLifecycle';
@@ -11,19 +13,28 @@ import {
   getWorkout,
   setCurrentPosition,
   setExerciseSkipped,
+  startWorkout,
 } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
+import { listErrors } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { exerciseDraft, saveTestRoutine, seededDb, warmupSet } from '@/testing/routineFixtures';
+import {
+  exerciseDraft,
+  exerciseId,
+  saveTestRoutine,
+  seededDb,
+  warmupSet,
+} from '@/testing/routineFixtures';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { ACTION_CHANGE_GUARD_MS, footClock } from './useFootGuard';
+import { notifyWorkoutsChanged } from './useWorkout';
 import WorkoutScreen from './WorkoutScreen';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockDismissTo = jest.fn();
-let mockParams: { id?: string } = {};
+let mockParams: { id?: string; offer?: string } = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
@@ -742,5 +753,131 @@ describe('WorkoutDetailScreen', () => {
         expect(getWorkout(db, id)?.status).toBe('completed');
       });
     });
+  });
+});
+
+describe('WorkoutDetailScreen: the offer to save the list for the place (mockups 207 and 208)', () => {
+  let routineId = '';
+  let placeId = '';
+
+  /** "Ficha A1" at Bluefit with Leg press swapped for Agachamento livre and Rosca direta taken off, then ended. */
+  function changedAtPlace(db: Db, place = true): string {
+    routineId = saveTestRoutine(db);
+    placeId = createPlace(db, 'Bluefit Savassi').id;
+    const names: [string, string | null][] = [
+      ['Agachamento livre', 'Leg press 45°'],
+      ['Remada curvada com barra', null],
+      ['Puxada alta pela frente', null],
+    ];
+    const { id } = startWorkout(
+      db,
+      {
+        routineId,
+        variationIndex: 0,
+        placeId: place ? placeId : null,
+        exercises: names.map(([name, original]) => ({
+          exerciseId: exerciseId(db, name),
+          originalExerciseId: original === null ? null : exerciseId(db, original),
+          sets: exerciseDraft(db, name).sets,
+        })),
+      },
+      STARTED_AT,
+    );
+    const [first] = getWorkout(db, id)?.exercises[0]?.sets ?? [];
+    completeSet(
+      db,
+      first?.id ?? '',
+      { kind: 'warmup', loadGrams: 40_000, reps: 10 },
+      STARTED_AT + 10 * MINUTE,
+    );
+    finishWorkout(db, id);
+    return id;
+  }
+
+  async function renderOffered(prepare: (db: Db) => string = changedAtPlace, offer = true) {
+    const db = seededDb();
+    const id = prepare(db);
+    mockParams = offer ? { id, offer: 'place' } : { id };
+    await renderWithProviders(<WorkoutScreen />, { db });
+    return { db, id };
+  }
+
+  const title = 'Salvar esta ficha para este local?';
+
+  it('offers to save the list for the place right after the workout ended', async () => {
+    await renderOffered();
+    expect(screen.getByText(title)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Neste treino você trocou 1 exercício e tirou 1. Salvando, esta ficha passa a ser assim em Bluefit Savassi. A ficha padrão e os outros locais não mudam.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('saves the list for the place with "Salvar"', async () => {
+    const { db } = await renderOffered();
+    const routine = getRoutineDraft(db, routineId);
+
+    const buttons = screen.getAllByRole('button', { name: 'Salvar' });
+    await fireEvent.press(buttons[buttons.length - 1] as never);
+
+    expect(getRoutineDraftAt(db, routineId, placeId)?.own).toEqual([true, false]);
+    expect(getRoutineDraft(db, routineId)).toEqual(routine);
+    expect(screen.queryByText(title)).not.toBeOnTheScreen();
+    expect(screen.getByText('Ficha salva para Bluefit Savassi')).toBeOnTheScreen();
+  });
+
+  it('writes nothing with "Agora não", and does not offer again', async () => {
+    const { db } = await renderOffered();
+    await press('Agora não');
+
+    expect(screen.queryByText(title)).not.toBeOnTheScreen();
+    expect(hasPlaceVariation(db, { routineId, placeId, variationIndex: 0 })).toBe(false);
+    // Another read of the workout (its screens tell the readers) does not bring the sheet back.
+    await act(async () => notifyWorkoutsChanged());
+    expect(screen.queryByText(title)).not.toBeOnTheScreen();
+  });
+
+  it('offers nothing when the workout is opened again later', async () => {
+    await renderOffered(changedAtPlace, false);
+    expect(screen.queryByText(title)).not.toBeOnTheScreen();
+  });
+
+  it('offers nothing for a workout without place or done as its list', async () => {
+    await renderOffered((db) => changedAtPlace(db, false));
+    expect(screen.queryByText(title)).not.toBeOnTheScreen();
+  });
+
+  it('offers nothing for a workout done as its list at the place', async () => {
+    await renderOffered((db) => {
+      const place = createPlace(db, 'Bluefit Savassi').id;
+      const id = startTestWorkout(db, { now: STARTED_AT, placeId: place });
+      const [first] = getWorkout(db, id)?.exercises[0]?.sets ?? [];
+      completeSet(
+        db,
+        first?.id ?? '',
+        { kind: 'warmup', loadGrams: 40_000, reps: 10 },
+        STARTED_AT + MINUTE,
+      );
+      finishWorkout(db, id);
+      return id;
+    });
+    expect(screen.queryByText(title)).not.toBeOnTheScreen();
+  });
+
+  it('keeps the sheet when saving fails', async () => {
+    const { db } = await renderOffered();
+    jest.spyOn(placeRoutinesRepository, 'saveWorkoutListAtPlace').mockImplementation(() => {
+      throw new Error('disk full');
+    });
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    const buttons = screen.getAllByRole('button', { name: 'Salvar' });
+    await fireEvent.press(buttons[buttons.length - 1] as never);
+
+    expect(listErrors(db)[0]?.message).toBe('disk full');
+    expect(screen.getByText(title)).toBeOnTheScreen();
+    consoleError.mockRestore();
+    jest.restoreAllMocks();
   });
 });

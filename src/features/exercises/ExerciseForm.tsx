@@ -14,6 +14,7 @@ import type { MuscleGroup } from '@/db/repositories/muscleGroups';
 import { ValidationError } from '@/db/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
+import { ExerciseSettingsSection } from '@/features/places/ExerciseSettingsSection';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -188,6 +189,11 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
       </View>
       {exercise ? (
         <>
+          <ExerciseSettingsSection
+            exerciseId={exercise.id}
+            exerciseName={exercise.name}
+            screen={SCREEN}
+          />
           <UsedInNote usages={exercise.usedIn} workoutCount={exercise.workoutCount} />
           <AppText variant="caption" color={colors.textMuted} style={styles.hint}>
             Mudar o nome ou o grupo vale para todo o histórico deste exercício. Para tirá-lo das

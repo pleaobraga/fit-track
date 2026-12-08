@@ -680,3 +680,52 @@ describe('MachineSettingsSheet', () => {
     });
   });
 });
+
+describe('MachineSettingsSheet opened on the fields', () => {
+  function renderOnFields(shown: ShownSettings, onSave = jest.fn(() => true), onClose = jest.fn()) {
+    return {
+      onSave,
+      onClose,
+      view: render(
+        <MachineSettingsSheet
+          visible
+          opensOnFields
+          exerciseName="Supino articulado"
+          placeName="Smart Fit Centro"
+          shown={shown}
+          onSave={onSave}
+          onClose={onClose}
+        />,
+      ),
+    };
+  }
+
+  it('opens on the fields when asked, even with settings to show, and closes on "Cancelar"', async () => {
+    const { onClose, view } = renderOnFields(shownOf([seat, back]));
+    await view;
+    expect(screen.getByLabelText('Valor de Altura do banco').props.value).toBe('4');
+    expect(screen.getByLabelText('Valor de Encosto').props.value).toBe('2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a place left empty on the offered fields when asked', async () => {
+    const { view } = renderOnFields(shownOf([], { leftEmpty: true }));
+    await view;
+    expect(screen.getByLabelText('Valor de Altura do banco').props.value).toBe('');
+    expect(screen.getByLabelText('Valor de Encosto').props.value).toBe('');
+    expect(screen.queryByText('Nenhum ajuste anotado neste local.')).not.toBeOnTheScreen();
+  });
+
+  it('closes after a save when it opened on the fields', async () => {
+    const { onSave, onClose, view } = renderOnFields(shownOf([seat, back]));
+    await view;
+    await fireEvent.changeText(screen.getByLabelText('Valor de Altura do banco'), '6');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(onSave).toHaveBeenCalledWith([
+      { name: 'Altura do banco', value: '6' },
+      { name: 'Encosto', value: '2' },
+    ]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

@@ -164,7 +164,7 @@ describe('WorkoutTopBar', () => {
     expect(screen.queryByText('Encerrar o treino?')).not.toBeOnTheScreen();
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}`);
+    expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}?offer=place`);
   });
 
   it('closes the screens before telling the readers, so the leaving screen is not redrawn as ended', async () => {

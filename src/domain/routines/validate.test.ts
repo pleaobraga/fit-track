@@ -2,6 +2,7 @@ import {
   countSets,
   describeSets,
   routineGroups,
+  validateExerciseList,
   validateRoutine,
   variationNameField,
   variationNameIndex,
@@ -341,5 +342,40 @@ describe('validateRoutine messages of a routine with a single variation', () => 
         message: 'Prancha, na variação A1, tem um tempo previsto fora do limite.',
       },
     ]);
+  });
+});
+
+describe('validateExerciseList', () => {
+  it('reports an empty list with or without the variation label', () => {
+    expect(validateExerciseList([], null)).toEqual([
+      { field: 'variations', message: 'A ficha está sem exercícios.' },
+    ]);
+    expect(validateExerciseList([], 'A1')).toEqual([
+      { field: 'variations', message: 'A variação A1 está sem exercícios.' },
+    ]);
+  });
+
+  it('reports an exercise without sets and a planned time out of the limits', () => {
+    expect(
+      validateExerciseList(
+        [
+          exercise('Leg press 45°', 'Pernas', []),
+          exercise('Prancha', 'Abdômen', [
+            { kind: 'work', loadGrams: null, reps: null, seconds: 0 },
+          ]),
+        ],
+        null,
+      ),
+    ).toEqual([
+      { field: 'variations', message: 'Leg press 45° está sem séries.' },
+      { field: 'variations', message: 'Prancha tem um tempo previsto fora do limite.' },
+    ]);
+    expect(validateExerciseList([exercise('Leg press 45°', 'Pernas', [])], 'A2')).toEqual([
+      { field: 'variations', message: 'Leg press 45°, na variação A2, está sem séries.' },
+    ]);
+  });
+
+  it('finds nothing wrong in a good list', () => {
+    expect(validateExerciseList([exercise('Leg press', 'Pernas')], null)).toEqual([]);
   });
 });

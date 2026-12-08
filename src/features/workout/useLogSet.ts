@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 
 import { useDb } from '@/db/DbProvider';
 import { setExerciseLoadType } from '@/db/repositories/exercises';
+import { hasPlaceVariation } from '@/db/repositories/placeRoutines';
 import { getLastTimes } from '@/db/repositories/workoutQueries';
 import {
   addCompletedSet,
@@ -189,10 +190,18 @@ type LastRead = {
   anywhere: LastTime | null;
   /** The first time of the exercise at this place, done at another place (or at none): read only when `anywhere` is null. */
   elsewhere: LastTime | null;
+  /** The place of the workout has its own list of the variation: the planned values are the place's. */
+  plannedAtPlace: boolean;
   error: unknown;
 };
 
-const NO_LAST: LastRead = { sameVariation: null, anywhere: null, elsewhere: null, error: null };
+const NO_LAST: LastRead = {
+  sameVariation: null,
+  anywhere: null,
+  elsewhere: null,
+  plannedAtPlace: false,
+  error: null,
+};
 
 export function useLogSet(workoutId: string, position: number): LogSet {
   const db = useDb();
@@ -283,7 +292,13 @@ export function useLogSet(workoutId: string, position: number): LogSet {
             ? undefined
             : { date: workoutDate, startedAt: workoutStartedAt },
       });
-      return { sameVariation, anywhere, elsewhere, error: null };
+      // The planned values the workout copied come from the place's own list when it has one.
+      const plannedAtPlace = hasPlaceVariation(db, {
+        routineId,
+        variationIndex,
+        placeId: workoutPlaceId,
+      });
+      return { sameVariation, anywhere, elsewhere, plannedAtPlace, error: null };
     } catch (error) {
       return { ...NO_LAST, error };
     }
@@ -375,6 +390,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     lastSameVariation: lastTimeIn(lastRead.sameVariation, loadType),
     lastAnywhere: lastTimeIn(lastRead.anywhere, loadType),
     lastElsewhere: lastTimeIn(lastRead.elsewhere, loadType),
+    plannedAtPlace: lastRead.plannedAtPlace,
   };
   const prefilled = prefillSet(prefillInput);
   const base =

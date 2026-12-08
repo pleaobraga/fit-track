@@ -1,3 +1,4 @@
+import { formatIsoDayMonth } from './dates';
 import { normalizeText } from './text';
 
 /** The key of "Sem local" wherever a place is chosen by a string (the sheet, the row of the evolution). Ids are UUIDs, never this. */
@@ -39,4 +40,11 @@ export function placeNameError(name: string, takenNames: readonly string[]): str
   if (normalized === '') return PLACE_NAME_EMPTY;
   if (takenNames.some((taken) => normalizeText(taken) === normalized)) return PLACE_NAME_TAKEN;
   return null;
+}
+
+/** "12 treinos · último em 30/11", "1 treino · último em 24/11"; "nenhum treino" with none (the list of places only). */
+export function workoutCountLine(count: number, lastWorkoutDate: string | null): string {
+  if (count === 0 || lastWorkoutDate === null) return 'nenhum treino';
+  const noun = count === 1 ? 'treino' : 'treinos';
+  return `${count} ${noun} · último em ${formatIsoDayMonth(lastWorkoutDate)}`;
 }

@@ -24,7 +24,15 @@ export default function RoutineListScreen() {
         <AppText variant="title" numberOfLines={1} style={styles.title}>
           Fichas
         </AppText>
-        <HeaderButton label="Nova ficha" icon="plus" onPress={() => router.push('/routines/new')} />
+        <View style={styles.actions}>
+          <HeaderButton
+            label="Locais"
+            icon="map-pin"
+            variant="dark"
+            onPress={() => router.push('/places')}
+          />
+          <HeaderButton label="Nova" icon="plus" onPress={() => router.push('/routines/new')} />
+        </View>
       </View>
       <FlatList
         showsVerticalScrollIndicator={false}
@@ -67,6 +75,7 @@ const createStyles = (colors: ColorPalette) =>
       paddingBottom: spacing.xs,
     },
     title: { flex: 1 },
+    actions: { flexDirection: 'row', gap: spacing.sm },
     listContent: { paddingBottom: spacing.xl },
     empty: { paddingVertical: spacing.xxl },
     archived: { marginTop: spacing.lg },

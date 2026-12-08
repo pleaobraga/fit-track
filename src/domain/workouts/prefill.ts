@@ -35,6 +35,11 @@ export type PrefillInput = {
    * Absent: null.
    */
   lastElsewhere?: LastTime | null;
+  /**
+   * The planned values come from the place's own list of the routine: with nothing from the last times
+   * here, they count before the last time elsewhere. Absent: false (the routine's own plan, the last step).
+   */
+  plannedAtPlace?: boolean;
 };
 
 export type Prefill = { loadGrams: number | null; reps: number | null };
@@ -100,7 +105,9 @@ function resolve(
   if (fromAnywhere !== null && lastAnywhere) {
     return { value: fromAnywhere, from: 'last', last: lastAnywhere };
   }
-  // Part 5: the planned load of the place's own routine comes here, before the last time elsewhere.
+  // The planned load of the place's own list counts before the last time elsewhere.
+  if (input.plannedAtPlace === true && plannedNow !== null)
+    return { value: plannedNow, from: 'plan' };
   if (lastAnywhere === null && lastElsewhere) {
     const fromElsewhere = doneValue(equivalentSet(lastElsewhere, kind, ordinal), field);
     if (fromElsewhere !== null) return { value: fromElsewhere, from: 'last', last: lastElsewhere };
@@ -148,8 +155,8 @@ export function prefillSet(input: PrefillInput): Prefill {
 
 /**
  * The seconds the keypad of "digitar o tempo" opens with: those of the equivalent set when it was
- * done by time, first in the same variation, then in any routine, then (only for a first workout at
- * a place) in another place; else the planned time; else null.
+ * done by time, first in the same variation, then in any routine, then the time the place's own list
+ * plans, then (only for a first workout at a place) in another place; else the planned time; else null.
  * The card itself never comes with a time filled in.
  */
 export function prefillSeconds(input: PrefillInput): number | null {
@@ -162,6 +169,7 @@ export function prefillSeconds(input: PrefillInput): number | null {
   return (
     timedSeconds(lastSameVariation) ??
     timedSeconds(lastAnywhere) ??
+    (input.plannedAtPlace === true ? planned.seconds : null) ??
     (lastAnywhere === null ? timedSeconds(lastElsewhere) : null) ??
     planned.seconds
   );

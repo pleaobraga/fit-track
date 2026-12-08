@@ -5,6 +5,11 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useDb } from '@/db/DbProvider';
 import { setWorkoutTimes } from '@/db/repositories/pastWorkouts';
 import {
+  placeRoutineOffer,
+  saveWorkoutListAtPlace,
+  type PlaceRoutineOffer,
+} from '@/db/repositories/placeRoutines';
+import {
   markWorkoutCompleted,
   reopenWorkout,
   deleteWorkout,
@@ -19,6 +24,7 @@ import type { Db } from '@/db/types';
 import { placeLabel } from '@/domain/places';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
+import { PlaceRoutineOfferSheet } from '@/features/places/PlaceRoutineOfferSheet';
 import { WorkoutPlaceField } from '@/features/places/WorkoutPlaceField';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
@@ -60,13 +66,32 @@ function readActive(db: Db): { active: boolean; error: unknown } {
   }
 }
 
+type PlaceOfferRead = { offer: PlaceRoutineOffer | null; error: unknown };
+
+/** The offer to save the workout's list for its place; nothing when not asked for or when the read fails. */
+function readPlaceOffer(db: Db, workoutId: string, asked: boolean): PlaceOfferRead {
+  if (!asked) return { offer: null, error: null };
+  try {
+    return { offer: placeRoutineOffer(db, workoutId), error: null };
+  } catch (error) {
+    return { offer: null, error };
+  }
+}
+
 /**
  * A workout that ended, completed or not (mockups 82 and 83 Option 1): top-right ••• menu
  * holds Ajustar horário, Trocar local and Excluir treino; summary card shows status pill,
  * Local, Dia/Horário/Duração recessed blocks and "Ver análise deste treino ›" in the footer;
  * below sit the expandable exercise cards and NotDoneCard.
  */
-export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
+export default function WorkoutDetailScreen({
+  workout,
+  offerPlaceRoutine = false,
+}: {
+  workout: Workout;
+  /** The workout was ended just now from a screen: offer to save its list for its place. Absent: false. */
+  offerPlaceRoutine?: boolean;
+}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const db = useDb();
@@ -83,6 +108,24 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
   });
   const leaving = useRef(false);
   const savingTimes = useRef(false);
+
+  // Read once, on mount: answered, the offer does not come back while the screen is open.
+  const [placeOffer, setPlaceOffer] = useState(() =>
+    readPlaceOffer(db, workout.id, offerPlaceRoutine),
+  );
+  useEffect(() => {
+    if (placeOffer.error !== null) {
+      reportError(placeOffer.error, { screen: SCREEN, action: 'ler a ficha do local' });
+    }
+  }, [placeOffer.error]);
+  const closePlaceOffer = () => setPlaceOffer({ offer: null, error: null });
+  const savePlaceOffer = () => {
+    const offer = placeOffer.offer;
+    if (offer === null) return;
+    if (!attempt('salvar a ficha do local', () => saveWorkoutListAtPlace(db, workout.id))) return;
+    closePlaceOffer();
+    toast.show({ message: `Ficha salva para ${offer.placeName}` });
+  };
 
   const completed = workout.status === 'completed';
   const { exercises } = workout;
@@ -368,6 +411,15 @@ export default function WorkoutDetailScreen({ workout }: { workout: Workout }) {
         onSave={saveTimes}
         onClose={() => setEditingTimes(false)}
       />
+
+      {placeOffer.offer !== null ? (
+        <PlaceRoutineOfferSheet
+          visible
+          offer={placeOffer.offer}
+          onSave={savePlaceOffer}
+          onClose={closePlaceOffer}
+        />
+      ) : null}
 
       <ConfirmDialog
         visible={confirmingDelete}

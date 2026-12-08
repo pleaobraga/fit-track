@@ -278,4 +278,29 @@ describe('PlacePicker', () => {
 
     expect(screen.getByRole('radio', { name: 'Bluefit Savassi' })).toBeOnTheScreen();
   });
+
+  it('takes another title, no subtitle and no "Sem local" when asked', async () => {
+    const db = seededDb();
+    twoPlaces(db);
+    await renderWithProviders(
+      <PlacePicker
+        visible
+        value={null}
+        screen="Teste"
+        title="Local"
+        subtitle={null}
+        withoutPlace={false}
+        onChoose={jest.fn()}
+        onClose={jest.fn()}
+      />,
+      { db },
+    );
+    expect(screen.getByText('Local')).toBeOnTheScreen();
+    expect(screen.queryByText('Local do treino')).not.toBeOnTheScreen();
+    expect(
+      screen.queryByText('Vem marcado o último local em que você treinou.'),
+    ).not.toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Sem local' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Smart Fit Centro' })).toBeOnTheScreen();
+  });
 });

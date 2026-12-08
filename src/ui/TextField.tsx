@@ -15,6 +15,11 @@ type Props = {
   error?: string;
   autoFocus?: boolean;
   maxLength?: number;
+  /**
+   * The field grows with its text instead of scrolling it sideways (mockup 222 · option 1).
+   * Enter closes the keyboard; line breaks are dropped.
+   */
+  grows?: boolean;
 };
 
 export function TextField({
@@ -26,6 +31,7 @@ export function TextField({
   error,
   autoFocus,
   maxLength,
+  grows = false,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -38,7 +44,9 @@ export function TextField({
       <TextInput
         accessibilityLabel={label}
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={grows ? (text) => onChangeText(text.replace(/[\r\n]/g, '')) : onChangeText}
+        multiline={grows || undefined}
+        submitBehavior={grows ? 'blurAndSubmit' : undefined}
         placeholder={placeholder}
         placeholderTextColor={colors.textFaint}
         keyboardType={keyboardType}
@@ -48,7 +56,12 @@ export function TextField({
         cursorColor={colors.accent}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[styles.input, focused && styles.focused, error ? styles.invalid : null]}
+        style={[
+          styles.input,
+          grows && styles.grows,
+          focused && styles.focused,
+          error ? styles.invalid : null,
+        ]}
       />
       {error ? (
         <AppText variant="caption" color={colors.danger}>
@@ -72,6 +85,8 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface0,
       color: colors.text,
     },
+    // As tall as the one-line field with one line, taller with more.
+    grows: { height: undefined, minHeight: 48, paddingVertical: 10, textAlignVertical: 'center' },
     focused: { borderColor: colors.accent },
     invalid: { borderColor: colors.danger },
   });

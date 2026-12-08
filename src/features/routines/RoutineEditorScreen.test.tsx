@@ -544,6 +544,38 @@ describe('RoutineEditorScreen: variations and exercises', () => {
 });
 
 describe('RoutineEditorScreen: saving', () => {
+  describe('the name field (mockup 222 · option 1, limit A)', () => {
+    const LONG = 'Ficha de treino completo para hipertrofia com variações por local';
+
+    it('grows with its text and stops typing at 40 characters', async () => {
+      const db = seededDb();
+      await renderEditor(db, saveTestRoutine(db, { name: 'Ficha A' }));
+      const name = screen.getByLabelText('Nome');
+      expect(name).toHaveProp('multiline', true);
+      expect(name).toHaveProp('maxLength', 40);
+    });
+
+    it('never cuts a stored name longer than the limit', async () => {
+      const db = seededDb();
+      const long = LONG.padEnd(80, 'x');
+      await renderEditor(db, saveTestRoutine(db, { name: long }));
+      expect(screen.getByLabelText('Nome')).toHaveProp('maxLength', 80);
+    });
+
+    it('keeps the 80 characters of a stored name when another field is saved', async () => {
+      const db = seededDb();
+      const long = LONG.padEnd(80, 'x');
+      const id = saveTestRoutine(db, { name: long });
+      await renderEditor(db, id);
+
+      await fireEvent.press(screen.getByRole('radio', { name: 'Dias da semana' }));
+      await fireEvent.press(screen.getByRole('togglebutton', { name: 'qui' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(getRoutineDraft(db, id)?.draft.name).toBe(long);
+    });
+  });
+
   it('shows the validation message on the name and does not save', async () => {
     const db = seededDb();
     await renderEditor(db, 'new');

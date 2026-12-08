@@ -157,10 +157,13 @@ type CellViewProps = { cell: Cell; size: Size };
 function CellView({ cell, size }: CellViewProps) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={[styles.cell, { height: ROW_HEIGHT[size] }]}>
+    <View testID="plate-bar-cell" style={[styles.cell, { height: ROW_HEIGHT[size] }]}>
+      {/* Two big loads side by side keep 8 dp apart and shrink to fit (mockup 221). */}
       <AppText
         variant="caption"
         color={cell.color}
+        numberOfLines={1}
+        fit
         style={[styles.value, cell.strong && styles.strong]}
       >
         {cell.text}
@@ -619,7 +622,7 @@ const createStyles = (colors: ColorPalette) =>
     cardInset: { paddingTop: CARD_INSET },
     cardTable: { marginTop: CARD_TABLE_GAP, marginHorizontal: 4 },
     tableRow: { flexDirection: 'row' },
-    cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    cell: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
     headerCell: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
     header: { fontSize: 10, lineHeight: 14 },
     value: { fontSize: 11.5, lineHeight: 18 },

@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import type { Db } from '@/db/types';
@@ -413,5 +414,15 @@ describe('NumbersView', () => {
     expect(screen.getByTestId(`number-block-${ids.oct06}`)).toHaveAccessibleName(
       '06/10, 1º exercício. maior carga 70 kg, igual. reps 9, 1 repetição a mais. trabalho 1.280 kg, 70 kg a mais',
     );
+  });
+
+  it('keeps each number on one line, shrinking to fit, with 8 dp before it (mockup 221)', async () => {
+    const { db, exerciseId } = benchHistory();
+    await renderNumbers(db, exerciseId);
+    const [cell] = screen.getAllByTestId('number-cell');
+    expect(StyleSheet.flatten(cell?.props.style).paddingLeft).toBeGreaterThanOrEqual(8);
+    const [value] = screen.getAllByTestId('number-value');
+    expect(value).toHaveProp('numberOfLines', 1);
+    expect(value).toHaveProp('adjustsFontSizeToFit', true);
   });
 });

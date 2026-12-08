@@ -116,4 +116,11 @@ describe('SaveSetsSheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
     expect(handlers.onSave).toHaveBeenCalledWith('place');
   });
+
+  it('shrinks a set name to fit its column instead of cutting it (mockup 221)', async () => {
+    await show(setsItem);
+    const name = screen.getByText('Aquec. 2');
+    expect(name).toHaveProp('numberOfLines', 1);
+    expect(name).toHaveProp('adjustsFontSizeToFit', true);
+  });
 });

@@ -19,7 +19,15 @@ type Props = {
   maxFontSizeMultiplier?: number;
   /** Tells how the text broke into lines, for a caller that has to know if it was cut. */
   onTextLayout?: (event: TextLayoutEvent) => void;
+  /**
+   * A number that does not fit shrinks until it fits, down to `MIN_FIT_SCALE` (mockup 221, as the
+   * set card does). Use with `numberOfLines={1}`.
+   */
+  fit?: boolean;
 };
+
+/** The smallest a number shrinks to fit: that of the set card (`SetValue`). */
+export const MIN_FIT_SCALE = 0.6;
 
 export function AppText({
   variant,
@@ -32,6 +40,7 @@ export function AppText({
   accessibilityLabel,
   maxFontSizeMultiplier,
   onTextLayout,
+  fit = false,
 }: Props) {
   const colors = useColors();
   return (
@@ -43,6 +52,8 @@ export function AppText({
       accessibilityLabel={accessibilityLabel}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       onTextLayout={onTextLayout}
+      adjustsFontSizeToFit={fit || undefined}
+      minimumFontScale={fit ? MIN_FIT_SCALE : undefined}
     >
       {children}
     </Text>

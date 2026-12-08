@@ -101,6 +101,7 @@ export function SetsTable({ offer }: { offer: SetsOffer }) {
               <AppText
                 variant="caption"
                 numberOfLines={1}
+                fit
                 color={set.kind === 'warmup' ? colors.warmupSet : colors.workSet}
                 style={styles.headText}
               >

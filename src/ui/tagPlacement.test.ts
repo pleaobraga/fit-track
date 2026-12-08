@@ -1,4 +1,4 @@
-import { TAG_GAP, tagFitsBeside } from './tagPlacement';
+import { TAG_GAP, isCut, tagFitsBeside } from './tagPlacement';
 
 describe('tagFitsBeside', () => {
   it('puts the tag beside a one-line name that leaves room for the gap and the tag', () => {
@@ -34,4 +34,11 @@ describe('tagFitsBeside', () => {
   it('sends the tag down when there are no lines to go by', () => {
     expect(tagFitsBeside({ rowWidth: 300, nameLineWidths: [], tagWidth: 70 })).toBe(false);
   });
+});
+
+describe('isCut', () => {
+  it('is not cut before it is measured', () => expect(isCut(undefined, 2)).toBe(false));
+  it('is not cut when the lines fit', () => expect(isCut(2, 2)).toBe(false));
+  it('is cut when the text takes more lines than it has', () => expect(isCut(3, 2)).toBe(true));
+  it('is never cut with no limit', () => expect(isCut(9, undefined)).toBe(false));
 });

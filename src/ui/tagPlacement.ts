@@ -22,3 +22,8 @@ export function tagFitsBeside({ rowWidth, nameLineWidths, tagWidth }: Measures):
     Math.ceil(only) + TAG_GAP + tagWidth <= rowWidth
   );
 }
+
+/** A text is cut when, with the whole width, it takes more lines than the screen gives it. */
+export function isCut(lineCount: number | undefined, limit: number | undefined): boolean {
+  return lineCount !== undefined && limit !== undefined && lineCount > limit;
+}

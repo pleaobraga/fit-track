@@ -16,7 +16,7 @@ import { AppText } from '@/ui/AppText';
 import { Tag } from '@/ui/Tag';
 
 import { HighlightedName } from '../exercises/HighlightedName';
-import { TAG_GAP, tagFitsBeside } from './tagPlacement';
+import { TAG_GAP, tagFitsBeside } from '@/ui/tagPlacement';
 
 type Props = { item: AnalysisExerciseItem; query: string; onPress: () => void };
 

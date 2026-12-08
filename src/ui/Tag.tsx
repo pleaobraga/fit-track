@@ -1,22 +1,34 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type TextLayoutEvent } from 'react-native';
 
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 
-type Props = { label: string };
+type Props = {
+  label: string;
+  /** The whole label, on as many lines as it takes (the full-text sheet). Default: one line, cut with "…". */
+  whole?: boolean;
+  /** The lines of the label, for whoever measures it. */
+  onTextLayout?: (event: TextLayoutEvent) => void;
+};
 
 /**
  * A small label, such as a muscle group: a filled pill one shade above the card, as in the list of
- * routines (mockup 187 · option 1), the same on raised and on recessed cards.
+ * routines (mockup 187 · option 1), the same on raised and on recessed cards. It never grows past
+ * its container: a long label is cut at one line with "…" (mockups 217 and 221).
  */
-export function Tag({ label }: Props) {
+export function Tag({ label, whole = false, onTextLayout }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View testID="tag" style={styles.tag}>
-      <AppText variant="caption" color={colors.textSecondary}>
+      <AppText
+        variant="caption"
+        color={colors.textSecondary}
+        numberOfLines={whole ? undefined : 1}
+        onTextLayout={onTextLayout}
+      >
         {label}
       </AppText>
     </View>
@@ -28,6 +40,8 @@ const createStyles = (colors: ColorPalette) =>
     // The border keeps the size of before, in the colour of the fill, so nothing moves.
     tag: {
       alignSelf: 'flex-start',
+      maxWidth: '100%',
+      flexShrink: 1,
       paddingHorizontal: spacing.sm,
       paddingVertical: 2,
       borderRadius: radius.sm,

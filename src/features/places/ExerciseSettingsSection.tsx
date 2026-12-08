@@ -5,6 +5,8 @@ import type { MachineSetting } from '@/domain/machineSettings';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
+import { CutText } from '@/ui/CutText';
 import { Icon } from '@/ui/Icon';
 
 import { MachineSettingsSheet } from './MachineSettingsSheet';
@@ -26,6 +28,8 @@ function spoken(settings: readonly MachineSetting[], leftEmpty: boolean): string
 
 type RowProps = {
   name: string;
+  /** The place of the row; `null` for the default. */
+  placeId: string | null;
   settings: readonly MachineSetting[];
   leftEmpty: boolean;
   isDefault: boolean;
@@ -33,14 +37,25 @@ type RowProps = {
   onPress: () => void;
 };
 
-function SettingsRow({ name, settings, leftEmpty, isDefault, divided, onPress }: RowProps) {
+function SettingsRow({
+  name,
+  placeId,
+  settings,
+  leftEmpty,
+  isDefault,
+  divided,
+  onPress,
+}: RowProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // Held, a cut place name is shown whole (mockup 223).
+  const whole = useCutFullText({ kind: 'place', name });
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${name}: ${spoken(settings, leftEmpty)}`}
       onPress={onPress}
+      onLongPress={whole.open}
       style={({ pressed }) => [styles.row, divided && styles.divided, pressed && styles.pressed]}
     >
       {isDefault ? (
@@ -52,9 +67,16 @@ function SettingsRow({ name, settings, leftEmpty, isDefault, divided, onPress }:
       )}
       <View style={styles.text}>
         <View style={styles.nameLine}>
-          <AppText variant="body" style={styles.name} numberOfLines={1}>
+          <CutText
+            testID={`settings-place-name-${placeId ?? 'default'}`}
+            variant="body"
+            style={styles.name}
+            numberOfLines={1}
+            boxStyle={styles.nameBox}
+            onCutChange={whole.onCutChange}
+          >
             {name}
-          </AppText>
+          </CutText>
           {isDefault ? (
             <View style={styles.tag}>
               <AppText variant="caption" color={colors.accent}>
@@ -107,6 +129,7 @@ export function ExerciseSettingsSection({
       </AppText>
       <SettingsRow
         name="Padrão"
+        placeId={null}
         settings={byPlace.defaults}
         leftEmpty={false}
         isDefault
@@ -117,6 +140,7 @@ export function ExerciseSettingsSection({
         <SettingsRow
           key={place.placeId}
           name={place.placeName}
+          placeId={place.placeId}
           settings={place.settings}
           leftEmpty={place.settings.length === 0}
           isDefault={false}
@@ -173,6 +197,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     text: { flex: 1, gap: 2 },
     nameLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    nameBox: { flexShrink: 1 },
     name: { flexShrink: 1, fontFamily: fontFamilies.semiBold },
     tag: {
       paddingHorizontal: spacing.sm,

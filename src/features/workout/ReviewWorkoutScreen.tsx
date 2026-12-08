@@ -20,6 +20,8 @@ import { PlacePicker } from '@/features/places/PlacePicker';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
+import { CutText } from '@/ui/CutText';
 import { TapText } from '@/ui/fullText/TapToReadWhole';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
@@ -290,20 +292,10 @@ export default function ReviewWorkoutScreen() {
                 </ScrollView>
               ) : null}
 
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Local: ${placeLabel(review.place?.name ?? null)}`}
+              <ReviewPlaceField
+                name={review.place?.name ?? null}
                 onPress={() => setChoosingPlace(true)}
-                style={({ pressed }) => [styles.place, pressed && styles.pressed]}
-              >
-                <View style={[styles.placeTile, { backgroundColor: colors.warmupTile }]}>
-                  <Icon name="map-pin" size={16} color={colors.warmup} />
-                </View>
-                <AppText variant="body" numberOfLines={1} style={styles.placeName}>
-                  {review.place?.name ?? NO_PLACE_LABEL}
-                </AppText>
-                <Icon name="chevron-down" size={16} color={colors.textMuted} />
-              </Pressable>
+              />
 
               <View style={styles.facts}>
                 <View style={styles.fact}>
@@ -387,6 +379,37 @@ export default function ReviewWorkoutScreen() {
   );
 }
 
+/** The place of the workout to start; held, a cut name is shown whole (mockup 223). */
+function ReviewPlaceField({ name, onPress }: { name: string | null; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({ kind: 'place', name: name ?? NO_PLACE_LABEL });
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Local: ${placeLabel(name)}`}
+      onPress={onPress}
+      onLongPress={whole.open}
+      style={({ pressed }) => [styles.place, pressed && styles.pressed]}
+    >
+      <View style={[styles.placeTile, { backgroundColor: colors.warmupTile }]}>
+        <Icon name="map-pin" size={16} color={colors.warmup} />
+      </View>
+      <CutText
+        testID="review-place-name"
+        variant="body"
+        numberOfLines={1}
+        style={styles.placeName}
+        boxStyle={styles.placeNameBox}
+        onCutChange={whole.onCutChange}
+      >
+        {name ?? NO_PLACE_LABEL}
+      </CutText>
+      <Icon name="chevron-down" size={16} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     fill: { flex: 1 },
@@ -466,7 +489,8 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    placeName: { flex: 1, fontFamily: fontFamilies.semiBold },
+    placeNameBox: { flex: 1 },
+    placeName: { fontFamily: fontFamilies.semiBold },
     facts: {
       flexDirection: 'row',
       alignItems: 'center',

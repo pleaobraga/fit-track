@@ -1241,6 +1241,26 @@ describe('ReviewWorkoutScreen place', () => {
     setWorkoutPlace(db, id, placeId);
   }
 
+  it('opens the whole name of the place on a long press when it is cut (mockup 223)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    workoutAt(db, routineId, 20, createPlace(db, 'Smart Fit Centro').id);
+    await renderReview(db, routineId);
+    await measureLines(`review-place-name-measure`, 2);
+    await fireEvent(screen.getByRole('button', { name: 'Local: Smart Fit Centro' }), 'longPress');
+    expect(screen.getByText('LOCAL')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name of the place is whole (mockup 223)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    workoutAt(db, routineId, 20, createPlace(db, 'Smart Fit Centro').id);
+    await renderReview(db, routineId);
+    await measureLines(`review-place-name-measure`, 1);
+    await fireEvent(screen.getByRole('button', { name: 'Local: Smart Fit Centro' }), 'longPress');
+    expect(screen.queryByText('LOCAL')).not.toBeOnTheScreen();
+  });
+
   async function choose(name: string) {
     await fireEvent.press(screen.getByRole('button', { name: /^Local: / }));
     await fireEvent.press(screen.getByRole('radio', { name }));

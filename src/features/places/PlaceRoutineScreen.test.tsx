@@ -219,4 +219,20 @@ describe('PlaceRoutineScreen', () => {
     await fireEvent(screen.getByTestId('place-exercise-0'), 'longPress');
     expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
+
+  it('opens the whole routine name on a tap of the cut title (mockup 223)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    await measureLines('place-routine-name-measure', 3);
+    await fireEvent.press(screen.getByTestId('place-routine-name'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of the whole routine name (mockup 223)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    await measureLines('place-routine-name-measure', 1);
+    await fireEvent.press(screen.getByTestId('place-routine-name'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
+  });
 });

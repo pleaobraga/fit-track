@@ -10,6 +10,8 @@ import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
+import { CutText } from '@/ui/CutText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
@@ -70,33 +72,14 @@ export default function PlacesScreen(): ReactElement {
           </AppText>
         ) : (
           <View style={styles.card}>
-            {places.map((place, index) => {
-              const line = workoutCountLine(place.workoutCount, place.lastWorkoutDate);
-              return (
-                <Pressable
-                  key={place.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${place.name}, ${line}`}
-                  onPress={() => router.push(`/places/${place.id}`)}
-                  style={({ pressed }) => [
-                    styles.row,
-                    index > 0 && styles.divided,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <PlaceTile />
-                  <View style={styles.text}>
-                    <AppText variant="body" numberOfLines={1} style={styles.name}>
-                      {place.name}
-                    </AppText>
-                    <AppText variant="caption" color={colors.textMuted}>
-                      {line}
-                    </AppText>
-                  </View>
-                  <Icon name="chevron-right" size={17} color={colors.textMuted} />
-                </Pressable>
-              );
-            })}
+            {places.map((place, index) => (
+              <PlaceRow
+                key={place.id}
+                place={place}
+                divided={index > 0}
+                onPress={() => router.push(`/places/${place.id}`)}
+              />
+            ))}
           </View>
         )}
         <Pressable
@@ -117,6 +100,48 @@ export default function PlacesScreen(): ReactElement {
         onClose={() => setCreating(false)}
       />
     </Screen>
+  );
+}
+
+/** A place of the list; held, a cut name is shown whole (mockup 223). */
+function PlaceRow({
+  place,
+  divided,
+  onPress,
+}: {
+  place: PlaceListItem;
+  divided: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({ kind: 'place', name: place.name });
+  const line = workoutCountLine(place.workoutCount, place.lastWorkoutDate);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${place.name}, ${line}`}
+      onPress={onPress}
+      onLongPress={whole.open}
+      style={({ pressed }) => [styles.row, divided && styles.divided, pressed && styles.pressed]}
+    >
+      <PlaceTile />
+      <View style={styles.text}>
+        <CutText
+          testID={`places-name-${place.id}`}
+          variant="body"
+          numberOfLines={1}
+          style={styles.name}
+          onCutChange={whole.onCutChange}
+        >
+          {place.name}
+        </CutText>
+        <AppText variant="caption" color={colors.textMuted}>
+          {line}
+        </AppText>
+      </View>
+      <Icon name="chevron-right" size={17} color={colors.textMuted} />
+    </Pressable>
   );
 }
 

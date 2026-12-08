@@ -27,6 +27,7 @@ import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import ExerciseFormScreen from './ExerciseFormScreen';
 import * as exercisesHook from './useExercises';
+import { measureLines } from '@/testing/cutText';
 
 const mockBack = jest.fn();
 let mockParams: { id?: string; name?: string } = {};
@@ -852,5 +853,23 @@ describe('ExerciseFormScreen: machine settings by place (mockup 204 · 1 and 2)'
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the whole name of a place with settings on a long press when it is cut (mockup 223)', async () => {
+    const { db, row, smartFit } = seed();
+    saveMachineSettings(db, { exerciseId: row.id, placeId: smartFit, settings: [seat] });
+    await renderRow(db);
+    await measureLines(`settings-place-name-${smartFit}-measure`, 2);
+    await fireEvent(screen.getByRole('button', { name: /^Smart Fit Centro:/ }), 'longPress');
+    expect(screen.getByText('LOCAL')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name of a place with settings is whole (mockup 223)', async () => {
+    const { db, row, smartFit } = seed();
+    saveMachineSettings(db, { exerciseId: row.id, placeId: smartFit, settings: [seat] });
+    await renderRow(db);
+    await measureLines(`settings-place-name-${smartFit}-measure`, 1);
+    await fireEvent(screen.getByRole('button', { name: /^Smart Fit Centro:/ }), 'longPress');
+    expect(screen.queryByText('LOCAL')).not.toBeOnTheScreen();
   });
 });

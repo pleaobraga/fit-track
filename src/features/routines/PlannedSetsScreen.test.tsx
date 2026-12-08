@@ -1042,4 +1042,18 @@ describe('PlannedSetsScreen', () => {
     await fireEvent.press(screen.getByTestId('planned-sets-exercise-name'));
     expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
+
+  it('opens the whole routine name on a tap of the cut title (mockup 223)', async () => {
+    await renderPlannedSets(seededDb(), '0');
+    await measureLines('planned-sets-title-measure', 2);
+    await fireEvent.press(within(screen.getByTestId('planned-sets-title')).getByText(/Ficha/));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of the whole routine name (mockup 223)', async () => {
+    await renderPlannedSets(seededDb(), '0');
+    await measureLines('planned-sets-title-measure', 1);
+    await fireEvent.press(within(screen.getByTestId('planned-sets-title')).getByText(/Ficha/));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
+  });
 });

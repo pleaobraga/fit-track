@@ -5,7 +5,7 @@ import { draftVariationLabels } from '@/domain/routines/recurrence';
 import { workoutTitleParts } from '@/domain/workouts/titles';
 import { ValidationError } from '@/db/types';
 import { reportError } from '@/errors/reportError';
-import { RoutineTitle } from '@/ui/RoutineTitle';
+import { TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
 import { useToast } from '@/ui/toast/useToast';
 
 import { PlannedSetsView } from './PlannedSetsView';
@@ -53,7 +53,7 @@ export default function PlannedSetsScreen() {
     draft.name.trim() === '' ? (
       'Nova ficha'
     ) : (
-      <RoutineTitle
+      <TapRoutineTitle
         testID="planned-sets-title"
         parts={workoutTitleParts({
           routineName: draft.name,

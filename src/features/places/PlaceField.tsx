@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
-import { AppText } from '@/ui/AppText';
+import { CutText } from '@/ui/CutText';
+import { ReadWhole } from '@/ui/fullText/ReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 
 type Props = {
@@ -19,14 +21,32 @@ type Props = {
 export function PlaceField({ name, onPress }: Props): ReactElement {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // Cut, the name is shown whole on a long press of the selector, or a tap on it when the field
+  // only says the place (mockup 223).
+  const whole = useCutFullText({ kind: 'place', name });
+  const nameText = (
+    <CutText
+      testID="place-field-name"
+      variant="body"
+      numberOfLines={1}
+      style={styles.name}
+      onCutChange={whole.onCutChange}
+    >
+      {name}
+    </CutText>
+  );
   const content = (
     <>
       <View style={styles.tile}>
         <Icon name="map-pin" size={16} color={colors.warmup} />
       </View>
-      <AppText variant="body" numberOfLines={1} style={styles.name}>
-        {name}
-      </AppText>
+      {onPress ? (
+        <View style={styles.nameBox}>{nameText}</View>
+      ) : (
+        <ReadWhole open={whole.open} style={styles.nameBox}>
+          {nameText}
+        </ReadWhole>
+      )}
       {onPress ? (
         <Icon name="chevron-down" size={16} color={colors.textMuted} testID="place-field-arrow" />
       ) : null}
@@ -44,6 +64,7 @@ export function PlaceField({ name, onPress }: Props): ReactElement {
       accessibilityRole="button"
       accessibilityLabel={`Local: ${name}, trocar`}
       onPress={onPress}
+      onLongPress={whole.open}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {content}
@@ -74,5 +95,6 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    name: { flex: 1, fontFamily: fontFamilies.semiBold },
+    nameBox: { flex: 1 },
+    name: { fontFamily: fontFamilies.semiBold },
   });

@@ -17,6 +17,7 @@ import { colors } from '@/theme/tokens';
 
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import WorkoutAnalysisScreen from './WorkoutAnalysisScreen';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -558,5 +559,23 @@ describe('WorkoutAnalysisScreen', () => {
     await renderAnalysis(db, id);
 
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the whole name on a tap of the cut title (mockup 223)', async () => {
+    const db = seededDb();
+    const id = wholeA1(db, saveTestRoutine(db), new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
+    await renderAnalysis(db, id);
+    await measureLines(`workout-analysis-title-measure`, 3);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of a whole title (mockup 223)', async () => {
+    const db = seededDb();
+    const id = wholeA1(db, saveTestRoutine(db), new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
+    await renderAnalysis(db, id);
+    await measureLines(`workout-analysis-title-measure`, 1);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

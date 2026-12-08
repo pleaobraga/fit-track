@@ -12,6 +12,7 @@ import { OutlinedAction } from '@/features/routines/OutlinedAction';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { TapText } from '@/ui/fullText/TapToReadWhole';
 import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { ChipStrip } from '@/ui/ChipStrip';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
@@ -86,9 +87,14 @@ export default function PlaceRoutineScreen(): ReactElement {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.card}>
           <View style={styles.cardBody}>
-            <AppText variant="title" numberOfLines={2}>
+            <TapText
+              testID="place-routine-name"
+              fullText={{ kind: 'routine', parts: { name: routine.name, variation: null } }}
+              variant="title"
+              numberOfLines={2}
+            >
               {routine.name}
-            </AppText>
+            </TapText>
             <PlaceField name={shownPlace} onPress={() => setPicking(true)} />
             {count > 1 ? (
               <ChipStrip

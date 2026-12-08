@@ -10,6 +10,7 @@ import { seededDb } from '@/testing/routineFixtures';
 import { BAIXA, CURVADA, FICHA_B, FICHA_B_AT_CENTRO, PUXADA } from '@/testing/stackedFixtures';
 
 import GroupAnalysisScreen from './GroupAnalysisScreen';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -158,5 +159,33 @@ describe('GroupAnalysisScreen', () => {
     await renderWithProviders(<GroupAnalysisScreen />, { db: seededDb() });
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Evolução')).toBeNull();
+  });
+
+  it('opens the whole name on a tap of the cut title (mockup 223)', async () => {
+    await open();
+    await measureLines(`group-analysis-name-measure`, 3);
+    await fireEvent.press(screen.getByText('Costas'));
+    expect(screen.getByText('GRUPO MUSCULAR')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of a whole title (mockup 223)', async () => {
+    await open();
+    await measureLines(`group-analysis-name-measure`, 1);
+    await fireEvent.press(screen.getByText('Costas'));
+    expect(screen.queryByText('GRUPO MUSCULAR')).not.toBeOnTheScreen();
+  });
+
+  it('opens an exercise name on a long press of its cut row (mockup 223)', async () => {
+    await open();
+    await measureLines(`group-name-ex-${PUXADA}-measure`, 3);
+    await fireEvent(screen.getByTestId(`group-exercise-ex-${PUXADA}`), 'longPress');
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press of a row whose name is whole (mockup 223)', async () => {
+    await open();
+    await measureLines(`group-name-ex-${PUXADA}-measure`, 1);
+    await fireEvent(screen.getByTestId(`group-exercise-ex-${PUXADA}`), 'longPress');
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
 });

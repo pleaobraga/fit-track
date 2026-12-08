@@ -704,4 +704,42 @@ describe('DayView', () => {
     await fireEvent.press(screen.getByTestId('planned-exercise-title-0-name'));
     expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
+
+  describe('the whole routine name of a cut title (mockup 223)', () => {
+    it('opens on a long press of the title of a done workout, which opens it on a tap', async () => {
+      const db = seededDb();
+      const ended = endedWorkout(db, saveTestRoutine(db), at(11, 26, 18, 20), 42);
+      await renderDay(db, dayOf(db, '2026-11-26'));
+      await measureLines(`day-workout-title-${ended}-measure`, 3);
+      await fireEvent(screen.getByLabelText(/^Ficha A/), 'longPress');
+      expect(screen.getByText('FICHA')).toBeOnTheScreen();
+    });
+
+    it('opens on a tap of the title of the planned routine', async () => {
+      const db = seededDb();
+      saveTestRoutine(db);
+      await renderDay(db, dayOf(db, '2026-11-30', '2026-11-29'), '2026-11-29');
+      await measureLines('day-planned-title-measure', 3);
+      await fireEvent.press(screen.getByText('Ficha A'));
+      expect(screen.getByText('FICHA')).toBeOnTheScreen();
+    });
+
+    it('opens on a tap of the title of an absence', async () => {
+      const db = seededDb();
+      registerAbsence(db, '2026-11-26', saveTestRoutine(db), TODAY);
+      await renderDay(db, dayOf(db, '2026-11-26'));
+      await measureLines('absence-title-measure', 3);
+      await fireEvent.press(screen.getByText('Ficha A'));
+      expect(screen.getByText('FICHA')).toBeOnTheScreen();
+    });
+
+    it('does nothing on a whole title', async () => {
+      const db = seededDb();
+      registerAbsence(db, '2026-11-26', saveTestRoutine(db), TODAY);
+      await renderDay(db, dayOf(db, '2026-11-26'));
+      await measureLines('absence-title-measure', 1);
+      await fireEvent.press(screen.getByText('Ficha A'));
+      expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
+    });
+  });
 });

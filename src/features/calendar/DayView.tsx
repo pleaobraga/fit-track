@@ -26,7 +26,8 @@ import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { TapExerciseName } from '@/ui/fullText/TapToReadWhole';
+import { TapExerciseName, TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/toast/useToast';
@@ -125,6 +126,8 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
   const router = useRouter();
   const inProgress = entry.status === 'in_progress';
   const completed = entry.status === 'completed';
+  // Held, a cut title is shown whole (mockup 223); a tap opens the workout.
+  const whole = useCutFullText({ kind: 'routine', parts: entry.titleParts });
   return (
     <View testID={`day-workout-${entry.workoutId}`} style={styles.block}>
       <View style={styles.card}>
@@ -134,10 +137,16 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
               accessibilityRole="button"
               accessibilityLabel={entry.title}
               onPress={() => router.push(`/workout/${entry.workoutId}`)}
+              onLongPress={whole.open}
               hitSlop={{ top: slopTo48(44), bottom: slopTo48(44) }}
               style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
             >
-              <RoutineTitle parts={entry.titleParts} numberOfLines={2} />
+              <RoutineTitle
+                testID={`day-workout-title-${entry.workoutId}`}
+                parts={entry.titleParts}
+                numberOfLines={2}
+                onCutChange={whole.onCutChange}
+              />
             </Pressable>
             {inProgress ? null : completed ? (
               <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
@@ -255,9 +264,12 @@ function PlannedBlock({
       <View style={styles.card}>
         <View style={styles.cardBody}>
           <View style={styles.titleRow}>
-            <View style={styles.titleText}>
-              <RoutineTitle parts={entry.titleParts} numberOfLines={2} />
-            </View>
+            <TapRoutineTitle
+              testID="day-planned-title"
+              parts={entry.titleParts}
+              numberOfLines={2}
+              boxStyle={styles.titleText}
+            />
             <View style={styles.plannedPill}>
               <Icon name="calendar" size={12} color={colors.textSecondary} />
               <AppText variant="caption" color={colors.textSecondary}>

@@ -16,6 +16,7 @@ import { launchTestPastWorkout } from '@/testing/workoutFixtures';
 
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { HistorySection } from './HistorySection';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => {
@@ -368,5 +369,21 @@ describe('HistorySection', () => {
       action: 'carregar histórico',
     });
     expect(screen.getByText('Nenhum treino por aqui ainda')).toBeOnTheScreen();
+  });
+
+  it('opens the whole name on a long press of a row whose name is cut (mockup 223)', async () => {
+    const { db, completed } = threeWorkouts();
+    await renderWithProviders(<HistorySection />, { db });
+    await measureLines(`history-title-${completed}-measure`, 3);
+    await fireEvent(screen.getByTestId(`history-row-${completed}`), 'longPress');
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press of a row whose name is whole (mockup 223)', async () => {
+    const { db, completed } = threeWorkouts();
+    await renderWithProviders(<HistorySection />, { db });
+    await measureLines(`history-title-${completed}-measure`, 1);
+    await fireEvent(screen.getByTestId(`history-row-${completed}`), 'longPress');
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

@@ -27,6 +27,7 @@ import { colors } from '@/theme/tokens';
 import { paint, propOf, svgText } from './charts/chartTestHelpers';
 import ExerciseEvolutionScreen from './ExerciseEvolutionScreen';
 import { shareCsv } from './shareCsv';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -1354,5 +1355,39 @@ describe('ExerciseEvolutionScreen by place', () => {
       'Smart Fit Centro',
       'Bluefit Savassi',
     ]);
+  });
+
+  it('opens the whole name on a tap of the cut title (mockup 223)', async () => {
+    const { db, exerciseId } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+    await measureLines(`exercise-evolution-name-measure`, 3);
+    await fireEvent.press(screen.getByText('Supino reto'));
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of a whole title (mockup 223)', async () => {
+    const { db, exerciseId } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+    await measureLines(`exercise-evolution-name-measure`, 1);
+    await fireEvent.press(screen.getByText('Supino reto'));
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+  });
+
+  it('opens the whole name on a long press of a row whose name is cut, in the list of workouts (mockup 223)', async () => {
+    const { db, exerciseId } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+    const [first] = rowIds();
+    await measureLines(`evolution-title-${first}-measure`, 3);
+    await fireEvent(screen.getByTestId(`evolution-row-${first}`), 'longPress');
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press of a row whose name is whole, in the list of workouts (mockup 223)', async () => {
+    const { db, exerciseId } = benchWorkouts();
+    await renderEvolution(db, exerciseId);
+    const [first] = rowIds();
+    await measureLines(`evolution-title-${first}-measure`, 1);
+    await fireEvent(screen.getByTestId(`evolution-row-${first}`), 'longPress');
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

@@ -9,7 +9,7 @@ import { inPeriod, PERIOD_OPTIONS } from '@/domain/analysis/period';
 import type { Measure } from '@/domain/measure';
 import { reportError } from '@/errors/reportError';
 import { spacing } from '@/theme/tokens';
-import { AppText } from '@/ui/AppText';
+import { TapText } from '@/ui/fullText/TapToReadWhole';
 import { Screen } from '@/ui/Screen';
 import { Segmented } from '@/ui/Segmented';
 import { Tag } from '@/ui/Tag';
@@ -132,9 +132,15 @@ export default function ExerciseEvolutionScreen() {
 
   const header = (
     <View>
-      <AppText variant="title" numberOfLines={2} style={styles.name}>
+      <TapText
+        testID="exercise-evolution-name"
+        fullText={{ kind: 'exercise', name: exercise.name, group: exercise.groupName }}
+        variant="title"
+        numberOfLines={2}
+        style={styles.name}
+      >
         {exercise.name}
-      </AppText>
+      </TapText>
       <View style={styles.tag}>
         <Tag label={exercise.groupName} />
       </View>

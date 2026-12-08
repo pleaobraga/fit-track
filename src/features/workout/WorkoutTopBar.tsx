@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { pauseWorkout, resumeWorkout } from '@/db/repositories/workoutLifecycle';
 import { formatTime } from '@/domain/dates';
 import { formatHoursMinutes } from '@/domain/duration';
+import { hasAnyDoneSet } from '@/domain/workouts/progress';
 import { elapsedNow } from '@/domain/workouts/timing';
 import { workoutTitleParts } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
@@ -12,6 +13,7 @@ import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon, type IconName } from '@/ui/Icon';
 import { TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
 import { slopTo48 } from '@/ui/touch';
@@ -131,8 +133,12 @@ export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Pro
   const justPaused = useFootGuard(workout.pausedAt === null ? 'running' : 'paused', false, {
     atMount: false,
   });
+  // A workout with no set done would be discarded: it is asked first (point 5 of the audit).
+  const [discardAsked, setDiscardAsked] = useState(false);
   const end = () => {
-    if (!justPaused()) finish();
+    if (justPaused()) return;
+    if (hasAnyDoneSet(workout.exercises)) finish();
+    else setDiscardAsked(true);
   };
 
   const pause = () => {
@@ -170,7 +176,44 @@ export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Pro
           </AppText>
         </View>
       </View>
+      <DiscardWorkoutDialog
+        visible={discardAsked}
+        onDiscard={() => {
+          setDiscardAsked(false);
+          finish();
+        }}
+        onClose={() => setDiscardAsked(false)}
+      />
     </View>
+  );
+}
+
+/**
+ * "Nenhuma série feita. Descartar este treino?", asked before a workout with no set done ends from
+ * a screen. "Descartar" takes no press for `ACTION_CHANGE_GUARD_MS` after the question opens.
+ */
+function DiscardWorkoutDialog({
+  visible,
+  onDiscard,
+  onClose,
+}: {
+  visible: boolean;
+  onDiscard: () => void;
+  onClose: () => void;
+}) {
+  const justOpened = useFootGuard(visible ? 'asked' : 'closed', false, { atMount: false });
+  return (
+    <ConfirmDialog
+      visible={visible}
+      title="Nenhuma série feita. Descartar este treino?"
+      confirmLabel="Descartar"
+      cancelLabel="Voltar ao treino"
+      danger
+      onConfirm={() => {
+        if (!justOpened()) onDiscard();
+      }}
+      onCancel={onClose}
+    />
   );
 }
 

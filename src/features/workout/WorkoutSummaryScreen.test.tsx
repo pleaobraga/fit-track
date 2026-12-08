@@ -309,6 +309,42 @@ describe('WorkoutSummaryScreen', () => {
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
   });
 
+  describe('ending from the top bar with no set done', () => {
+    const question = 'Nenhuma série feita. Descartar este treino?';
+    // "Encerrar" and "Descartar" ignore presses for a moment; here the clock is always past it.
+    beforeEach(() => {
+      let tick = 0;
+      jest.spyOn(footClock, 'now').mockImplementation(() => (tick += 2 * ACTION_CHANGE_GUARD_MS));
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('asks before discarding, and "Voltar ao treino" keeps the workout', async () => {
+      const { db, workoutId } = await renderSummary();
+      await press('Pausar treino');
+
+      await press('Encerrar');
+
+      expect(screen.getByText(question)).toBeOnTheScreen();
+      expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+      await press('Voltar ao treino');
+      expect(screen.queryByText(question)).not.toBeOnTheScreen();
+      expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+      expect(mockDismissAll).not.toHaveBeenCalled();
+    });
+
+    it('discards it on "Descartar" with "Treino descartado"', async () => {
+      const { db, workoutId } = await renderSummary();
+      await press('Pausar treino');
+      await press('Encerrar');
+
+      await press('Descartar');
+
+      expect(getWorkout(db, workoutId)).toBeNull();
+      expect(screen.getByText('Treino descartado')).toBeOnTheScreen();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+  });
+
   describe('when everything is done', () => {
     /** Every set of the workout done, except those of the exercise at `leave`, so it can be pending. */
     const finishAll = (database: Db, id: string, leave?: number) => {

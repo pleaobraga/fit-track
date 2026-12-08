@@ -1,6 +1,13 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  BackHandler,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { getSettings } from '@/db/repositories/settings';
@@ -181,6 +188,9 @@ export default function LogSetScreen() {
   // When the set screen and the edit screen last swapped places, either way. The second tap of a
   // double tap lands on whatever the other screen has under the finger (a key of the pad, the
   // "‹" that sits where "Resumo do treino" is), so for a moment after a swap touches are ignored.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // The exercise whose "Atualizar as … da ficha" button was already brought into view.
+  const revealed = useRef<string | null>(null);
   const switchedAt = useRef(-Infinity);
   const justSwitched = () => footClock.now() - switchedAt.current < ACTION_CHANGE_GUARD_MS;
   const switchScreens = (next: Pad | null) => {
@@ -377,6 +387,11 @@ export default function LogSetScreen() {
       exclude: workout.exercises.map((item) => item.exerciseId),
     });
   };
+  const revealSaveSets = (exerciseId: string, item: unknown) => {
+    if (item === null || revealed.current === exerciseId) return;
+    revealed.current = exerciseId;
+    scrollRef.current?.scrollToEnd({ animated: true });
+  };
   // The sheets and the two questions of this screen draw their bottom button over the foot.
   const overFoot =
     menuOpen ||
@@ -445,6 +460,7 @@ export default function LogSetScreen() {
           />
         ) : (
           <ScrollView
+            ref={scrollRef}
             testID="log-set-scroll"
             style={styles.fill}
             contentContainerStyle={styles.scrollContent}
@@ -512,13 +528,21 @@ export default function LogSetScreen() {
               {logSet.exerciseComplete ? (
                 <>
                   <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
-                  <SaveSetsButton
-                    item={saveSets.itemFor(exercise.id)}
-                    saved={saveSets.savedFor(exercise.id)}
-                    onPress={() => {
-                      if (!justSwitched()) saveSets.open(exercise.id);
-                    }}
-                  />
+                  {/* The button appears below the fold when the exercise ends: the screen
+                      scrolls to it once, so its second line is not left behind the foot
+                      (mockup 220). */}
+                  <View
+                    testID="save-sets-reveal"
+                    onLayout={() => revealSaveSets(exercise.id, saveSets.itemFor(exercise.id))}
+                  >
+                    <SaveSetsButton
+                      item={saveSets.itemFor(exercise.id)}
+                      saved={saveSets.savedFor(exercise.id)}
+                      onPress={() => {
+                        if (!justSwitched()) saveSets.open(exercise.id);
+                      }}
+                    />
+                  </View>
                 </>
               ) : (
                 <SetCard

@@ -18,6 +18,7 @@ import type { SetDraft } from '@/domain/routines/types';
 import { listErrors } from '@/errors/errorLog';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
 import { answerMeasureInWindow, deferMeasureInWindow } from '@/testing/measureInWindow';
+import { layoutEvent, scrollToEndOf } from '@/testing/scrollViewProbe';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import {
   exerciseDraft,
@@ -3903,6 +3904,22 @@ describe('LogSetScreen · updating the routine from the end of an exercise (mock
     ).not.toBeOnTheScreen();
     expect(screen.getAllByText('Séries atualizadas na ficha').length).toBeGreaterThan(0);
     expect(screen.getByText('agora 1 aquec. + 4 trab.')).toBeOnTheScreen();
+  });
+
+  it('scrolls to the end once when the button appears, so it is not left behind the foot (mockup 220)', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    for (let done = 0; done < 4; done += 1) await conclude();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais uma série' }));
+    await conclude();
+
+    const scrollToEnd = scrollToEndOf('save-sets-reveal');
+    scrollToEnd.mockClear();
+    await fireEvent(screen.getByTestId('save-sets-reveal'), 'layout', layoutEvent(0, 320));
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+    // Laid out again (the button changes), it does not pull the screen down again.
+    await fireEvent(screen.getByTestId('save-sets-reveal'), 'layout', layoutEvent(0, 320));
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
   });
 
   it('brings the button back after another set once saved', async () => {

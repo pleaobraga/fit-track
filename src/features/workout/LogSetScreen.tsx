@@ -3,6 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
+import {
+  saveWorkoutSets,
+  workoutSetsOffers,
+  type WorkoutSetsOffers,
+} from '@/db/repositories/routineSets';
 import { getSettings } from '@/db/repositories/settings';
 import {
   replaceWorkoutExercise,
@@ -13,9 +18,11 @@ import {
 import { formatLoad } from '@/domain/load';
 import { settingsSummary } from '@/domain/machineSettings';
 import type { Measure } from '@/domain/measure';
+import { SAVE_SETS_TEXT, type SetsOffer } from '@/domain/routines/saveSets';
 import { isDone, isExerciseDone } from '@/domain/workouts/progress';
-import { workoutShortTitle } from '@/domain/workouts/titles';
+import { workoutShortTitle, workoutTitleParts } from '@/domain/workouts/titles';
 import type { Workout } from '@/domain/workouts/types';
+import type { Db } from '@/db/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
@@ -53,6 +60,8 @@ import {
 } from './numberPadInput';
 import { PlateBar, type PlateAnchor } from './PlateBar';
 import { RemoveSetOverlay } from './RemoveSetOverlay';
+import { SaveSetsButton } from './saveSets/SaveSetsButton';
+import { SaveSetsSheet, type SaveTarget } from './saveSets/SaveSetsSheet';
 import { kindColor, SetCard } from './SetCard';
 import { WORDS } from './valueFields';
 import { SetCountText } from './SetCountText';
@@ -110,6 +119,17 @@ function EndWorkoutDialog({
   );
 }
 
+type SetsOffersRead = { offers: WorkoutSetsOffers; error: unknown };
+
+/** What the workout's exercises could update in the routine, or the error of finding out. */
+function readSetsOffers(db: Db, workoutId: string): SetsOffersRead {
+  try {
+    return { offers: workoutSetsOffers(db, workoutId), error: null };
+  } catch (error) {
+    return { offers: { placeName: null, items: [] }, error };
+  }
+}
+
 function firstParam(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? '';
 }
@@ -145,6 +165,27 @@ export default function LogSetScreen() {
     workout?.placeId ?? null,
     SCREEN,
   );
+  // "Atualizar as séries/cargas da ficha" under the card of a done exercise (mockups 215 and 216): the
+  // offers are read again with every change of the workout and after a save; the notice of a save
+  // stays for its exercise until another change brings an offer back.
+  const [offersRead, setOffersRead] = useState(0);
+  const setsRead = useMemo(
+    () => readSetsOffers(db, workoutId),
+    // `workout` is a new object after every write to it: that is when the offers can change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db, workoutId, workout, offersRead],
+  );
+  useEffect(() => {
+    if (setsRead.error !== null) {
+      reportError(setsRead.error, { screen: SCREEN, action: 'ler o que muda na ficha' });
+    }
+  }, [setsRead.error]);
+  const [setsSheetOpen, setSetsSheetOpen] = useState(false);
+  const [savedSets, setSavedSets] = useState<{
+    workoutExerciseId: string;
+    offer: SetsOffer;
+  } | null>(null);
+  const savingSets = useRef(false);
   // The plate held to remove its set, and where it is in the window once it is measured.
   const [armed, setArmed] = useState<{ key: string; anchor: PlateAnchor | null } | null>(null);
 
@@ -373,8 +414,32 @@ export default function LogSetScreen() {
       exclude: workout.exercises.map((item) => item.exerciseId),
     });
   };
-  // The four sheets and the two questions of this screen draw their bottom button over the foot.
-  const overFoot = menuOpen || settingsOpen || measureOpen || loadTypeOpen || skipAsked || endAsked;
+  const setsItem =
+    setsRead.offers.items.find((item) => item.workoutExerciseId === exercise.id) ?? null;
+  const savedHere = savedSets?.workoutExerciseId === exercise.id ? savedSets.offer : null;
+  const saveSets = (target: SaveTarget) => {
+    if (setsItem === null || savingSets.current) return;
+    savingSets.current = true;
+    const saved = attempt('atualizar a ficha', () =>
+      saveWorkoutSets(db, { workoutId, workoutExerciseId: setsItem.workoutExerciseId, target }),
+    );
+    savingSets.current = false;
+    if (!saved) return;
+    setSavedSets({ workoutExerciseId: setsItem.workoutExerciseId, offer: setsItem.offer });
+    setSetsSheetOpen(false);
+    setOffersRead((count) => count + 1);
+    toast.show({ message: SAVE_SETS_TEXT.saved[setsItem.offer.kind] });
+  };
+
+  // The sheets and the two questions of this screen draw their bottom button over the foot.
+  const overFoot =
+    menuOpen ||
+    settingsOpen ||
+    measureOpen ||
+    loadTypeOpen ||
+    skipAsked ||
+    endAsked ||
+    setsSheetOpen;
   const hasSettings = machine.shown.settings.length > 0;
   const confirmSkip = () => {
     setSkipAsked(false);
@@ -499,7 +564,16 @@ export default function LogSetScreen() {
               style={[styles.card, showingRemove && styles.cardCompact]}
             >
               {logSet.exerciseComplete ? (
-                <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
+                <>
+                  <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
+                  <SaveSetsButton
+                    item={setsItem}
+                    saved={savedHere}
+                    onPress={() => {
+                      if (!justSwitched()) setSetsSheetOpen(true);
+                    }}
+                  />
+                </>
               ) : (
                 <SetCard
                   logSet={logSet}
@@ -581,6 +655,17 @@ export default function LogSetScreen() {
         onSelect={chooseMenuItem}
         onClose={() => setMenuOpen(false)}
       />
+
+      {setsItem !== null ? (
+        <SaveSetsSheet
+          visible={setsSheetOpen}
+          item={setsItem}
+          routine={workoutTitleParts(workout)}
+          placeName={workout.placeName}
+          onSave={saveSets}
+          onClose={() => setSetsSheetOpen(false)}
+        />
+      ) : null}
 
       <MachineSettingsSheet
         visible={settingsOpen}

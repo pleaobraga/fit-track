@@ -1,4 +1,4 @@
-import { TAG_GAP, isCut, tagFitsBeside } from './tagPlacement';
+import { TAG_GAP, isCut, nameColumnBeside, tagFitsBeside, wrapsBeside } from './tagPlacement';
 
 describe('tagFitsBeside', () => {
   it('puts the tag beside a one-line name that leaves room for the gap and the tag', () => {
@@ -44,6 +44,35 @@ describe('tagFitsBeside with another gap', () => {
     expect(tagFitsBeside({ rowWidth: 300, nameLineWidths: [220], tagWidth: 70, gap: 12 })).toBe(
       false,
     );
+  });
+});
+
+describe('nameColumnBeside', () => {
+  it('is what the row leaves the name after the gap and the tag', () => {
+    expect(nameColumnBeside({ rowWidth: 300, tagWidth: 70 })).toBe(300 - TAG_GAP - 70);
+    expect(nameColumnBeside({ rowWidth: 300, tagWidth: 70, gap: 12 })).toBe(218);
+  });
+
+  it('is nothing when the tag leaves the name less than half the row', () => {
+    expect(nameColumnBeside({ rowWidth: 300, tagWidth: 150 })).toBeUndefined();
+    expect(nameColumnBeside({ rowWidth: 300, tagWidth: 142 })).toBe(150);
+    expect(nameColumnBeside({ rowWidth: 300, tagWidth: 400 })).toBeUndefined();
+  });
+});
+
+describe('wrapsBeside (A1, 08/12/2026: "ao lado se couber")', () => {
+  it('keeps the tag beside a name that takes its lines in the column beside the tag', () => {
+    expect(wrapsBeside({ lineCountBeside: 2, nameLines: 2 })).toBe(true);
+    expect(wrapsBeside({ lineCountBeside: 1, nameLines: 2 })).toBe(true);
+    expect(wrapsBeside({ lineCountBeside: 3, nameLines: 3 })).toBe(true);
+  });
+
+  it('sends the tag down when the name beside it would be cut', () => {
+    expect(wrapsBeside({ lineCountBeside: 3, nameLines: 2 })).toBe(false);
+  });
+
+  it('sends the tag down until the column beside is measured', () => {
+    expect(wrapsBeside({ lineCountBeside: undefined, nameLines: 2 })).toBe(false);
   });
 });
 

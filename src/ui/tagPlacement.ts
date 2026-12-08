@@ -30,6 +30,38 @@ export function tagFitsBeside({
   );
 }
 
+/**
+ * The width the name gets in a row with the tag beside it: the row less the gap and the tag. Nothing
+ * when that is less than half the row, so a wide tag never squeezes the name into a narrow column.
+ */
+export function nameColumnBeside({
+  rowWidth,
+  tagWidth,
+  gap = TAG_GAP,
+}: {
+  rowWidth: number;
+  tagWidth: number;
+  gap?: number;
+}): number | undefined {
+  const column = rowWidth - gap - tagWidth;
+  return column >= rowWidth / 2 ? column : undefined;
+}
+
+/**
+ * A name that does not fit on one line with the tag keeps the tag beside it when, in the column
+ * beside the tag, it takes no more lines than it has (user, 08/12/2026: "ao lado se couber").
+ * Until that column is measured the tag goes below.
+ */
+export function wrapsBeside({
+  lineCountBeside,
+  nameLines,
+}: {
+  lineCountBeside: number | undefined;
+  nameLines: number;
+}): boolean {
+  return lineCountBeside !== undefined && lineCountBeside <= nameLines;
+}
+
 /** A text is cut when, with the whole width, it takes more lines than the screen gives it. */
 export function isCut(lineCount: number | undefined, limit: number | undefined): boolean {
   return lineCount !== undefined && limit !== undefined && lineCount > limit;

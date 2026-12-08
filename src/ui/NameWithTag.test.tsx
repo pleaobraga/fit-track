@@ -60,12 +60,83 @@ describe('NameWithTag (mockup 217 · option 1)', () => {
     expect(below()).not.toBeOnTheScreen();
   });
 
-  it('puts the tag below a name that takes two lines', async () => {
+  it('puts the tag below a name of two lines until the column beside the tag is measured', async () => {
     await render(show('Desenvolvimento de ombros com halteres no banco'));
     await measure({ row: 300, name: [290, 120], tag: 70 });
     expect(within(below()!).getByText(GROUP)).toBeOnTheScreen();
     expect(beside()).not.toBeOnTheScreen();
     expect(screen.getByTestId(`${ID}-name`)).toHaveProp('numberOfLines', 2);
+  });
+
+  it('keeps a short tag beside a name that takes two lines beside it (A1, "ao lado se couber")', async () => {
+    await render(show('Desenvolvimento de ombros com halteres no banco'));
+    await measure({ row: 300, name: [290, 120], tag: 70 });
+    const column = screen.getByTestId(`${ID}-measure-beside`, HIDDEN);
+    expect(screen.getByTestId(`${ID}-measure-beside-column`, HIDDEN)).toHaveStyle({
+      width: 300 - 8 - 70,
+    });
+    await fireEvent(column, 'textLayout', textLayout(222, 200));
+    expect(within(beside()!).getByText(GROUP)).toBeOnTheScreen();
+    expect(below()).not.toBeOnTheScreen();
+    expect(screen.getByTestId(`${ID}-name`)).toHaveProp('numberOfLines', 2);
+  });
+
+  it('puts the tag below when the name would take more lines beside it than it has', async () => {
+    await render(show('Desenvolvimento de ombros com halteres inclinado no banco'));
+    await measure({ row: 300, name: [290, 200], tag: 70 });
+    await fireEvent(
+      screen.getByTestId(`${ID}-measure-beside`, HIDDEN),
+      'textLayout',
+      textLayout(222, 222, 40),
+    );
+    expect(below()).toBeOnTheScreen();
+  });
+
+  it('puts the tag below a long name when the tag would leave it less than half the row', async () => {
+    await render(
+      show('Desenvolvimento de ombros com halteres', { tag: 'Estabilizadores do core' }),
+    );
+    await measure({ row: 300, name: [290, 80], tag: 160 });
+    expect(screen.queryByTestId(`${ID}-measure-beside`, HIDDEN)).toBeNull();
+    expect(below()).toBeOnTheScreen();
+  });
+
+  it('draws the tag it is given in place of a group tag', async () => {
+    await render(
+      <NameWithTag
+        testID={ID}
+        tag="Feito"
+        tagNode={
+          <AppText variant="caption" testID="own-tag">
+            Feito
+          </AppText>
+        }
+        renderName={(slot) => (
+          <AppText variant="heading" {...slot}>
+            Peito
+          </AppText>
+        )}
+      />,
+    );
+    expect(within(beside()!).getByTestId('own-tag')).toBeOnTheScreen();
+  });
+
+  it('puts the tag above the name when asked, where it does not fit beside', async () => {
+    await render(
+      <NameWithTag
+        testID={ID}
+        tag={GROUP}
+        apart="above"
+        renderName={(slot) => (
+          <AppText variant="heading" {...slot}>
+            Desenvolvimento de ombros com halteres
+          </AppText>
+        )}
+      />,
+    );
+    await measure({ row: 300, name: [290, 120], tag: 70 });
+    expect(screen.getByTestId(`${ID}-tag-above`)).toBeOnTheScreen();
+    expect(below()).not.toBeOnTheScreen();
   });
 
   it('puts a tag wider than the row below a short name, and says it is cut', async () => {

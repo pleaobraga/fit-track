@@ -87,11 +87,14 @@ function reasonOf(before: Side, after: Side, groupHasWork: boolean): ReasonPart[
   const loadChanged = Math.round(before.load / 100) !== Math.round(after.load / 100);
   const loadText = `carga ${formatLoad(before.load)} → ${formatLoad(after.load)} kg`;
   if (before.repsSets !== after.repsSets) {
-    const sets = strong(`${before.repsSets} → ${after.repsSets} séries`);
+    const sets = strong(
+      `${before.repsSets} → ${after.repsSets} ${after.repsSets === 1 ? 'série' : 'séries'}`,
+    );
     return loadChanged ? [sets, weak(loadText)] : [sets];
   }
   const repsChanged = before.reps !== after.reps;
-  const repsText = `${before.reps} → ${after.reps} reps`;
+  // The unit agrees with the number beside it: "3 → 1 série", "2 → 1 rep".
+  const repsText = `${before.reps} → ${after.reps} ${after.reps === 1 ? 'rep' : 'reps'}`;
   if (loadChanged) return [strong(loadText), weak(repsChanged ? repsText : 'reps iguais')];
   if (repsChanged) return [strong(repsText), weak('carga igual')];
   return [weak('carga e reps iguais')];

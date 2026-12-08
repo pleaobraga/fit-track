@@ -202,6 +202,24 @@ describe('workoutChanges', () => {
     expect(reasonOf(changes, 'Voador')).toEqual([['não feito desta vez', true]]);
   });
 
+  it('writes one set or one rep in the singular', () => {
+    const changes = workoutChanges(
+      makeWorkout('2026-12-07', [
+        exercise('Supino', 'Peito', reps(30, 10)),
+        exercise('Prancha lateral', 'Peito', reps(10, 1)),
+      ]),
+      makeWorkout('2026-11-26', [
+        exercise('Supino', 'Peito', reps(30, 10, 10, 10)),
+        exercise('Prancha lateral', 'Peito', reps(10, 2)),
+      ]),
+    );
+    expect(reasonOf(changes, 'Supino')).toEqual([['3 → 1 série', true]]);
+    expect(reasonOf(changes, 'Prancha lateral')).toEqual([
+      ['2 → 1 rep', true],
+      ['carga igual', false],
+    ]);
+  });
+
   it('shows loads as totals', () => {
     const side = (kg: number): SetSpec => ({
       loadGrams: kg * 1000,

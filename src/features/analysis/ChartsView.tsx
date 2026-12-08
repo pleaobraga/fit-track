@@ -51,7 +51,7 @@ const COMPACT_WORK_KILOS = 10_000;
  * How the scale of the work is written, without the unit: every digit with the thousands dot
  * ("1.400") while the axis column holds it, in thousands ("12k") from ten thousand kg.
  */
-function workTickFormatter(ticks: readonly number[]): (work: number) => string {
+export function workTickFormatter(ticks: readonly number[]): (work: number) => string {
   const compact = Math.max(0, ...ticks) >= COMPACT_WORK_KILOS * GRAMS_PER_KILO;
   if (!compact) return formatWorkNumber;
   // formatLoad reads grams: the work in kg × 1.000 is the work in thousands of kg in grams.
@@ -280,7 +280,7 @@ function splitTotal(text: string): { amount: string; unit: string | null } {
 }
 
 /** "28" and "NOV": the day square of a workout of the list (mockup 181 · Option 1). */
-function dayParts(iso: string): { day: string; month: string } {
+export function dayParts(iso: string): { day: string; month: string } {
   const [, month, day] = iso.split('-');
   const name = MONTH_ABBREVIATIONS[Number(month) - 1] ?? '';
   return { day: day ?? '', month: name.replace('.', '').toUpperCase() };

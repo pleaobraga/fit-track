@@ -1,88 +1,14 @@
-import type { SliceSet, SliceWorkout } from './slices';
+import {
+  BAIXA,
+  CURVADA,
+  FICHA_B,
+  MARTELO,
+  PUXADA,
+  sliceSession as session,
+  sliceSet as set,
+} from '@/testing/stackedFixtures';
+
 import { shortDate, stackColor, stackedPoints, stackLabels, stackOrder } from './stackedEvolution';
-
-type Done = [group: string, exercise: string, loadKg: number, reps: number];
-
-const GROUP_IDS: Record<string, string> = {
-  Costas: 'g-costas',
-  Bíceps: 'g-biceps',
-  Abdômen: 'g-abs',
-};
-
-const set = ([group, exercise, loadKg, reps]: Done, extra: Partial<SliceSet> = {}): SliceSet => ({
-  exerciseId: `ex-${exercise}`,
-  exerciseName: exercise,
-  groupId: GROUP_IDS[group] ?? group,
-  groupName: group,
-  kind: 'work',
-  measure: 'reps',
-  loadGrams: loadKg * 1000,
-  reps,
-  completedAt: 1,
-  loadType: 'total',
-  ...extra,
-});
-
-const session = (date: string, done: Done[], extra: SliceSet[] = []): SliceWorkout => ({
-  workoutId: `w-${date}`,
-  routineId: 'r-b',
-  routineName: 'Ficha B',
-  titleParts: { name: 'Ficha B', variation: null },
-  date,
-  startedAt: Date.parse(date),
-  placeId: null,
-  placeName: null,
-  timesKnown: true,
-  elapsedMs: 0,
-  sets: [...done.map((item) => set(item)), ...extra],
-});
-
-const PUXADA = 'Puxada alta pela frente';
-const CURVADA = 'Remada curvada com barra';
-const BAIXA = 'Remada baixa na polia';
-const ROSCA_W = 'Rosca direta com barra W';
-const MARTELO = 'Rosca martelo';
-
-// The emulator's Ficha B (mockup 200): 4.230, 5.432, 5.679 and 5.512 kg.
-const FICHA_B: SliceWorkout[] = [
-  session('2026-11-03', [
-    ['Costas', PUXADA, 50, 30],
-    ['Costas', CURVADA, 50, 24],
-    ['Costas', BAIXA, 45, 20],
-    ['Bíceps', ROSCA_W, 25, 18],
-    ['Bíceps', MARTELO, 12, 15],
-  ]),
-  session(
-    '2026-11-10',
-    [
-      ['Costas', PUXADA, 60, 27],
-      ['Costas', CURVADA, 55, 22],
-      ['Costas', BAIXA, 55, 28],
-      ['Bíceps', ROSCA_W, 25, 30],
-      ['Bíceps', MARTELO, 13, 24],
-    ],
-    [
-      // Out of the work: a warm-up, a pending set and a set by time.
-      set(['Costas', PUXADA, 30, 10], { kind: 'warmup' }),
-      set(['Costas', PUXADA, 60, 10], { completedAt: null }),
-      set(['Abdômen', 'Prancha', 0, 0], { measure: 'time', reps: null }),
-    ],
-  ),
-  session('2026-11-18', [
-    ['Costas', PUXADA, 60, 29],
-    ['Costas', CURVADA, 55, 21],
-    ['Costas', BAIXA, 55, 29],
-    ['Bíceps', ROSCA_W, 27.5, 30],
-    ['Bíceps', MARTELO, 13, 28],
-  ]),
-  session('2026-11-24', [
-    ['Costas', PUXADA, 62.5, 30],
-    ['Costas', CURVADA, 57.5, 15],
-    ['Costas', BAIXA, 57.5, 29],
-    ['Bíceps', ROSCA_W, 27.5, 27],
-    ['Bíceps', MARTELO, 13, 28],
-  ]),
-];
 
 const kg = (work: number | undefined) => Math.round((work ?? 0) / 1000);
 

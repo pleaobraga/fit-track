@@ -137,48 +137,46 @@ describe('prefillSet', () => {
     });
   });
 
-  it('keeps the pre-filled load with today’s difference, without a note', () => {
+  // Each set stands on its own (user, 08/12/2026: "cada série é independente da outra, peso e repetições ou
+  // tempo, mudar uma não ajusta nenhuma outra"): a load changed today never moves the next set's load.
+  it('keeps the next set on its own last time when today’s set was heavier, without a note', () => {
     const last = lastTime(past('work', 60, 10), past('work', 65, 10));
     const result = prefill({
       sets: [done('work', 62.5, 10), pending('work')],
       ordinal: 2,
       lastSameVariation: last,
     });
-    expect(result).toEqual({ loadGrams: 67_500, reps: 10 });
+    expect(result).toEqual({ loadGrams: 65_000, reps: 10 });
     expect(result).not.toHaveProperty('note');
   });
 
-  it('applies a negative difference as well', () => {
+  it('keeps the next set on its own last time when today’s set was lighter', () => {
     const last = lastTime(past('work', 60, 10), past('work', 65, 10));
     const result = prefill({
       sets: [done('work', 57.5, 10), pending('work')],
       ordinal: 2,
       lastSameVariation: last,
     });
-    expect(result).toEqual({
-      loadGrams: 62_500,
-      reps: 10,
+    expect(result).toEqual({ loadGrams: 65_000, reps: 10 });
+  });
+
+  it('keeps every later set as it was, whatever the earlier ones were changed to', () => {
+    const last = lastTime(past('work', 60, 10), past('work', 65, 8), past('work', 70, 6));
+    const sets = [done('work', 40, 12), done('work', 45, 12), pending('work')];
+    expect(prefill({ sets, ordinal: 3, lastSameVariation: last })).toEqual({
+      loadGrams: 70_000,
+      reps: 6,
     });
   });
 
-  it('applies the difference to a load that comes from the last time in any routine', () => {
+  it('keeps the next set on the last time in any routine as well', () => {
     const last = lastTime(past('work', 60, 10), past('work', 65, 10));
     const result = prefill({
       sets: [done('work', 62.5, 10), pending('work')],
       ordinal: 2,
       lastAnywhere: last,
     });
-    expect(result.loadGrams).toBe(67_500);
-  });
-
-  it('never lets the load fall below zero', () => {
-    const last = lastTime(past('work', 20, 10), past('work', 5, 10));
-    const result = prefill({
-      sets: [done('work', 2.5, 10), pending('work')],
-      ordinal: 2,
-      lastSameVariation: last,
-    });
-    expect(result.loadGrams).toBe(0);
+    expect(result.loadGrams).toBe(65_000);
   });
 
   it('keeps the last time load when today’s load equals the previous set’s last time load', () => {
@@ -356,7 +354,7 @@ describe('prefill of a timed set', () => {
     ).toBe(12_500);
   });
 
-  it('carries today’s load difference over to the next timed set', () => {
+  it('keeps the next timed set on its own last load, whatever today’s set had', () => {
     const last = lastTime(pastTimed('work', 10, 50), pastTimed('work', 10, 45));
     expect(
       prefill({
@@ -364,7 +362,7 @@ describe('prefill of a timed set', () => {
         sets: [doneTimed('work', 12.5, 50), pending('work')],
         lastAnywhere: last,
       }).loadGrams,
-    ).toBe(12_500);
+    ).toBe(10_000);
   });
 
   it('gives no reps when the equivalent set was timed', () => {
@@ -518,9 +516,9 @@ describe('the load type of the card', () => {
     });
   });
 
-  it('applies today’s difference within one type', () => {
+  it('keeps the next set on its own last time, in the type of the card', () => {
     // Last time 40 kg total (20 a side) twice; today the first set was recorded as 45 kg total
-    // (22,5 a side), so `setsIn` has to convert it for the difference to be 2,5 and not 25.
+    // (22,5 a side). The second set still comes from its own last time: 20 a side.
     const last = lastTime(past('work', 40, 10), past('work', 40, 10));
     const todays = [{ ...done('work', 45, 10), loadType: 'total' as const }, pending('work')];
     expect(
@@ -529,7 +527,7 @@ describe('the load type of the card', () => {
         ordinal: 2,
         lastSameVariation: lastTimeIn(last, 'per_side'),
       }).loadGrams,
-    ).toBe(22_500);
+    ).toBe(20_000);
   });
 
   it('converts today’s done sets written the other way, keeping nulls and the rest', () => {
@@ -621,7 +619,7 @@ describe('prefill of the first workout at a place', () => {
     ).toEqual({ loadGrams: 80_000, reps: 10 });
   });
 
-  it("applies today's difference to a load that came from elsewhere", () => {
+  it('keeps the next set on its own load from elsewhere, whatever today’s set had', () => {
     const elsewhere = lastTime(past('work', 70, 8), past('work', 70, 8));
     expect(
       prefill({
@@ -630,7 +628,7 @@ describe('prefill of the first workout at a place', () => {
         planned,
         lastElsewhere: elsewhere,
       }),
-    ).toEqual({ loadGrams: 75_000, reps: 8 });
+    ).toEqual({ loadGrams: 70_000, reps: 8 });
   });
 
   it('opens the time pad of a first workout at a place on the time done elsewhere', () => {

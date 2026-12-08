@@ -66,7 +66,7 @@ function plannedValue(set: PastSet, field: Field): number | null {
   return field === 'load' ? set.plannedLoadGrams : set.plannedReps;
 }
 
-type Source = { value: number; from: 'plan-changed' | 'last' | 'plan' | 'today'; last?: LastTime };
+type Source = { value: number; from: 'plan-changed' | 'last' | 'plan' | 'today' };
 
 /** Today's most recent done set of `kind` before `ordinal`: the one with the highest ordinal. */
 function previousDoneToday(sets: WorkoutSet[], kind: SetKind, ordinal: number): WorkoutSet | null {
@@ -99,18 +99,18 @@ function resolve(
   }
   const fromSameVariation = doneValue(sameVariation, field);
   if (fromSameVariation !== null && lastSameVariation) {
-    return { value: fromSameVariation, from: 'last', last: lastSameVariation };
+    return { value: fromSameVariation, from: 'last' };
   }
   const fromAnywhere = doneValue(anywhere, field);
   if (fromAnywhere !== null && lastAnywhere) {
-    return { value: fromAnywhere, from: 'last', last: lastAnywhere };
+    return { value: fromAnywhere, from: 'last' };
   }
   // The planned load of the place's own list counts before the last time elsewhere.
   if (input.plannedAtPlace === true && plannedNow !== null)
     return { value: plannedNow, from: 'plan' };
   if (lastAnywhere === null && lastElsewhere) {
     const fromElsewhere = doneValue(equivalentSet(lastElsewhere, kind, ordinal), field);
-    if (fromElsewhere !== null) return { value: fromElsewhere, from: 'last', last: lastElsewhere };
+    if (fromElsewhere !== null) return { value: fromElsewhere, from: 'last' };
   }
   if (plannedNow !== null) return { value: plannedNow, from: 'plan' };
   const today = previousToday && (field === 'load' ? previousToday.loadGrams : previousToday.reps);
@@ -119,38 +119,16 @@ function resolve(
 }
 
 /**
- * Today's load difference: when the load comes from a last time, and the previous set of this
- * kind was done today with a load different from what it was last time, the same difference
- * is applied (never below zero).
+ * Load and reps a set comes pre-filled with, each from the first source that has a value. Each set stands on
+ * its own: what was done today in another set never shifts it (user, 08/12/2026: "cada série é independente
+ * da outra, peso e repetições ou tempo, mudar uma não ajusta nenhuma outra"). Only a set with nothing else to
+ * start from (no last time, no plan) takes the values of today's previous set of its kind.
  */
-function applyTodaysDifference(
-  source: Source,
-  input: PrefillInput,
-  previousToday: WorkoutSet | null,
-): number {
-  const unchanged = source.value;
-  if (source.from !== 'last' || !source.last || !previousToday) return unchanged;
-  if (previousToday.loadGrams === null) return unchanged;
-
-  const previousIndex = input.sets.indexOf(previousToday);
-  const previousOrdinal = setOrdinal(input.sets, previousIndex);
-  const lastLoad = doneValue(equivalentSet(source.last, input.kind, previousOrdinal), 'load');
-  if (lastLoad === null) return unchanged;
-
-  const difference = previousToday.loadGrams - lastLoad;
-  if (difference === 0) return unchanged;
-  return Math.max(0, source.value + difference);
-}
-
-/** Load and reps a set comes pre-filled with, each from the first source that has a value. */
 export function prefillSet(input: PrefillInput): Prefill {
   const previousToday = previousDoneToday(input.sets, input.kind, input.ordinal);
   const load = resolve('load', input, previousToday);
   const reps = resolve('reps', input, previousToday);
-  return {
-    loadGrams: load ? applyTodaysDifference(load, input, previousToday) : null,
-    reps: reps ? reps.value : null,
-  };
+  return { loadGrams: load ? load.value : null, reps: reps ? reps.value : null };
 }
 
 /**

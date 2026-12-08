@@ -309,7 +309,7 @@ describe('useLogSet', () => {
     expect(ended.result.current.todayLabel).toBe('24/11');
   });
 
-  it('fills the numbers from the last time and applies today’s load difference, with no note', async () => {
+  it('fills the numbers from the last time, each set from its own, whatever was done today, with no note', async () => {
     const db = seededDb();
     const workoutId = startWorkout(db, { afterEarlier: true });
     const { result } = await renderLogSet(db, workoutId);
@@ -318,11 +318,12 @@ describe('useLogSet', () => {
 
     await act(async () => result.current.confirm());
     expect(result.current.kind).toBe('work');
-    await act(async () => result.current.setLoad(72_500));
+    await act(async () => result.current.setLoad(60_000));
     await act(async () => result.current.confirm());
 
+    // Last time the second work set was 72,5 kg: the 60 kg of the first one today does not move it.
     expect(result.current.ordinal).toBe(2);
-    expect(result.current.loadGrams).toBe(75_000);
+    expect(result.current.loadGrams).toBe(72_500);
     expect(result.current).not.toHaveProperty('note');
   });
 

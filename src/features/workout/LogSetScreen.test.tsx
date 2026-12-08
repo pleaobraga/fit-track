@@ -560,19 +560,23 @@ describe('LogSetScreen', () => {
     expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
   });
 
-  it('no longer shows "última vez 65 kg, mais 2,5 de hoje", but still carries the difference to the next load', async () => {
+  it('keeps each set on its own load: lowering or raising one set never changes the next', async () => {
+    // Last time the work sets were 70, 72,5 and 75 kg (user, 08/12/2026: "mudar uma não ajusta nenhuma outra").
     const setup = fixture({ afterEarlier: true });
     await renderLogSet(setup);
 
     await conclude();
-    await stepValue('Aumentar carga');
+    await stepValue('Diminuir carga', 2);
     await conclude();
 
     expect(screen.queryByText(/de hoje/)).not.toBeOnTheScreen();
-    // The set compares with the same set last time: 72,5 × 8, so 75 is 2,5 kg more.
-    expect(
-      screen.getByLabelText('Carga, 75 kg, 2,5 kg a mais que na última vez, toque para digitar'),
-    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Carga, 72,5 kg, toque para digitar')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Repetições, 8, toque para digitar')).toBeOnTheScreen();
+
+    await stepValue('Aumentar carga', 2);
+    await conclude();
+
+    expect(screen.getByLabelText('Carga, 75 kg, toque para digitar')).toBeOnTheScreen();
   });
 
   it('has no "última vez" phrase and no step buttons on the card', async () => {

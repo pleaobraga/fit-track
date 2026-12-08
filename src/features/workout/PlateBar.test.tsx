@@ -596,6 +596,14 @@ describe('the load row is always the total load', () => {
     const cell = StyleSheet.flatten(screen.getAllByTestId('plate-bar-cell')[0]?.props.style);
     expect(cell.paddingHorizontal).toBeGreaterThanOrEqual(4);
   });
+
+  it('keeps the whole width of a header cell for "carga", without the side room of the numbers', async () => {
+    await render(<PlateBar items={[perSideDone]} size="large" lastLabel="07/12" />);
+    const header = StyleSheet.flatten(
+      screen.getAllByTestId('plate-bar-header-cell')[0]?.props.style,
+    );
+    expect(header.paddingHorizontal ?? 0).toBe(0);
+  });
 });
 
 describe('mini-cards (D1, mockup 141 · Option 1)', () => {

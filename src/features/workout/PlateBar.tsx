@@ -157,7 +157,10 @@ type CellViewProps = { cell: Cell; size: Size };
 function CellView({ cell, size }: CellViewProps) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View testID="plate-bar-cell" style={[styles.cell, { height: ROW_HEIGHT[size] }]}>
+    <View
+      testID="plate-bar-cell"
+      style={[styles.cell, styles.valueCell, { height: ROW_HEIGHT[size] }]}
+    >
       {/* Two big loads side by side keep 8 dp apart and shrink to fit (mockup 221). */}
       <AppText
         variant="caption"
@@ -177,7 +180,10 @@ type HeaderCellProps = { text: string; color: string; strong: boolean; size: Siz
 function HeaderCell({ text, color, strong, size }: HeaderCellProps) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={[styles.cell, styles.headerCell, { height: HEADER_HEIGHT[size] }]}>
+    <View
+      testID="plate-bar-header-cell"
+      style={[styles.cell, styles.headerCell, { height: HEADER_HEIGHT[size] }]}
+    >
       <AppText variant="caption" color={color} style={[styles.header, strong && styles.strong]}>
         {text}
       </AppText>
@@ -622,7 +628,9 @@ const createStyles = (colors: ColorPalette) =>
     cardInset: { paddingTop: CARD_INSET },
     cardTable: { marginTop: CARD_TABLE_GAP, marginHorizontal: 4 },
     tableRow: { flexDirection: 'row' },
-    cell: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+    cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    // Numbers keep 4 dp on each side (8 dp between two, mockup 221); headers keep the whole width.
+    valueCell: { paddingHorizontal: 4 },
     headerCell: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
     header: { fontSize: 10, lineHeight: 14 },
     value: { fontSize: 11.5, lineHeight: 18 },

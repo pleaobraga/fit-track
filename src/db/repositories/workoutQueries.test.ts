@@ -1,7 +1,13 @@
 import { eq } from 'drizzle-orm';
 
 import { finishTestWorkout } from '@/testing/analysisFixtures';
-import { exerciseDraft, seededDb, exerciseId, saveTestRoutine } from '@/testing/routineFixtures';
+import {
+  A1_EXERCISES,
+  exerciseDraft,
+  seededDb,
+  exerciseId,
+  saveTestRoutine,
+} from '@/testing/routineFixtures';
 import {
   launchTestPastWorkout,
   startTestWorkout,
@@ -10,6 +16,7 @@ import {
 
 import { workoutSets } from '../schema';
 import { archiveExercise, saveExercise } from './exercises';
+import { savePlaceVariation } from './placeRoutines';
 import { createPlace, renamePlace, setWorkoutPlace } from './places';
 import { archiveRoutine } from './routines';
 import { updateSettings } from './settings';
@@ -72,6 +79,11 @@ function finishedWorkout(
   });
   finishWorkout(db, id);
   return id;
+}
+
+/** Ficha A's A1, as its only variation. */
+function onlyA1(db: Db) {
+  return { exercises: A1_EXERCISES.map((name) => exerciseDraft(db, name)) };
 }
 
 describe('listStartOptions', () => {
@@ -137,6 +149,30 @@ describe('listStartOptions', () => {
     archiveRoutine(db, archived);
 
     expect(listStartOptions(db).map((option) => option.routineId)).toEqual([kept]);
+  });
+
+  it("counts each option from the list of the last place, or the routine's own without place", () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db, { variations: [onlyA1(db)] });
+    const placeId = createPlace(db, 'Smart Fit Centro').id;
+    savePlaceVariation(db, {
+      routineId,
+      placeId,
+      variationIndex: 0,
+      exercises: [...onlyA1(db).exercises, exerciseDraft(db, 'Supino reto com halteres')],
+    });
+    const other = saveTestRoutine(db, { name: 'Ficha B' });
+    const last = finishedWorkout(db, { routineId: other, at: day(30), placeId });
+
+    expect(listStartOptions(db)[0]).toMatchObject({
+      routineId,
+      groups: ['Quadríceps', 'Costas', 'Bíceps', 'Peito'],
+      exerciseCount: 5,
+      estimatedSeconds: 15 * 60 + 14 * 60,
+    });
+
+    setWorkoutPlace(db, last, null);
+    expect(listStartOptions(db)[0]?.exerciseCount).toBe(4);
   });
 });
 

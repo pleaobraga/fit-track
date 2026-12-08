@@ -18,7 +18,8 @@ import type { WorkoutStatus } from '@/domain/workouts/types';
 import { newId } from '../ids';
 import { absences, routines, settings, workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
-import { placeNames } from './places';
+import { getRoutineDraftAt } from './placeRoutines';
+import { lastUsedPlace, placeNames } from './places';
 import { getRoutineDraft, listRoutines } from './routines';
 import { getSettings, type Settings } from './settings';
 import { hasWorkoutOn } from './workouts';
@@ -227,7 +228,8 @@ export function undoAbsence(db: Db, date: string): void {
 
 /** How a routine's variation is named and counted in an entry; the data of the current routine. */
 type EntryBuilder = {
-  planned: (day: PlannedDay) => PlannedEntry | null;
+  /** `atLastPlace`: today's entry, counted from the list of the last place. */
+  planned: (day: PlannedDay, options?: { atLastPlace?: boolean }) => PlannedEntry | null;
   absence: (date: string, routineId: string) => AbsenceEntry | null;
 };
 
@@ -264,11 +266,23 @@ function entryBuilder(
     return stored?.draft ?? null;
   };
 
+  // Today's workout starts at the last place: count its list there (the routine's own without one).
+  let lastPlaceId: string | null | undefined;
+  const exercisesAtLastPlace = (routineId: string, variationIndex: number) => {
+    if (lastPlaceId === undefined) lastPlaceId = lastUsedPlace(db)?.id ?? null;
+    if (lastPlaceId === null) return undefined;
+    return getRoutineDraftAt(db, routineId, lastPlaceId)?.draft.variations[variationIndex]
+      ?.exercises;
+  };
+
   return {
-    planned: ({ routineId, variationIndex }) => {
+    planned: ({ routineId, variationIndex }, options) => {
       const draft = draftOf(routineId);
-      const variation = draft?.variations[variationIndex];
-      if (!draft || !variation) return null;
+      const own = draft?.variations[variationIndex];
+      if (!draft || !own) return null;
+      const variation = options?.atLastPlace
+        ? { ...own, exercises: exercisesAtLastPlace(routineId, variationIndex) ?? own.exercises }
+        : own;
       const setCount = variation.exercises.reduce((total, item) => total + item.sets.length, 0);
       return {
         kind: 'planned',
@@ -368,7 +382,7 @@ export function getCalendarDays(db: Db, from: string, to: string, today: string)
       const entry = build.absence(date, absence.routineId);
       if (entry) entries = [entry];
     } else if (plannedDay) {
-      const entry = build.planned(plannedDay);
+      const entry = build.planned(plannedDay, { atLastPlace: date === today });
       if (entry) entries = [entry];
     }
     days.push({ date, entries });
@@ -386,7 +400,7 @@ export function getPlannedToday(db: Db, today: string): PlannedEntry | null {
     autoSince: readPlanningSince(db) ?? today,
   });
   const day = planned.find((item) => item.date === today);
-  return day ? entryBuilder(db, facts, getSettings(db)).planned(day) : null;
+  return day ? entryBuilder(db, facts, getSettings(db)).planned(day, { atLastPlace: true }) : null;
 }
 
 /** For each active routine, the first day from today to 60 days ahead on which it is planned. */
@@ -435,7 +449,7 @@ export function getTodayPlan(
     if (!(day.routineId in nextDates)) nextDates[day.routineId] = day.date;
   }
   return {
-    planned: plannedToday ? build.planned(plannedToday) : null,
+    planned: plannedToday ? build.planned(plannedToday, { atLastPlace: true }) : null,
     absenceToday:
       absence && !hasWorkoutOn(db, today) ? build.absence(today, absence.routineId) : null,
     nextDates,

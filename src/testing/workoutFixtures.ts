@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
+import { getRoutineDraftAt } from '@/db/repositories/placeRoutines';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { startWorkout } from '@/db/repositories/workouts';
 import { workouts } from '@/db/schema';
@@ -23,7 +24,7 @@ export function startTestWorkout(
 ): string {
   const routineId = opts.routineId ?? saveTestRoutine(db);
   const variationIndex = opts.variationIndex ?? 0;
-  const stored = getRoutineDraft(db, routineId);
+  const stored = getRoutineDraftAt(db, routineId, opts.placeId ?? null);
   const variation = stored?.draft.variations[variationIndex];
   if (!variation) throw new Error(`Variation not found: ${routineId} ${variationIndex}`);
   return startWorkout(

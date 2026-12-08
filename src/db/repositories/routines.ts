@@ -192,7 +192,7 @@ function currentKinds(
 }
 
 /** The draft with each exercise carrying the measure and load type it has now, and sets that fit the measure. */
-function fitToMeasures(draft: RoutineDraft, db: Db): RoutineDraft {
+export function fitToMeasures(draft: RoutineDraft, db: Db): RoutineDraft {
   const kindOf = currentKinds(db, draft);
   return {
     ...draft,

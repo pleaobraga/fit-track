@@ -2,10 +2,17 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { DbProvider } from '@/db/DbProvider';
+import { savePlaceVariation } from '@/db/repositories/placeRoutines';
 import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
 import type { Db } from '@/db/types';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
-import { exerciseId, routineDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import {
+  exerciseDraft,
+  exerciseId,
+  routineDraft,
+  saveTestRoutine,
+  seededDb,
+} from '@/testing/routineFixtures';
 
 import {
   addToReview,
@@ -320,5 +327,113 @@ describe('useReviewDraft place', () => {
     await act(async () => result.current.selectVariation(1));
     expect(result.current.review?.variationIndex).toBe(1);
     expect(result.current.review?.place).toEqual(bluefit);
+  });
+});
+
+describe("useReviewDraft and the place's own list", () => {
+  /** Gives the place its own list of the variation, with these exercises. */
+  function ownList(
+    db: Db,
+    routineId: string,
+    placeId: string,
+    variationIndex: number,
+    names: string[],
+  ) {
+    savePlaceVariation(db, {
+      routineId,
+      placeId,
+      variationIndex,
+      exercises: names.map((name) => exerciseDraft(db, name)),
+    });
+  }
+
+  function shown(result: { current: ReturnType<typeof useReviewDraft> }): string[] {
+    return (result.current.review?.list ?? []).map((item) => item.exerciseName);
+  }
+
+  const BLUEFIT_A1 = ['Agachamento livre', 'Remada curvada com barra', 'Puxada alta pela frente'];
+  const ROUTINE_A1 = [
+    'Leg press 45°',
+    'Remada curvada com barra',
+    'Puxada alta pela frente',
+    'Rosca direta com barra',
+  ];
+
+  it('opens on the list of the place of the most recent workout, when it has its own', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    workoutsAt(db, routineId, [{ day: 20, placeId: bluefit.id }]);
+    ownList(db, routineId, bluefit.id, 1, ['Leg press 45°']);
+    const { result } = await renderDraft(db, routineId);
+    expect(result.current.review?.variationIndex).toBe(1);
+    expect(shown(result)).toEqual(['Leg press 45°']);
+  });
+
+  it("opens on the routine's list when the most recent workout was without place", async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    workoutsAt(db, routineId, [
+      { day: 20, placeId: bluefit.id },
+      { day: 22, placeId: null },
+    ]);
+    ownList(db, routineId, bluefit.id, 1, ['Leg press 45°']);
+    const { result } = await renderDraft(db, routineId);
+    expect(result.current.review?.place).toBeNull();
+    expect(result.current.review?.variationIndex).toBe(1);
+    expect(shown(result)).toEqual(['Agachamento livre']);
+  });
+
+  it('switches to the list of the place chosen, starting the list over', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    ownList(db, routineId, bluefit.id, 0, BLUEFIT_A1);
+    const { result } = await renderDraft(db, routineId);
+    await act(async () => result.current.remove(result.current.review?.list[1]?.key ?? ''));
+    await act(async () => result.current.selectPlace(bluefit));
+    expect(result.current.review?.place).toEqual(bluefit);
+    expect(shown(result)).toEqual(BLUEFIT_A1);
+  });
+
+  it('goes back to the routine\'s list when "Sem local" is chosen from a place with its own', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    ownList(db, routineId, bluefit.id, 0, BLUEFIT_A1);
+    const { result } = await renderDraft(db, routineId);
+    await act(async () => result.current.selectPlace(bluefit));
+    await act(async () => result.current.selectPlace(null));
+    expect(shown(result)).toEqual(ROUTINE_A1);
+  });
+
+  it('keeps the variation and its turn whatever the place', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    workoutsAt(db, routineId, [{ day: 20, placeId: null }]);
+    ownList(db, routineId, bluefit.id, 1, ['Leg press 45°']);
+    const { result } = await renderDraft(db, routineId);
+    const { variationIndex, nextIndex } = result.current.review ?? {};
+    await act(async () => result.current.selectPlace(bluefit));
+    expect(result.current.review?.variationIndex).toBe(variationIndex);
+    expect(result.current.review?.nextIndex).toBe(nextIndex);
+    expect(shown(result)).toEqual(['Leg press 45°']);
+  });
+
+  it('opens another variation of the routine at the place chosen', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    ownList(db, routineId, bluefit.id, 1, ['Leg press 45°']);
+    const { result } = await renderDraft(db, routineId);
+    await act(async () => result.current.selectPlace(bluefit));
+    await act(async () => result.current.selectVariation(1));
+    expect(shown(result)).toEqual(['Leg press 45°']);
+    const otherId = saveTestRoutine(db, { name: 'Ficha B' });
+    ownList(db, otherId, bluefit.id, 0, ['Agachamento livre']);
+    await act(async () => result.current.selectRoutine(otherId));
+    expect(shown(result)).toEqual(['Agachamento livre']);
   });
 });

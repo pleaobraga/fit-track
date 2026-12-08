@@ -6,6 +6,7 @@ import {
 } from 'react-native-gesture-handler';
 
 import { getCalendarDays, registerAbsence } from '@/db/repositories/planning';
+import { savePlaceVariation } from '@/db/repositories/placeRoutines';
 import { createPlace, deletePlace, listPlaces, setWorkoutPlace } from '@/db/repositories/places';
 import { getRoutineDraft } from '@/db/repositories/routines';
 import { listStartOptions } from '@/db/repositories/workoutQueries';
@@ -1301,6 +1302,36 @@ describe('ReviewWorkoutScreen place', () => {
 
     expect(getActiveWorkout(db)?.placeId).toBe(bluefit.id);
     expect(listErrors(db)).toHaveLength(0);
+  });
+
+  it("shows the place's own list and starts the workout with it", async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const bluefit = createPlace(db, 'Bluefit Savassi');
+    const own = ['Agachamento livre', 'Remada curvada com barra', 'Puxada alta pela frente'];
+    savePlaceVariation(db, {
+      routineId,
+      placeId: bluefit.id,
+      variationIndex: 0,
+      exercises: own.map((name) => exerciseDraft(db, name)),
+    });
+    await renderReview(db, routineId);
+    expect(
+      screen.getByRole('button', { name: 'Tirar Leg press 45° do treino de hoje' }),
+    ).toBeOnTheScreen();
+
+    await choose('Bluefit Savassi');
+    expect(
+      screen.getByRole('button', { name: 'Tirar Agachamento livre do treino de hoje' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Tirar Leg press 45° do treino de hoje' }),
+    ).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Iniciar treino' }));
+
+    const started = getActiveWorkout(db);
+    expect(started?.placeId).toBe(bluefit.id);
+    expect(started?.exercises.map((item) => item.exerciseName)).toEqual(own);
   });
 
   it('starts the workout at the place that came marked', async () => {

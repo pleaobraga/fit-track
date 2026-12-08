@@ -19,7 +19,7 @@ import { formatTimeRange } from '@/domain/dates';
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
-import { formatMinutes } from '@/domain/workouts/estimate';
+import { formatEstimate, formatMinutes } from '@/domain/workouts/estimate';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -296,7 +296,7 @@ function PlannedBlock({
               <View style={styles.statValueRow}>
                 <Icon name="clock" size={15} color={colors.warmup} />
                 <AppText variant="number" style={styles.statValue}>
-                  {formatMinutes(entry.estimatedSeconds)}
+                  {formatEstimate(entry.estimatedSeconds)}
                 </AppText>
               </View>
             </View>

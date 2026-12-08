@@ -49,4 +49,9 @@ describe('StartRow ("Outras fichas")', () => {
     await fireEvent.press(screen.getByText('Ficha de hipertrofia'));
     expect(screen.getByText('FICHA')).toBeOnTheScreen();
   });
+
+  it('writes an estimate of an hour or more in hours and minutes', async () => {
+    await render(<StartRow option={{ ...option, estimatedSeconds: 76_920 }} onStart={jest.fn()} />);
+    expect(screen.getByText('21 h 22 min')).toBeOnTheScreen();
+  });
 });

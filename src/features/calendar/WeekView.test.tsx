@@ -361,4 +361,10 @@ describe('WeekView', () => {
       expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
     });
   });
+
+  it('writes a planned estimate of an hour or more in hours and minutes', async () => {
+    await renderWeek(week({ '2026-12-03': [{ ...planned, estimatedSeconds: 75 * 60 }] }));
+    const today = screen.getByTestId('week-day-2026-12-03');
+    expect(within(today).getByText('1 h 15 min')).toBeOnTheScreen();
+  });
 });

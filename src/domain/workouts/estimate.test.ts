@@ -1,4 +1,4 @@
-import { estimateSeconds, formatMinutes } from './estimate';
+import { estimateSeconds, formatEstimate, formatMinutes } from './estimate';
 
 describe('estimateSeconds', () => {
   it('adds the set time and the rests between sets (90 s rest)', () => {
@@ -30,5 +30,25 @@ describe('formatMinutes', () => {
 
   it('shows 0 min when there is no time', () => {
     expect(formatMinutes(0)).toBe('0 min');
+  });
+});
+
+describe('formatEstimate', () => {
+  it('keeps minutes under an hour, rounded, at least 1 with some time', () => {
+    expect(formatEstimate(0)).toBe('0 min');
+    expect(formatEstimate(30)).toBe('1 min');
+    expect(formatEstimate(49 * 60)).toBe('49 min');
+    expect(formatEstimate(59 * 60 + 29)).toBe('59 min');
+  });
+
+  it('writes an hour or more in hours and minutes, after rounding to the minute', () => {
+    expect(formatEstimate(59 * 60 + 30)).toBe('1 h');
+    expect(formatEstimate(60 * 60)).toBe('1 h');
+    expect(formatEstimate(75 * 60)).toBe('1 h 15 min');
+    expect(formatEstimate(76_920)).toBe('21 h 22 min');
+  });
+
+  it('leaves formatMinutes, the time of a workout, in minutes', () => {
+    expect(formatMinutes(75 * 60)).toBe('75 min');
   });
 });

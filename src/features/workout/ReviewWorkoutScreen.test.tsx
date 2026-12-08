@@ -815,6 +815,14 @@ describe('ReviewWorkoutScreen', () => {
     expect(mockBack).toHaveBeenCalled();
     consoleError.mockRestore();
   });
+
+  it('writes an estimate of an hour or more in hours and minutes', async () => {
+    const db = seededDb();
+    // 12 sets of 60 s and 11 rests of 600 s: 122 min.
+    const routineId = saveTestRoutine(db, { restSeconds: 600 });
+    await renderReview(db, routineId);
+    expect(screen.getByText('2 h 2 min')).toBeOnTheScreen();
+  });
 });
 
 describe('ReviewWorkoutScreen dragging the exercises', () => {

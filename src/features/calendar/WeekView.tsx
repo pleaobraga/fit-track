@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
 import { shortWeekday } from '@/domain/planning/calendar';
-import { formatMinutes } from '@/domain/workouts/estimate';
+import { formatEstimate, formatMinutes } from '@/domain/workouts/estimate';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -109,7 +109,7 @@ function EntryContent({
           <View style={styles.detail}>
             {isToday ? <Detail>hoje</Detail> : null}
             <Icon name="clock" size={13} color={colors.textMuted} />
-            <Detail>{formatMinutes(entry.estimatedSeconds)}</Detail>
+            <Detail>{formatEstimate(entry.estimatedSeconds)}</Detail>
           </View>
         ) : null}
       </View>

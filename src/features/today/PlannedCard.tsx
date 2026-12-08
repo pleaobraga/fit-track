@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { PlannedEntry } from '@/db/repositories/planning';
-import { formatMinutes } from '@/domain/workouts/estimate';
+import { formatEstimate } from '@/domain/workouts/estimate';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -66,7 +66,7 @@ export function PlannedCard({ entry, onStart, onAbsence, headerLabel }: Props) {
                 <Icon name="clock" size={14} color={colors.warmup} />
               </View>
               <AppText variant="label" color={colors.text} style={styles.statValue}>
-                {formatMinutes(entry.estimatedSeconds)}
+                {formatEstimate(entry.estimatedSeconds)}
               </AppText>
             </View>
           </View>

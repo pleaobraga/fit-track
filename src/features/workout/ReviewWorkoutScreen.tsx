@@ -12,7 +12,7 @@ import { startWorkout } from '@/db/repositories/workouts';
 import { todayIsoDate } from '@/domain/dates';
 import { NO_PLACE_LABEL, placeLabel } from '@/domain/places';
 import { formatDayTitle } from '@/domain/planning/calendar';
-import { formatMinutes } from '@/domain/workouts/estimate';
+import { formatEstimate } from '@/domain/workouts/estimate';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { usePickerResult } from '@/features/exercises/pickerResult';
@@ -310,7 +310,7 @@ export default function ReviewWorkoutScreen() {
                     <View style={styles.fact}>
                       <Icon name="clock" size={15} color={colors.warmup} />
                       <AppText variant="label" color={colors.textSecondary}>
-                        {formatMinutes(draft.estimatedSeconds)}
+                        {formatEstimate(draft.estimatedSeconds)}
                       </AppText>
                     </View>
                   </>

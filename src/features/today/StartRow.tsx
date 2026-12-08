@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { StartOption } from '@/db/repositories/workoutQueries';
 import { todayIsoDate } from '@/domain/dates';
 import { relativeDayLabel } from '@/domain/planning/calendar';
-import { formatMinutes } from '@/domain/workouts/estimate';
+import { formatEstimate } from '@/domain/workouts/estimate';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -59,7 +59,7 @@ export function StartRow({ option, nextDate, onStart }: Props) {
           <View style={styles.info}>
             <Icon name="clock" size={13} color={colors.textMuted} />
             <AppText variant="caption" color={colors.textMuted}>
-              {formatMinutes(option.estimatedSeconds)}
+              {formatEstimate(option.estimatedSeconds)}
             </AppText>
           </View>
         </View>

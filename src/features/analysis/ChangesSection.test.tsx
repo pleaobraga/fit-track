@@ -102,6 +102,8 @@ describe('ChangesSection', () => {
     expect(within(costas).getByText('Costas')).toBeOnTheScreen();
     expect(within(costas).getByText('4.490 → 4.405 kg')).toBeOnTheScreen();
     expect(within(costas).getByText('85 kg')).toBeOnTheScreen();
+    // The tag sits in the middle of the header, beside the totals, not at its top.
+    expect(within(costas).getByTestId('group-tag-box')).toHaveStyle({ alignSelf: 'center' });
     await fireEvent.press(costas);
     expect(onOpenGroup).toHaveBeenCalledWith('Costas');
   });

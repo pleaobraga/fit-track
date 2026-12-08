@@ -92,7 +92,10 @@ function GroupCard({
         onPress={onOpenGroup}
         style={({ pressed }) => [styles.groupHead, pressed && styles.headPressed]}
       >
-        <Tag label={group.groupName} />
+        {/* The tag pins itself to the top of its row; its box puts it in the middle. */}
+        <View testID="group-tag-box" style={styles.tagBox}>
+          <Tag label={group.groupName} />
+        </View>
         <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={styles.totals}>
           {totals}
         </AppText>
@@ -209,6 +212,7 @@ const createStyles = (colors: ColorPalette) =>
       borderBottomColor: colors.line1,
     },
     headPressed: { backgroundColor: colors.surface2 },
+    tagBox: { alignSelf: 'center' },
     totals: { flex: 1 },
     rows: { paddingHorizontal: 13 },
     row: {

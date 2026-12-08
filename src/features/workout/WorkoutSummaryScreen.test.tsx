@@ -385,7 +385,7 @@ describe('WorkoutSummaryScreen', () => {
 
       expect(getWorkout(db, workoutId)?.status).toBe('completed');
       expect(mockDismissAll).toHaveBeenCalledTimes(1);
-      expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}`);
+      expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}?offer=place`);
       expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
     });
 

@@ -83,7 +83,7 @@ describe('useFinishWorkout', () => {
 
     expect(getWorkout(db, workoutId)?.status).toBe('completed');
     expect(order).toEqual(['dismiss', 'notify', 'push']);
-    expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}`);
+    expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}?offer=place`);
     expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
   });
 
@@ -94,7 +94,7 @@ describe('useFinishWorkout', () => {
 
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
     expect(order).toEqual(['dismiss', 'notify', 'push']);
-    expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}`);
+    expect(mockPush).toHaveBeenCalledWith(`/workout/${workoutId}?offer=place`);
     expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
   });
 

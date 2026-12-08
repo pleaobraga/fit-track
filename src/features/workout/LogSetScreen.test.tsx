@@ -2162,7 +2162,7 @@ describe('LogSetScreen', () => {
       expect(getWorkout(setup.db, setup.workoutId)?.status).toBe('completed');
       expect(mockDismissAll).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledTimes(1);
-      expect(mockPush).toHaveBeenCalledWith(`/workout/${setup.workoutId}`);
+      expect(mockPush).toHaveBeenCalledWith(`/workout/${setup.workoutId}?offer=place`);
       expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
     });
 

@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm';
 
 import type { ExerciseSession, SessionSet } from '@/domain/analysis/evolution';
+import type { SliceSet, SliceWorkout } from '@/domain/analysis/slices';
 import { exercisePositions, exerciseStartedAt } from '@/domain/analysis/position';
 import { workoutBreakdown, type WorkoutBreakdown } from '@/domain/analysis/workoutBreakdown';
 import type { WeekWorkSet } from '@/domain/analysis/weekVolume';
@@ -40,6 +41,10 @@ export type WorkoutAnalysis = WorkoutBreakdown & {
    * none); null otherwise (there is a previous time here, or none anywhere). Passed as is to compareWorkText.
    */
   firstWhere: 'place' | 'none' | null;
+  /** The workout `previousWork` comes from; null when there is none. */
+  previous: Workout | null;
+  /** The id of each muscle group of the exercises of both workouts, by its name now. */
+  groupIds: Record<string, string>;
 };
 
 /**
@@ -67,14 +72,32 @@ function previousWorkoutId(db: Db, workout: Workout, anyPlace: boolean): string 
   return previous?.id ?? null;
 }
 
+/** The id of the muscle group each of these exercises is in now, by the group's name. */
+function groupIdsOf(db: Db, exerciseIds: readonly string[]): Record<string, string> {
+  if (exerciseIds.length === 0) return {};
+  const rows = db
+    .selectDistinct({ id: muscleGroups.id, name: muscleGroups.name })
+    .from(exercises)
+    .innerJoin(muscleGroups, eq(exercises.muscleGroupId, muscleGroups.id))
+    .where(inArray(exercises.id, [...new Set(exerciseIds)]))
+    .all();
+  return Object.fromEntries(rows.map((row) => [row.name, row.id]));
+}
+
 /** Null for a missing workout and for the one in progress. */
 export function getWorkoutAnalysis(db: Db, id: string): WorkoutAnalysis | null {
   const workout = getWorkout(db, id);
   if (!workout || workout.status === 'in_progress') return null;
   const previousId = previousWorkoutId(db, workout, false);
+  const previous = previousId === null ? null : getWorkout(db, previousId);
   return {
     ...workoutBreakdown(workout),
     workout,
+    previous,
+    groupIds: groupIdsOf(db, [
+      ...workout.exercises.map((exercise) => exercise.exerciseId),
+      ...(previous?.exercises ?? []).map((exercise) => exercise.exerciseId),
+    ]),
     previousWork:
       previousId === null ? null : (workOfWorkouts(db, [previousId]).get(previousId) ?? 0),
     firstWhere:
@@ -298,4 +321,136 @@ export function listWorkSetsBetween(db: Db, from: string, to: string): WeekWorkS
     )
     .all();
   return rows;
+}
+
+/** The muscle group's name, or null when there is no such group. */
+export function getMuscleGroupName(db: Db, groupId: string): string | null {
+  const row = db
+    .select({ name: muscleGroups.name })
+    .from(muscleGroups)
+    .where(eq(muscleGroups.id, groupId))
+    .get();
+  return row?.name ?? null;
+}
+
+const SLICE_SET_COLUMNS = {
+  workoutId: workouts.id,
+  exerciseId: exercises.id,
+  exerciseName: exercises.name,
+  groupId: muscleGroups.id,
+  groupName: muscleGroups.name,
+  kind: workoutSets.kind,
+  measure: workoutSets.measure,
+  loadGrams: workoutSets.loadGrams,
+  reps: workoutSets.reps,
+  completedAt: workoutSets.completedAt,
+  loadType: workoutSets.loadType,
+};
+
+/** The workouts as the evolution lists them, each with its sets from `sets`, oldest first. */
+function sliceWorkouts(
+  db: Db,
+  rows: (typeof workouts.$inferSelect)[],
+  sets: (SliceSet & { workoutId: string })[],
+): SliceWorkout[] {
+  const byWorkout = new Map<string, SliceSet[]>();
+  for (const { workoutId, ...set } of sets) {
+    byWorkout.set(workoutId, [...(byWorkout.get(workoutId) ?? []), set]);
+  }
+  const names = placeNames(
+    db,
+    rows.map((row) => row.placeId),
+  );
+  return rows.map((row) => ({
+    workoutId: row.id,
+    date: row.date,
+    startedAt: row.startedAt,
+    placeId: row.placeId,
+    placeName: row.placeId === null ? null : (names.get(row.placeId) ?? null),
+    routineId: row.routineId,
+    routineName: row.routineName,
+    titleParts: workoutTitleParts(row),
+    timesKnown: row.timesKnown,
+    elapsedMs: row.elapsedMs,
+    sets: byWorkout.get(row.id) ?? [],
+  }));
+}
+
+/**
+ * Oldest first: every ended workout (concluded or not) of the routine's variation, with its done
+ * work sets and the group each exercise is in now. A workout with no done work set is kept, with no
+ * sets: it is a bar of zero. Two statements.
+ */
+export function listRoutineWorkSets(
+  db: Db,
+  routineId: string,
+  variationIndex: number,
+): SliceWorkout[] {
+  const ofVariation = and(
+    eq(workouts.routineId, routineId),
+    eq(workouts.variationIndex, variationIndex),
+    inArray(workouts.status, ENDED),
+  );
+  const rows = db
+    .select()
+    .from(workouts)
+    .where(ofVariation)
+    .orderBy(asc(workouts.date), asc(workouts.startedAt))
+    .all();
+  if (rows.length === 0) return [];
+  const sets = db
+    .select(SLICE_SET_COLUMNS)
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .innerJoin(muscleGroups, eq(exercises.muscleGroupId, muscleGroups.id))
+    .where(and(ofVariation, eq(workoutSets.kind, 'work'), isNotNull(workoutSets.completedAt)))
+    .orderBy(asc(workoutExercises.position), asc(workoutSets.position))
+    .all();
+  return sliceWorkouts(db, rows, sets);
+}
+
+/**
+ * Oldest first: every ended workout with a done work set of an exercise that is in the muscle group
+ * now, with only those sets. Two statements.
+ */
+export function listGroupWorkSets(db: Db, groupId: string): SliceWorkout[] {
+  const sets = db
+    .select(SLICE_SET_COLUMNS)
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .innerJoin(muscleGroups, eq(exercises.muscleGroupId, muscleGroups.id))
+    .where(
+      and(
+        eq(muscleGroups.id, groupId),
+        eq(workoutSets.kind, 'work'),
+        isNotNull(workoutSets.completedAt),
+        inArray(workouts.status, ENDED),
+      ),
+    )
+    .orderBy(asc(workoutExercises.position), asc(workoutSets.position))
+    .all();
+  if (sets.length === 0) return [];
+  const withSets = db
+    .selectDistinct({ id: workoutExercises.workoutId })
+    .from(workoutSets)
+    .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
+    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+    .where(
+      and(
+        eq(exercises.muscleGroupId, groupId),
+        eq(workoutSets.kind, 'work'),
+        isNotNull(workoutSets.completedAt),
+      ),
+    );
+  const rows = db
+    .select()
+    .from(workouts)
+    .where(and(inArray(workouts.id, withSets), inArray(workouts.status, ENDED)))
+    .orderBy(asc(workouts.date), asc(workouts.startedAt))
+    .all();
+  return sliceWorkouts(db, rows, sets);
 }

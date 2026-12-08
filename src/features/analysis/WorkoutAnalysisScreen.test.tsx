@@ -111,13 +111,51 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByText('Duração')).toBeOnTheScreen();
     // Twelve sets, one a minute: 18:20 to 18:31. The estimate: 12 × 60 s of sets and 11 × 60 s of rest.
     expect(screen.getByText('11 min')).toBeOnTheScreen();
-    expect(screen.getByText('18:20 – 18:31, previsto 23 min')).toBeOnTheScreen();
+    // The time on one line and, under it, how far it was from the estimate (mockup 196, option 1).
+    expect(screen.getByText('18:20 – 18:31')).toBeOnTheScreen();
+    expect(screen.getByText('12 min a menos que o previsto')).toBeOnTheScreen();
+    // Less time is better: green.
+    expect(screen.getByText('12 min a menos')).toHaveStyle({ color: colors.up });
+    expect(screen.queryByText(/previsto 23 min/)).toBeNull();
     expect(screen.getByText('Trabalho total')).toBeOnTheScreen();
     expect(screen.getByText('4.200 kg')).toBeOnTheScreen();
     expect(screen.getByText('420 kg a mais que na A1 anterior')).toBeOnTheScreen();
     // The amount and "a mais" in green (mockup 180).
     expect(screen.getByText('420 kg a mais')).toHaveStyle({ color: colors.up });
     expect(screen.queryByText(TIMED_LINE)).toBeNull();
+  });
+
+  it('compares with the previous time first, each row opening its analysis (mockup 195)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    wholeA1(db, routineId, new Date(2026, 10, 19, 18, 20), [90, 45, 36, 18]);
+    const id = wholeA1(db, routineId, new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
+
+    await renderAnalysis(db, id);
+
+    const section = screen.getByText('COMPARADO COM 19/11');
+    const lists = screen.getByText('Trabalho por exercício');
+    // The new part comes before the lists of today, which keep no difference.
+    const order = screen
+      .getAllByText(/^(COMPARADO COM 19\/11|Trabalho por exercício)$/)
+      .map((node) => node.props.children);
+    expect(order).toEqual(['COMPARADO COM 19/11', 'Trabalho por exercício']);
+    expect(section).toBeOnTheScreen();
+    expect(lists).toBeOnTheScreen();
+
+    // Costas: (45 + 36) × 20 = 1.620 kg → (50 + 40) × 20 = 1.800 kg.
+    await fireEvent.press(screen.getByTestId('changes-group-Costas'));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^\/analysis\/group\/.+\?place=none$/),
+    );
+
+    await fireEvent.press(screen.getByLabelText(/^Remada curvada com barra, 100 kg a mais/));
+    expect(mockPush).toHaveBeenLastCalledWith(expect.stringMatching(/^\/analysis\/exercise\/.+/));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver a evolução da Ficha A' }));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      `/analysis/routine/${routineId}?variation=0&place=none&from=${id}`,
+    );
   });
 
   it('draws the two facts one under the other, each with its note beside the figure (mockup 179, option 2)', async () => {
@@ -402,7 +440,8 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.getByText('sexta, 20 de novembro')).toBeOnTheScreen();
     expect(screen.getByText('–')).toBeOnTheScreen();
-    expect(screen.getByText('horário não informado, previsto 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('horário não informado')).toBeOnTheScreen();
+    expect(screen.queryByText(/previsto/)).toBeNull();
     expect(screen.getAllByText('1.000 kg').length).toBeGreaterThanOrEqual(1);
   });
 
@@ -482,7 +521,10 @@ describe('WorkoutAnalysisScreen', () => {
     await act(async () => notifyWorkoutsChanged());
 
     expect(screen.getByText('42 min')).toBeOnTheScreen();
-    expect(screen.getByText('18:20 – 19:02, previsto 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('18:20 – 19:02')).toBeOnTheScreen();
+    expect(screen.getByText('19 min a mais que o previsto')).toBeOnTheScreen();
+    // More time is worse: red.
+    expect(screen.getByText('19 min a mais')).toHaveStyle({ color: colors.danger });
   });
 
   it('reads once on mount and reports a failed read once, keeping the way back', async () => {

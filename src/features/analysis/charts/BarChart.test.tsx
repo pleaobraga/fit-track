@@ -274,6 +274,86 @@ describe('BarChart', () => {
     expect(x + width).toBeLessThanOrEqual(280);
   });
 
+  describe('with slices (mockup 200)', () => {
+    const A = '#38BDF8';
+    const B = '#F2B824';
+    // Ficha B on 24/11: Costas 4.405 kg under Bíceps 1.107 kg; ticks of 6.000 kg over 66 dp.
+    const stacked = (value: number, slices: number[]) => ({
+      value,
+      hollow: false,
+      label: `${value} kg`,
+      spoken: `${value} kg`,
+      slices: slices.map((part, index) => ({ value: part, color: index === 0 ? A : B })),
+    });
+    const y = (value: number) => BAR_FRAME.bottom - (value / 6000) * 66;
+    const numbers = (id: string) => (String(propOf(id, 'd')).match(/-?[\d.]+/g) ?? []).map(Number);
+
+    it('stacks the slices from the base, 1,5 apart, only the top one rounded', async () => {
+      await render(
+        <BarChart
+          marks={[stacked(5512, [4405, 1107])]}
+          ticks={[0, 3000, 6000]}
+          formatTick={String}
+          months={['24/11']}
+          selected={null}
+          onSelect={jest.fn()}
+        />,
+      );
+      await layOut('bar-chart', 280);
+      expect(screen.queryByTestId('bar-shape-0')).toBeNull();
+      expect(propOf('bar-slice-0-0', 'fill')).toEqual(paint(A));
+      expect(propOf('bar-slice-0-1', 'fill')).toEqual(paint(B));
+      // The bottom slice is square: from the base up to its value.
+      const bottom = String(propOf('bar-slice-0-0', 'd'));
+      expect(bottom).not.toMatch(/a/);
+      const [, base, top] = numbers('bar-slice-0-0');
+      expect(base).toBe(BAR_FRAME.bottom);
+      expect(top).toBeCloseTo(y(4405), 1);
+      // The top slice starts 1,5 above it and ends at the total, rounded on top.
+      const upper = String(propOf('bar-slice-0-1', 'd'));
+      expect(upper).toMatch(/a4 4 /);
+      const [, upperBase, upperTop] = numbers('bar-slice-0-1');
+      expect(upperBase).toBeCloseTo(y(4405) - 1.5, 1);
+      expect(upperTop).toBeCloseTo(y(5512) + 4, 1);
+    });
+
+    it('draws a mark without slices as one bar, and skips empty slices', async () => {
+      await render(
+        <BarChart
+          marks={[stacked(1000, [1000, 0]), { ...stacked(800, []), slices: undefined }]}
+          ticks={[0, 3000, 6000]}
+          formatTick={String}
+          months={[null, null]}
+          selected={null}
+          onSelect={jest.fn()}
+        />,
+      );
+      expect(screen.getByTestId('bar-slice-0-0')).toBeTruthy();
+      expect(screen.queryByTestId('bar-slice-0-1')).toBeNull();
+      // Alone, the slice is the top one: rounded.
+      expect(String(propOf('bar-slice-0-0', 'd'))).toMatch(/a4 4 /);
+      expect(screen.getByTestId('bar-shape-1')).toBeTruthy();
+    });
+
+    it('dims the bars that are not selected when asked to', async () => {
+      const props = {
+        marks: [stacked(5512, [4405, 1107]), stacked(5679, [4490, 1189])],
+        ticks: [0, 3000, 6000],
+        formatTick: String,
+        months: [null, null],
+        onSelect: jest.fn(),
+      };
+      const { rerender } = await render(<BarChart {...props} selected={1} dimOthers />);
+      expect(propOf('bar-slice-0-0', 'opacity')).toBe(0.55);
+      expect(propOf('bar-slice-0-1', 'opacity')).toBe(0.55);
+      expect(propOf('bar-slice-1-0', 'opacity')).toBe(1);
+      await rerender(<BarChart {...props} selected={null} dimOthers />);
+      expect(propOf('bar-slice-0-0', 'opacity')).toBe(1);
+      await rerender(<BarChart {...props} selected={1} />);
+      expect(propOf('bar-slice-0-0', 'opacity')).toBe(1);
+    });
+  });
+
   it.each([[8], [99], [-1]])(
     'treats the selected index %s, outside the marks, as no selection',
     async (selected) => {

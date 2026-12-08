@@ -25,6 +25,8 @@ type Props = {
   noteLead?: { text: string; color: string };
   /** The note beside the figure, aligned right, for a tile on a whole line (mockup 179, option 2). */
   noteBeside?: boolean;
+  /** A line of its own above the note, in the same style ("06:34 – 07:22", mockup 196). */
+  noteFirstLine?: string;
 };
 
 /** A card of the pair at the top (mockups 97 and 99): icon tile, label, figure and note/diff. */
@@ -39,10 +41,11 @@ export function FactTile({
   diff,
   noteLead,
   noteBeside = false,
+  noteFirstLine,
 }: Props): ReactElement {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const noteText = (
+  const noteLine = (
     <AppText
       variant="caption"
       color={colors.textMuted}
@@ -56,6 +59,21 @@ export function FactTile({
       {noteLead ? ` ${note}` : note}
     </AppText>
   );
+  const noteText =
+    noteFirstLine === undefined ? (
+      noteLine
+    ) : (
+      <View style={noteBeside && styles.noteBeside}>
+        <AppText
+          variant="caption"
+          color={colors.textMuted}
+          style={[styles.tileNote, noteBeside && styles.noteBesideText]}
+        >
+          {noteFirstLine}
+        </AppText>
+        {noteLine}
+      </View>
+    );
   const figure = (
     <>
       <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={styles.label}>
@@ -124,6 +142,7 @@ const createStyles = (colors: ColorPalette) =>
     tileBeside: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     figureBeside: { flexShrink: 0 },
     noteBeside: { flex: 1, marginTop: 0, textAlign: 'right' },
+    noteBesideText: { marginTop: 0, textAlign: 'right' },
     noteRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

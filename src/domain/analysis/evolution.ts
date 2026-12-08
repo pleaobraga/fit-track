@@ -284,7 +284,14 @@ export const CHART_TITLES: Record<Measure, { max: string; total: string; totalPr
   time: { max: 'Maior tempo por treino', total: 'Tempo total por treino', totalPrefix: 'total' },
 };
 
-export type ChartMark = { value: number; hollow: boolean; label: string; spoken: string };
+export type ChartMark = {
+  value: number;
+  hollow: boolean;
+  label: string;
+  spoken: string;
+  /** Parts of a stacked bar, from the base up (mockup 200). */
+  slices?: { value: number; color: string }[];
+};
 
 /** What a chart draws for each point: its value, whether it is hollow (outside the usual position) and its labels. */
 export function chartMarks(

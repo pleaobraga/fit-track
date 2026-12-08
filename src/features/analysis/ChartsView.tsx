@@ -51,7 +51,7 @@ const COMPACT_WORK_KILOS = 10_000;
  * How the scale of the work is written, without the unit: every digit with the thousands dot
  * ("1.400") while the axis column holds it, in thousands ("12k") from ten thousand kg.
  */
-function workTickFormatter(ticks: readonly number[]): (work: number) => string {
+export function workTickFormatter(ticks: readonly number[]): (work: number) => string {
   const compact = Math.max(0, ...ticks) >= COMPACT_WORK_KILOS * GRAMS_PER_KILO;
   if (!compact) return formatWorkNumber;
   // formatLoad reads grams: the work in kg × 1.000 is the work in thousands of kg in grams.
@@ -280,7 +280,7 @@ function splitTotal(text: string): { amount: string; unit: string | null } {
 }
 
 /** "28" and "NOV": the day square of a workout of the list (mockup 181 · Option 1). */
-function dayParts(iso: string): { day: string; month: string } {
+export function dayParts(iso: string): { day: string; month: string } {
   const [, month, day] = iso.split('-');
   const name = MONTH_ABBREVIATIONS[Number(month) - 1] ?? '';
   return { day: day ?? '', month: name.replace('.', '').toUpperCase() };
@@ -351,10 +351,17 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
           accessible
           accessibilityLabel={`${prefix} ${spokenTotal(point.total, measure)}`}
         >
-          <AppText variant="caption" color={colors.textMuted}>
-            <Text style={styles.rowTotal}>{total.amount}</Text>
-            {total.unit === null ? null : ` ${total.unit}`}
-          </AppText>
+          {/* Two texts on one baseline: a unit inside the figure's line has its "g" cut. */}
+          <View style={styles.rowTotalLine}>
+            <AppText variant="caption" style={styles.rowTotal}>
+              {total.amount}
+            </AppText>
+            {total.unit === null ? null : (
+              <AppText variant="caption" color={colors.textMuted} style={styles.rowUnit}>
+                {total.unit}
+              </AppText>
+            )}
+          </View>
           <AppText variant="caption" color={colors.textMuted} style={styles.rowPrefix}>
             {prefix}
           </AppText>
@@ -475,7 +482,14 @@ const createStyles = (colors: ColorPalette) =>
     },
     rowName: { fontFamily: fontFamilies.semiBold, fontSize: 15, lineHeight: 20 },
     rowPosition: { fontFamily: fontFamilies.semiBold, color: colors.textSecondary },
-    rowTotal: { fontFamily: fontFamilies.condensedSemiBold, color: colors.text, fontSize: 20 },
+    rowTotalLine: { flexDirection: 'row', alignItems: 'baseline' },
+    rowTotal: {
+      fontFamily: fontFamilies.condensedSemiBold,
+      color: colors.text,
+      fontSize: 20,
+      lineHeight: 24,
+    },
+    rowUnit: { marginLeft: 3 },
     rowPrefix: { fontSize: 11, lineHeight: 15 },
     foot: {
       minHeight: 44,

@@ -351,10 +351,17 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
           accessible
           accessibilityLabel={`${prefix} ${spokenTotal(point.total, measure)}`}
         >
-          <AppText variant="caption" color={colors.textMuted}>
-            <Text style={styles.rowTotal}>{total.amount}</Text>
-            {total.unit === null ? null : ` ${total.unit}`}
-          </AppText>
+          {/* Two texts on one baseline: a unit inside the figure's line has its "g" cut. */}
+          <View style={styles.rowTotalLine}>
+            <AppText variant="caption" style={styles.rowTotal}>
+              {total.amount}
+            </AppText>
+            {total.unit === null ? null : (
+              <AppText variant="caption" color={colors.textMuted} style={styles.rowUnit}>
+                {total.unit}
+              </AppText>
+            )}
+          </View>
           <AppText variant="caption" color={colors.textMuted} style={styles.rowPrefix}>
             {prefix}
           </AppText>
@@ -475,7 +482,14 @@ const createStyles = (colors: ColorPalette) =>
     },
     rowName: { fontFamily: fontFamilies.semiBold, fontSize: 15, lineHeight: 20 },
     rowPosition: { fontFamily: fontFamilies.semiBold, color: colors.textSecondary },
-    rowTotal: { fontFamily: fontFamilies.condensedSemiBold, color: colors.text, fontSize: 20 },
+    rowTotalLine: { flexDirection: 'row', alignItems: 'baseline' },
+    rowTotal: {
+      fontFamily: fontFamilies.condensedSemiBold,
+      color: colors.text,
+      fontSize: 20,
+      lineHeight: 24,
+    },
+    rowUnit: { marginLeft: 3 },
     rowPrefix: { fontSize: 11, lineHeight: 15 },
     foot: {
       minHeight: 44,

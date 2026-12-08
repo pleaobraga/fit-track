@@ -147,6 +147,8 @@ describe('RoutineEvolutionScreen', () => {
     expect(newest.getByText('49 min')).toBeOnTheScreen();
     expect(newest.getByText('Sem local')).toBeOnTheScreen();
     expect(newest.getByText('5.512')).toBeOnTheScreen();
+    // The unit is a text of its own beside the figure: inside the figure's line its "g" was cut.
+    expect(newest.getByText('kg')).toBeOnTheScreen();
     expect(newest.getByText('167 kg')).toBeOnTheScreen();
     expect(newest.getByTestId('diff-down', { includeHiddenElements: true })).toBeTruthy();
     expect(within(rows[3]!).getByText('primeira vez')).toBeOnTheScreen();

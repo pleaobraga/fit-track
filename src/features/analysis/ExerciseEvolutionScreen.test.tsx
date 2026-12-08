@@ -172,6 +172,10 @@ describe('ExerciseEvolutionScreen', () => {
     expect(
       within(screen.getByTestId(`evolution-row-${nov11}`)).getByLabelText('trabalho 480 kg'),
     ).toBeOnTheScreen();
+    // The unit is a text of its own beside the figure: inside the figure's line its "g" was cut.
+    const total = within(screen.getByTestId(`evolution-row-${nov11}`));
+    expect(total.getByText('480')).toBeOnTheScreen();
+    expect(total.getByText('kg')).toBeOnTheScreen();
     expect(screen.getByTestId(`evolution-loads-${nov11}`)).toHaveAccessibleName('40 × 12');
     expect(
       within(screen.getByTestId(`evolution-plates-${nov11}`)).getByText('40'),
@@ -220,8 +224,9 @@ describe('ExerciseEvolutionScreen', () => {
     expect(screen.getByText('75 kg')).toBeOnTheScreen();
     expect(screen.getByText('5 kg a mais em 3 meses')).toBeOnTheScreen();
     expect(screen.getByText('Trabalho por treino')).toBeOnTheScreen();
-    // The chart's figure, and the newest card of the list (mockup 181 · Option 1).
-    expect(screen.getAllByText('1.300 kg')).toHaveLength(2);
+    // The chart's figure, and the newest card of the list (mockup 181 · Option 1), its unit apart.
+    expect(screen.getAllByText('1.300 kg')).toHaveLength(1);
+    expect(screen.getAllByText('1.300')).toHaveLength(1);
     expect(screen.queryByText(TIMED_LINE)).not.toBeOnTheScreen();
     // One mark per workout in each chart.
     expect(screen.getAllByTestId(/^line-mark-/)).toHaveLength(3);
@@ -326,8 +331,9 @@ describe('ExerciseEvolutionScreen', () => {
 
     await renderEvolution(db, exerciseId);
 
-    // The chart's figure, and the card of the list.
-    expect(screen.getAllByText('12.000 kg')).toHaveLength(2);
+    // The chart's figure, and the card of the list, its unit apart.
+    expect(screen.getAllByText('12.000 kg')).toHaveLength(1);
+    expect(screen.getAllByText('12.000')).toHaveLength(1);
     expect([0, 1, 2].map((index) => svgText(`bar-tick-${index}`))).toEqual(['0', '6k', '12k']);
     // The number of the workout keeps every digit.
     expect(screen.getByRole('button', { name: 'Trabalho por treino, 26/11: 12.000 kg' })).toBe(
@@ -677,8 +683,9 @@ describe('ExerciseEvolutionScreen', () => {
 
     await renderEvolution(db, exerciseId);
 
-    // The two chart figures, and the work of the two cards of the list.
-    expect(screen.getAllByText('0 kg')).toHaveLength(4);
+    // The two chart figures, and the work of the two cards of the list, its unit apart.
+    expect(screen.getAllByText('0 kg')).toHaveLength(2);
+    expect(screen.getAllByText('0')).toHaveLength(2);
     expect(screen.getAllByTestId(/^bar-mark-/)).toHaveLength(2);
     expect(screen.queryByTestId('bar-shape-0')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('bar-shape-1')).not.toBeOnTheScreen();

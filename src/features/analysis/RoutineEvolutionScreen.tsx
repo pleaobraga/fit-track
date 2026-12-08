@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { listRoutineWorkSets } from '@/db/repositories/analysisQueries';
@@ -106,10 +106,15 @@ function RoutineWorkoutRow({ row, onPress }: { row: Row; onPress: () => void }) 
         </AppText>
       </View>
       <View style={styles.values}>
-        <AppText variant="caption" color={colors.textMuted}>
-          <Text style={styles.work}>{work}</Text>
-          {' kg'}
-        </AppText>
+        {/* Two texts on one baseline: a unit inside the figure's line has its "g" cut. */}
+        <View style={styles.total}>
+          <AppText variant="caption" style={styles.work}>
+            {work}
+          </AppText>
+          <AppText variant="caption" color={colors.textMuted} style={styles.unit}>
+            kg
+          </AppText>
+        </View>
         {point.diff === null ? (
           <AppText variant="caption" color={colors.textMuted} style={styles.first}>
             primeira vez
@@ -273,6 +278,13 @@ const createStyles = (colors: ColorPalette) =>
     rowText: { flex: 1, minWidth: 0 },
     minutes: { fontFamily: fontFamilies.semiBold, fontSize: 15, lineHeight: 20 },
     values: { flexShrink: 0, alignItems: 'flex-end' },
-    work: { fontFamily: fontFamilies.condensedSemiBold, color: colors.text, fontSize: 20 },
+    total: { flexDirection: 'row', alignItems: 'baseline' },
+    work: {
+      fontFamily: fontFamilies.condensedSemiBold,
+      color: colors.text,
+      fontSize: 20,
+      lineHeight: 24,
+    },
+    unit: { marginLeft: 3 },
     first: { fontFamily: fontFamilies.medium },
   });

@@ -1,7 +1,13 @@
 import { and, count, eq, inArray, max, ne } from 'drizzle-orm';
 
 import { draftVariationLabels } from '@/domain/routines/recurrence';
-import { sameExerciseList } from '@/domain/routines/placeRoutine';
+import {
+  hasListChange,
+  listAfterWorkout,
+  listChanges,
+  sameExerciseList,
+  type ListChanges,
+} from '@/domain/routines/placeRoutine';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { validateExerciseList } from '@/domain/routines/validate';
 
@@ -10,6 +16,7 @@ import { ValidationError, type Db } from '../types';
 import { deletePlaceLists, placeListIds, readPlaceLists, writePlaceList } from './placeRoutineRows';
 import { assertPlaceExists } from './places';
 import { fitToMeasures, getRoutineDraft, listRoutines } from './routines';
+import { getWorkout } from './workouts';
 
 /** A routine as it is at a place: each variation the place changed has the place's own list. */
 export type RoutineAtPlace = {
@@ -174,4 +181,57 @@ export function listPlaceRoutines(db: Db, placeId: string): PlaceRoutineItem[] {
       lastWorkoutDate: row?.last ?? null,
     };
   });
+}
+
+export type PlaceRoutineOffer = {
+  placeName: string;
+  /** Exercises only: setsChanged is always 0, sets and loads never make an offer. */
+  changes: ListChanges;
+};
+
+/** The ended workout at a place, the list it started from and what changed; null when there is nothing to offer. */
+function offerParts(db: Db, workoutId: string) {
+  const workout = getWorkout(db, workoutId);
+  if (!workout || workout.status === 'in_progress') return null;
+  if (workout.placeId === null || workout.placeName === null) return null;
+  const atPlace = getRoutineDraftAt(db, workout.routineId, workout.placeId);
+  const startedFrom = atPlace?.draft.variations[workout.variationIndex]?.exercises;
+  if (!startedFrom) return null;
+  // Names and ids only: a WorkoutSet fits SetDraft by shape and would be compared by mistake.
+  const changes = listChanges(
+    startedFrom.map(({ exerciseId, exerciseName }) => ({ exerciseId, exerciseName })),
+    workout.exercises.map(({ exerciseId, exerciseName }) => ({ exerciseId, exerciseName })),
+  );
+  if (!hasListChange(changes)) return null;
+  return { workout, placeId: workout.placeId, placeName: workout.placeName, startedFrom, changes };
+}
+
+/**
+ * What the end of the workout offers to save for its place: null when the workout has no place, is
+ * in progress, its routine or variation is gone, or its exercises (skipped ones too, in their order)
+ * have no list change against the list it started from: the place's own list as it is now, else the
+ * routine's variation.
+ */
+export function placeRoutineOffer(db: Db, workoutId: string): PlaceRoutineOffer | null {
+  const parts = offerParts(db, workoutId);
+  return parts === null ? null : { placeName: parts.placeName, changes: parts.changes };
+}
+
+/**
+ * "Salvar": the place's own list of the variation becomes listAfterWorkout(the list it started from,
+ * the workout's exercises), through savePlaceVariation. Error when there is nothing to offer.
+ */
+export function saveWorkoutListAtPlace(db: Db, workoutId: string, now: number = Date.now()): void {
+  const parts = offerParts(db, workoutId);
+  if (parts === null) throw new Error(`Nothing to save for the place of workout ${workoutId}`);
+  savePlaceVariation(
+    db,
+    {
+      routineId: parts.workout.routineId,
+      placeId: parts.placeId,
+      variationIndex: parts.workout.variationIndex,
+      exercises: listAfterWorkout(parts.startedFrom, parts.workout.exercises),
+    },
+    now,
+  );
 }

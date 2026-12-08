@@ -7,6 +7,8 @@ type Measures = {
   /** The width of each line the name takes when it has the whole column. */
   nameLineWidths: readonly number[];
   tagWidth: number;
+  /** The space between the name and the tag; `TAG_GAP` when left out. */
+  gap?: number;
 };
 
 /**
@@ -14,12 +16,17 @@ type Measures = {
  * The measured line width is fractional and the screen draws the line on whole pixels, rounded up:
  * it is compared as drawn, so a name that only fits by a fraction does not push the tag out.
  */
-export function tagFitsBeside({ rowWidth, nameLineWidths, tagWidth }: Measures): boolean {
+export function tagFitsBeside({
+  rowWidth,
+  nameLineWidths,
+  tagWidth,
+  gap = TAG_GAP,
+}: Measures): boolean {
   const [only] = nameLineWidths;
   return (
     nameLineWidths.length === 1 &&
     only !== undefined &&
-    Math.ceil(only) + TAG_GAP + tagWidth <= rowWidth
+    Math.ceil(only) + gap + tagWidth <= rowWidth
   );
 }
 

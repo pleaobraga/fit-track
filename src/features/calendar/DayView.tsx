@@ -28,7 +28,7 @@ import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
-import { Tag } from '@/ui/Tag';
+import { NameWithTag } from '@/ui/NameWithTag';
 import { useToast } from '@/ui/toast/useToast';
 import { slopTo48 } from '@/ui/touch';
 import { RoutineTitle } from '@/ui/RoutineTitle';
@@ -295,12 +295,16 @@ function PlannedBlock({
       <View style={styles.exercises}>
         {exercises.map((exercise, index) => (
           <View key={`${exercise.exerciseId}-${index}`} style={styles.plannedCard}>
-            <View style={styles.head}>
-              <AppText variant="heading" numberOfLines={2} style={styles.name}>
-                {exercise.exerciseName}
-              </AppText>
-              <Tag label={exercise.groupName} />
-            </View>
+            <NameWithTag
+              testID={`planned-exercise-title-${index}`}
+              gap={spacing.md}
+              tag={exercise.groupName}
+              renderName={(slot) => (
+                <AppText variant="heading" {...slot}>
+                  {exercise.exerciseName}
+                </AppText>
+              )}
+            />
             <View style={styles.sets}>
               <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />
               <AppText variant="caption" color={colors.textMuted}>
@@ -649,8 +653,6 @@ const createStyles = (colors: ColorPalette) =>
       borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
-    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-    name: { flex: 1 },
     sets: {
       flexDirection: 'row',
       flexWrap: 'wrap',

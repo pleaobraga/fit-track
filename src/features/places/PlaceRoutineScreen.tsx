@@ -16,7 +16,7 @@ import { ChipStrip } from '@/ui/ChipStrip';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
-import { Tag } from '@/ui/Tag';
+import { NameWithTag } from '@/ui/NameWithTag';
 import { TopBar } from '@/ui/TopBar';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -139,10 +139,16 @@ export default function PlaceRoutineScreen(): ReactElement {
                 pressed && styles.pressed,
               ]}
             >
-              <AppText variant="body" numberOfLines={2} style={styles.name}>
-                {exercise.exerciseName}
-              </AppText>
-              <Tag label={exercise.groupName} />
+              <NameWithTag
+                testID={`place-exercise-title-${index}`}
+                tag={exercise.groupName}
+                style={styles.title}
+                renderName={(slot) => (
+                  <AppText variant="body" style={styles.name} {...slot}>
+                    {exercise.exerciseName}
+                  </AppText>
+                )}
+              />
               <Icon name="chevron-right" size={17} color={colors.textMuted} />
             </Pressable>
           ))}
@@ -246,6 +252,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line1 },
     pressed: { backgroundColor: colors.surface2 },
-    name: { flex: 1, fontFamily: fontFamilies.semiBold },
+    title: { flex: 1 },
+    name: { fontFamily: fontFamilies.semiBold },
     change: { marginTop: spacing.md },
   });

@@ -63,7 +63,10 @@ function MeasuredRow({ item, query, onPress }: Props) {
   };
 
   const tag = (
-    <View testID={`analysis-exercise-tag-${item.id}`} onLayout={measureTag} style={styles.tag}>
+    <View
+      testID={`analysis-exercise-tag-${item.id}`}
+      style={[styles.tag, !beside && styles.tagOnMeta]}
+    >
       <Tag label={item.groupName} />
     </View>
   );
@@ -97,6 +100,14 @@ function MeasuredRow({ item, query, onPress }: Props) {
             onTextLayout={measureName}
             testID={`analysis-exercise-measure-${item.id}`}
           />
+          {/* The whole tag, measured here: the one drawn on the meta line may be cut. */}
+          <View
+            testID={`analysis-exercise-measure-tag-${item.id}`}
+            onLayout={measureTag}
+            style={styles.measureTag}
+          >
+            <Tag label={item.groupName} whole />
+          </View>
         </View>
       </View>
       {/* The heaviest load of all workouts (mockup 163, D29); the text column above gives way to
@@ -152,6 +163,9 @@ const createStyles = (colors: ColorPalette) =>
     meta: { marginTop: 5 },
     metaText: { flexShrink: 1 },
     tag: { flexShrink: 0 },
+    // On the meta line the tag gives way and is cut at one line (mockup 217).
+    tagOnMeta: { flexShrink: 1 },
     // The name with the whole column, off the layout and out of sight, only to be measured.
     measure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
+    measureTag: { alignSelf: 'flex-start', maxWidth: '100%' },
   });

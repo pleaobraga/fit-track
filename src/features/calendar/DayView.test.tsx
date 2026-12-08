@@ -674,4 +674,15 @@ describe('DayView', () => {
     expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '1 exercício não feito' })).toBeOnTheScreen();
   });
+
+  it('shows each planned exercise in up to two lines with its group tag (mockup 217)', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    const future = dayOf(db, '2026-11-30', '2026-11-29');
+    await renderDay(db, future, '2026-11-29');
+    expect(
+      within(screen.getByTestId('planned-exercise-title-0')).getByText('Quadríceps'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('planned-exercise-title-0-name')).toHaveProp('numberOfLines', 2);
+  });
 });

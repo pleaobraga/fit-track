@@ -301,4 +301,16 @@ describe('WorkoutExerciseBlock', () => {
     expect(column('s1').queryByText('20')).not.toBeOnTheScreen();
     expect(column('s2').getByText('62,5')).toBeOnTheScreen();
   });
+
+  it('shows the name in up to two lines with its group tag, below when it does not fit (mockup 217)', async () => {
+    await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    const title = screen.getByTestId('exercise-block-title-Remada curvada com barra');
+    expect(within(title).getByText('Costas')).toBeOnTheScreen();
+    expect(screen.getByTestId('exercise-block-title-Remada curvada com barra-name')).toHaveProp(
+      'numberOfLines',
+      2,
+    );
+  });
 });

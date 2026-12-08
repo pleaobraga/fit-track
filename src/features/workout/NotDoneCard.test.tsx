@@ -84,12 +84,14 @@ describe('NotDoneCard', () => {
     await render(<NotDoneCard items={[warmupOnly]} onOpen={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: '1 exercício não feito' }));
 
-    // First line: the name, muted, with the tag on its right at the height of its first line.
+    // First line: the name, muted, with the tag on its right while the name keeps to one line
+    // (below it otherwise, mockup 217).
     const title = screen.getByTestId('not-done-title-Desenvolvimento com halteres');
-    expect(StyleSheet.flatten(title.props.style)).toMatchObject({
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-    });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('not-done-title-Desenvolvimento com halteres-row').props.style,
+      ),
+    ).toMatchObject({ flexDirection: 'row' });
     expect(screen.getByText('Desenvolvimento com halteres')).toHaveStyle({
       color: colors.textMuted,
     });
@@ -133,5 +135,16 @@ describe('NotDoneCard', () => {
     await render(<NotDoneCard items={[]} onOpen={jest.fn()} />);
 
     expect(screen.queryByRole('button')).not.toBeOnTheScreen();
+  });
+
+  it('shows each name in up to two lines with its group tag (mockup 217)', async () => {
+    await render(<NotDoneCard items={items} onOpen={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: '3 exercícios não feitos' }));
+    const [first] = items;
+    const id = `not-done-title-${first?.exercise.exerciseName}`;
+    expect(
+      within(screen.getByTestId(id)).getByText(first?.exercise.groupName ?? ''),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId(`${id}-name`)).toHaveProp('numberOfLines', 2);
   });
 });

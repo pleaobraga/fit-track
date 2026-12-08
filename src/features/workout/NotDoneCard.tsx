@@ -7,7 +7,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
-import { Tag } from '@/ui/Tag';
+import { NameWithTag } from '@/ui/NameWithTag';
 
 import { MiniPlates } from './MiniPlates';
 
@@ -50,14 +50,15 @@ export function NotDoneCard({ items, onOpen }: Props) {
             >
               {/* The card of a done exercise, muted (mockup 193, option 1): the name with the tag on
                   its right, then a dumbbell per planned set and the reason. */}
-              <View testID={`not-done-title-${item.exercise.exerciseName}`} style={styles.title}>
-                <AppText variant="body" color={colors.textMuted} style={styles.name}>
-                  {item.exercise.exerciseName}
-                </AppText>
-                <View style={styles.tag}>
-                  <Tag label={item.exercise.groupName} />
-                </View>
-              </View>
+              <NameWithTag
+                testID={`not-done-title-${item.exercise.exerciseName}`}
+                tag={item.exercise.groupName}
+                renderName={(slot) => (
+                  <AppText variant="body" color={colors.textMuted} style={styles.name} {...slot}>
+                    {item.exercise.exerciseName}
+                  </AppText>
+                )}
+              />
               <View testID={`not-done-sets-${item.exercise.exerciseName}`} style={styles.sets}>
                 <MiniPlates
                   kinds={item.exercise.sets.map((set) => set.kind)}
@@ -94,11 +95,9 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'space-between',
     },
     row: { minHeight: 48, justifyContent: 'center', paddingTop: 10, paddingBottom: 11 },
-    title: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
     // The tag's 23 dp centred on the 21 dp first line of the name.
-    tag: { marginTop: -1 },
     line: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
-    name: { fontFamily: fontFamilies.semiBold, flex: 1 },
+    name: { fontFamily: fontFamilies.semiBold },
     sets: {
       flexDirection: 'row',
       flexWrap: 'wrap',

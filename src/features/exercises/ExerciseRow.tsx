@@ -6,7 +6,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
-import { Tag } from '@/ui/Tag';
+import { NameWithTag } from '@/ui/NameWithTag';
 
 import { HighlightedName } from './HighlightedName';
 
@@ -26,12 +26,11 @@ export function ExerciseRow({ item, query, onPress }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={styles.top}>
-        <View style={styles.name}>
-          <HighlightedName name={item.name} query={query} />
-        </View>
-        <Tag label={item.group.name} />
-      </View>
+      <NameWithTag
+        testID={`exercise-title-${item.id}`}
+        tag={item.group.name}
+        renderName={(slot) => <HighlightedName name={item.name} query={query} {...slot} />}
+      />
       {item.lastDoneOn ? (
         <View style={styles.meta}>
           <Icon name="calendar" size={13} color={colors.textMuted} />
@@ -59,12 +58,5 @@ const createStyles = (colors: ColorPalette) =>
       gap: 6,
     },
     pressed: { backgroundColor: colors.surface2 },
-    top: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
-    },
-    name: { flex: 1 },
     meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   });

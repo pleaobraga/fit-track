@@ -193,4 +193,13 @@ describe('PlaceRoutineScreen', () => {
     await renderWithProviders(<PlaceRoutineScreen />, { db });
     expect(listErrors(db).map((entry) => entry.action)).toContain('ler a ficha no local');
   });
+
+  it('shows each exercise in up to two lines with its group tag (mockup 217)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    expect(
+      within(screen.getByTestId('place-exercise-title-0')).getByText('Quadríceps'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('place-exercise-title-0-name')).toHaveProp('numberOfLines', 2);
+  });
 });

@@ -36,6 +36,17 @@ describe('tagFitsBeside', () => {
   });
 });
 
+describe('tagFitsBeside with another gap', () => {
+  it('counts the gap it is given', () => {
+    expect(tagFitsBeside({ rowWidth: 300, nameLineWidths: [220], tagWidth: 70, gap: 8 })).toBe(
+      true,
+    );
+    expect(tagFitsBeside({ rowWidth: 300, nameLineWidths: [220], tagWidth: 70, gap: 12 })).toBe(
+      false,
+    );
+  });
+});
+
 describe('isCut', () => {
   it('is not cut before it is measured', () => expect(isCut(undefined, 2)).toBe(false));
   it('is not cut when the lines fit', () => expect(isCut(2, 2)).toBe(false));

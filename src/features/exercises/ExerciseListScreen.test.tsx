@@ -204,4 +204,13 @@ describe('ExerciseListScreen', () => {
     // The tab bar already sits above the bottom inset, so the screen adds none of its own.
     expect(screen.getByTestId('screen-safe-area').props.edges).toMatchObject({ bottom: 'off' });
   });
+
+  it('shows each name in up to two lines with its group tag (mockup 217)', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseListScreen />, { db });
+    const [first] = listExercises(db);
+    const id = `exercise-title-${first?.id}`;
+    expect(within(screen.getByTestId(id)).getByText(first?.group.name ?? '')).toBeOnTheScreen();
+    expect(screen.getByTestId(`${id}-name`)).toHaveProp('numberOfLines', 2);
+  });
 });

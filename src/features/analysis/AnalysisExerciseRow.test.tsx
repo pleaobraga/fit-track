@@ -41,7 +41,7 @@ async function measure(id: string, m: { row: number; tag: number; lines: number[
     layoutEvent(0, m.row),
   );
   await fireEvent(
-    screen.getByTestId(`analysis-exercise-tag-${id}`),
+    screen.getByTestId(`analysis-exercise-measure-tag-${id}`, HIDDEN),
     'layout',
     layoutEvent(0, m.tag),
   );
@@ -77,7 +77,7 @@ describe('AnalysisExerciseRow', () => {
   it('decides only once the three measures are in, in whatever order they come', async () => {
     await render(<AnalysisExerciseRow item={squat} query="" onPress={jest.fn()} />);
     const textColumn = screen.getByTestId('analysis-exercise-text-squat');
-    const tagBox = screen.getByTestId('analysis-exercise-tag-squat');
+    const tagBox = screen.getByTestId('analysis-exercise-measure-tag-squat', HIDDEN);
     const copy = screen.getByTestId('analysis-exercise-measure-squat', HIDDEN);
 
     await fireEvent(copy, 'textLayout', textLayout(230));
@@ -111,7 +111,7 @@ describe('AnalysisExerciseRow', () => {
 
     // The tag is measured again, now narrower than before.
     await fireEvent(
-      screen.getByTestId('analysis-exercise-tag-squat'),
+      screen.getByTestId('analysis-exercise-measure-tag-squat', HIDDEN),
       'layout',
       layoutEvent(0, 40),
     );
@@ -143,7 +143,7 @@ describe('AnalysisExerciseRow', () => {
       layoutEvent(0, 300),
     );
     await fireEvent(
-      screen.getByTestId('analysis-exercise-tag-press'),
+      screen.getByTestId('analysis-exercise-measure-tag-press', HIDDEN),
       'layout',
       layoutEvent(0, 50),
     );
@@ -235,5 +235,24 @@ describe('AnalysisExerciseRow', () => {
     await fireEvent.press(screen.getByTestId('analysis-exercise-row-squat'));
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the tag on the meta line give way, cut at one line, so the meta text keeps its place (mockup 217)', async () => {
+    await render(<AnalysisExerciseRow item={squat} query="" onPress={jest.fn()} />);
+    await measure('squat', { row: 300, tag: 70, lines: [230] });
+    expect(screen.getByTestId('analysis-exercise-tag-squat')).toHaveStyle({ flexShrink: 1 });
+  });
+
+  it('keeps the tag on the meta line when it is drawn narrower there', async () => {
+    await render(<AnalysisExerciseRow item={squat} query="" onPress={jest.fn()} />);
+    await measure('squat', { row: 300, tag: 200, lines: [120] });
+    expect(inMeta('squat').getByText('Quadríceps')).toBeOnTheScreen();
+    // Cut on the meta line, the tag reports a smaller box: that is not its width.
+    await fireEvent(
+      screen.getByTestId('analysis-exercise-tag-squat'),
+      'layout',
+      layoutEvent(0, 90),
+    );
+    expect(inMeta('squat').getByText('Quadríceps')).toBeOnTheScreen();
   });
 });

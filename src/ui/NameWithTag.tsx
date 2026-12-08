@@ -27,6 +27,8 @@ type Props = {
   tag: string;
   /** Lines of the name on screen. Default 2. */
   nameLines?: number;
+  /** The space between the name and the tag beside it. Default `TAG_GAP` (8). */
+  gap?: number;
   /** Told when the answer changes: the name or the tag does not fit and is cut with "…". */
   onCutChange?: (cut: boolean) => void;
   style?: StyleProp<ViewStyle>;
@@ -47,14 +49,22 @@ const lineWidths = (event: TextLayoutEvent) => event.nativeEvent.lines.map((line
  * with the whole row and the width of the whole tag (a copy out of sight measures the last two).
  * Until all three are in, the tag is beside.
  */
-export function NameWithTag({ testID, renderName, tag, nameLines = 2, onCutChange, style }: Props) {
+export function NameWithTag({
+  testID,
+  renderName,
+  tag,
+  nameLines = 2,
+  gap = TAG_GAP,
+  onCutChange,
+  style,
+}: Props) {
   const [rowWidth, setRowWidth] = useState<number>();
   const [tagWidth, setTagWidth] = useState<number>();
   const [tagLineCount, setTagLineCount] = useState<number>();
   const [nameLineWidths, setNameLineWidths] = useState<readonly number[]>();
 
   const measured = rowWidth !== undefined && tagWidth !== undefined && nameLineWidths !== undefined;
-  const beside = measured ? tagFitsBeside({ rowWidth, nameLineWidths, tagWidth }) : true;
+  const beside = measured ? tagFitsBeside({ rowWidth, nameLineWidths, tagWidth, gap }) : true;
   const cut = isCut(nameLineWidths?.length, nameLines) || isCut(tagLineCount, 1);
 
   // Told only when the answer changes; nothing is cut before the measures.
@@ -85,7 +95,7 @@ export function NameWithTag({ testID, renderName, tag, nameLines = 2, onCutChang
   return (
     <View testID={testID} onLayout={measureRow} style={style}>
       {beside ? (
-        <View style={styles.row}>
+        <View testID={`${testID}-row`} style={[styles.row, { gap }]}>
           <View style={styles.nameBeside}>{name}</View>
           <View
             testID={`${testID}-tag-beside`}
@@ -117,7 +127,7 @@ export function NameWithTag({ testID, renderName, tag, nameLines = 2, onCutChang
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: TAG_GAP },
+  row: { flexDirection: 'row', alignItems: 'center' },
   nameBeside: { flex: 1, minWidth: 0 },
   tagBeside: { flexShrink: 0 },
   // Before the measures a long tag must not take the name's room for a frame.

@@ -1018,4 +1018,13 @@ describe('PlannedSetsScreen', () => {
       expect(screen.queryByText('Salvar')).not.toBeOnTheScreen();
     },
   );
+
+  it('keeps the exercise title to two lines with its group tag (mockup 220)', async () => {
+    const db = seededDb();
+    await renderPlannedSets(db, '0');
+    expect(
+      within(screen.getByTestId('planned-sets-exercise')).getByTestId('tag'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('planned-sets-exercise-name')).toHaveProp('numberOfLines', 2);
+  });
 });

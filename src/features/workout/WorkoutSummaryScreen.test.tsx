@@ -289,7 +289,10 @@ describe('WorkoutSummaryScreen', () => {
 
     // Touches and screen readers no longer reach the list nor the button under it.
     expect(screen.queryByText('Leg press 45°')).not.toBeOnTheScreen();
-    expect(screen.getByText('Leg press 45°', { includeHiddenElements: true })).toBeOnTheScreen();
+    // The name, and its copy that measures it (mockup 217), are still there, out of reach.
+    expect(
+      screen.getAllByText('Leg press 45°', { includeHiddenElements: true })[0],
+    ).toBeOnTheScreen();
     expect(
       screen.queryByRole('button', { name: 'Continuar: Leg press 45°' }),
     ).not.toBeOnTheScreen();

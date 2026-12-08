@@ -114,4 +114,12 @@ describe('ArchivedExercisesScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
+
+  it('shows each name in up to two lines with its group tag (mockup 217)', async () => {
+    const { db, ids } = dbWithArchived();
+    await renderWithProviders(<ArchivedExercisesScreen />, { db });
+    const id = `archived-title-${ids[0]}`;
+    expect(within(screen.getByTestId(id)).getByText('Peito')).toBeOnTheScreen();
+    expect(screen.getByTestId(`${id}-name`)).toHaveProp('numberOfLines', 2);
+  });
 });

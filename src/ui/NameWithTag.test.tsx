@@ -13,10 +13,14 @@ const textLayout = (...widths: number[]) => ({
   nativeEvent: { lines: widths.map((width) => ({ width })) },
 });
 
-function show(name: string, props: { onCutChange?: (cut: boolean) => void; tag?: string } = {}) {
+function show(
+  name: string,
+  props: { onCutChange?: (cut: boolean) => void; tag?: string; gap?: number } = {},
+) {
   return (
     <NameWithTag
       testID={ID}
+      gap={props.gap}
       tag={props.tag ?? GROUP}
       onCutChange={props.onCutChange}
       renderName={(slot) => (
@@ -96,5 +100,13 @@ describe('NameWithTag (mockup 217 · option 1)', () => {
     await fireEvent(screen.getByTestId(`${ID}-measure`, HIDDEN), 'textLayout', textLayout(100));
     expect(beside()).toBeOnTheScreen();
     expect(onCutChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('keeps the gap it is given beside the name and counts it', async () => {
+    await render(show('Agachamento livre', { gap: 12 }));
+    await measure({ row: 300, name: [200], tag: 70 });
+    expect(screen.getByTestId(`${ID}-row`)).toHaveStyle({ gap: 12 });
+    await measure({ row: 300, name: [220], tag: 70 });
+    expect(below()).toBeOnTheScreen();
   });
 });

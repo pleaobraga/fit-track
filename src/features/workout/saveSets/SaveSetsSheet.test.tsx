@@ -1,0 +1,119 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+
+import type { ExerciseSetsOffer } from '@/db/repositories/routineSets';
+import type { SetDraft } from '@/domain/routines/types';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+
+import { SaveSetsSheet } from './SaveSetsSheet';
+
+const set = (kind: SetDraft['kind'], loadGrams: number | null, reps: number | null): SetDraft => ({
+  kind,
+  loadGrams,
+  reps,
+  seconds: null,
+});
+
+const setsItem: ExerciseSetsOffer = {
+  workoutExerciseId: 'we1',
+  exerciseName: 'Agachamento livre',
+  canChoosePlace: false,
+  offer: {
+    kind: 'sets',
+    loadType: 'total',
+    planned: [set('warmup', 40_000, 12), set('work', 60_000, 8), set('work', 60_000, 8)],
+    next: [
+      set('warmup', 110_000, 12),
+      set('warmup', 107_400, 12),
+      set('work', 47_600, 8),
+      set('work', 67_600, 9),
+      set('work', 67_600, 8),
+      set('work', 67_600, 7),
+    ],
+  },
+};
+
+const loadsItem: ExerciseSetsOffer = {
+  workoutExerciseId: 'we2',
+  exerciseName: 'Agachamento livre',
+  canChoosePlace: false,
+  offer: {
+    kind: 'loads',
+    loadType: 'total',
+    planned: [set('warmup', 40_000, 12), set('work', 60_000, 8), set('work', 60_000, 8)],
+    next: [set('warmup', 40_000, 12), set('work', 67_600, 8), set('work', 67_600, 8)],
+  },
+};
+
+const routine = { name: 'Ficha A', variation: 'Inferiores' };
+
+async function show(
+  item: ExerciseSetsOffer,
+  placeName: string | null = null,
+  handlers = { onSave: jest.fn(), onClose: jest.fn() },
+) {
+  await renderWithProviders(
+    <SaveSetsSheet visible item={item} routine={routine} placeName={placeName} {...handlers} />,
+  );
+  return handlers;
+}
+
+describe('SaveSetsSheet', () => {
+  it("asks to update the sets with the routine and today side by side and today's table (mockups 212 and 214)", async () => {
+    await show(setsItem);
+
+    expect(screen.getByText('Atualizar as séries da ficha?')).toBeOnTheScreen();
+    expect(screen.getByText('Na ficha')).toBeOnTheScreen();
+    expect(screen.getByText('Hoje')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Na ficha: 1 aquec. + 2 trab.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Hoje: 2 aquec. + 4 trab.')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 4')).toBeOnTheScreen();
+    expect(screen.getByText('107,4')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Os próximos treinos começam com estas séries, cargas e repetições. Uma série ainda não feita entra com o previsto.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('ONDE SALVAR')).not.toBeOnTheScreen();
+  });
+
+  it('asks to update the loads, says the sets are the same and strikes the old loads (mockup 216 · Tela 4)', async () => {
+    await show(loadsItem);
+
+    expect(screen.getByText('Atualizar as cargas da ficha?')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Séries: 1 aquec. + 2 trab., iguais à ficha')).toBeOnTheScreen();
+    expect(screen.getByText('na ficha')).toBeOnTheScreen();
+    expect(screen.getByText('hoje')).toBeOnTheScreen();
+    expect(screen.getAllByTestId('old-load')).toHaveLength(2);
+    expect(
+      screen.getByText(
+        'Os próximos treinos começam com estas cargas. As repetições previstas continuam as da ficha.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('saves to the routine with "Salvar" and closes with "Agora não"', async () => {
+    const handlers = await show(setsItem);
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(handlers.onSave).toHaveBeenCalledWith('routine');
+    await fireEvent.press(screen.getByRole('button', { name: 'Agora não' }));
+    expect(handlers.onClose).toHaveBeenCalled();
+  });
+
+  it('asks where to save at a place, the routine first, and saves at the place when chosen', async () => {
+    const handlers = await show({ ...setsItem, canChoosePlace: true }, 'Academia Centro');
+
+    expect(screen.getByText('ONDE SALVAR')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: /Ficha padrão/ })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: /Só em Academia Centro/ }));
+    expect(screen.getByRole('radio', { name: /Só em Academia Centro/ })).toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(handlers.onSave).toHaveBeenCalledWith('place');
+  });
+
+  it("saves at the place, with no choice, an exercise only in the place's list", async () => {
+    const handlers = await show(setsItem, 'Academia Centro');
+    expect(screen.queryByText('ONDE SALVAR')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+    expect(handlers.onSave).toHaveBeenCalledWith('place');
+  });
+});

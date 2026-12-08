@@ -3461,7 +3461,7 @@ describe('LogSetScreen: sets measured by time', () => {
     expect(screen.queryByText('0:45')).not.toBeOnTheScreen();
   });
 
-  it('types the time like a clock, filling from the right, and folds seconds above 59 in on OK', async () => {
+  it('types the time like a clock, filling from the right, and shows seconds above 59 folded in', async () => {
     const setup = timedFixture();
     await renderLogSet(setup);
     await fireEvent.press(screen.getByRole('button', { name: 'digitar o tempo' }));
@@ -3479,13 +3479,38 @@ describe('LogSetScreen: sets measured by time', () => {
     await press('Apagar');
     await press('Apagar');
     await type('1', '9', '0');
-    expect(screen.getByText('1:90')).toBeOnTheScreen();
+    expect(screen.getByText('2:30')).toBeOnTheScreen();
     await press('OK');
 
     expect(screen.getByLabelText('Tempo, 2 min 30 s, toque para digitar')).toBeOnTheScreen();
     expect(screen.getByText('2:30')).toBeOnTheScreen();
     await conclude();
     expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ measure: 'time', seconds: 150 });
+  });
+
+  it('shows 99:59 for a time typed past it and stores 5999 s', async () => {
+    const setup = timedFixture();
+    await renderLogSet(setup);
+    await fireEvent.press(screen.getByRole('button', { name: 'digitar o tempo' }));
+
+    await type('9', '9', '9', '9');
+    expect(screen.getByText('99:59')).toBeOnTheScreen();
+    expect(screen.queryByText('99:99')).not.toBeOnTheScreen();
+    await press('OK');
+    await conclude();
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ seconds: 5999 });
+  });
+
+  it('shows 2:15 for 1:75 typed and stores 135 s', async () => {
+    const setup = timedFixture();
+    await renderLogSet(setup);
+    await fireEvent.press(screen.getByRole('button', { name: 'digitar o tempo' }));
+
+    await type('1', '7', '5');
+    expect(screen.getByText('2:15')).toBeOnTheScreen();
+    await press('OK');
+    await conclude();
+    expect(setsOf(setup.db, setup.workoutId)[0]).toMatchObject({ seconds: 135 });
   });
 
   it('shows the time marked by the stopwatch as a clock on the card, and types it from there', async () => {

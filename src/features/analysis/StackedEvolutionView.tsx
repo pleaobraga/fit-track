@@ -10,7 +10,7 @@ import {
   type StackKey,
 } from '@/domain/analysis/stackedEvolution';
 import { PERIOD_OPTIONS } from '@/domain/analysis/period';
-import { formatWork } from '@/domain/analysis/work';
+import { formatWork, formatWorkNumber } from '@/domain/analysis/work';
 import { formatIsoDayMonth } from '@/domain/dates';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
@@ -34,6 +34,8 @@ type Props = {
   order: StackKey[];
   selectedId: string | null;
   onSelect(workoutId: string | null): void;
+  /** False: the legend writes the numbers without "kg", for long names (mockup 200). */
+  legendUnit?: boolean;
 };
 
 /**
@@ -48,6 +50,7 @@ export function StackedEvolutionView({
   order,
   selectedId,
   onSelect,
+  legendUnit = true,
 }: Props): ReactElement | null {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -111,7 +114,8 @@ export function StackedEvolutionView({
       />
       <View testID="stacked-legend" style={styles.legend}>
         {order.map((key, position) => {
-          const value = formatWork(shown.parts.get(key.key) ?? 0);
+          const work = shown.parts.get(key.key) ?? 0;
+          const value = formatWork(work);
           return (
             <View
               key={key.key}
@@ -124,7 +128,7 @@ export function StackedEvolutionView({
                 {key.label}
               </AppText>
               <AppText variant="caption" color={colors.text} style={styles.legendValue}>
-                {value}
+                {legendUnit ? value : formatWorkNumber(work)}
               </AppText>
             </View>
           );
@@ -141,9 +145,11 @@ export function StackedEvolutionView({
 export function StackedControls({
   evolution,
   title,
+  legendUnit,
 }: {
   evolution: StackedEvolution<unknown>;
   title: string;
+  legendUnit?: boolean;
 }): ReactElement {
   const styles = useThemedStyles(createStyles);
   return (
@@ -173,6 +179,7 @@ export function StackedControls({
           order={evolution.order}
           selectedId={evolution.selectedId}
           onSelect={evolution.select}
+          legendUnit={legendUnit}
         />
       )}
     </View>

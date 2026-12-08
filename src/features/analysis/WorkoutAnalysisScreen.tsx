@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { WorkoutAnalysis } from '@/db/repositories/analysisQueries';
-import { formatTimeRange } from '@/domain/dates';
+import { durationNote } from '@/domain/analysis/durationNote';
 import { compareWork, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatDayTitle } from '@/domain/planning/calendar';
 import { formatMinutes } from '@/domain/workouts/estimate';
@@ -58,10 +58,15 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { workout, work, previousWork, firstWhere, byExercise, byGroup, hasTimedSets } = analysis;
-  const estimate = formatMinutes(workout.estimatedSeconds);
-  const durationNote = workout.timesKnown
-    ? `${formatTimeRange(workout.startedAt, workout.endedAt)}, previsto ${estimate}`
-    : `horário não informado, previsto ${estimate}`;
+  // Over the estimate is worse (red), under it better (green): mockup 196, option 1.
+  const duration = durationNote(workout);
+  const durationLead =
+    duration.lead === null
+      ? undefined
+      : {
+          text: duration.lead.text,
+          color: duration.lead.direction === 'up' ? colors.danger : colors.up,
+        };
   const completed = workout.status === 'completed';
   // The amount and "a mais" / "a menos" in green or red, the rest of the note grey (mockup 180).
   const workNote = compareWork(work, previousWork, workout, firstWhere);
@@ -121,7 +126,9 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
               recessed
               noteBeside
               value={workout.timesKnown ? formatMinutes(workout.elapsedMs / SECOND_MS) : '–'}
-              note={durationNote}
+              note={duration.rest}
+              noteLead={durationLead}
+              noteFirstLine={duration.firstLine ?? undefined}
             />
             <FactTile
               label="Trabalho total"

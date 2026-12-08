@@ -111,7 +111,12 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByText('Duração')).toBeOnTheScreen();
     // Twelve sets, one a minute: 18:20 to 18:31. The estimate: 12 × 60 s of sets and 11 × 60 s of rest.
     expect(screen.getByText('11 min')).toBeOnTheScreen();
-    expect(screen.getByText('18:20 – 18:31, previsto 23 min')).toBeOnTheScreen();
+    // The time on one line and, under it, how far it was from the estimate (mockup 196, option 1).
+    expect(screen.getByText('18:20 – 18:31')).toBeOnTheScreen();
+    expect(screen.getByText('12 min a menos que o previsto')).toBeOnTheScreen();
+    // Less time is better: green.
+    expect(screen.getByText('12 min a menos')).toHaveStyle({ color: colors.up });
+    expect(screen.queryByText(/previsto 23 min/)).toBeNull();
     expect(screen.getByText('Trabalho total')).toBeOnTheScreen();
     expect(screen.getByText('4.200 kg')).toBeOnTheScreen();
     expect(screen.getByText('420 kg a mais que na A1 anterior')).toBeOnTheScreen();
@@ -402,7 +407,8 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.getByText('Não concluído')).toBeOnTheScreen();
     expect(screen.getByText('sexta, 20 de novembro')).toBeOnTheScreen();
     expect(screen.getByText('–')).toBeOnTheScreen();
-    expect(screen.getByText('horário não informado, previsto 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('horário não informado')).toBeOnTheScreen();
+    expect(screen.queryByText(/previsto/)).toBeNull();
     expect(screen.getAllByText('1.000 kg').length).toBeGreaterThanOrEqual(1);
   });
 
@@ -482,7 +488,10 @@ describe('WorkoutAnalysisScreen', () => {
     await act(async () => notifyWorkoutsChanged());
 
     expect(screen.getByText('42 min')).toBeOnTheScreen();
-    expect(screen.getByText('18:20 – 19:02, previsto 23 min')).toBeOnTheScreen();
+    expect(screen.getByText('18:20 – 19:02')).toBeOnTheScreen();
+    expect(screen.getByText('19 min a mais que o previsto')).toBeOnTheScreen();
+    // More time is worse: red.
+    expect(screen.getByText('19 min a mais')).toHaveStyle({ color: colors.danger });
   });
 
   it('reads once on mount and reports a failed read once, keeping the way back', async () => {

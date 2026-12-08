@@ -13,6 +13,7 @@ import type { Db } from '@/db/types';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { reportError } from '@/errors/reportError';
 import { spacing } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
 import { InfoNote } from '@/ui/InfoNote';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
@@ -34,11 +35,6 @@ function loadHistory(db: Db, id: string): History {
   } catch (failure) {
     return { name: '', versions: [], failure };
   }
-}
-
-/** "Histórico da Ficha A"; a name that does not start with "Ficha" reads "Histórico de <name>". */
-function historyTitle(name: string): string {
-  return `Histórico ${name.startsWith('Ficha') ? 'da' : 'de'} ${name}`;
 }
 
 /**
@@ -83,7 +79,17 @@ export default function RoutineHistoryScreen() {
 
   return (
     <Screen>
-      <TopBar title={historyTitle(history.name)} onBack={() => router.back()} />
+      {/* "Histórico" in the bar and the routine name on the line below, in up to two lines
+          (mockup 219). */}
+      <TopBar title="Histórico" onBack={() => router.back()} />
+      <AppText
+        testID="history-routine-name"
+        variant="heading"
+        numberOfLines={2}
+        style={styles.routineName}
+      >
+        {history.name}
+      </AppText>
       <ScrollView
         style={styles.fill}
         contentContainerStyle={styles.content}
@@ -108,6 +114,7 @@ export default function RoutineHistoryScreen() {
 }
 
 const styles = StyleSheet.create({
+  routineName: { marginBottom: spacing.sm },
   fill: { flex: 1 },
   content: { paddingBottom: spacing.xl },
   note: { marginTop: spacing.sm },

@@ -152,7 +152,7 @@ export default function PlaceScreen(): ReactElement {
                     <Icon name="routines" size={18} color={colors.accent} />
                   </View>
                   <View style={styles.text}>
-                    <AppText variant="number" numberOfLines={1}>
+                    <AppText variant="number" numberOfLines={2}>
                       {routine.routineName}
                     </AppText>
                     {line !== null ? (

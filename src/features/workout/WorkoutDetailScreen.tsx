@@ -264,7 +264,7 @@ export default function WorkoutDetailScreen({
             <View style={styles.titleRow}>
               <RoutineTitle
                 parts={workoutTitleParts(workout)}
-                numberOfLines={2}
+                numberOfLines={3}
                 style={styles.title}
               />
               {completed ? (

@@ -193,4 +193,10 @@ describe('PlaceScreen', () => {
     expect(mockBack).toHaveBeenCalled();
     expect(listErrors(db).map((entry) => entry.action)).toContain('abrir local');
   });
+
+  it('gives each routine name up to two lines (mockup 219)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceScreen />, { db });
+    expect(screen.getByText('Ficha A')).toHaveProp('numberOfLines', 2);
+  });
 });

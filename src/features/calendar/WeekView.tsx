@@ -72,13 +72,28 @@ function WorkoutDetail({ entry }: { entry: WorkoutEntry }) {
   );
 }
 
-function EntryContent({ entry, isToday }: { entry: DayEntry; isToday: boolean }) {
+function EntryContent({
+  entry,
+  isToday,
+  testID,
+}: {
+  entry: DayEntry;
+  isToday: boolean;
+  testID: string;
+}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.entry}>
       <View style={styles.entryText}>
-        <RoutineTitle parts={entry.titleParts} variant="heading" numberOfLines={1} />
+        {/* The variation tag goes below a name that leaves no room for it (mockup 219). */}
+        <RoutineTitle
+          testID={testID}
+          parts={entry.titleParts}
+          variant="heading"
+          numberOfLines={1}
+          tagWraps
+        />
         {entry.kind === 'workout' ? <WorkoutDetail entry={entry} /> : null}
         {entry.kind === 'absence' ? (
           <View style={styles.detail}>
@@ -159,6 +174,7 @@ export function WeekView({ days, today, onPressDay }: Props) {
                     key={entry.kind === 'workout' ? entry.workoutId : `${entry.kind}-${entryIndex}`}
                     entry={entry}
                     isToday={isToday}
+                    testID={`week-title-${day.date}-${entryIndex}`}
                   />
                 ))
               )}

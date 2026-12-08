@@ -211,7 +211,7 @@ export default function ReviewWorkoutScreen() {
             <View style={styles.panel}>
               <View style={styles.heading}>
                 <View style={styles.name}>
-                  <AppText variant="title" numberOfLines={1} style={styles.routineName}>
+                  <AppText variant="title" numberOfLines={3} style={styles.routineName}>
                     {review.routineName}
                   </AppText>
                 </View>

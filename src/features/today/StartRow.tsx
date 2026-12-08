@@ -32,9 +32,11 @@ export function StartRow({ option, nextDate, onStart }: Props) {
       </View>
       <View style={styles.text}>
         <RoutineTitle
+          testID={`start-title-${option.routineId}`}
           parts={option.titleParts}
           variant="heading"
           numberOfLines={1}
+          tagWraps
           textStyle={styles.title}
         />
         <View style={styles.estimate}>

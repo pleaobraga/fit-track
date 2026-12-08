@@ -56,7 +56,9 @@ describe('RoutineHistoryScreen', () => {
 
     const [second, first] = listRoutineVersions(db, id);
     expect(second?.version).toBe(2);
-    expect(screen.getByText('Histórico da Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('Histórico')).toBeOnTheScreen();
+    expect(screen.getByTestId('history-routine-name')).toHaveTextContent('Ficha A');
+    expect(screen.getByTestId('history-routine-name')).toHaveProp('numberOfLines', 2);
     expect(screen.getByText('Versão 2')).toBeOnTheScreen();
     expect(screen.getByText('Versão 1')).toBeOnTheScreen();
     expect(formatDateTime(SECOND_SAVE)).toBe('22/11/2026, 19:10');
@@ -190,7 +192,7 @@ describe('RoutineHistoryScreen', () => {
     const { id } = saveRoutine(db, { draft: routineDraft(db, { name: 'Peito e tríceps' }) });
     await renderHistory(db, id);
 
-    expect(screen.getByText('Histórico de Peito e tríceps')).toBeOnTheScreen();
+    expect(screen.getByTestId('history-routine-name')).toHaveTextContent('Peito e tríceps');
   });
 
   it('reads the id when the route gives it as a list', async () => {

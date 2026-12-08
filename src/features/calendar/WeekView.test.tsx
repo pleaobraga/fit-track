@@ -331,4 +331,15 @@ describe('WeekView', () => {
     await fireEvent.press(screen.getByTestId('week-day-2026-12-06'));
     expect(onPressDay).toHaveBeenLastCalledWith('2026-12-06');
   });
+
+  it('sends the variation tag below a name that leaves no room for it (mockup 219 · option 1)', async () => {
+    const withVariation: DayEntry = {
+      ...planned,
+      titleParts: { name: 'Ficha de membros inferiores', variation: 'Inferiores' },
+    };
+    await renderWeek(week({ '2026-12-03': [withVariation] }));
+    expect(
+      StyleSheet.flatten(screen.getByTestId('week-title-2026-12-03-0').props.style).flexWrap,
+    ).toBe('wrap');
+  });
 });

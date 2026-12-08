@@ -58,7 +58,7 @@ export default function ArchivedRoutinesScreen() {
                 <View style={styles.tile}>
                   <Icon name="routines" size={18} color={colors.accent} />
                 </View>
-                <AppText variant="title" style={styles.name}>
+                <AppText variant="title" numberOfLines={2} style={styles.name}>
                   {item.name}
                 </AppText>
               </View>

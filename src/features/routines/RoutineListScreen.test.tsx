@@ -185,4 +185,12 @@ describe('RoutineListScreen', () => {
     expect(screen.queryByText('Ficha A')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Fichas arquivadas (1)' })).toBeOnTheScreen();
   });
+
+  it('gives the routine name up to two lines (mockup 219)', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderWithProviders(<RoutineListScreen />, { db });
+    const card = within(screen.getByTestId(`routine-card-${id}`));
+    expect(card.getByText('Ficha A')).toHaveProp('numberOfLines', 2);
+  });
 });

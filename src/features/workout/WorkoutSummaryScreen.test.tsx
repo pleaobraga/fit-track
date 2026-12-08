@@ -1104,4 +1104,9 @@ describe('WorkoutSummaryScreen · updating the routine from the loads of an exer
       screen.queryByRole('button', { name: 'Atualizar as cargas da ficha' }),
     ).not.toBeOnTheScreen();
   });
+
+  it('keeps the routine name to three lines (mockup 219)', async () => {
+    await renderSummary();
+    expect(screen.getByText('Ficha A')).toHaveProp('numberOfLines', 3);
+  });
 });

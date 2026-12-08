@@ -33,7 +33,7 @@ type Props = {
 
 /**
  * A workout of the Treinos screen, in progress (with its button) or done today (to open).
- * Mockup 138, option 1: a rail in the status colour, the status tag on the right of the name,
+ * Mockup 138, option 1: a rail in the status colour, the status tag above the name (mockup 219),
  * the variation as a subtitle and the place at the foot. A workout ended without being concluded
  * has the "Não concluído" tag of the closed workout in the same place, and no rail (mockup 177).
  */
@@ -55,36 +55,45 @@ export function WorkoutCard({
   const status = setsProgress ? 'live' : notConcluded ? 'notDone' : onPress ? 'done' : null;
   const body = (
     <View style={styles.body}>
-      <View style={styles.titleRow}>
-        <AppText variant="title" style={styles.name}>
-          {name}
-        </AppText>
-        {status === 'live' ? (
-          <View style={[styles.statusTag, styles.liveTag]}>
-            <Icon name="play" size={11} color={colors.live} />
-            <AppText variant="caption" color={colors.live} style={styles.statusText}>
-              Em andamento
-            </AppText>
-          </View>
-        ) : null}
-        {status === 'done' ? (
-          <View style={[styles.statusTag, styles.doneTag]}>
-            <Icon name="check" size={12} color={colors.up} />
-            <AppText variant="caption" color={colors.up} style={styles.statusText}>
-              Feito
-            </AppText>
-          </View>
-        ) : null}
-        {status === 'notDone' ? (
-          // The badge of the closed workout, in the place of the other tags (mockup 177, option 1).
-          <View testID="workout-status-not-done" style={[styles.statusTag, styles.notDoneTag]}>
-            <Icon name="alert" size={12} color={colors.accent} testID="workout-status-icon-alert" />
-            <AppText variant="caption" color={colors.accent} style={styles.statusText}>
-              Não concluído
-            </AppText>
-          </View>
-        ) : null}
-      </View>
+      {/* The status goes above the name, which takes the whole width in up to three lines
+          (mockup 219 · option 1). */}
+      {status !== null ? (
+        <View testID="workout-status-row" style={styles.statusRow}>
+          {status === 'live' ? (
+            <View style={[styles.statusTag, styles.liveTag]}>
+              <Icon name="play" size={11} color={colors.live} />
+              <AppText variant="caption" color={colors.live} style={styles.statusText}>
+                Em andamento
+              </AppText>
+            </View>
+          ) : null}
+          {status === 'done' ? (
+            <View style={[styles.statusTag, styles.doneTag]}>
+              <Icon name="check" size={12} color={colors.up} />
+              <AppText variant="caption" color={colors.up} style={styles.statusText}>
+                Feito
+              </AppText>
+            </View>
+          ) : null}
+          {status === 'notDone' ? (
+            // The badge of the closed workout, in the place of the other tags (mockup 177, option 1).
+            <View testID="workout-status-not-done" style={[styles.statusTag, styles.notDoneTag]}>
+              <Icon
+                name="alert"
+                size={12}
+                color={colors.accent}
+                testID="workout-status-icon-alert"
+              />
+              <AppText variant="caption" color={colors.accent} style={styles.statusText}>
+                Não concluído
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      <AppText variant="title" numberOfLines={3} style={styles.name}>
+        {name}
+      </AppText>
       {variation ? (
         <AppText variant="label" color={colors.accent} style={styles.variation}>
           {variation}
@@ -199,9 +208,9 @@ const createStyles = (colors: ColorPalette) =>
     doneRail: { borderLeftWidth: 3, borderLeftColor: colors.up },
     pressed: { backgroundColor: colors.surface2 },
     body: { padding: spacing.lg },
-    titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    statusRow: { flexDirection: 'row', marginBottom: 6 },
     // Mockup 138: the name is a step below the screen title (25 against 30 in the mockup).
-    name: { flex: 1, fontSize: 29, lineHeight: 33 },
+    name: { fontSize: 29, lineHeight: 33 },
     statusTag: {
       flexDirection: 'row',
       alignItems: 'center',

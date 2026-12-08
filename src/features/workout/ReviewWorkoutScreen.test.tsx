@@ -1668,4 +1668,11 @@ describe('ReviewWorkoutScreen after a sheet over the foot closes', () => {
     await add();
     expect(mockPush).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the routine name to three lines (mockup 219)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+    expect(screen.getByText('Ficha A')).toHaveProp('numberOfLines', 3);
+  });
 });

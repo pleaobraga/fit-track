@@ -247,7 +247,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   ).length;
   const summaryPanel = (
     <View style={styles.panel}>
-      <RoutineTitle parts={workoutTitleParts(workout)} />
+      <RoutineTitle parts={workoutTitleParts(workout)} numberOfLines={3} />
       <WorkoutPlaceField
         workout={workout}
         screen={SCREEN}

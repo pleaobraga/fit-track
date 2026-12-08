@@ -33,7 +33,7 @@ export function RoutineCard({ item, onPress }: Props) {
             <Icon name="routines" size={18} color={colors.accent} />
           </View>
           <View style={styles.heading}>
-            <AppText variant="title" numberOfLines={1} style={styles.name}>
+            <AppText variant="title" numberOfLines={2} style={styles.name}>
               {item.name}
             </AppText>
             {item.variationLabels.length > 1 ? (

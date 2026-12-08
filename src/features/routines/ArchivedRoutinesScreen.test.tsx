@@ -176,4 +176,13 @@ describe('ArchivedRoutinesScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
+
+  it('gives the routine name up to two lines (mockup 219)', async () => {
+    const { db, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+    expect(within(screen.getByTestId(`archived-row-${c}`)).getByText('Ficha C')).toHaveProp(
+      'numberOfLines',
+      2,
+    );
+  });
 });

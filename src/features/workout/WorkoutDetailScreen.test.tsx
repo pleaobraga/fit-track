@@ -881,3 +881,21 @@ describe('WorkoutDetailScreen: the offer to save the list for the place (mockups
     jest.restoreAllMocks();
   });
 });
+
+describe('WorkoutDetailScreen · updating the routine from the loads of an exercise', () => {
+  it('offers it at the foot of the open loads of an ended workout', async () => {
+    await renderDetail(completedWorkout);
+    await fireEvent.press(
+      within(screen.getByTestId('workout-exercise-Agachamento livre')).getByRole('button', {
+        name: 'Cargas',
+      }),
+    );
+
+    await press('Atualizar as cargas da ficha');
+    await press('Salvar');
+
+    expect(
+      screen.queryByRole('button', { name: 'Atualizar as cargas da ficha' }),
+    ).not.toBeOnTheScreen();
+  });
+});

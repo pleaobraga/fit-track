@@ -27,6 +27,11 @@ type Props = {
   /** False where a skip cannot be undone: the skipped exercise then does not react to a touch. */
   undoableSkip?: boolean;
   onPress: () => void;
+  /**
+   * "Atualizar as séries/cargas da ficha" at the foot of the open loads (mockup 212 · Tela 2), for an
+   * exercise whose sets or loads differ from the routine. Absent: no foot.
+   */
+  saveSets?: { label: string; onPress: () => void };
 };
 
 function plateItems(exercise: WorkoutExercise, currentSetId: string | null): PlateBarItem[] {
@@ -60,6 +65,7 @@ export function WorkoutExerciseBlock({
   currentSetId = null,
   undoableSkip = true,
   onPress,
+  saveSets,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -174,6 +180,19 @@ export function WorkoutExerciseBlock({
           />
         </View>
       ) : null}
+      {!skipped && expanded && saveSets !== undefined ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={saveSets.label}
+          onPress={saveSets.onPress}
+          style={({ pressed }) => [styles.saveFoot, pressed && styles.pressed]}
+        >
+          <Icon name="clipboard-check" size={17} color={colors.accent} />
+          <AppText variant="label" color={colors.accent} style={styles.saveText}>
+            {saveSets.label}
+          </AppText>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -246,6 +265,17 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
     },
+    saveFoot: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface1,
+    },
+    saveText: { fontFamily: fontFamilies.semiBold },
     skipped: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
     mark: {
       paddingHorizontal: spacing.sm,

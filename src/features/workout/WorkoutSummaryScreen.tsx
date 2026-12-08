@@ -41,6 +41,8 @@ import { useFootGuard } from './useFootGuard';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { useWorkoutEditDraft } from './useWorkoutEditDraft';
+import { SAVE_SETS_TEXT } from '@/domain/routines/saveSets';
+import { useSaveSets } from './saveSets/useSaveSets';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
 import { PausedDim, ResumeWorkoutFoot, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 
@@ -104,6 +106,17 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
 
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
+  // "Atualizar as séries/cargas da ficha" at the foot of the open loads (mockup 212 · Tela 2).
+  const saveSets = useSaveSets(workout, SCREEN);
+  const saveSetsFoot = (workoutExerciseId: string) => {
+    const item = saveSets.itemFor(workoutExerciseId);
+    return item === null
+      ? undefined
+      : {
+          label: SAVE_SETS_TEXT.button[item.offer.kind],
+          onPress: () => saveSets.open(workoutExerciseId),
+        };
+  };
   const draft = useWorkoutEditDraft(workout);
   const { editing, discard } = draft;
   const { finish } = useFinishWorkout(workout);
@@ -341,6 +354,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
                   highlighted={highlighted}
                   currentSetId={highlighted ? setOfTheTurn(exercise) : null}
                   onPress={() => press(exercise, position)}
+                  saveSets={saveSetsFoot(exercise.id)}
                 />
               );
             })}
@@ -409,6 +423,8 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
           </Pressable>
         </View>
       ) : null}
+
+      {saveSets.sheet}
 
       <ConfirmDialog
         visible={endAsked}

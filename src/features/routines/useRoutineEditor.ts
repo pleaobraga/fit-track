@@ -103,7 +103,16 @@ type EditorState = {
    * on again. Lost when the routine is saved with the switch off; never saved, gone with the editor.
    */
   variationNameMemory: string | null;
+  /**
+   * For each variation of the draft, the stored position it came from (null: a duplicate, or the
+   * empty one of a new routine). Saved with the routine, so the places' own lists follow their variation.
+   */
+  variationOrigins: (number | null)[];
 };
+
+function identityOrigins(count: number): number[] {
+  return Array.from({ length: count }, (_, index) => index);
+}
 
 function loadState(db: Db, requested: string | null): EditorState {
   const found = requested === null ? null : getRoutineDraft(db, requested);
@@ -120,6 +129,9 @@ function loadState(db: Db, requested: string | null): EditorState {
     variationsOn: showsVariations(draft),
     recurrenceMemory: { weekdays: [], restDays: DEFAULT_REST_DAYS },
     variationNameMemory: null,
+    variationOrigins: found
+      ? identityOrigins(draft.variations.length)
+      : draft.variations.map(() => null),
   };
 }
 
@@ -235,17 +247,22 @@ export function useRoutineEditor(id?: string): RoutineEditor {
   );
 
   const save = useCallback((): SaveResult => {
-    const result = saveRoutine(db, { id: state.routineId ?? undefined, draft: state.draft });
+    const result = saveRoutine(db, {
+      id: state.routineId ?? undefined,
+      draft: state.draft,
+      variationOrigins: state.variationOrigins,
+    });
     const saved = state.draft;
     change((current) => ({
       ...current,
+      variationOrigins: identityOrigins(saved.variations.length),
       routineId: result.id,
       version: result.version,
       baseline: draftKey(saved),
       variationNameMemory: current.variationsOn ? current.variationNameMemory : null,
     }));
     return result;
-  }, [db, state.routineId, state.draft, change]);
+  }, [db, state.routineId, state.draft, state.variationOrigins, change]);
 
   return {
     draft: state.draft,
@@ -277,12 +294,22 @@ export function useRoutineEditor(id?: string): RoutineEditor {
         ...current,
         draft: duplicateVariationAt(current.draft, current.selected),
         selected: current.selected + 1,
+        variationOrigins: [
+          ...current.variationOrigins.slice(0, current.selected + 1),
+          null,
+          ...current.variationOrigins.slice(current.selected + 1),
+        ],
       })),
     removeVariation: (index) =>
-      change((current) => ({
-        ...current,
-        ...removeVariationAt(current.draft, index, current.selected),
-      })),
+      change((current) => {
+        const next = removeVariationAt(current.draft, index, current.selected);
+        if (next.draft === current.draft) return current;
+        return {
+          ...current,
+          ...next,
+          variationOrigins: current.variationOrigins.filter((_, position) => position !== index),
+        };
+      }),
     addExercises,
     setLoadType,
     setMeasure,

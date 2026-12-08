@@ -6,6 +6,7 @@ import { cleanName, normalizeText } from '@/domain/text';
 import { newId } from '../ids';
 import { machineSettings, places, workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { deletePlaceLists, placeListIds } from './placeRoutineRows';
 
 export type Place = { id: string; name: string };
 
@@ -120,6 +121,11 @@ export function renamePlace(db: Db, id: string, name: string): Place {
  * The default and the other places' settings stay. Part 5 deletes the place's routine lists here too.
  * Error for an unknown id.
  */
+/** One place with its counts, as listPlaces gives it; null for an unknown id. */
+export function getPlace(db: Db, id: string): PlaceListItem | null {
+  return listPlaces(db).find((place) => place.id === id) ?? null;
+}
+
 export function deletePlace(db: Db, id: string): void {
   db.transaction((tx) => {
     if (!tx.select({ id: places.id }).from(places).where(eq(places.id, id)).get()) {
@@ -130,6 +136,7 @@ export function deletePlace(db: Db, id: string): void {
       .where(eq(workouts.placeId, id))
       .run();
     tx.delete(machineSettings).where(eq(machineSettings.placeId, id)).run();
+    deletePlaceLists(tx, placeListIds(tx, { placeId: id }));
     tx.delete(places).where(eq(places.id, id)).run();
   });
 }

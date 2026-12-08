@@ -16,6 +16,7 @@ import type {
   VariationDraft,
 } from '@/domain/routines/types';
 import { routineGroups, validateRoutine } from '@/domain/routines/validate';
+import { variationMoves } from '@/domain/routines/placeRoutine';
 import { summarizeChanges } from '@/domain/routines/versioning';
 import { cleanName } from '@/domain/text';
 
@@ -32,6 +33,7 @@ import {
   workouts,
 } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { deletePlaceLists, movePlaceLists, placeListIds } from './placeRoutineRows';
 
 export type RoutineListItem = {
   id: string;
@@ -395,9 +397,23 @@ export function getRoutineDraft(
  */
 export function saveRoutine(
   db: Db,
-  input: { id?: string; draft: RoutineDraft },
+  input: {
+    id?: string;
+    draft: RoutineDraft;
+    /**
+     * For each variation of the draft, the stored position it came from; null for a new one (a
+     * duplicate). Absent: each variation stays where it is, and stored ones past the end are gone.
+     */
+    variationOrigins?: readonly (number | null)[];
+  },
   now: number = Date.now(),
 ): { id: string; version: number; changed: boolean } {
+  if (
+    input.variationOrigins !== undefined &&
+    input.variationOrigins.length !== input.draft.variations.length
+  ) {
+    throw new Error('variationOrigins must have one entry per variation');
+  }
   const draft = fitToMeasures(normalizeDraft(input.draft), db);
   const [first] = validateRoutine(draft);
   if (first) throw new ValidationError(first.field, first.message);
@@ -427,6 +443,16 @@ export function saveRoutine(
 
     const version = row.currentVersion + 1;
     const summary = summarizeChanges(previous, draft);
+    // The places' own lists follow their variation to its new position; a removed one takes them along.
+    const storedCount = previous.variations.length;
+    const origins =
+      input.variationOrigins ??
+      draft.variations.map((_, index) => (index < storedCount ? index : null));
+    const { moves, dropped } = variationMoves(origins, storedCount);
+    for (const position of dropped) {
+      deletePlaceLists(tx, placeListIds(tx, { routineId: row.id, variationPosition: position }));
+    }
+    movePlaceLists(tx, row.id, moves, now);
     deleteChildren(tx, row.id);
     insertChildren(tx, row.id, draft, now);
     tx.update(routines)
@@ -564,6 +590,7 @@ export function deleteRoutine(db: Db, id: string): void {
       );
     }
     tx.delete(absences).where(eq(absences.routineId, id)).run();
+    deletePlaceLists(tx, placeListIds(tx, { routineId: id }));
     deleteChildren(tx, id);
     tx.delete(routineVersions).where(eq(routineVersions.routineId, id)).run();
     tx.delete(routines).where(eq(routines.id, id)).run();

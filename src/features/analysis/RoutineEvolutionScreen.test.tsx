@@ -186,4 +186,10 @@ describe('RoutineEvolutionScreen', () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Evolução')).toBeNull();
   });
+
+  it('cuts each legend label at one line inside the card (mockup 221)', async () => {
+    await open();
+    const legend = within(screen.getByTestId('stacked-legend'));
+    expect(legend.getByText('Costas')).toHaveProp('numberOfLines', 1);
+  });
 });

@@ -168,7 +168,7 @@ export function ChangesSection({
       >
         <View style={styles.linkLeft}>
           <Icon name="chart-line" size={16} color={colors.accent} />
-          <AppText variant="label" color={colors.accent} style={styles.linkText}>
+          <AppText variant="label" color={colors.accent} numberOfLines={2} style={styles.linkText}>
             {link}
           </AppText>
         </View>
@@ -212,8 +212,10 @@ const createStyles = (colors: ColorPalette) =>
       borderBottomColor: colors.line1,
     },
     headPressed: { backgroundColor: colors.surface2 },
-    tagBox: { alignSelf: 'center' },
-    totals: { flex: 1 },
+    // A long group gives way and is cut with "…"; the totals, the difference and the chevron
+    // stay whole (mockup 221).
+    tagBox: { alignSelf: 'center', flexShrink: 1, minWidth: 0 },
+    totals: { flexGrow: 1, flexShrink: 0 },
     rows: { paddingHorizontal: 13 },
     row: {
       minHeight: 58,
@@ -238,6 +240,6 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface0,
     },
     linkAlone: { marginTop: spacing.lg },
-    linkLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-    linkText: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
+    linkLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    linkText: { flexShrink: 1, fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
   });

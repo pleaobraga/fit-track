@@ -124,7 +124,12 @@ export function StackedEvolutionView({
               style={styles.legendItem}
             >
               <View style={[styles.swatch, { backgroundColor: stackColor(position, palette) }]} />
-              <AppText variant="caption" color={colors.textSecondary} style={styles.legendText}>
+              <AppText
+                variant="caption"
+                color={colors.textSecondary}
+                numberOfLines={1}
+                style={styles.legendText}
+              >
                 {key.label}
               </AppText>
               <AppText variant="caption" color={colors.text} style={styles.legendValue}>
@@ -213,10 +218,16 @@ const createStyles = (colors: ColorPalette) =>
       rowGap: 4,
       marginTop: spacing.xs,
     },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    swatch: { width: 9, height: 9, borderRadius: 2 },
-    legendText: { fontSize: 11.5, lineHeight: 16 },
-    legendValue: { fontSize: 11.5, lineHeight: 16, fontFamily: fontFamilies.semiBold },
+    // Each item fits the card: the name is cut with "…", the mark and the value stay (mockup 221).
+    legendItem: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5 },
+    swatch: { width: 9, height: 9, borderRadius: 2, flexShrink: 0 },
+    legendText: { flexShrink: 1, fontSize: 11.5, lineHeight: 16 },
+    legendValue: {
+      flexShrink: 0,
+      fontSize: 11.5,
+      lineHeight: 16,
+      fontFamily: fontFamilies.semiBold,
+    },
     period: { marginTop: spacing.md },
     // As the exercise evolution: the quiet message 96 under the period.
     empty: { marginTop: 96 },

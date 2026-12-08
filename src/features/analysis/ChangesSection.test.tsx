@@ -143,4 +143,16 @@ describe('ChangesSection', () => {
     expect(screen.queryAllByTestId(/^changes-group-/)).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Ver a evolução da Ficha B' })).toBeOnTheScreen();
   });
+
+  it('cuts a long routine name in the evolution link at two lines (mockup 221)', async () => {
+    await renderSection();
+    expect(screen.getByText('Ver a evolução da Ficha B')).toHaveProp('numberOfLines', 2);
+  });
+
+  it('lets the group tag give way and keeps the totals whole (mockup 221)', async () => {
+    await renderSection();
+    const head = within(screen.getByTestId('changes-group-Costas'));
+    expect(head.getByTestId('group-tag-box')).toHaveStyle({ flexShrink: 1 });
+    expect(head.getByText('4.490 → 4.405 kg')).toHaveStyle({ flexShrink: 0 });
+  });
 });

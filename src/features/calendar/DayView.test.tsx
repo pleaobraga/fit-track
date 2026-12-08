@@ -15,6 +15,7 @@ import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures
 
 import * as workoutHook from '../workout/useWorkout';
 import { DayView } from './DayView';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -684,5 +685,23 @@ describe('DayView', () => {
       within(screen.getByTestId('planned-exercise-title-0')).getByText('Quadríceps'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('planned-exercise-title-0-name')).toHaveProp('numberOfLines', 2);
+  });
+
+  it('opens the whole name when the cut name is tapped (mockup 223)', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderDay(db, dayOf(db, '2026-11-30', '2026-11-29'), '2026-11-29');
+    await measureLines(`planned-exercise-title-0-measure`, 3);
+    await fireEvent.press(screen.getByTestId('planned-exercise-title-0-name'));
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the name is not cut (mockup 223)', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderDay(db, dayOf(db, '2026-11-30', '2026-11-29'), '2026-11-29');
+    await measureLines(`planned-exercise-title-0-measure`, 1);
+    await fireEvent.press(screen.getByTestId('planned-exercise-title-0-name'));
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
 });

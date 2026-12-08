@@ -6,6 +6,7 @@ import { isDone } from '@/domain/workouts/progress';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 import { NameWithTag } from '@/ui/NameWithTag';
 
@@ -41,37 +42,66 @@ export function NotDoneCard({ items, onOpen }: Props) {
       </Pressable>
       {expanded
         ? items.map((item, index) => (
-            <Pressable
+            <NotDoneRow
               key={item.position}
-              testID={`not-done-${item.exercise.exerciseName}`}
-              accessibilityRole="button"
-              onPress={() => onOpen(item.position)}
-              style={[styles.row, index < items.length - 1 && styles.line]}
-            >
-              {/* The card of a done exercise, muted (mockup 193, option 1): the name with the tag on
-                  its right, then a dumbbell per planned set and the reason. */}
-              <NameWithTag
-                testID={`not-done-title-${item.exercise.exerciseName}`}
-                tag={item.exercise.groupName}
-                renderName={(slot) => (
-                  <AppText variant="body" color={colors.textMuted} style={styles.name} {...slot}>
-                    {item.exercise.exerciseName}
-                  </AppText>
-                )}
-              />
-              <View testID={`not-done-sets-${item.exercise.exerciseName}`} style={styles.sets}>
-                <MiniPlates
-                  kinds={item.exercise.sets.map((set) => set.kind)}
-                  done={item.exercise.sets.map(isDone)}
-                />
-                <AppText variant="caption" color={colors.textMuted}>
-                  {notDoneReasonText(item.reason)}
-                </AppText>
-              </View>
-            </Pressable>
+              item={item}
+              last={index === items.length - 1}
+              onOpen={onOpen}
+            />
           ))
         : null}
     </View>
+  );
+}
+
+/** One exercise not done; held, a cut name is shown whole (mockup 223). */
+function NotDoneRow({
+  item,
+  last,
+  onOpen,
+}: {
+  item: NotDoneExercise;
+  last: boolean;
+  onOpen: (position: number) => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({
+    kind: 'exercise',
+    name: item.exercise.exerciseName,
+    group: item.exercise.groupName,
+  });
+  return (
+    <Pressable
+      key={item.position}
+      testID={`not-done-${item.exercise.exerciseName}`}
+      accessibilityRole="button"
+      onPress={() => onOpen(item.position)}
+      onLongPress={whole.open}
+      style={[styles.row, !last && styles.line]}
+    >
+      {/* The card of a done exercise, muted (mockup 193, option 1): the name with the tag on
+          its right, then a dumbbell per planned set and the reason. */}
+      <NameWithTag
+        testID={`not-done-title-${item.exercise.exerciseName}`}
+        tag={item.exercise.groupName}
+        onCutChange={whole.onCutChange}
+        renderName={(slot) => (
+          <AppText variant="body" color={colors.textMuted} style={styles.name} {...slot}>
+            {item.exercise.exerciseName}
+          </AppText>
+        )}
+      />
+      <View testID={`not-done-sets-${item.exercise.exerciseName}`} style={styles.sets}>
+        <MiniPlates
+          kinds={item.exercise.sets.map((set) => set.kind)}
+          done={item.exercise.sets.map(isDone)}
+        />
+        <AppText variant="caption" color={colors.textMuted}>
+          {notDoneReasonText(item.reason)}
+        </AppText>
+      </View>
+    </Pressable>
   );
 }
 

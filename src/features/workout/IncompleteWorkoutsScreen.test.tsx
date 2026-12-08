@@ -10,6 +10,7 @@ import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtur
 
 import IncompleteWorkoutsScreen from './IncompleteWorkoutsScreen';
 import { notifyWorkoutsChanged } from './useWorkout';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -192,5 +193,24 @@ describe('IncompleteWorkoutsScreen', () => {
     await act(async () => setScreenFocus(true));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the whole name on a long press of a row whose name is cut (mockup 223)', async () => {
+    const db = seededDb();
+    const id = incompleteWorkout(db, saveTestRoutine(db), 0, new Date(2026, 10, 27, 18, 5));
+    await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
+    await measureLines(`incomplete-title-${id}-measure`, 2);
+    await fireEvent(screen.getByTestId(`incomplete-row-${id}`), 'longPress');
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('does nothing on a long press of a row whose name is whole (mockup 223)', async () => {
+    const db = seededDb();
+    const id = incompleteWorkout(db, saveTestRoutine(db), 0, new Date(2026, 10, 27, 18, 5));
+    await renderWithProviders(<IncompleteWorkoutsScreen />, { db });
+    await measureLines(`incomplete-title-${id}-measure`, 1);
+    await fireEvent(screen.getByTestId(`incomplete-row-${id}`), 'longPress');
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

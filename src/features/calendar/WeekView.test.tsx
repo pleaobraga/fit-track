@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
 import { colors, spacing } from '@/theme/tokens';
 
 import { WeekView } from './WeekView';
+import { measureLines } from '@/testing/cutText';
+import { renderWithProviders } from '@/testing/renderWithProviders';
 
 const WEEK = [
   '2026-11-30',
@@ -58,7 +60,7 @@ function week(entries: Record<string, DayEntry[]>): CalendarDay[] {
 }
 
 async function renderWeek(days: CalendarDay[], today = '2026-12-03', onPressDay = jest.fn()) {
-  await render(<WeekView days={days} today={today} onPressDay={onPressDay} />);
+  await renderWithProviders(<WeekView days={days} today={today} onPressDay={onPressDay} />);
   return onPressDay;
 }
 
@@ -341,5 +343,22 @@ describe('WeekView', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('week-title-2026-12-03-0').props.style).flexWrap,
     ).toBe('wrap');
+  });
+
+  describe('the whole name of a cut name (mockup 223)', () => {
+    it('opens on a long press of the day', async () => {
+      const onPressDay = await renderWeek(week({ '2026-12-03': [planned] }));
+      await measureLines('week-title-2026-12-03-0-measure', 2);
+      await fireEvent(screen.getByTestId('week-day-2026-12-03'), 'longPress');
+      expect(screen.getByText('FICHA')).toBeOnTheScreen();
+      expect(onPressDay).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when no name of the day is cut', async () => {
+      await renderWeek(week({ '2026-12-03': [planned] }));
+      await measureLines('week-title-2026-12-03-0-measure', 1);
+      await fireEvent(screen.getByTestId('week-day-2026-12-03'), 'longPress');
+      expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
+    });
   });
 });

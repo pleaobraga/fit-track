@@ -6,6 +6,8 @@ import type { WorkoutExercise } from '@/domain/workouts/types';
 import { colors } from '@/theme/tokens';
 
 import { NotDoneCard } from './NotDoneCard';
+import { measureLines } from '@/testing/cutText';
+import { renderWithProviders } from '@/testing/renderWithProviders';
 
 function item(
   name: string,
@@ -146,5 +148,28 @@ describe('NotDoneCard', () => {
       within(screen.getByTestId(id)).getByText(first?.exercise.groupName ?? ''),
     ).toBeOnTheScreen();
     expect(screen.getByTestId(`${id}-name`)).toHaveProp('numberOfLines', 2);
+  });
+
+  describe('the whole name of a cut name (mockup 223)', () => {
+    const measure = 'not-done-title-Puxada alta pela frente-measure';
+    const open = async () => {
+      await fireEvent.press(screen.getByRole('button', { name: '3 exercícios não feitos' }));
+    };
+
+    it('opens on a long press of the row', async () => {
+      await renderWithProviders(<NotDoneCard items={items} onOpen={jest.fn()} />);
+      await open();
+      await measureLines(measure, 3);
+      await fireEvent(screen.getByTestId('not-done-Puxada alta pela frente'), 'longPress');
+      expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+    });
+
+    it('does nothing when the name is not cut', async () => {
+      await renderWithProviders(<NotDoneCard items={items} onOpen={jest.fn()} />);
+      await open();
+      await measureLines(measure, 1);
+      await fireEvent(screen.getByTestId('not-done-Puxada alta pela frente'), 'longPress');
+      expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+    });
   });
 });

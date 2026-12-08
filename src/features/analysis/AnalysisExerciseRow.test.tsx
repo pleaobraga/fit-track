@@ -6,6 +6,7 @@ import { layoutEvent } from '@/testing/scrollViewProbe';
 import { colors } from '@/theme/tokens';
 
 import { AnalysisExerciseRow, metaText } from './AnalysisExerciseRow';
+import { renderWithProviders } from '@/testing/renderWithProviders';
 
 const squat: AnalysisExerciseItem = {
   id: 'squat',
@@ -254,5 +255,21 @@ describe('AnalysisExerciseRow', () => {
       layoutEvent(0, 90),
     );
     expect(inMeta('squat').getByText('Quadríceps')).toBeOnTheScreen();
+  });
+
+  describe('the whole name of a cut name (mockup 223)', () => {
+    it('opens on a long press when the name takes more than two lines', async () => {
+      await renderWithProviders(<AnalysisExerciseRow item={press} query="" onPress={jest.fn()} />);
+      await measure('press', { row: 200, tag: 60, lines: [190, 190, 40] });
+      await fireEvent(screen.getByTestId('analysis-exercise-row-press'), 'longPress');
+      expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+    });
+
+    it('does nothing when the name fits', async () => {
+      await renderWithProviders(<AnalysisExerciseRow item={press} query="" onPress={jest.fn()} />);
+      await measure('press', { row: 200, tag: 60, lines: [190, 40] });
+      await fireEvent(screen.getByTestId('analysis-exercise-row-press'), 'longPress');
+      expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+    });
   });
 });

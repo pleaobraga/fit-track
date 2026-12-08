@@ -1,9 +1,14 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import { workDiff } from '@/domain/analysis/comparison';
 import type { ExerciseChange, WorkoutChanges } from '@/domain/analysis/workoutChanges';
+import { measureLines } from '@/testing/cutText';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+import { layoutEvent } from '@/testing/scrollViewProbe';
 
 import { ChangesSection } from './ChangesSection';
+
+const HIDDEN = { includeHiddenElements: true };
 
 const kg = (value: number) => value * 1000;
 
@@ -77,7 +82,7 @@ async function renderSection(value: WorkoutChanges | null = changes) {
     onOpenGroup: jest.fn(),
     onOpenRoutine: jest.fn(),
   };
-  await render(<ChangesSection changes={value} routineName="Ficha B" {...handlers} />);
+  await renderWithProviders(<ChangesSection changes={value} routineName="Ficha B" {...handlers} />);
   return handlers;
 }
 
@@ -154,5 +159,42 @@ describe('ChangesSection', () => {
     const head = within(screen.getByTestId('changes-group-Costas'));
     expect(head.getByTestId('group-tag-box')).toHaveStyle({ flexShrink: 1 });
     expect(head.getByText('4.490 → 4.405 kg')).toHaveStyle({ flexShrink: 0 });
+  });
+
+  describe('the whole text of a cut name (mockup 223)', () => {
+    const remada = 'changes-exercise-Remada curvada com barra';
+
+    it('opens an exercise name on a long press of its row when it is cut', async () => {
+      const { onOpenExercise } = await renderSection();
+      await measureLines(`${remada}-name-measure`, 2);
+      await fireEvent(screen.getByTestId(remada), 'longPress');
+      expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+      expect(onOpenExercise).not.toHaveBeenCalled();
+    });
+
+    it('does nothing on a long press of a whole exercise name', async () => {
+      await renderSection();
+      await measureLines(`${remada}-name-measure`, 1);
+      await fireEvent(screen.getByTestId(remada), 'longPress');
+      expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+    });
+
+    it('opens the group name on a long press of the header when its tag is cut', async () => {
+      await renderSection();
+      const head = within(screen.getByTestId('changes-group-Costas'));
+      await fireEvent(head.getByTestId('group-tag-box'), 'layout', layoutEvent(0, 60));
+      await fireEvent(head.getByTestId('group-tag-measure', HIDDEN), 'layout', layoutEvent(0, 140));
+      await fireEvent(screen.getByTestId('changes-group-Costas'), 'longPress');
+      expect(screen.getByText('GRUPO MUSCULAR')).toBeOnTheScreen();
+    });
+
+    it('does nothing on a long press of the header when its tag is whole', async () => {
+      await renderSection();
+      const head = within(screen.getByTestId('changes-group-Costas'));
+      await fireEvent(head.getByTestId('group-tag-box'), 'layout', layoutEvent(0, 60));
+      await fireEvent(head.getByTestId('group-tag-measure', HIDDEN), 'layout', layoutEvent(0, 60));
+      await fireEvent(screen.getByTestId('changes-group-Costas'), 'longPress');
+      expect(screen.queryByText('GRUPO MUSCULAR')).not.toBeOnTheScreen();
+    });
   });
 });

@@ -31,6 +31,7 @@ import { useMachineSettings } from '@/features/places/useMachineSettings';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { TapText } from '@/ui/fullText/TapToReadWhole';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
 import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
@@ -472,13 +473,21 @@ export default function LogSetScreen() {
                 testID="exercise-name-row"
                 style={[styles.nameRow, showingRemove && styles.nameRowCompact]}
               >
-                <AppText
+                {/* Cut, a tap on the name shows it whole (mockup 223). */}
+                <TapText
+                  testID="log-set-exercise-name"
+                  fullText={{
+                    kind: 'exercise',
+                    name: exercise.exerciseName,
+                    group: exercise.groupName,
+                  }}
                   variant="title"
                   numberOfLines={2}
-                  style={[styles.exerciseName, styles.fill]}
+                  style={styles.exerciseName}
+                  boxStyle={styles.fill}
                 >
                   {exercise.exerciseName}
-                </AppText>
+                </TapText>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Menu do exercício"

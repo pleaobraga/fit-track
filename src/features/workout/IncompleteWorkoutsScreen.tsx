@@ -9,6 +9,7 @@ import { reportError } from '@/errors/reportError';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 import { RoutineTitle } from '@/ui/RoutineTitle';
 import { Screen } from '@/ui/Screen';
@@ -30,7 +31,6 @@ function whenText(item: WorkoutListItem): string {
 }
 
 export default function IncompleteWorkoutsScreen() {
-  const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const db = useDb();
   const router = useRouter();
@@ -72,29 +72,46 @@ export default function IncompleteWorkoutsScreen() {
         data={items ?? []}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <Pressable
-            testID={`incomplete-row-${item.id}`}
-            accessibilityRole="button"
-            onPress={() => router.push(`/workout/${item.id}`)}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          >
-            <View style={styles.text}>
-              <RoutineTitle parts={item.titleParts} numberOfLines={1} textStyle={styles.title} />
-              <AppText
-                variant="caption"
-                color={colors.textMuted}
-                // One line only with a place, whose name may be long; without one the line wraps as before.
-                numberOfLines={item.placeName === null ? undefined : 1}
-              >
-                {whenText(item)}
-              </AppText>
-            </View>
-            <Icon name="chevron-right" size={20} color={colors.textMuted} />
-          </Pressable>
+          <IncompleteRow item={item} onPress={() => router.push(`/workout/${item.id}`)} />
         )}
         contentContainerStyle={styles.listContent}
       />
     </Screen>
+  );
+}
+
+/** One workout not concluded; held, a cut name is shown whole (mockup 223). */
+function IncompleteRow({ item, onPress }: { item: WorkoutListItem; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({ kind: 'routine', parts: item.titleParts });
+  return (
+    <Pressable
+      testID={`incomplete-row-${item.id}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      onLongPress={whole.open}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View style={styles.text}>
+        <RoutineTitle
+          testID={`incomplete-title-${item.id}`}
+          parts={item.titleParts}
+          numberOfLines={1}
+          textStyle={styles.title}
+          onCutChange={whole.onCutChange}
+        />
+        <AppText
+          variant="caption"
+          color={colors.textMuted}
+          // One line only with a place, whose name may be long; without one the line wraps as before.
+          numberOfLines={item.placeName === null ? undefined : 1}
+        >
+          {whenText(item)}
+        </AppText>
+      </View>
+      <Icon name="chevron-right" size={20} color={colors.textMuted} />
+    </Pressable>
   );
 }
 

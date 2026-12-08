@@ -13,6 +13,8 @@ import { useMachineSettings } from '@/features/places/useMachineSettings';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ReadWhole } from '@/ui/fullText/ReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon } from '@/ui/Icon';
 import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
@@ -121,6 +123,12 @@ export function PlannedSetsView({
     if (stored) onMeasureChanged(next);
   };
 
+  const wholeName = useCutFullText({
+    kind: 'exercise',
+    name: exercise.exerciseName,
+    group: exercise.groupName,
+  });
+
   return (
     <Screen>
       <TopBar
@@ -129,17 +137,20 @@ export function PlannedSetsView({
         right={<HeaderButton label="Salvar" icon="check" onPress={onSave} />}
       />
       {/* The title in up to two lines, the group tag below when it does not fit (mockup 220). */}
-      <NameWithTag
-        testID="planned-sets-exercise"
-        gap={spacing.md}
-        tag={exercise.groupName}
-        style={styles.heading}
-        renderName={(slot) => (
-          <AppText variant="title" {...slot}>
-            {exercise.exerciseName}
-          </AppText>
-        )}
-      />
+      {/* Cut, a tap on it shows the whole name (mockup 223). */}
+      <ReadWhole open={wholeName.open} style={styles.heading}>
+        <NameWithTag
+          testID="planned-sets-exercise"
+          gap={spacing.md}
+          tag={exercise.groupName}
+          onCutChange={wholeName.onCutChange}
+          renderName={(slot) => (
+            <AppText variant="title" {...slot}>
+              {exercise.exerciseName}
+            </AppText>
+          )}
+        />
+      </ReadWhole>
       {placeName !== null ? (
         <View style={styles.placeLine} accessibilityLabel={`Local: ${placeName}`}>
           <Icon name="map-pin" size={14} color={colors.warmup} />

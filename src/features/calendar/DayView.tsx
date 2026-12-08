@@ -26,9 +26,9 @@ import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { TapExerciseName } from '@/ui/fullText/TapToReadWhole';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
-import { NameWithTag } from '@/ui/NameWithTag';
 import { useToast } from '@/ui/toast/useToast';
 import { slopTo48 } from '@/ui/touch';
 import { RoutineTitle } from '@/ui/RoutineTitle';
@@ -295,8 +295,9 @@ function PlannedBlock({
       <View style={styles.exercises}>
         {exercises.map((exercise, index) => (
           <View key={`${exercise.exerciseId}-${index}`} style={styles.plannedCard}>
-            <NameWithTag
+            <TapExerciseName
               testID={`planned-exercise-title-${index}`}
+              name={exercise.exerciseName}
               gap={spacing.md}
               tag={exercise.groupName}
               renderName={(slot) => (

@@ -5,6 +5,7 @@ import { formatDayMonth, parseIsoDate } from '@/domain/dates';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 import { NameWithTag } from '@/ui/NameWithTag';
 
@@ -19,16 +20,20 @@ type Props = { item: ExerciseListItem; query: string; onPress: () => void };
 export function ExerciseRow({ item, query, onPress }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // Held, a cut name is shown whole (mockup 223).
+  const whole = useCutFullText({ kind: 'exercise', name: item.name, group: item.group.name });
   return (
     <Pressable
       testID={`exercise-row-${item.id}`}
       accessibilityRole="button"
       onPress={onPress}
+      onLongPress={whole.open}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <NameWithTag
         testID={`exercise-title-${item.id}`}
         tag={item.group.name}
+        onCutChange={whole.onCutChange}
         renderName={(slot) => <HighlightedName name={item.name} query={query} {...slot} />}
       />
       {item.lastDoneOn ? (

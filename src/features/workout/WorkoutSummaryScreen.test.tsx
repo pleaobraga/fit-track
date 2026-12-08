@@ -16,6 +16,7 @@ import type { Db } from '@/db/types';
 import { formatTime } from '@/domain/dates';
 import { formatClockTime } from '@/domain/duration';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
+import { measureLines } from '@/testing/cutText';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';
 import { resetScreenFocus, setScreenFocused } from '@/testing/screenFocus';
@@ -1108,5 +1109,19 @@ describe('WorkoutSummaryScreen · updating the routine from the loads of an exer
   it('keeps the routine name to three lines (mockup 219)', async () => {
     await renderSummary();
     expect(screen.getByText('Ficha A')).toHaveProp('numberOfLines', 3);
+  });
+
+  it('opens the whole name when the cut title is tapped (mockup 223)', async () => {
+    await renderSummary();
+    await measureLines('summary-routine-title-measure', 4);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the title is not cut (mockup 223)', async () => {
+    await renderSummary();
+    await measureLines('summary-routine-title-measure', 1);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

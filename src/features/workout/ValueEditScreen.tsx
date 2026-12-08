@@ -7,6 +7,7 @@ import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { TapText } from '@/ui/fullText/TapToReadWhole';
 import { DiffTriangle } from '@/ui/DiffTriangle';
 import { Icon } from '@/ui/Icon';
 import { slopTo48 } from '@/ui/touch';
@@ -140,9 +141,16 @@ export function ValueEditScreen({
               {context.title}
             </AppText>
             {context.subtitle ? (
-              <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+              // The exercise of the value; cut, a tap shows it whole (mockup 223).
+              <TapText
+                testID="value-edit-subtitle"
+                fullText={{ kind: 'exercise', name: context.subtitle }}
+                variant="caption"
+                color={colors.textMuted}
+                numberOfLines={1}
+              >
                 {context.subtitle}
-              </AppText>
+              </TapText>
             ) : null}
           </View>
         ) : null}

@@ -13,7 +13,7 @@ import type { Db } from '@/db/types';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { reportError } from '@/errors/reportError';
 import { spacing } from '@/theme/tokens';
-import { AppText } from '@/ui/AppText';
+import { TapText } from '@/ui/fullText/TapToReadWhole';
 import { InfoNote } from '@/ui/InfoNote';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
@@ -82,14 +82,15 @@ export default function RoutineHistoryScreen() {
       {/* "Histórico" in the bar and the routine name on the line below, in up to two lines
           (mockup 219). */}
       <TopBar title="Histórico" onBack={() => router.back()} />
-      <AppText
+      <TapText
         testID="history-routine-name"
+        fullText={{ kind: 'routine', parts: { name: history.name, variation: null } }}
         variant="heading"
         numberOfLines={2}
         style={styles.routineName}
       >
         {history.name}
-      </AppText>
+      </TapText>
       <ScrollView
         style={styles.fill}
         contentContainerStyle={styles.content}

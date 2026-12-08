@@ -8,10 +8,10 @@ import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { TapExerciseName } from '@/ui/fullText/TapToReadWhole';
 import { ArchivedFoot } from '@/ui/ArchivedFoot';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
-import { NameWithTag } from '@/ui/NameWithTag';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
@@ -48,8 +48,9 @@ export default function ArchivedExercisesScreen() {
         renderItem={({ item }) => (
           <View testID={`archived-row-${item.id}`} style={styles.card}>
             <View style={styles.body}>
-              <NameWithTag
+              <TapExerciseName
                 testID={`archived-title-${item.id}`}
+                name={item.name}
                 tag={item.group.name}
                 renderName={(slot) => (
                   <AppText variant="heading" style={styles.name} {...slot}>

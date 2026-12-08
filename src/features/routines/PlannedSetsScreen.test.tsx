@@ -10,6 +10,7 @@ import { exercises } from '@/db/schema';
 import type { Db } from '@/db/types';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { colors } from '@/theme/tokens';
+import { measureLines } from '@/testing/cutText';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { expectWarning } from '@/testing/toastAssertions';
 import {
@@ -1026,5 +1027,19 @@ describe('PlannedSetsScreen', () => {
       within(screen.getByTestId('planned-sets-exercise')).getByTestId('tag'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('planned-sets-exercise-name')).toHaveProp('numberOfLines', 2);
+  });
+
+  it('opens the whole name when the cut title is tapped (mockup 223)', async () => {
+    await renderPlannedSets(seededDb(), '0');
+    await measureLines('planned-sets-exercise-measure', 3);
+    await fireEvent.press(screen.getByTestId('planned-sets-exercise-name'));
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the title is not cut (mockup 223)', async () => {
+    await renderPlannedSets(seededDb(), '0');
+    await measureLines('planned-sets-exercise-measure', 1);
+    await fireEvent.press(screen.getByTestId('planned-sets-exercise-name'));
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
 });

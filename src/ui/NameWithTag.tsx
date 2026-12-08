@@ -17,7 +17,7 @@ export type NameSlot = {
   testID: string;
 };
 
-type Props = {
+export type NameWithTagProps = {
   testID: string;
   /**
    * Draws the name. Called twice: for the name on screen (with the line limit) and for a copy out
@@ -57,7 +57,7 @@ export function NameWithTag({
   gap = TAG_GAP,
   onCutChange,
   style,
-}: Props) {
+}: NameWithTagProps) {
   const [rowWidth, setRowWidth] = useState<number>();
   const [tagWidth, setTagWidth] = useState<number>();
   const [tagLineCount, setTagLineCount] = useState<number>();

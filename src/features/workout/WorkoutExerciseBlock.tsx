@@ -7,6 +7,7 @@ import type { WorkoutExercise } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 import { NameWithTag } from '@/ui/NameWithTag';
 import { slopTo48 } from '@/ui/touch';
@@ -70,6 +71,12 @@ export function WorkoutExerciseBlock({
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
+  // Held, a cut name is shown whole (mockup 223).
+  const whole = useCutFullText({
+    kind: 'exercise',
+    name: exercise.exerciseName,
+    group: exercise.groupName,
+  });
   const { skipped } = exercise;
   const inert = skipped && !undoableSkip;
   const swappedFrom =
@@ -91,8 +98,10 @@ export function WorkoutExerciseBlock({
         accessibilityHint={
           inert ? undefined : skipped ? 'Desfaz o pulo do exercício' : 'Abre o exercício'
         }
-        disabled={inert}
-        onPress={onPress}
+        // A skip that cannot be undone opens nothing, but a cut name is still shown whole.
+        disabled={inert && whole.open === undefined}
+        onPress={inert ? undefined : onPress}
+        onLongPress={whole.open}
         style={({ pressed }) => [styles.body, pressed && styles.pressed]}
       >
         {/* The group tag drops below a name that does not leave room for it (mockup 217). */}
@@ -100,6 +109,7 @@ export function WorkoutExerciseBlock({
           testID={`exercise-block-title-${exercise.exerciseName}`}
           gap={spacing.md}
           tag={exercise.groupName}
+          onCutChange={whole.onCutChange}
           renderName={(slot) => (
             <AppText
               // A text that only has its style changed in place keeps its old look on Android: the

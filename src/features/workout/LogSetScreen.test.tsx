@@ -35,6 +35,7 @@ import LogSetScreen from './LogSetScreen';
 import { ACTION_CHANGE_GUARD_MS, footClock } from './LogSetFoot';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { cooldownClock, resetWriteCooldownForTests, WRITE_COOLDOWN_MS } from './writeCooldown';
+import { measureLines } from '@/testing/cutText';
 
 const mockBack = jest.fn();
 const mockDismissAll = jest.fn();
@@ -3957,5 +3958,21 @@ describe('LogSetScreen · updating the routine from the end of an exercise (mock
       20_000, 82_500, 80_000, 80_000,
     ]);
     expect(screen.getByText('agora 82,5 kg')).toBeOnTheScreen();
+  });
+
+  describe('the whole name of a cut exercise name (mockup 223)', () => {
+    it('opens on a tap of the cut name', async () => {
+      await renderLogSet(fixture());
+      await measureLines('log-set-exercise-name-measure', 3);
+      await fireEvent.press(screen.getByText('Remada curvada com barra'));
+      expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+    });
+
+    it('does nothing on a tap of a whole name', async () => {
+      await renderLogSet(fixture());
+      await measureLines('log-set-exercise-name-measure', 1);
+      await fireEvent.press(screen.getByText('Remada curvada com barra'));
+      expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+    });
   });
 });

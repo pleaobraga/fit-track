@@ -18,6 +18,9 @@ import { notifyWorkoutsChanged } from '@/features/workout/useWorkout';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { CutText } from '@/ui/CutText';
+import { TapText } from '@/ui/fullText/TapToReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
@@ -114,9 +117,14 @@ export default function PlaceScreen(): ReactElement {
         }
       />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <AppText variant="title" numberOfLines={2}>
+        <TapText
+          testID="place-name"
+          fullText={{ kind: 'place', name: place.name }}
+          variant="title"
+          numberOfLines={2}
+        >
           {place.name}
-        </AppText>
+        </TapText>
         <AppText variant="caption" color={colors.textMuted}>
           {workoutCountLine(place.workoutCount, place.lastWorkoutDate)}
         </AppText>
@@ -129,42 +137,14 @@ export default function PlaceScreen(): ReactElement {
           </AppText>
         ) : (
           <View style={styles.card}>
-            {routines.map((routine, index) => {
-              const line =
-                routine.workoutCount > 0
-                  ? workoutCountLine(routine.workoutCount, routine.lastWorkoutDate)
-                  : null;
-              return (
-                <Pressable
-                  key={routine.routineId}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    line === null ? routine.routineName : `${routine.routineName}, ${line}`
-                  }
-                  onPress={() => router.push(`/places/${id}/routine/${routine.routineId}`)}
-                  style={({ pressed }) => [
-                    styles.row,
-                    index > 0 && styles.divided,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View style={styles.tile}>
-                    <Icon name="routines" size={18} color={colors.accent} />
-                  </View>
-                  <View style={styles.text}>
-                    <AppText variant="number" numberOfLines={2}>
-                      {routine.routineName}
-                    </AppText>
-                    {line !== null ? (
-                      <AppText variant="caption" color={colors.textMuted}>
-                        {line}
-                      </AppText>
-                    ) : null}
-                  </View>
-                  <Icon name="chevron-right" size={17} color={colors.textMuted} />
-                </Pressable>
-              );
-            })}
+            {routines.map((routine, index) => (
+              <PlaceRoutineRow
+                key={routine.routineId}
+                routine={routine}
+                divided={index > 0}
+                onPress={() => router.push(`/places/${id}/routine/${routine.routineId}`)}
+              />
+            ))}
           </View>
         )}
       </ScrollView>
@@ -192,6 +172,57 @@ export default function PlaceScreen(): ReactElement {
         onCancel={() => setAsking(false)}
       />
     </Screen>
+  );
+}
+
+/** A routine of the place; held, a cut name is shown whole (mockup 223). */
+function PlaceRoutineRow({
+  routine,
+  divided,
+  onPress,
+}: {
+  routine: PlaceRoutineItem;
+  divided: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({
+    kind: 'routine',
+    parts: { name: routine.routineName, variation: null },
+  });
+  const line =
+    routine.workoutCount > 0
+      ? workoutCountLine(routine.workoutCount, routine.lastWorkoutDate)
+      : null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={line === null ? routine.routineName : `${routine.routineName}, ${line}`}
+      onPress={onPress}
+      onLongPress={whole.open}
+      style={({ pressed }) => [styles.row, divided && styles.divided, pressed && styles.pressed]}
+    >
+      <View style={styles.tile}>
+        <Icon name="routines" size={18} color={colors.accent} />
+      </View>
+      <View style={styles.text}>
+        <CutText
+          testID={`place-routine-name-${routine.routineId}`}
+          variant="number"
+          numberOfLines={2}
+          onCutChange={whole.onCutChange}
+        >
+          {routine.routineName}
+        </CutText>
+        {line !== null ? (
+          <AppText variant="caption" color={colors.textMuted}>
+            {line}
+          </AppText>
+        ) : null}
+      </View>
+      <Icon name="chevron-right" size={17} color={colors.textMuted} />
+    </Pressable>
   );
 }
 

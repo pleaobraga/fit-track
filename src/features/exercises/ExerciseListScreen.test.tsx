@@ -11,6 +11,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import ExerciseListScreen from './ExerciseListScreen';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => {
@@ -212,5 +213,23 @@ describe('ExerciseListScreen', () => {
     const id = `exercise-title-${first?.id}`;
     expect(within(screen.getByTestId(id)).getByText(first?.group.name ?? '')).toBeOnTheScreen();
     expect(screen.getByTestId(`${id}-name`)).toHaveProp('numberOfLines', 2);
+  });
+
+  it('opens the whole name on a long press when it is cut (mockup 223)', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseListScreen />, { db });
+    const [first] = listExercises(db);
+    await measureLines(`exercise-title-${first?.id}-measure`, 3);
+    await fireEvent(screen.getByTestId(`exercise-row-${first?.id}`), 'longPress');
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name is not cut (mockup 223)', async () => {
+    const db = seededDb();
+    await renderWithProviders(<ExerciseListScreen />, { db });
+    const [first] = listExercises(db);
+    await measureLines(`exercise-title-${first?.id}-measure`, 1);
+    await fireEvent(screen.getByTestId(`exercise-row-${first?.id}`), 'longPress');
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
 });

@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { saveRoutine, listRoutineVersions } from '@/db/repositories/routines';
 import { formatDateTime } from '@/domain/dates';
 import type { RoutineDraft } from '@/domain/routines/types';
+import { measureLines } from '@/testing/cutText';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { colors } from '@/theme/tokens';
 import { routineDraft, seededDb, workSet } from '@/testing/routineFixtures';
@@ -217,5 +218,21 @@ describe('RoutineHistoryScreen', () => {
 
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/^Versão/)).not.toBeOnTheScreen();
+  });
+
+  it('opens the whole name when the cut title is tapped (mockup 223)', async () => {
+    const db = seededDb();
+    await renderHistory(db, twoVersions(db));
+    await measureLines('history-routine-name-measure', 4);
+    await fireEvent.press(screen.getByTestId('history-routine-name'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the title is not cut (mockup 223)', async () => {
+    const db = seededDb();
+    await renderHistory(db, twoVersions(db));
+    await measureLines('history-routine-name-measure', 1);
+    await fireEvent.press(screen.getByTestId('history-routine-name'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

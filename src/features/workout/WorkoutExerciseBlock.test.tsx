@@ -4,6 +4,8 @@ import type { WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 import { colors } from '@/theme/tokens';
 
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
+import { measureLines } from '@/testing/cutText';
+import { renderWithProviders } from '@/testing/renderWithProviders';
 
 function set(id: string, kind: WorkoutSet['kind'], done: [number, number] | null): WorkoutSet {
   return {
@@ -312,5 +314,38 @@ describe('WorkoutExerciseBlock', () => {
       'numberOfLines',
       2,
     );
+  });
+
+  describe('the whole name of a cut name (mockup 223)', () => {
+    const measure = 'exercise-block-title-Remada curvada com barra-measure';
+    const card = () => screen.getByTestId('workout-exercise-Remada curvada com barra');
+
+    it('opens on a long press of the card', async () => {
+      await renderWithProviders(
+        <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+      );
+      await measureLines(measure, 3);
+      await fireEvent(card(), 'longPress');
+      expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+    });
+
+    it('still opens the exercise on a simple tap', async () => {
+      const onPress = jest.fn();
+      await renderWithProviders(
+        <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={onPress} />,
+      );
+      await measureLines(measure, 3);
+      await fireEvent.press(card());
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing when the name is not cut', async () => {
+      await renderWithProviders(
+        <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+      );
+      await measureLines(measure, 1);
+      await fireEvent(card(), 'longPress');
+      expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+    });
   });
 });

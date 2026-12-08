@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { CalendarDay, DayEntry, WorkoutEntry } from '@/db/repositories/planning';
@@ -7,6 +8,7 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useFullText } from '@/ui/fullText/FullTextProvider';
 import { Icon } from '@/ui/Icon';
 import { RoutineTitle } from '@/ui/RoutineTitle';
 
@@ -76,10 +78,12 @@ function EntryContent({
   entry,
   isToday,
   testID,
+  onCutChange,
 }: {
   entry: DayEntry;
   isToday: boolean;
   testID: string;
+  onCutChange: (cut: boolean) => void;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -93,6 +97,7 @@ function EntryContent({
           variant="heading"
           numberOfLines={1}
           tagWraps
+          onCutChange={onCutChange}
         />
         {entry.kind === 'workout' ? <WorkoutDetail entry={entry} /> : null}
         {entry.kind === 'absence' ? (
@@ -133,56 +138,94 @@ function Rest() {
  * each workout of the day, its title, a detail line and its mark; or the rest. Today is highlighted.
  */
 export function WeekView({ days, today, onPressDay }: Props) {
-  const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.week}>
-      {days.map((day, index) => {
-        const isToday = day.date === today;
-        return (
-          <Pressable
-            key={day.date}
-            testID={`week-day-${day.date}`}
-            accessibilityRole="button"
-            onPress={() => onPressDay(day.date)}
-            style={[styles.row, index > 0 && styles.rowSeparator, isToday && styles.today]}
-          >
-            <View style={styles.dateWrap}>
-              <View style={[styles.dateSquare, isToday && styles.dateSquareToday]}>
-                <AppText
-                  variant="number"
-                  color={isToday ? colors.accent : colors.text}
-                  style={styles.dateNumber}
-                >
-                  {dayNumber(day.date)}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  color={isToday ? colors.accent : colors.textMuted}
-                  style={styles.dateWeekday}
-                >
-                  {shortWeekday(day.date)}
-                </AppText>
-              </View>
-            </View>
-            <View style={styles.content}>
-              {day.entries.length === 0 ? (
-                <Rest />
-              ) : (
-                day.entries.map((entry, entryIndex) => (
-                  <EntryContent
-                    key={entry.kind === 'workout' ? entry.workoutId : `${entry.kind}-${entryIndex}`}
-                    entry={entry}
-                    isToday={isToday}
-                    testID={`week-title-${day.date}-${entryIndex}`}
-                  />
-                ))
-              )}
-            </View>
-          </Pressable>
-        );
-      })}
+      {days.map((day, index) => (
+        <WeekDayRow
+          key={day.date}
+          day={day}
+          index={index}
+          isToday={day.date === today}
+          onPressDay={onPressDay}
+        />
+      ))}
     </View>
+  );
+}
+
+/**
+ * One day of the week. Held, the first cut name of the day is shown whole (mockup 223); a day
+ * rarely has two.
+ */
+function WeekDayRow({
+  day,
+  index,
+  isToday,
+  onPressDay,
+}: {
+  day: CalendarDay;
+  index: number;
+  isToday: boolean;
+  onPressDay: (date: string) => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const [cutEntries, setCutEntries] = useState<readonly number[]>([]);
+  const showWhole = useFullText();
+  const firstCut = day.entries.find((_, entryIndex) => cutEntries.includes(entryIndex));
+  const markCut = (entryIndex: number, cut: boolean) =>
+    setCutEntries((current) =>
+      cut
+        ? current.includes(entryIndex)
+          ? current
+          : [...current, entryIndex]
+        : current.filter((item) => item !== entryIndex),
+    );
+  return (
+    <Pressable
+      testID={`week-day-${day.date}`}
+      accessibilityRole="button"
+      onPress={() => onPressDay(day.date)}
+      onLongPress={
+        firstCut ? () => showWhole({ kind: 'routine', parts: firstCut.titleParts }) : undefined
+      }
+      style={[styles.row, index > 0 && styles.rowSeparator, isToday && styles.today]}
+    >
+      <View style={styles.dateWrap}>
+        <View style={[styles.dateSquare, isToday && styles.dateSquareToday]}>
+          <AppText
+            variant="number"
+            color={isToday ? colors.accent : colors.text}
+            style={styles.dateNumber}
+          >
+            {dayNumber(day.date)}
+          </AppText>
+          <AppText
+            variant="caption"
+            color={isToday ? colors.accent : colors.textMuted}
+            style={styles.dateWeekday}
+          >
+            {shortWeekday(day.date)}
+          </AppText>
+        </View>
+      </View>
+      <View style={styles.content}>
+        {day.entries.length === 0 ? (
+          <Rest />
+        ) : (
+          day.entries.map((entry, entryIndex) => (
+            <EntryContent
+              key={entry.kind === 'workout' ? entry.workoutId : `${entry.kind}-${entryIndex}`}
+              entry={entry}
+              isToday={isToday}
+              testID={`week-title-${day.date}-${entryIndex}`}
+              onCutChange={(cut) => markCut(entryIndex, cut)}
+            />
+          ))
+        )}
+      </View>
+    </Pressable>
   );
 }
 

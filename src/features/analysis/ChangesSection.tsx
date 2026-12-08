@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatWorkNumber } from '@/domain/analysis/work';
@@ -6,6 +7,9 @@ import { formatIsoDayMonth } from '@/domain/dates';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { CutText } from '@/ui/CutText';
+import { useFullText } from '@/ui/fullText/FullTextProvider';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 
@@ -22,26 +26,39 @@ type Props = {
 
 function ExerciseRow({
   item,
+  groupName,
   divided,
   onPress,
 }: {
   item: ExerciseChange;
+  groupName: string;
   divided: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // Held, a cut name is shown whole (mockup 223).
+  const whole = useCutFullText({ kind: 'exercise', name: item.name, group: groupName });
+  const testID = `changes-exercise-${item.name}`;
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={item.spoken}
       onPress={onPress}
+      onLongPress={whole.open}
       style={({ pressed }) => [styles.row, divided && styles.divided, pressed && styles.pressed]}
     >
       <View style={styles.rowText}>
-        <AppText variant="body" numberOfLines={1} style={styles.name}>
+        <CutText
+          testID={`${testID}-name`}
+          variant="body"
+          numberOfLines={1}
+          style={styles.name}
+          onCutChange={whole.onCutChange}
+        >
           {item.name}
-        </AppText>
+        </CutText>
         <AppText variant="caption" color={colors.textMuted} style={styles.reason}>
           {item.reason.map((part, index) => (
             <Text
@@ -76,6 +93,12 @@ function GroupCard({
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // Held, a group tag cut by the totals beside it is shown whole (mockup 223): the tag's room
+  // against its whole width, measured by a copy out of sight.
+  const [tagRoom, setTagRoom] = useState<number>();
+  const [tagWhole, setTagWhole] = useState<number>();
+  const showWhole = useFullText();
+  const tagCut = tagRoom !== undefined && tagWhole !== undefined && tagWhole > tagRoom + 0.5;
   const totals = group.timedOnly
     ? 'por tempo, fora do trabalho'
     : `${formatWorkNumber(group.before)} → ${formatWorkNumber(group.after)} kg`;
@@ -90,11 +113,29 @@ function GroupCard({
             : `${group.groupName}, ${totals}, ${group.diff.spoken}`
         }
         onPress={onOpenGroup}
+        onLongPress={tagCut ? () => showWhole({ kind: 'group', name: group.groupName }) : undefined}
         style={({ pressed }) => [styles.groupHead, pressed && styles.headPressed]}
       >
         {/* The tag pins itself to the top of its row; its box puts it in the middle. */}
-        <View testID="group-tag-box" style={styles.tagBox}>
+        <View
+          testID="group-tag-box"
+          style={styles.tagBox}
+          onLayout={(event) => setTagRoom(event.nativeEvent.layout.width)}
+        >
           <Tag label={group.groupName} />
+          <View
+            pointerEvents="none"
+            importantForAccessibility="no-hide-descendants"
+            style={styles.tagMeasure}
+          >
+            <View
+              testID="group-tag-measure"
+              style={styles.tagMeasureBox}
+              onLayout={(event) => setTagWhole(event.nativeEvent.layout.width)}
+            >
+              <Tag label={group.groupName} whole />
+            </View>
+          </View>
         </View>
         <AppText variant="caption" color={colors.textMuted} numberOfLines={1} style={styles.totals}>
           {totals}
@@ -107,6 +148,7 @@ function GroupCard({
           <ExerciseRow
             key={item.exerciseId}
             item={item}
+            groupName={group.groupName}
             divided={index > 0}
             onPress={() => onOpenExercise(item.exerciseId)}
           />
@@ -215,6 +257,9 @@ const createStyles = (colors: ColorPalette) =>
     // A long group gives way and is cut with "…"; the totals, the difference and the chevron
     // stay whole (mockup 221).
     tagBox: { alignSelf: 'center', flexShrink: 1, minWidth: 0 },
+    // A copy of the tag out of sight and off the layout, with room for its whole width.
+    tagMeasure: { position: 'absolute', top: 0, left: 0, width: 1000, opacity: 0 },
+    tagMeasureBox: { alignSelf: 'flex-start' },
     totals: { flexGrow: 1, flexShrink: 0 },
     rows: { paddingHorizontal: 13 },
     row: {

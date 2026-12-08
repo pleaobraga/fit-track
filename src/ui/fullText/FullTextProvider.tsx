@@ -16,6 +16,7 @@ export type FullText =
   | { kind: 'exercise'; name: string; group?: string }
   | { kind: 'routine'; parts: TitleParts }
   | { kind: 'place'; name: string }
+  | { kind: 'group'; name: string }
   | { kind: 'setting'; name: string; value?: string };
 
 const FullTextContext = createContext<((text: FullText) => void) | null>(null);

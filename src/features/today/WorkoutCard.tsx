@@ -5,6 +5,9 @@ import type { TitleParts } from '@/domain/workouts/titles';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { CutText } from '@/ui/CutText';
+import { ReadWhole } from '@/ui/fullText/ReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 
 import { PlaceLine } from '../places/PlaceLine';
@@ -52,6 +55,9 @@ export function WorkoutCard({
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { name, variation } = title;
+  // Cut, the name is shown whole on a long press of the card, or a tap on it when the card opens
+  // nothing (the live card) (mockup 223).
+  const whole = useCutFullText({ kind: 'routine', parts: title });
   const status = setsProgress ? 'live' : notConcluded ? 'notDone' : onPress ? 'done' : null;
   const body = (
     <View style={styles.body}>
@@ -91,9 +97,17 @@ export function WorkoutCard({
           ) : null}
         </View>
       ) : null}
-      <AppText variant="title" numberOfLines={3} style={styles.name}>
-        {name}
-      </AppText>
+      <ReadWhole open={onPress ? undefined : whole.open}>
+        <CutText
+          testID="workout-name"
+          variant="title"
+          numberOfLines={3}
+          style={styles.name}
+          onCutChange={whole.onCutChange}
+        >
+          {name}
+        </CutText>
+      </ReadWhole>
       {variation ? (
         <AppText variant="label" color={colors.accent} style={styles.variation}>
           {variation}
@@ -186,6 +200,7 @@ export function WorkoutCard({
       testID={testID}
       accessibilityRole="button"
       onPress={onPress}
+      onLongPress={whole.open}
       style={({ pressed }) => [styles.card, rail, pressed && styles.pressed]}
     >
       {body}

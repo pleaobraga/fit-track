@@ -34,6 +34,7 @@ import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
 import { OptionSheet, type Option } from '@/ui/OptionSheet';
 import { RoutineTitle } from '@/ui/RoutineTitle';
+import { TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
@@ -262,10 +263,11 @@ export default function WorkoutDetailScreen({
         <View style={styles.panel}>
           <View style={styles.panelBody}>
             <View style={styles.titleRow}>
-              <RoutineTitle
+              <TapRoutineTitle
+                testID="detail-routine-title"
                 parts={workoutTitleParts(workout)}
                 numberOfLines={3}
-                style={styles.title}
+                boxStyle={styles.title}
               />
               {completed ? (
                 <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>

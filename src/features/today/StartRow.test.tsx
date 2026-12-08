@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import type { StartOption } from '@/db/repositories/workoutQueries';
+import { measureLines } from '@/testing/cutText';
+import { renderWithProviders } from '@/testing/renderWithProviders';
 
 import { StartRow } from './StartRow';
 
@@ -25,5 +27,26 @@ describe('StartRow ("Outras fichas")', () => {
       'wrap',
     );
     expect(screen.getByText('Ficha de hipertrofia')).toHaveProp('numberOfLines', 1);
+  });
+
+  it('opens the whole name on a long press when it is cut (mockup 223)', async () => {
+    await renderWithProviders(<StartRow option={option} onStart={jest.fn()} />);
+    await measureLines(`start-title-r1-measure`, 3);
+    await fireEvent(screen.getByTestId('start-row-r1'), 'longPress');
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name is not cut (mockup 223)', async () => {
+    await renderWithProviders(<StartRow option={option} onStart={jest.fn()} />);
+    await measureLines(`start-title-r1-measure`, 1);
+    await fireEvent(screen.getByTestId('start-row-r1'), 'longPress');
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
+  });
+
+  it('opens the whole name on a tap of a card that starts nothing (mockup 223)', async () => {
+    await renderWithProviders(<StartRow option={option} />);
+    await measureLines('start-title-r1-measure', 2);
+    await fireEvent.press(screen.getByText('Ficha de hipertrofia'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
   });
 });

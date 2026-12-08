@@ -18,6 +18,7 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { listErrors } from '@/errors/errorLog';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
+import { measureLines } from '@/testing/cutText';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';
 import { ancestorTypes, layoutEvent, scrollToOf } from '@/testing/scrollViewProbe';
@@ -1674,5 +1675,21 @@ describe('ReviewWorkoutScreen after a sheet over the foot closes', () => {
     const routineId = saveTestRoutine(db);
     await renderReview(db, routineId);
     expect(screen.getByText('Ficha A')).toHaveProp('numberOfLines', 3);
+  });
+
+  it('opens the whole name when the cut title is tapped (mockup 223)', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+    await measureLines('review-routine-name-measure', 4);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the title is not cut (mockup 223)', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+    await measureLines('review-routine-name-measure', 1);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

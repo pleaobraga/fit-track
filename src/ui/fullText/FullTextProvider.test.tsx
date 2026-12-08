@@ -80,6 +80,12 @@ describe('FullTextSheet (mockup 223 · Tela 2)', () => {
     expect(screen.getByText('Academia do condomínio')).toBeOnTheScreen();
   });
 
+  it('shows a muscle group', async () => {
+    await openWith({ kind: 'group', name: GRP60 });
+    expect(screen.getByText('GRUPO MUSCULAR')).toBeOnTheScreen();
+    expect(screen.getByText(GRP60)).toBeOnTheScreen();
+  });
+
   it('shows a setting with its value', async () => {
     await openWith({ kind: 'setting', name: 'Altura do banco', value: 'furo 4 de baixo' });
     expect(screen.getByText('AJUSTE DO APARELHO')).toBeOnTheScreen();

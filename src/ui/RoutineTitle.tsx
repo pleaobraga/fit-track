@@ -8,7 +8,7 @@ import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens
 import { AppText } from './AppText';
 import { cutMeasureStyle, useCutLines } from './CutText';
 
-type Props = {
+export type RoutineTitleProps = {
   /** The routine name and its variation ("Ficha A" + "A1", "Ficha A" + "Inferiores", "Ficha C"). */
   parts: TitleParts;
   /** Typography variant for the routine name. Defaults to "title"; "caption" is for a line of a list. */
@@ -43,7 +43,7 @@ export function RoutineTitle({
   style,
   testID,
   onCutChange,
-}: Props) {
+}: RoutineTitleProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { name, variation } = parts;

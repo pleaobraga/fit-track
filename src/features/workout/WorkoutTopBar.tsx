@@ -13,7 +13,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
-import { RoutineTitle } from '@/ui/RoutineTitle';
+import { TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
 import { slopTo48 } from '@/ui/touch';
 
 import { OutlinedAction } from '../routines/OutlinedAction';
@@ -152,11 +152,12 @@ export function WorkoutTopBar({ workout, left, actions, hidePause = false }: Pro
   return (
     <View style={styles.column}>
       <View style={styles.row}>
-        <RoutineTitle
+        <TapRoutineTitle
+          testID="workout-top-title"
           parts={workoutTitleParts(workout)}
           variant="heading"
           numberOfLines={1}
-          style={styles.title}
+          boxStyle={styles.title}
         />
         <OutlinedAction label="Encerrar" icon="stop" color={colors.danger} onPress={end} />
       </View>

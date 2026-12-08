@@ -9,6 +9,7 @@ import type { StartOption } from '@/db/repositories/workoutQueries';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { RoutineTitle } from '@/ui/RoutineTitle';
@@ -45,7 +46,6 @@ export function RoutineSwitchSheet({
   onSelect,
   onClose,
 }: Props) {
-  const colors = useColors();
   const styles = useThemedStyles(createStyles);
   // The app root provides the insets; without them (tests) the sheet has no extra room below.
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
@@ -79,32 +79,13 @@ export function RoutineSwitchSheet({
               const selected = option.routineId === currentRoutineId;
               const detail = optionDetail(nextDates[option.routineId]);
               return (
-                <Pressable
+                <SwitchOption
                   key={option.routineId}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  onPress={() => onSelect(option.routineId)}
-                  style={({ pressed }) => [styles.option, pressed && styles.pressed]}
-                >
-                  <View testID={`switch-tile-${option.routineId}`} style={styles.tile}>
-                    <Icon name="routines" size={18} color={colors.accent} />
-                  </View>
-                  <View style={styles.text}>
-                    <RoutineTitle
-                      testID={`switch-title-${option.routineId}`}
-                      parts={option.titleParts}
-                      variant="heading"
-                      numberOfLines={2}
-                      tagWraps
-                    />
-                    {detail ? (
-                      <AppText variant="caption" color={colors.textMuted}>
-                        {detail}
-                      </AppText>
-                    ) : null}
-                  </View>
-                  {selected ? <Icon name="check" size={20} color={colors.accent} /> : null}
-                </Pressable>
+                  option={option}
+                  detail={detail}
+                  selected={selected}
+                  onSelect={() => onSelect(option.routineId)}
+                />
               );
             })}
           </View>
@@ -115,6 +96,53 @@ export function RoutineSwitchSheet({
       </View>
       <ToastLayer />
     </Modal>
+  );
+}
+
+/** One routine to switch to; held, a cut name is shown whole (mockup 223). */
+function SwitchOption({
+  option,
+  detail,
+  selected,
+  onSelect,
+}: {
+  option: StartOption;
+  detail: string | null;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({ kind: 'routine', parts: option.titleParts });
+  return (
+    <Pressable
+      testID={`switch-option-${option.routineId}`}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onSelect}
+      onLongPress={whole.open}
+      style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+    >
+      <View testID={`switch-tile-${option.routineId}`} style={styles.tile}>
+        <Icon name="routines" size={18} color={colors.accent} />
+      </View>
+      <View style={styles.text}>
+        <RoutineTitle
+          testID={`switch-title-${option.routineId}`}
+          parts={option.titleParts}
+          variant="heading"
+          numberOfLines={2}
+          tagWraps
+          onCutChange={whole.onCutChange}
+        />
+        {detail ? (
+          <AppText variant="caption" color={colors.textMuted}>
+            {detail}
+          </AppText>
+        ) : null}
+      </View>
+      {selected ? <Icon name="check" size={20} color={colors.accent} /> : null}
+    </Pressable>
   );
 }
 

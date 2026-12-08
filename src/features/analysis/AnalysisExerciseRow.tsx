@@ -13,10 +13,11 @@ import { formatLoad } from '@/domain/load';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useFullText } from '@/ui/fullText/FullTextProvider';
 import { Tag } from '@/ui/Tag';
 
 import { HighlightedName } from '../exercises/HighlightedName';
-import { TAG_GAP, tagFitsBeside } from '@/ui/tagPlacement';
+import { TAG_GAP, isCut, tagFitsBeside } from '@/ui/tagPlacement';
 
 type Props = { item: AnalysisExerciseItem; query: string; onPress: () => void };
 
@@ -49,6 +50,11 @@ function MeasuredRow({ item, query, onPress }: Props) {
   const [rowWidth, setRowWidth] = useState<number>();
   const [tagWidth, setTagWidth] = useState<number>();
   const [nameLineWidths, setNameLineWidths] = useState<readonly number[]>();
+  const showWhole = useFullText();
+  // Held, a name cut at its two lines is shown whole (mockup 223).
+  const openWhole = isCut(nameLineWidths?.length, 2)
+    ? () => showWhole({ kind: 'exercise', name: item.name, group: item.groupName })
+    : undefined;
 
   const beside =
     rowWidth === undefined || tagWidth === undefined || nameLineWidths === undefined
@@ -76,6 +82,7 @@ function MeasuredRow({ item, query, onPress }: Props) {
       testID={`analysis-exercise-row-${item.id}`}
       accessibilityRole="button"
       onPress={onPress}
+      onLongPress={openWhole}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View testID={`analysis-exercise-text-${item.id}`} onLayout={measureRow} style={styles.text}>

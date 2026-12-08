@@ -7,6 +7,8 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ReadWhole } from '@/ui/fullText/ReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 import { RoutineTitle } from '@/ui/RoutineTitle';
 
@@ -25,20 +27,26 @@ type Props = {
 export function StartRow({ option, nextDate, onStart }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // Cut, the name is shown whole on a long press of the card, or a tap on it when the card starts
+  // nothing (mockup 223).
+  const whole = useCutFullText({ kind: 'routine', parts: option.titleParts });
   const body = (
     <>
       <View style={styles.tile}>
         <Icon name="routines" size={18} color={colors.accent} />
       </View>
       <View style={styles.text}>
-        <RoutineTitle
-          testID={`start-title-${option.routineId}`}
-          parts={option.titleParts}
-          variant="heading"
-          numberOfLines={1}
-          tagWraps
-          textStyle={styles.title}
-        />
+        <ReadWhole open={onStart ? undefined : whole.open}>
+          <RoutineTitle
+            testID={`start-title-${option.routineId}`}
+            parts={option.titleParts}
+            variant="heading"
+            numberOfLines={1}
+            tagWraps
+            textStyle={styles.title}
+            onCutChange={whole.onCutChange}
+          />
+        </ReadWhole>
         <View style={styles.estimate}>
           {nextDate ? (
             <View testID="next-day" style={styles.info}>
@@ -74,6 +82,7 @@ export function StartRow({ option, nextDate, onStart }: Props) {
       accessibilityRole="button"
       accessibilityLabel={`Começar ${option.title}`}
       onPress={onStart}
+      onLongPress={whole.open}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       {body}

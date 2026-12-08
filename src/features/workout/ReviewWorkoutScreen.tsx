@@ -20,6 +20,7 @@ import { PlacePicker } from '@/features/places/PlacePicker';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { TapText } from '@/ui/fullText/TapToReadWhole';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
@@ -211,9 +212,18 @@ export default function ReviewWorkoutScreen() {
             <View style={styles.panel}>
               <View style={styles.heading}>
                 <View style={styles.name}>
-                  <AppText variant="title" numberOfLines={3} style={styles.routineName}>
+                  <TapText
+                    testID="review-routine-name"
+                    fullText={{
+                      kind: 'routine',
+                      parts: { name: review.routineName, variation: null },
+                    }}
+                    variant="title"
+                    numberOfLines={3}
+                    style={styles.routineName}
+                  >
                     {review.routineName}
-                  </AppText>
+                  </TapText>
                 </View>
                 <Pressable
                   accessibilityRole="button"

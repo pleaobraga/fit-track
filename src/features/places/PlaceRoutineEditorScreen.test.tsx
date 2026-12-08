@@ -12,6 +12,7 @@ import { exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures
 
 import { PlaceRoutineEditorProvider } from './PlaceRoutineEditorContext';
 import PlaceRoutineEditorScreen from './PlaceRoutineEditorScreen';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -164,5 +165,23 @@ describe('PlaceRoutineEditorScreen', () => {
       { db },
     );
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the whole routine name on a tap of the cut bar title (mockup 223)', async () => {
+    await setup();
+    await measureLines('place-routine-editor-title-measure', 2);
+    await fireEvent.press(
+      within(screen.getByTestId('place-routine-editor-title')).getByText('Ficha A'),
+    );
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of the bar title when it is whole (mockup 223)', async () => {
+    await setup();
+    await measureLines('place-routine-editor-title-measure', 1);
+    await fireEvent.press(
+      within(screen.getByTestId('place-routine-editor-title')).getByText('Ficha A'),
+    );
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

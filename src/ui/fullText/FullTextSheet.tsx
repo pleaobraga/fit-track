@@ -16,6 +16,7 @@ const KIND_LABEL: Record<FullText['kind'], string> = {
   exercise: 'EXERCÍCIO',
   routine: 'FICHA',
   place: 'LOCAL',
+  group: 'GRUPO MUSCULAR',
   setting: 'AJUSTE DO APARELHO',
 };
 

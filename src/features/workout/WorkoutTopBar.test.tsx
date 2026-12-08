@@ -14,6 +14,7 @@ import { colors } from '@/theme/tokens';
 import { PausedDim, ResumeWorkoutFoot, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 import { ACTION_CHANGE_GUARD_MS, footClock } from './useFootGuard';
 import { useReloadOnWorkoutsChanged, useWorkout } from './useWorkout';
+import { measureLines } from '@/testing/cutText';
 
 const mockDismissAll = jest.fn();
 const mockPush = jest.fn();
@@ -320,5 +321,23 @@ describe('WorkoutTopBar', () => {
       await fireEvent.press(button);
       expect(onPress).not.toHaveBeenCalled();
     });
+  });
+
+  it('opens the whole routine name on a tap of the cut title (mockup 223)', async () => {
+    await renderBar();
+    // The name is in the bar while the workout is paused.
+    await press('Pausar treino');
+    await measureLines('workout-top-title-measure', 2);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of a whole title (mockup 223)', async () => {
+    await renderBar();
+    // The name is in the bar while the workout is paused.
+    await press('Pausar treino');
+    await measureLines('workout-top-title-measure', 1);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

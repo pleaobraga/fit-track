@@ -668,6 +668,21 @@ describe('ExerciseFormScreen: machine settings by place (mockup 204 · 1 and 2)'
     expect(screen.queryByText('Bluefit Savassi')).not.toBeOnTheScreen();
   });
 
+  it('shows each row with how many settings it has, not the values (mockup 211)', async () => {
+    const { db, row, smartFit } = seed();
+    saveMachineSettings(db, { exerciseId: row.id, placeId: null, settings: [seat] });
+    saveMachineSettings(db, {
+      exerciseId: row.id,
+      placeId: smartFit,
+      settings: [seat, back, grip],
+    });
+    await renderRow(db);
+
+    expect(screen.getByText('1 ajuste')).toBeOnTheScreen();
+    expect(screen.getByText('3 ajustes')).toBeOnTheScreen();
+    expect(screen.queryByText(/Altura do banco/)).not.toBeOnTheScreen();
+  });
+
   it('shows "nenhum ajuste anotado" under "Padrão" for an exercise with none', async () => {
     const { db } = seed();
     await renderRow(db);

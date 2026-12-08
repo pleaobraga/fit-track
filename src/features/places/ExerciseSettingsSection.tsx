@@ -9,7 +9,7 @@ import { Icon } from '@/ui/Icon';
 
 import { MachineSettingsSheet } from './MachineSettingsSheet';
 import { PlaceTile } from './PlacesScreen';
-import { SettingsValues } from './SettingsBox';
+import { SettingsCount } from './SettingsBox';
 import { useExerciseSettings } from './useExerciseSettings';
 import { useMachineSettings } from './useMachineSettings';
 
@@ -63,7 +63,7 @@ function SettingsRow({ name, settings, leftEmpty, isDefault, divided, onPress }:
             </View>
           ) : null}
         </View>
-        <SettingsValues settings={settings} leftEmpty={leftEmpty} />
+        <SettingsCount settings={settings} leftEmpty={leftEmpty} />
       </View>
       <Icon name="chevron-right" size={18} color={colors.textMuted} />
     </Pressable>

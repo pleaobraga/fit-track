@@ -1,4 +1,4 @@
-import { Fragment, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { MachineSetting, ShownSettings } from '@/domain/machineSettings';
@@ -10,38 +10,36 @@ import { Icon } from '@/ui/Icon';
 const NONE_HERE = 'nenhum ajuste neste local';
 const NONE = 'nenhum ajuste anotado';
 
+/** "8 ajustes", "1 ajuste"; with none, "nenhum ajuste neste local" for a place left empty, else "nenhum ajuste anotado" (mockup 211). */
+export function settingsCountLabel(count: number, leftEmpty: boolean): string {
+  if (count === 0) return leftEmpty ? NONE_HERE : NONE;
+  return count === 1 ? '1 ajuste' : `${count} ajustes`;
+}
+
 /**
- * "Altura do banco 4 · Encosto 2 · Pegada neutra", each value in the text colour. With none: "nenhum ajuste
- * neste local" for a place left empty on purpose, else "nenhum ajuste anotado".
+ * How many settings there are, never their values (mockup 211: "não precisa mostrar os ajustes na tela"); the
+ * values are read in the settings sheet. `strong` writes a count in the text colour, semibold.
  */
-export function SettingsValues({
+export function SettingsCount({
   settings,
   leftEmpty = false,
+  strong = false,
 }: {
   settings: readonly MachineSetting[];
   /** The list is a place's, left empty on purpose (part 4). Absent: false. */
   leftEmpty?: boolean;
+  strong?: boolean;
 }): ReactElement {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  if (settings.length === 0) {
-    return (
-      <AppText variant="caption" color={colors.textMuted} style={styles.values}>
-        {leftEmpty ? NONE_HERE : NONE}
-      </AppText>
-    );
-  }
+  const some = settings.length > 0;
   return (
-    <AppText variant="caption" color={colors.textMuted} style={styles.values}>
-      {settings.map((setting, index) => (
-        <Fragment key={index}>
-          {index > 0 ? ' · ' : ''}
-          {`${setting.name} `}
-          <AppText variant="caption" color={colors.text} style={styles.value}>
-            {setting.value}
-          </AppText>
-        </Fragment>
-      ))}
+    <AppText
+      variant={strong ? 'body' : 'caption'}
+      color={strong && some ? colors.text : colors.textMuted}
+      style={strong ? some && styles.strong : styles.values}
+    >
+      {settingsCountLabel(settings.length, leftEmpty)}
     </AppText>
   );
 }
@@ -63,7 +61,7 @@ type Props = {
 
 /**
  * The machine settings on a routine's exercise screen (mockup 203): the section label with its tag, and a
- * recessed box with the settings icon, what the sheet shows and the pencil, pressed as a whole. What to
+ * recessed box with the settings icon, how many settings there are (mockup 211) and the pencil, pressed as a whole. What to
  * show is shownSettings's (part 4): the box only draws it.
  */
 export function SettingsBox({ shown, atPlace, onPress }: Props): ReactElement {
@@ -92,7 +90,7 @@ export function SettingsBox({ shown, atPlace, onPress }: Props): ReactElement {
       >
         <Icon name="adjust" size={16} color={colors.textMuted} />
         <View style={styles.text}>
-          <SettingsValues settings={shown.settings} leftEmpty={shown.leftEmpty} />
+          <SettingsCount settings={shown.settings} leftEmpty={shown.leftEmpty} strong />
         </View>
         <Icon name="edit" size={16} color={colors.textSecondary} />
       </Pressable>
@@ -103,7 +101,7 @@ export function SettingsBox({ shown, atPlace, onPress }: Props): ReactElement {
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     values: { fontSize: 13, lineHeight: 18 },
-    value: { fontSize: 13, lineHeight: 18, fontFamily: fontFamilies.semiBold },
+    strong: { fontFamily: fontFamilies.semiBold },
     head: {
       flexDirection: 'row',
       alignItems: 'center',

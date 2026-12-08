@@ -31,6 +31,8 @@ type Props = {
   /** Says whether it was saved: the sheet goes back to reading only then. */
   onSave: (settings: MachineSetting[]) => boolean;
   onClose: () => void;
+  /** Opens on the fields even with settings to show (the box of the routine's exercise screen); "Cancelar" and a save close it. Default false. */
+  opensOnFields?: boolean;
 };
 
 /** `saved` is reading, right after a save that went through. */
@@ -127,15 +129,27 @@ function EditRow({ draft, onName, onValue, onRemove }: RowProps) {
   );
 }
 
-type BodyProps = Pick<Props, 'exerciseName' | 'placeName' | 'shown' | 'onSave' | 'onClose'>;
+type BodyProps = Pick<
+  Props,
+  'exerciseName' | 'placeName' | 'shown' | 'onSave' | 'onClose' | 'opensOnFields'
+>;
 
 /** Mounted each time the sheet opens: it starts from the list shown then. */
-function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProps) {
+function SheetBody({
+  exerciseName,
+  placeName,
+  shown,
+  onSave,
+  onClose,
+  opensOnFields = false,
+}: BodyProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   // Whether "Cancelar" leaves the sheet: only while it is still on the fields it opened on. A save that
   // went through ends that.
-  const [startedOnFields, setStartedOnFields] = useState(() => !hasSomethingToRead(shown));
+  const [startedOnFields, setStartedOnFields] = useState(
+    () => opensOnFields || !hasSomethingToRead(shown),
+  );
   const [mode, setMode] = useState<Mode>(startedOnFields ? 'edit' : 'read');
   const [drafts, setDrafts] = useState<SettingDraft[]>(() => draftsFor(shown));
   // What the last save that went through wrote, until the next edit.
@@ -172,6 +186,11 @@ function SheetBody({ exerciseName, placeName, shown, onSave, onClose }: BodyProp
     if (guarded()) return;
     const settings = draftsToSettings(drafts);
     if (!onSave(settings)) return;
+    // Opened on the fields from a box that already shows the list: a save is the end of it.
+    if (opensOnFields) {
+      onClose();
+      return;
+    }
     closeAsked.current = false;
     setSavedList(settings);
     setStartedOnFields(false);

@@ -21,10 +21,25 @@ type Props = {
    * choice or a save, so it does not mean "cancelled".
    */
   onClose: () => void;
+  /** Default 'Local do treino'. */
+  title?: string;
+  /** Default 'Vem marcado o último local em que você treinou.'; null: none. */
+  subtitle?: string | null;
+  /** Default true. False: no "Sem local" (a routine seen at a place), and `onChoose` never gives null. */
+  withoutPlace?: boolean;
 };
 
 /** The sheet of the place of a workout: the places, "Sem local" and "Novo local" (mockups 39 and 40). */
-export function PlacePicker({ visible, value, screen, onChoose, onClose }: Props): ReactElement {
+export function PlacePicker({
+  visible,
+  value,
+  screen,
+  onChoose,
+  onClose,
+  title = 'Local do treino',
+  subtitle = 'Vem marcado o último local em que você treinou.',
+  withoutPlace = true,
+}: Props): ReactElement {
   const [creating, setCreating] = useState(false);
   const { places, create } = usePlaces(screen, visible);
 
@@ -44,7 +59,7 @@ export function PlacePicker({ visible, value, screen, onChoose, onClose }: Props
           ? undefined
           : `último treino: ${formatIsoDayMonth(place.lastWorkoutDate)}`,
     })),
-    { value: NO_PLACE_KEY, label: NO_PLACE_LABEL },
+    ...(withoutPlace ? [{ value: NO_PLACE_KEY, label: NO_PLACE_LABEL }] : []),
   ];
 
   const choose = (key: string) => {
@@ -70,8 +85,8 @@ export function PlacePicker({ visible, value, screen, onChoose, onClose }: Props
     <>
       <OptionSheet
         visible={visible && !creating}
-        title="Local do treino"
-        subtitle="Vem marcado o último local em que você treinou."
+        title={title}
+        subtitle={subtitle ?? undefined}
         options={options}
         value={placeKey(value)}
         action={{ label: 'Novo local', icon: 'plus', onPress: () => setCreating(true) }}

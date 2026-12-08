@@ -115,4 +115,41 @@ describe('NewPlaceSheet', () => {
     expect(screen.getByLabelText('Nome do local').props.value).toBe('');
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
   });
+
+  it('opens with the title, the message and the name given', async () => {
+    const props = { takenNames: [], onSave: jest.fn(), onClose: jest.fn() };
+    const view = await render(
+      <NewPlaceSheet
+        {...props}
+        visible
+        title="Local"
+        message={null}
+        initialName="Smart Fit Centro"
+      />,
+    );
+    expect(screen.getByText('Local')).toBeOnTheScreen();
+    expect(screen.queryByText('Novo local')).not.toBeOnTheScreen();
+    expect(
+      screen.queryByText('Só o nome. As fichas, as cargas e os ajustes começam pelo padrão.'),
+    ).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome do local').props.value).toBe('Smart Fit Centro');
+    await fireEvent.changeText(screen.getByLabelText('Nome do local'), 'Outro');
+    await view.rerender(
+      <NewPlaceSheet {...props} visible={false} title="Local" initialName="Smart Fit Centro" />,
+    );
+    await view.rerender(
+      <NewPlaceSheet {...props} visible title="Local" initialName="Smart Fit Centro" />,
+    );
+    expect(screen.getByLabelText('Nome do local').props.value).toBe('Smart Fit Centro');
+  });
+
+  it('draws "Apagar local" only with onDelete, and reports its press', async () => {
+    const onDelete = jest.fn();
+    const { props } = await renderSheet();
+    expect(screen.queryByRole('button', { name: 'Apagar local' })).not.toBeOnTheScreen();
+    await screen.rerender(<NewPlaceSheet {...props} onDelete={onDelete} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Apagar local' }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
 });

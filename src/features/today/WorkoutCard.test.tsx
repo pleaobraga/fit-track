@@ -1,7 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 
-import { measureLines } from '@/testing/cutText';
+import { measureLines, textLayout } from '@/testing/cutText';
+import { layoutEvent } from '@/testing/scrollViewProbe';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 
 import { WorkoutCard } from './WorkoutCard';
@@ -20,19 +21,67 @@ describe('WorkoutCard (mockup 219 · option 1)', () => {
     expect(screen.getByText(LONG)).toHaveProp('numberOfLines', 3);
   });
 
-  it('draws "Feito" above the name too', async () => {
-    await renderWithProviders(
-      <WorkoutCard title={title} detail="48 min" groups={[]} onPress={jest.fn()} />,
-    );
-    expect(within(screen.getByTestId('workout-status-row')).getByText('Feito')).toBeOnTheScreen();
-  });
+  describe('"Feito" and "Não concluído" (A3, 08/12/2026: "ao lado se couber")', () => {
+    const HIDDEN = { includeHiddenElements: true };
+    /** The card's title row: its width, the lines of the name with the whole row, the tag width. */
+    async function measure(name: number[], tag = 60) {
+      await fireEvent(screen.getByTestId('workout-title'), 'layout', layoutEvent(0, 300));
+      await fireEvent(
+        screen.getByTestId('workout-title-measure', HIDDEN),
+        'textLayout',
+        textLayout(...name),
+      );
+      await fireEvent(
+        screen.getByTestId('workout-title-measure-tag', HIDDEN),
+        'layout',
+        layoutEvent(0, tag),
+      );
+    }
 
-  it('draws "Não concluído" above the name too', async () => {
-    await renderWithProviders(
-      <WorkoutCard title={title} detail="20 min" groups={[]} notConcluded onPress={jest.fn()} />,
-    );
-    const row = screen.getByTestId('workout-status-row');
-    expect(within(row).getByTestId('workout-status-not-done')).toBeOnTheScreen();
+    it('draws "Feito" beside a name that fits beside it', async () => {
+      await renderWithProviders(
+        <WorkoutCard
+          title={{ name: 'Peito', variation: null }}
+          detail="48 min"
+          groups={[]}
+          onPress={jest.fn()}
+        />,
+      );
+      await measure([90]);
+      expect(
+        within(screen.getByTestId('workout-title-tag-beside')).getByText('Feito'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId('workout-status-row')).toBeNull();
+    });
+
+    it('draws "Feito" above a name that does not fit beside it', async () => {
+      await renderWithProviders(
+        <WorkoutCard title={title} detail="48 min" groups={[]} onPress={jest.fn()} />,
+      );
+      await measure([290, 290, 100]);
+      expect(
+        within(screen.getByTestId('workout-title-tag-above')).getByText('Feito'),
+      ).toBeOnTheScreen();
+      expect(screen.getByText(LONG)).toHaveProp('numberOfLines', 3);
+    });
+
+    it('draws "Não concluído" beside a name that fits beside it', async () => {
+      await renderWithProviders(
+        <WorkoutCard
+          title={{ name: 'Peito', variation: null }}
+          detail="20 min"
+          groups={[]}
+          notConcluded
+          onPress={jest.fn()}
+        />,
+      );
+      await measure([90], 120);
+      expect(
+        within(screen.getByTestId('workout-title-tag-beside')).getByTestId(
+          'workout-status-not-done',
+        ),
+      ).toBeOnTheScreen();
+    });
   });
 
   it('has no status row without a status', async () => {
@@ -42,8 +91,9 @@ describe('WorkoutCard (mockup 219 · option 1)', () => {
   });
 
   describe('the whole name of a cut name (mockup 223)', () => {
-    const show = (ui: ReactElement, lines: number) =>
-      renderWithProviders(ui).then(() => measureLines('workout-name-measure', lines));
+    // The live card measures its name alone; a done card measures it with its status tag.
+    const show = (ui: ReactElement, lines: number, measure = 'workout-title-measure') =>
+      renderWithProviders(ui).then(() => measureLines(measure, lines));
 
     it('opens on a long press of a card that opens the workout', async () => {
       const onPress = jest.fn();
@@ -68,7 +118,11 @@ describe('WorkoutCard (mockup 219 · option 1)', () => {
     });
 
     it('opens on a tap of the name of the live card, which opens nothing else', async () => {
-      await show(<WorkoutCard title={title} detail="26 min" setsProgress="3/12" groups={[]} />, 4);
+      await show(
+        <WorkoutCard title={title} detail="26 min" setsProgress="3/12" groups={[]} />,
+        4,
+        'workout-name-measure',
+      );
       await fireEvent.press(screen.getByText(LONG));
       expect(screen.getByText('FICHA')).toBeOnTheScreen();
     });

@@ -9,6 +9,7 @@ import { CutText } from '@/ui/CutText';
 import { ReadWhole } from '@/ui/fullText/ReadWhole';
 import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
+import { NameWithTag } from '@/ui/NameWithTag';
 
 import { PlaceLine } from '../places/PlaceLine';
 import { RoutineGroups } from '../routines/RoutineGroups';
@@ -36,7 +37,8 @@ type Props = {
 
 /**
  * A workout of the Treinos screen, in progress (with its button) or done today (to open).
- * Mockup 138, option 1: a rail in the status colour, the status tag above the name (mockup 219),
+ * Mockup 138, option 1: a rail in the status colour, "Em andamento" above the name (mockup 219),
+ * "Feito" and "Não concluído" beside it when it fits there (08/12/2026),
  * the variation as a subtitle and the place at the foot. A workout ended without being concluded
  * has the "Não concluído" tag of the closed workout in the same place, and no rail (mockup 177).
  */
@@ -61,53 +63,86 @@ export function WorkoutCard({
   const status = setsProgress ? 'live' : notConcluded ? 'notDone' : onPress ? 'done' : null;
   const body = (
     <View style={styles.body}>
-      {/* The status goes above the name, which takes the whole width in up to three lines
-          (mockup 219 · option 1). */}
-      {status !== null ? (
-        <View testID="workout-status-row" style={styles.statusRow}>
-          {status === 'live' ? (
+      {status === 'live' ? (
+        // "Em andamento" goes above the name, which takes the whole width in up to three lines
+        // (mockup 219 · option 1).
+        <>
+          <View testID="workout-status-row" style={styles.statusRow}>
             <View style={[styles.statusTag, styles.liveTag]}>
               <Icon name="play" size={11} color={colors.live} />
               <AppText variant="caption" color={colors.live} style={styles.statusText}>
                 Em andamento
               </AppText>
             </View>
-          ) : null}
-          {status === 'done' ? (
-            <View style={[styles.statusTag, styles.doneTag]}>
-              <Icon name="check" size={12} color={colors.up} />
-              <AppText variant="caption" color={colors.up} style={styles.statusText}>
-                Feito
+          </View>
+          <ReadWhole open={onPress ? undefined : whole.open}>
+            <CutText
+              testID="workout-name"
+              variant="title"
+              numberOfLines={3}
+              style={styles.name}
+              onCutChange={whole.onCutChange}
+            >
+              {name}
+            </CutText>
+          </ReadWhole>
+        </>
+      ) : status !== null ? (
+        // "Feito" and "Não concluído" sit beside the name when it fits there, above it otherwise
+        // (user, 08/12/2026: "ao lado se couber").
+        <ReadWhole open={onPress ? undefined : whole.open}>
+          <NameWithTag
+            testID="workout-title"
+            tag={status === 'done' ? 'Feito' : 'Não concluído'}
+            tagNode={
+              status === 'done' ? (
+                <View style={[styles.statusTag, styles.doneTag]}>
+                  <Icon name="check" size={12} color={colors.up} />
+                  <AppText variant="caption" color={colors.up} style={styles.statusText}>
+                    Feito
+                  </AppText>
+                </View>
+              ) : (
+                // The badge of the closed workout, in the place of the other tags (mockup 177).
+                <View
+                  testID="workout-status-not-done"
+                  style={[styles.statusTag, styles.notDoneTag]}
+                >
+                  <Icon
+                    name="alert"
+                    size={12}
+                    color={colors.accent}
+                    testID="workout-status-icon-alert"
+                  />
+                  <AppText variant="caption" color={colors.accent} style={styles.statusText}>
+                    Não concluído
+                  </AppText>
+                </View>
+              )
+            }
+            apart="above"
+            nameLines={3}
+            onCutChange={whole.onCutChange}
+            renderName={(slot) => (
+              <AppText variant="title" style={styles.name} {...slot}>
+                {name}
               </AppText>
-            </View>
-          ) : null}
-          {status === 'notDone' ? (
-            // The badge of the closed workout, in the place of the other tags (mockup 177, option 1).
-            <View testID="workout-status-not-done" style={[styles.statusTag, styles.notDoneTag]}>
-              <Icon
-                name="alert"
-                size={12}
-                color={colors.accent}
-                testID="workout-status-icon-alert"
-              />
-              <AppText variant="caption" color={colors.accent} style={styles.statusText}>
-                Não concluído
-              </AppText>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-      <ReadWhole open={onPress ? undefined : whole.open}>
-        <CutText
-          testID="workout-name"
-          variant="title"
-          numberOfLines={3}
-          style={styles.name}
-          onCutChange={whole.onCutChange}
-        >
-          {name}
-        </CutText>
-      </ReadWhole>
+            )}
+          />
+        </ReadWhole>
+      ) : (
+        <ReadWhole open={onPress ? undefined : whole.open}>
+          <CutText
+            testID="workout-name"
+            variant="title"
+            numberOfLines={3}
+            style={styles.name}
+            onCutChange={whole.onCutChange}
+          >
+            {name}
+          </CutText>
+        </ReadWhole>
+      )}
       {variation ? (
         <AppText variant="label" color={colors.accent} style={styles.variation}>
           {variation}

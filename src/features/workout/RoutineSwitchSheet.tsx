@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { todayIsoDate } from '@/domain/dates';
@@ -67,41 +67,48 @@ export function RoutineSwitchSheet({
         <AppText variant="heading" style={styles.title}>
           Qual ficha você vai fazer?
         </AppText>
-        <View accessibilityRole="radiogroup">
-          {/* By the next planned day, like "Outras fichas" (point 5). */}
-          {byNextDate(options, nextDates).map((option) => {
-            const selected = option.routineId === currentRoutineId;
-            const detail = optionDetail(nextDates[option.routineId]);
-            return (
-              <Pressable
-                key={option.routineId}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                onPress={() => onSelect(option.routineId)}
-                style={({ pressed }) => [styles.option, pressed && styles.pressed]}
-              >
-                <View testID={`switch-tile-${option.routineId}`} style={styles.tile}>
-                  <Icon name="routines" size={18} color={colors.accent} />
-                </View>
-                <View style={styles.text}>
-                  <RoutineTitle
-                    testID={`switch-title-${option.routineId}`}
-                    parts={option.titleParts}
-                    variant="heading"
-                    numberOfLines={1}
-                    tagWraps
-                  />
-                  {detail ? (
-                    <AppText variant="caption" color={colors.textMuted}>
-                      {detail}
-                    </AppText>
-                  ) : null}
-                </View>
-                {selected ? <Icon name="check" size={20} color={colors.accent} /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
+        {/* The list scrolls inside the sheet; the title and "Cancelar" stay (mockup 218). */}
+        <ScrollView
+          testID="switch-sheet-scroll"
+          style={styles.list}
+          showsVerticalScrollIndicator={false}
+        >
+          <View accessibilityRole="radiogroup">
+            {/* By the next planned day, like "Outras fichas" (point 5). */}
+            {byNextDate(options, nextDates).map((option) => {
+              const selected = option.routineId === currentRoutineId;
+              const detail = optionDetail(nextDates[option.routineId]);
+              return (
+                <Pressable
+                  key={option.routineId}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  onPress={() => onSelect(option.routineId)}
+                  style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+                >
+                  <View testID={`switch-tile-${option.routineId}`} style={styles.tile}>
+                    <Icon name="routines" size={18} color={colors.accent} />
+                  </View>
+                  <View style={styles.text}>
+                    <RoutineTitle
+                      testID={`switch-title-${option.routineId}`}
+                      parts={option.titleParts}
+                      variant="heading"
+                      numberOfLines={2}
+                      tagWraps
+                    />
+                    {detail ? (
+                      <AppText variant="caption" color={colors.textMuted}>
+                        {detail}
+                      </AppText>
+                    ) : null}
+                  </View>
+                  {selected ? <Icon name="check" size={20} color={colors.accent} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
         <View style={styles.cancel}>
           <Button label="Cancelar" variant="tonal" onPress={onClose} />
         </View>
@@ -126,6 +133,7 @@ const createStyles = (colors: ColorPalette) =>
       borderTopRightRadius: radius.sheet,
       backgroundColor: colors.surface1,
     },
+    list: { flexShrink: 1 },
     // The title of the other sheets (mockup 176).
     title: { marginBottom: spacing.sm },
     option: {

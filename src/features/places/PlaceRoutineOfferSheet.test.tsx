@@ -93,4 +93,29 @@ describe('PlaceRoutineOfferSheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
     expect(handlers.onSave).toHaveBeenCalledTimes(1);
   });
+
+  it('scrolls the changes inside the sheet and keeps the title and the buttons out of it (mockup 218)', async () => {
+    const many: PlaceRoutineOffer = {
+      placeName: 'Academia Centro',
+      changes: {
+        swapped: [],
+        removed: ['A', 'B', 'C', 'D'],
+        added: ['E', 'F', 'G', 'H', 'I'],
+        reordered: false,
+        setsChanged: 0,
+      },
+    };
+    await show(many);
+    const scroll = screen.getByTestId('offer-sheet-scroll');
+    expect(scroll).toHaveProp('showsVerticalScrollIndicator', false);
+    expect(within(scroll).getAllByTestId(/^offer-row-/)).toHaveLength(9);
+    expect(within(scroll).queryByRole('button', { name: 'Salvar' })).toBeNull();
+    expect(within(scroll).queryByRole('button', { name: 'Agora não' })).toBeNull();
+    expect(within(scroll).queryByText('Salvar esta ficha para este local?')).toBeNull();
+  });
+
+  it('keeps the sheet to 80% of the screen (mockup 218)', async () => {
+    await show(everything);
+    expect(screen.getByTestId('offer-sheet')).toHaveStyle({ maxHeight: '80%' });
+  });
 });

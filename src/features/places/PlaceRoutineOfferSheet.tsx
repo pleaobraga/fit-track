@@ -1,5 +1,5 @@
 import { useContext, type ReactElement } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import type { PlaceRoutineOffer } from '@/db/repositories/placeRoutines';
@@ -110,18 +110,28 @@ export function PlaceRoutineOfferSheet({ visible, offer, onSave, onClose }: Prop
         onPress={onClose}
         style={styles.backdrop}
       />
-      <View style={[styles.sheet, { paddingBottom: spacing.xl + bottomInset }]}>
+      <View
+        testID="offer-sheet"
+        style={[styles.sheet, { paddingBottom: spacing.xl + bottomInset }]}
+      >
         <AppText variant="heading" style={styles.title}>
           Salvar esta ficha para este local?
         </AppText>
         <AppText variant="body" color={colors.textSecondary} style={styles.sentence}>
           {`${changesSentence(offer.changes)} Salvando, esta ficha passa a ser assim em ${offer.placeName}. A ficha padrão e os outros locais não mudam.`}
         </AppText>
-        <View style={styles.rows}>
-          {rows.map((row, index) => (
-            <OfferRow key={`${row.kind}-${index}`} row={row} />
-          ))}
-        </View>
+        {/* The changes scroll inside the sheet; title, text and buttons stay (mockup 218). */}
+        <ScrollView
+          testID="offer-sheet-scroll"
+          style={styles.list}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.rows}>
+            {rows.map((row, index) => (
+              <OfferRow key={`${row.kind}-${index}`} row={row} />
+            ))}
+          </View>
+        </ScrollView>
         <View style={styles.buttons}>
           <View style={styles.button}>
             <Button label="Agora não" variant="tonal" onPress={onClose} />
@@ -144,6 +154,7 @@ const createStyles = (colors: ColorPalette) =>
       left: 0,
       right: 0,
       bottom: 0,
+      maxHeight: '80%',
       paddingHorizontal: spacing.xl,
       paddingTop: spacing.xl,
       borderTopLeftRadius: radius.sheet,
@@ -151,6 +162,7 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface1,
     },
     title: { marginBottom: spacing.sm },
+    list: { flexShrink: 1 },
     sentence: { lineHeight: 21 },
     rows: { marginTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.line1 },
     row: {

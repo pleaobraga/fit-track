@@ -1,0 +1,251 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState, type ReactElement } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { useDb } from '@/db/DbProvider';
+import { resetPlaceVariation } from '@/db/repositories/placeRoutines';
+import { listChanges, placeNotice } from '@/domain/routines/placeRoutine';
+import { draftVariationLabels } from '@/domain/routines/recurrence';
+import type { RoutineExerciseDraft } from '@/domain/routines/types';
+import { useAttempt } from '@/errors/useAttempt';
+import { OutlinedAction } from '@/features/routines/OutlinedAction';
+import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
+import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
+import { AppText } from '@/ui/AppText';
+import { ChipStrip } from '@/ui/ChipStrip';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { Icon } from '@/ui/Icon';
+import { Screen } from '@/ui/Screen';
+import { Tag } from '@/ui/Tag';
+import { TopBar } from '@/ui/TopBar';
+import { useToast } from '@/ui/toast/useToast';
+
+import { MachineSettingsSheet } from './MachineSettingsSheet';
+import { PlaceField } from './PlaceField';
+import { PlacePicker } from './PlacePicker';
+import { usePlaceRoutine } from './usePlaceRoutine';
+import { useMachineSettings } from './useMachineSettings';
+
+const SCREEN = 'Ficha no local';
+
+/**
+ * "Ficha no local" (mockup 202): the routine as it is at a place, as a clean list (names and groups), the
+ * place field that changes the place without leaving, the variations, how the place's own list differs
+ * from the routine with "Voltar ao padrão", and "Mudar a ficha neste local".
+ */
+export default function PlaceRoutineScreen(): ReactElement {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const router = useRouter();
+  const db = useDb();
+  const toast = useToast();
+  const attempt = useAttempt(SCREEN);
+  const params = useLocalSearchParams<{ id: string; routineId: string }>();
+  const routineId = params.routineId;
+  const [placeId, setPlaceId] = useState(params.id);
+  const { routine, atPlace, placeName, nextIndex, reload } = usePlaceRoutine(
+    routineId,
+    placeId,
+    SCREEN,
+  );
+  const [chosenVariation, setChosenVariation] = useState<number | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [settingsOf, setSettingsOf] = useState<RoutineExerciseDraft | null>(null);
+  const settings = useMachineSettings(settingsOf?.exerciseId ?? null, placeId, SCREEN);
+
+  if (routine === null || atPlace === null) return <Screen>{null}</Screen>;
+
+  const count = routine.variations.length;
+  const variation = Math.min(chosenVariation ?? nextIndex, count - 1);
+  const labels = draftVariationLabels(routine);
+  const label = labels[variation] ?? '';
+  const exercises = atPlace.draft.variations[variation]?.exercises ?? [];
+  const own = atPlace.own[variation] === true;
+  const notice = own
+    ? placeNotice(listChanges(routine.variations[variation]?.exercises ?? [], exercises))
+    : null;
+  const shownPlace = placeName ?? '';
+
+  const reset = () => {
+    setAsking(false);
+    if (
+      attempt('voltar a ficha ao padrão', () =>
+        resetPlaceVariation(db, { routineId, placeId, variationIndex: variation }),
+      )
+    ) {
+      reload();
+      toast.show({ message: 'Ficha de volta ao padrão' });
+    }
+  };
+
+  return (
+    <Screen>
+      <TopBar title="Ficha no local" onBack={() => router.back()} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <View style={styles.card}>
+          <View style={styles.cardBody}>
+            <AppText variant="title" numberOfLines={2}>
+              {routine.name}
+            </AppText>
+            <PlaceField name={shownPlace} onPress={() => setPicking(true)} />
+            {count > 1 ? (
+              <ChipStrip
+                testID="place-routine-variations"
+                choices={labels.map((text, index) => ({ key: String(index), label: text }))}
+                value={String(variation)}
+                onChange={(key) => setChosenVariation(Number(key))}
+              />
+            ) : null}
+          </View>
+          {notice !== null ? (
+            <View style={styles.notice}>
+              <AppText variant="caption" color={colors.textSecondary} style={styles.noticeText}>
+                <AppText variant="caption" color={colors.accent} style={styles.noticeLead}>
+                  {`${notice.lead}${notice.rest.startsWith(' neste local:') ? ' neste local:' : ''}`}
+                </AppText>
+                {notice.rest.startsWith(' neste local:')
+                  ? notice.rest.slice(' neste local:'.length)
+                  : notice.rest}
+              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAsking(true)}
+                hitSlop={{ top: 2, bottom: 2 }}
+                style={({ pressed }) => [styles.reset, pressed && styles.resetPressed]}
+              >
+                <Icon name="undo" size={16} color={colors.accent} />
+                <AppText variant="label" color={colors.accent} style={styles.resetLabel}>
+                  Voltar ao padrão
+                </AppText>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+
+        <AppText variant="label" color={colors.textMuted} style={styles.section}>
+          {count > 1 ? `EXERCÍCIOS DA VARIAÇÃO ${label.toUpperCase()}` : 'EXERCÍCIOS'}
+        </AppText>
+        <View testID="place-routine-list" style={styles.list}>
+          {exercises.map((exercise, index) => (
+            <Pressable
+              key={`${exercise.exerciseId}-${index}`}
+              accessibilityRole="button"
+              accessibilityLabel={`${exercise.exerciseName}, ${exercise.groupName}`}
+              onPress={() => setSettingsOf(exercise)}
+              style={({ pressed }) => [
+                styles.row,
+                index > 0 && styles.divided,
+                pressed && styles.pressed,
+              ]}
+            >
+              <AppText variant="body" numberOfLines={2} style={styles.name}>
+                {exercise.exerciseName}
+              </AppText>
+              <Tag label={exercise.groupName} />
+              <Icon name="chevron-right" size={17} color={colors.textMuted} />
+            </Pressable>
+          ))}
+        </View>
+        <View style={styles.change}>
+          <OutlinedAction
+            label="Mudar a ficha neste local"
+            icon="edit"
+            borderColor={colors.line1}
+            onPress={() => router.push(`/place-routine/${placeId}/${routineId}/${variation}`)}
+          />
+        </View>
+      </ScrollView>
+
+      <PlacePicker
+        visible={picking}
+        value={placeId}
+        screen={SCREEN}
+        title="Local"
+        subtitle={null}
+        withoutPlace={false}
+        onChoose={(place) => {
+          if (place !== null) setPlaceId(place.id);
+        }}
+        onClose={() => setPicking(false)}
+      />
+      <MachineSettingsSheet
+        visible={settingsOf !== null}
+        exerciseName={settingsOf?.exerciseName ?? ''}
+        placeName={shownPlace}
+        shown={settings.shown}
+        onSave={settings.save}
+        onClose={() => setSettingsOf(null)}
+      />
+      <ConfirmDialog
+        visible={asking}
+        title="Voltar ao padrão?"
+        message={`As mudanças feitas nesta ficha só para ${shownPlace} serão perdidas.`}
+        confirmLabel="Voltar ao padrão"
+        cancelLabel="Cancelar"
+        danger
+        onConfirm={reset}
+        onCancel={() => setAsking(false)}
+      />
+    </Screen>
+  );
+}
+
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    content: { paddingTop: spacing.md, paddingBottom: spacing.xl },
+    card: {
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
+    },
+    cardBody: { padding: spacing.md, gap: spacing.md },
+    notice: {
+      paddingHorizontal: spacing.md,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.xs,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.line1,
+      backgroundColor: colors.surface0,
+    },
+    noticeText: { fontSize: 13, lineHeight: 19 },
+    noticeLead: { fontSize: 13, lineHeight: 19, fontFamily: fontFamilies.semiBold },
+    reset: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: spacing.sm,
+      minHeight: 44,
+      paddingRight: spacing.md,
+    },
+    resetPressed: { opacity: 0.7 },
+    resetLabel: { fontFamily: fontFamilies.semiBold },
+    section: {
+      marginTop: spacing.xl,
+      marginBottom: spacing.sm,
+      fontSize: 12,
+      lineHeight: 17,
+      letterSpacing: 0.6,
+    },
+    list: {
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: 56,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.md,
+    },
+    divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line1 },
+    pressed: { backgroundColor: colors.surface2 },
+    name: { flex: 1, fontFamily: fontFamilies.semiBold },
+    change: { marginTop: spacing.md },
+  });

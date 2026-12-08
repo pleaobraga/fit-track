@@ -170,8 +170,9 @@ const createStyles = (colors: ColorPalette) =>
     meta: { marginTop: 5 },
     metaText: { flexShrink: 1 },
     tag: { flexShrink: 0 },
-    // On the meta line the tag gives way and is cut at one line (mockup 217).
-    tagOnMeta: { flexShrink: 1 },
+    // On the meta line the meta text wraps first: a tag of up to half the line stays whole (mockup
+    // 163); a longer one stops at half and is cut at one line (mockup 217).
+    tagOnMeta: { flexShrink: 0, maxWidth: '50%' },
     // The name with the whole column, off the layout and out of sight, only to be measured.
     measure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
     measureTag: { alignSelf: 'flex-start', maxWidth: '100%' },

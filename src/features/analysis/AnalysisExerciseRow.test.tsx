@@ -238,10 +238,15 @@ describe('AnalysisExerciseRow', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('lets the tag on the meta line give way, cut at one line, so the meta text keeps its place (mockup 217)', async () => {
+  it('keeps a tag of up to half the line whole on the meta line and cuts a longer one there (mockups 163, 217)', async () => {
     await render(<AnalysisExerciseRow item={squat} query="" onPress={jest.fn()} />);
     await measure('squat', { row: 300, tag: 70, lines: [230] });
-    expect(screen.getByTestId('analysis-exercise-tag-squat')).toHaveStyle({ flexShrink: 1 });
+    // The meta text wraps before a short tag is cut ("Quadríceps" stays whole, as in 163);
+    // a tag wider than half the line stops there and is cut at one line.
+    expect(screen.getByTestId('analysis-exercise-tag-squat')).toHaveStyle({
+      flexShrink: 0,
+      maxWidth: '50%',
+    });
   });
 
   it('keeps the tag on the meta line when it is drawn narrower there', async () => {

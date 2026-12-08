@@ -1,11 +1,13 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { WorkoutAnalysis } from '@/db/repositories/analysisQueries';
 import { durationNote } from '@/domain/analysis/durationNote';
+import { workoutChanges } from '@/domain/analysis/workoutChanges';
 import { compareWork, formatWork, TIMED_SETS_NOTE } from '@/domain/analysis/work';
 import { formatDayTitle } from '@/domain/planning/calendar';
+import { placeKey } from '@/domain/places';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { workoutTitleParts } from '@/domain/workouts/titles';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -17,6 +19,7 @@ import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
 
 import { PlaceLine } from '../places/PlaceLine';
+import { ChangesSection } from './ChangesSection';
 import { FactTile } from './FactTile';
 import { useWorkoutAnalysis } from './useWorkoutAnalysis';
 import { WorkBarRow } from './WorkBarRow';
@@ -54,10 +57,20 @@ function WorkList({
   );
 }
 
-function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenSets: () => void }) {
+function Analysis({
+  analysis,
+  onOpenSets,
+  onNavigate,
+}: {
+  analysis: WorkoutAnalysis;
+  onOpenSets: () => void;
+  onNavigate: (path: string) => void;
+}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { workout, work, previousWork, firstWhere, byExercise, byGroup, hasTimedSets } = analysis;
+  const changes = analysis.previous === null ? null : workoutChanges(workout, analysis.previous);
+  const place = placeKey(workout.placeId);
   // Over the estimate is worse (red), under it better (green): mockup 196, option 1.
   const duration = durationNote(workout);
   const durationLead =
@@ -161,6 +174,22 @@ function Analysis({ analysis, onOpenSets }: { analysis: WorkoutAnalysis; onOpenS
         </Pressable>
       </View>
 
+      {/* What changed since the previous time comes first (mockup 195, option 2). */}
+      <ChangesSection
+        changes={changes}
+        routineName={workout.routineName}
+        onOpenExercise={(exerciseId) => onNavigate(`/analysis/exercise/${exerciseId}`)}
+        onOpenGroup={(groupName) => {
+          const groupId = analysis.groupIds[groupName];
+          if (groupId !== undefined) onNavigate(`/analysis/group/${groupId}?place=${place}`);
+        }}
+        onOpenRoutine={() =>
+          onNavigate(
+            `/analysis/routine/${workout.routineId}?variation=${workout.variationIndex}&place=${place}&from=${workout.id}`,
+          )
+        }
+      />
+
       <AppText variant="caption" color={colors.textMuted} style={styles.section}>
         Trabalho por exercício
       </AppText>
@@ -224,7 +253,11 @@ export default function WorkoutAnalysisScreen() {
   return (
     <Screen>
       <TopBar title="Análise do treino" onBack={() => router.back()} />
-      <Analysis analysis={read.analysis} onOpenSets={() => router.push(`/workout/${workout.id}`)} />
+      <Analysis
+        analysis={read.analysis}
+        onOpenSets={() => router.push(`/workout/${workout.id}`)}
+        onNavigate={(path) => router.push(path as Href)}
+      />
     </Screen>
   );
 }

@@ -125,6 +125,39 @@ describe('WorkoutAnalysisScreen', () => {
     expect(screen.queryByText(TIMED_LINE)).toBeNull();
   });
 
+  it('compares with the previous time first, each row opening its analysis (mockup 195)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    wholeA1(db, routineId, new Date(2026, 10, 19, 18, 20), [90, 45, 36, 18]);
+    const id = wholeA1(db, routineId, new Date(2026, 10, 26, 18, 20), [100, 50, 40, 20]);
+
+    await renderAnalysis(db, id);
+
+    const section = screen.getByText('COMPARADO COM 19/11');
+    const lists = screen.getByText('Trabalho por exercício');
+    // The new part comes before the lists of today, which keep no difference.
+    const order = screen
+      .getAllByText(/^(COMPARADO COM 19\/11|Trabalho por exercício)$/)
+      .map((node) => node.props.children);
+    expect(order).toEqual(['COMPARADO COM 19/11', 'Trabalho por exercício']);
+    expect(section).toBeOnTheScreen();
+    expect(lists).toBeOnTheScreen();
+
+    // Costas: (45 + 36) × 20 = 1.620 kg → (50 + 40) × 20 = 1.800 kg.
+    await fireEvent.press(screen.getByTestId('changes-group-Costas'));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^\/analysis\/group\/.+\?place=none$/),
+    );
+
+    await fireEvent.press(screen.getByLabelText(/^Remada curvada com barra, 100 kg a mais/));
+    expect(mockPush).toHaveBeenLastCalledWith(expect.stringMatching(/^\/analysis\/exercise\/.+/));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver a evolução da Ficha A' }));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      `/analysis/routine/${routineId}?variation=0&place=none&from=${id}`,
+    );
+  });
+
   it('draws the two facts one under the other, each with its note beside the figure (mockup 179, option 2)', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);

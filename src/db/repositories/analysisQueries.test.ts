@@ -14,9 +14,12 @@ import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtur
 
 import {
   getLastRepsSession,
+  getMuscleGroupName,
   getWorkoutAnalysis,
   listAnalysisExercises,
   listExerciseSessions,
+  listGroupWorkSets,
+  listRoutineWorkSets,
   listWorkSetsBetween,
 } from './analysisQueries';
 import { archiveExercise, saveExercise } from './exercises';
@@ -1113,5 +1116,118 @@ describe('listWorkSetsBetween', () => {
     expect(withOne).toBe(1);
     expect(statementsOf(db, read)).toBe(1);
     expect(read()).toHaveLength(3);
+  });
+});
+
+const doneWork = (loadGrams: number, reps: number) => ({ kind: 'work' as const, loadGrams, reps });
+
+/** The id of the seeded muscle group with this name. */
+function groupIdOf(db: Db, name: string): string {
+  const row = db
+    .select({ id: muscleGroups.id })
+    .from(muscleGroups)
+    .where(eq(muscleGroups.name, name))
+    .get();
+  if (!row) throw new Error(`no group ${name}`);
+  return row.id;
+}
+
+describe('the previous workout and the group ids of an analysis', () => {
+  it('gives the previous workout of the same variation at the same place, null the first time', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const done = [{ exercise: 'Remada curvada com barra', sets: [doneWork(50_000, 10)] }];
+    const first = finishTestWorkout(db, { routineId, start: at(18), done });
+    const second = finishTestWorkout(db, { routineId, start: at(24), done });
+
+    expect(getWorkoutAnalysis(db, first)?.previous).toBeNull();
+    const analysis = getWorkoutAnalysis(db, second);
+    expect(analysis?.previous?.id).toBe(first);
+    expect(analysis?.groupIds.Costas).toBe(groupIdOf(db, 'Costas'));
+  });
+});
+
+describe('listRoutineWorkSets', () => {
+  it('gives the ended workouts of the variation, oldest first, with their done work sets', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const place = createPlace(db, 'Academia Centro');
+    const older = finishTestWorkout(db, {
+      routineId,
+      start: at(18),
+      done: [
+        {
+          exercise: 'Remada curvada com barra',
+          sets: [{ kind: 'warmup', loadGrams: 20_000, reps: 12 }, doneWork(50_000, 10)],
+        },
+      ],
+    });
+    const newer = finishTestWorkout(db, {
+      routineId,
+      start: at(24),
+      done: [{ exercise: 'Rosca direta com barra', sets: [doneWork(25_000, 10)] }],
+    });
+    setWorkoutPlace(db, newer, place.id);
+    // Only a warm-up done: still a workout of the routine, a bar of zero.
+    const empty = finishTestWorkout(db, {
+      routineId,
+      start: at(26),
+      done: [
+        {
+          exercise: 'Remada curvada com barra',
+          sets: [{ kind: 'warmup', loadGrams: 20_000, reps: 12 }],
+        },
+      ],
+    });
+    finishTestWorkout(db, {
+      routineId,
+      variationIndex: 1,
+      start: at(25),
+      done: [{ exercise: 'Agachamento livre', sets: [doneWork(80_000, 10)] }],
+    });
+    startTestWorkout(db, { routineId, now: at(28).getTime() });
+
+    const list = listRoutineWorkSets(db, routineId, 0);
+
+    expect(list.map((item) => item.workoutId)).toEqual([older, newer, empty]);
+    expect(list[0]?.sets).toHaveLength(1);
+    expect(list[0]?.sets[0]).toMatchObject({
+      exerciseName: 'Remada curvada com barra',
+      groupName: 'Costas',
+      groupId: groupIdOf(db, 'Costas'),
+      kind: 'work',
+      loadGrams: 50_000,
+      reps: 10,
+    });
+    expect(list[1]).toMatchObject({ placeId: place.id, placeName: 'Academia Centro' });
+    expect(list[0]).toMatchObject({ placeId: null, placeName: null, routineName: 'Ficha A' });
+    expect(list[2]?.sets).toEqual([]);
+  });
+});
+
+describe('listGroupWorkSets', () => {
+  it('gives the workouts with a done work set of the group, with only its sets', () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const withBack = finishTestWorkout(db, {
+      routineId,
+      start: at(18),
+      done: [
+        { exercise: 'Remada curvada com barra', sets: [doneWork(50_000, 10)] },
+        { exercise: 'Rosca direta com barra', sets: [doneWork(25_000, 10)] },
+      ],
+    });
+    finishTestWorkout(db, {
+      routineId,
+      start: at(24),
+      done: [{ exercise: 'Rosca direta com barra', sets: [doneWork(25_000, 10)] }],
+    });
+
+    const list = listGroupWorkSets(db, groupIdOf(db, 'Costas'));
+
+    expect(list.map((item) => item.workoutId)).toEqual([withBack]);
+    expect(list[0]?.sets.map((set) => set.exerciseName)).toEqual(['Remada curvada com barra']);
+    expect(getMuscleGroupName(db, groupIdOf(db, 'Costas'))).toBe('Costas');
+    expect(getMuscleGroupName(db, 'missing')).toBeNull();
   });
 });

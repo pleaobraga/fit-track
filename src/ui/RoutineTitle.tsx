@@ -6,6 +6,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 
 import { AppText } from './AppText';
+import { cutMeasureStyle, useCutLines } from './CutText';
 
 type Props = {
   /** The routine name and its variation ("Ficha A" + "A1", "Ficha A" + "Inferiores", "Ficha C"). */
@@ -22,6 +23,8 @@ type Props = {
    */
   tagWraps?: boolean;
   testID?: string;
+  /** Told when the answer changes: the name takes more lines than `numberOfLines` (mockup 223). */
+  onCutChange?: (cut: boolean) => void;
   textStyle?: StyleProp<TextStyle>;
   style?: StyleProp<ViewStyle>;
 };
@@ -39,12 +42,14 @@ export function RoutineTitle({
   textStyle,
   style,
   testID,
+  onCutChange,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { name, variation } = parts;
   const oneLineName = numberOfLines === 1;
   const singleLine = oneLineName && !tagWraps;
+  const measureName = useCutLines(numberOfLines, onCutChange);
   return (
     <View
       testID={testID}
@@ -67,6 +72,23 @@ export function RoutineTitle({
         <View style={[styles.tag, variant === 'title' ? styles.tagTitle : styles.tagCompact]}>
           <AppText variant="caption" color={colors.accent} numberOfLines={1} style={styles.tagText}>
             {variation}
+          </AppText>
+        </View>
+      ) : null}
+      {onCutChange ? (
+        // The whole name with the whole width of the title, out of sight, only to be measured.
+        <View
+          pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          style={cutMeasureStyle.measure}
+        >
+          <AppText
+            variant={variant}
+            testID={testID === undefined ? undefined : `${testID}-measure`}
+            style={textStyle}
+            onTextLayout={measureName}
+          >
+            {name}
           </AppText>
         </View>
       ) : null}

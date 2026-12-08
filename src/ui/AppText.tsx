@@ -4,7 +4,7 @@ import { Text, type StyleProp, type TextLayoutEvent, type TextStyle } from 'reac
 import { useColors } from '@/theme/ThemeProvider';
 import { typography, type TypographyVariant } from '@/theme/tokens';
 
-type Props = {
+export type AppTextProps = {
   variant: TypographyVariant;
   color?: string;
   children: ReactNode;
@@ -24,6 +24,8 @@ type Props = {
    * set card does). Use with `numberOfLines={1}`.
    */
   fit?: boolean;
+  /** The text can be selected and copied (the whole text of a cut name, mockup 223). */
+  selectable?: boolean;
 };
 
 /** The smallest a number shrinks to fit: that of the set card (`SetValue`). */
@@ -41,7 +43,8 @@ export function AppText({
   maxFontSizeMultiplier,
   onTextLayout,
   fit = false,
-}: Props) {
+  selectable,
+}: AppTextProps) {
   const colors = useColors();
   return (
     <Text
@@ -54,6 +57,7 @@ export function AppText({
       onTextLayout={onTextLayout}
       adjustsFontSizeToFit={fit || undefined}
       minimumFontScale={fit ? MIN_FIT_SCALE : undefined}
+      selectable={selectable}
     >
       {children}
     </Text>

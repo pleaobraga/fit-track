@@ -7,13 +7,14 @@ import { createTestDb } from '@/db/testing/createTestDb';
 import type { Db } from '@/db/types';
 import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { FullTextProvider } from '@/ui/fullText/FullTextProvider';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 
 type Options = { db?: Db };
 
 /**
  * Renders `ui` inside the app's providers: the database (a fresh in-memory one unless `db` is
- * given), the active colour theme, the toasts and the connection that sends `reportError` to both.
+ * given), the active colour theme, the toasts, the sheet of a cut text's whole text and the connection that sends `reportError` to both.
  * For tests only. The toasts are swiped away with a gesture, so everything sits inside a
  * `GestureHandlerRootView`.
  */
@@ -25,7 +26,7 @@ export async function renderWithProviders(ui: ReactElement, options: Options = {
         <ThemeProvider>
           <ToastProvider>
             <ErrorSinkRegistration />
-            {ui}
+            <FullTextProvider>{ui}</FullTextProvider>
           </ToastProvider>
         </ThemeProvider>
       </DbProvider>

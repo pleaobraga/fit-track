@@ -11,6 +11,7 @@ import { StartupErrorScreen } from '@/errors/StartupErrorScreen';
 import { useAppFonts } from '@/theme/fonts';
 import { ThemeProvider, useColors } from '@/theme/ThemeProvider';
 import { colors as defaultColors } from '@/theme/tokens';
+import { FullTextProvider } from '@/ui/fullText/FullTextProvider';
 import { ToastProvider } from '@/ui/toast/ToastProvider';
 
 // Once, as soon as the app loads: later errors, even outside React, go through `reportError`.
@@ -52,7 +53,9 @@ export default function RootLayout() {
           <ToastProvider>
             <ErrorSinkRegistration />
             <ErrorBoundary screen="app">
-              <AppStack />
+              <FullTextProvider>
+                <AppStack />
+              </FullTextProvider>
             </ErrorBoundary>
           </ToastProvider>
         </ThemeProvider>

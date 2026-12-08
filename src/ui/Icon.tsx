@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  ClipboardCheck,
   ClipboardList,
   Clock,
   Copy,
@@ -90,6 +91,8 @@ const icons = {
   // Tab bar and top bar glyphs: the lucide shapes closest to the ones in the mockups.
   dumbbell: Dumbbell,
   routines: ClipboardList,
+  /** "Atualizar as séries da ficha" (mockups 215 and 216). */
+  'clipboard-check': ClipboardCheck,
   chart: ChartColumn,
   // The analysis screens: the line chart and the list of the view switch, and the export button.
   'chart-line': ChartLine,

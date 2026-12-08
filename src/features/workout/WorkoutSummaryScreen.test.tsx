@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { BackHandler, StyleSheet } from 'react-native';
 
 import { createPlace } from '@/db/repositories/places';
+import { getRoutineDraft } from '@/db/repositories/routines';
 import {
   completeSet,
   getWorkout,
@@ -1063,5 +1064,41 @@ describe('WorkoutSummaryScreen', () => {
         expect(mockPush).toHaveBeenCalledTimes(1);
       });
     });
+  });
+});
+
+describe('WorkoutSummaryScreen · updating the routine from the loads of an exercise (mockup 212 · Tela 2)', () => {
+  /** Leg press done with 90 kg of work instead of the planned load. */
+  const heavierLegPress = (database: Db, id: string) => {
+    for (const set of exerciseOf(database, id, 0).sets) {
+      const loadGrams = set.kind === 'work' ? 90_000 : (set.plannedLoadGrams ?? 20_000);
+      completeSet(database, set.id, { kind: set.kind, loadGrams, reps: set.plannedReps ?? 10 });
+    }
+  };
+
+  it('shows "Atualizar as cargas da ficha" at the foot of the open loads, and saves the loads', async () => {
+    const { db, workoutId } = await renderSummary({ prepare: heavierLegPress });
+    expect(
+      screen.queryByRole('button', { name: 'Atualizar as cargas da ficha' }),
+    ).not.toBeOnTheScreen();
+
+    await fireEvent.press(block('Leg press 45°').getByRole('button', { name: 'Cargas' }));
+    await fireEvent.press(
+      block('Remada curvada com barra').getByRole('button', { name: 'Cargas' }),
+    );
+    expect(screen.getAllByRole('button', { name: 'Atualizar as cargas da ficha' })).toHaveLength(1);
+
+    await press('Atualizar as cargas da ficha');
+    expect(screen.getByText('Atualizar as cargas da ficha?')).toBeOnTheScreen();
+    await press('Salvar');
+
+    const routineId = getWorkout(db, workoutId)?.routineId ?? '';
+    const planned = getRoutineDraft(db, routineId)?.draft.variations[0]?.exercises[0]?.sets ?? [];
+    expect(planned.filter((set) => set.kind === 'work').map((set) => set.loadGrams)).toEqual([
+      90_000, 90_000,
+    ]);
+    expect(
+      screen.queryByRole('button', { name: 'Atualizar as cargas da ficha' }),
+    ).not.toBeOnTheScreen();
   });
 });

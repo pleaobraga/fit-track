@@ -24,7 +24,7 @@ export type ListChanges = {
  * For each exercise of `base`, in order, the index in `current` of its pair: the first exercise
  * there with the same id still without one (the same exercise twice counts as two); null when none.
  */
-function pairsOf(
+export function pairsOf(
   base: readonly { exerciseId: string }[],
   current: readonly { exerciseId: string }[],
 ): (number | null)[] {

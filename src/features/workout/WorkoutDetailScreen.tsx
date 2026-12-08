@@ -42,6 +42,8 @@ import { positionInProgress } from './exerciseOrder';
 import { NotDoneCard } from './NotDoneCard';
 import { useFootGuard } from './useFootGuard';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
+import { SAVE_SETS_TEXT } from '@/domain/routines/saveSets';
+import { useSaveSets } from './saveSets/useSaveSets';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
 import { WorkoutTimesSheet } from './WorkoutTimesSheet';
 import { TopBarIconButton } from './WorkoutTopBar';
@@ -98,6 +100,17 @@ export default function WorkoutDetailScreen({
   const router = useRouter();
   const toast = useToast();
   const attempt = useAttempt(SCREEN);
+  // "Atualizar as séries/cargas da ficha" at the foot of the open loads (mockup 212 · Tela 2).
+  const saveSets = useSaveSets(workout, SCREEN);
+  const saveSetsFoot = (workoutExerciseId: string) => {
+    const item = saveSets.itemFor(workoutExerciseId);
+    return item === null
+      ? undefined
+      : {
+          label: SAVE_SETS_TEXT.button[item.offer.kind],
+          onPress: () => saveSets.open(workoutExerciseId),
+        };
+  };
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editingTimes, setEditingTimes] = useState(false);
@@ -357,6 +370,7 @@ export default function WorkoutDetailScreen({
                 highlighted={false}
                 undoableSkip={false}
                 onPress={() => openExercise(position)}
+                saveSets={saveSetsFoot(exercise.id)}
               />
             ))}
           </>
@@ -420,6 +434,8 @@ export default function WorkoutDetailScreen({
           onClose={closePlaceOffer}
         />
       ) : null}
+
+      {saveSets.sheet}
 
       <ConfirmDialog
         visible={confirmingDelete}

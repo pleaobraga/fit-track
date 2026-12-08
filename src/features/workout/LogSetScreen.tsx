@@ -53,6 +53,8 @@ import {
 } from './numberPadInput';
 import { PlateBar, type PlateAnchor } from './PlateBar';
 import { RemoveSetOverlay } from './RemoveSetOverlay';
+import { SaveSetsButton } from './saveSets/SaveSetsButton';
+import { useSaveSets } from './saveSets/useSaveSets';
 import { kindColor, SetCard } from './SetCard';
 import { WORDS } from './valueFields';
 import { SetCountText } from './SetCountText';
@@ -145,6 +147,8 @@ export default function LogSetScreen() {
     workout?.placeId ?? null,
     SCREEN,
   );
+  // "Atualizar as séries/cargas da ficha" under the card of a done exercise (mockups 215 and 216).
+  const saveSets = useSaveSets(workout, SCREEN);
   // The plate held to remove its set, and where it is in the window once it is measured.
   const [armed, setArmed] = useState<{ key: string; anchor: PlateAnchor | null } | null>(null);
 
@@ -373,8 +377,15 @@ export default function LogSetScreen() {
       exclude: workout.exercises.map((item) => item.exerciseId),
     });
   };
-  // The four sheets and the two questions of this screen draw their bottom button over the foot.
-  const overFoot = menuOpen || settingsOpen || measureOpen || loadTypeOpen || skipAsked || endAsked;
+  // The sheets and the two questions of this screen draw their bottom button over the foot.
+  const overFoot =
+    menuOpen ||
+    settingsOpen ||
+    measureOpen ||
+    loadTypeOpen ||
+    skipAsked ||
+    endAsked ||
+    saveSets.sheetOpen;
   const hasSettings = machine.shown.settings.length > 0;
   const confirmSkip = () => {
     setSkipAsked(false);
@@ -499,7 +510,16 @@ export default function LogSetScreen() {
               style={[styles.card, showingRemove && styles.cardCompact]}
             >
               {logSet.exerciseComplete ? (
-                <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
+                <>
+                  <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
+                  <SaveSetsButton
+                    item={saveSets.itemFor(exercise.id)}
+                    saved={saveSets.savedFor(exercise.id)}
+                    onPress={() => {
+                      if (!justSwitched()) saveSets.open(exercise.id);
+                    }}
+                  />
+                </>
               ) : (
                 <SetCard
                   logSet={logSet}
@@ -581,6 +601,8 @@ export default function LogSetScreen() {
         onSelect={chooseMenuItem}
         onClose={() => setMenuOpen(false)}
       />
+
+      {saveSets.sheet}
 
       <MachineSettingsSheet
         visible={settingsOpen}

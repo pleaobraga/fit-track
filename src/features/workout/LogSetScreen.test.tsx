@@ -8,6 +8,7 @@ import { setExerciseLoadType } from '@/db/repositories/exercises';
 import * as machineSettingsRepository from '@/db/repositories/machineSettings';
 import { getMachineSettings, saveMachineSettings } from '@/db/repositories/machineSettings';
 import { createPlace, setWorkoutPlace } from '@/db/repositories/places';
+import { getRoutineDraft } from '@/db/repositories/routines';
 import { finishWorkout } from '@/db/repositories/workoutLifecycle';
 import { applyWorkoutEdits, completeSet, getWorkout } from '@/db/repositories/workouts';
 import * as workouts from '@/db/repositories/workouts';
@@ -3857,5 +3858,87 @@ describe('LogSetScreen: sets measured by time', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Repetições' }));
     expect(screen.getByLabelText(/^Repetições,/)).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Tempo,/)).not.toBeOnTheScreen();
+  });
+});
+
+describe('LogSetScreen · updating the routine from the end of an exercise (mockups 215 and 216)', () => {
+  /** The routine's planned sets of the first exercise. */
+  function plannedOf(db: Db, workoutId: string) {
+    const routineId = getWorkout(db, workoutId)?.routineId ?? '';
+    return getRoutineDraft(db, routineId)?.draft.variations[0]?.exercises[0]?.sets ?? [];
+  }
+
+  it('shows nothing under the done card when today matches the routine', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    for (let done = 0; done < 4; done += 1) await conclude();
+
+    expect(screen.getByText('Séries deste exercício feitas')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Atualizar as/ })).not.toBeOnTheScreen();
+  });
+
+  it('offers to update the sets after one more set, and saves them into the routine', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    for (let done = 0; done < 4; done += 1) await conclude();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais uma série' }));
+    await conclude();
+
+    const button = screen.getByRole('button', { name: 'Atualizar as séries da ficha' });
+    expect(screen.getByLabelText('1 aquec. + 3 trab. → 1 aquec. + 4 trab.')).toBeOnTheScreen();
+
+    await fireEvent.press(button);
+    expect(screen.getByText('Atualizar as séries da ficha?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(plannedOf(setup.db, setup.workoutId).map((set) => set.kind)).toEqual([
+      'warmup',
+      'work',
+      'work',
+      'work',
+      'work',
+    ]);
+    expect(
+      screen.queryByRole('button', { name: 'Atualizar as séries da ficha' }),
+    ).not.toBeOnTheScreen();
+    expect(screen.getAllByText('Séries atualizadas na ficha').length).toBeGreaterThan(0);
+    expect(screen.getByText('agora 1 aquec. + 4 trab.')).toBeOnTheScreen();
+  });
+
+  it('brings the button back after another set once saved', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    for (let done = 0; done < 4; done += 1) await conclude();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais uma série' }));
+    await conclude();
+    await fireEvent.press(screen.getByRole('button', { name: 'Atualizar as séries da ficha' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais uma série' }));
+    await conclude();
+
+    expect(screen.getByRole('button', { name: 'Atualizar as séries da ficha' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('1 aquec. + 4 trab. → 1 aquec. + 5 trab.')).toBeOnTheScreen();
+  });
+
+  it('offers to update the loads when a work set was heavier, with the heaviest loads', async () => {
+    const setup = fixture();
+    await renderLogSet(setup);
+    await conclude();
+    await stepValue('Aumentar carga');
+    await conclude();
+    await conclude();
+    await conclude();
+
+    expect(screen.getByRole('button', { name: 'Atualizar as cargas da ficha' })).toBeOnTheScreen();
+    expect(screen.getByText('na ficha 80 kg · hoje 82,5 kg')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Atualizar as cargas da ficha' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(plannedOf(setup.db, setup.workoutId).map((set) => set.loadGrams)).toEqual([
+      20_000, 82_500, 80_000, 80_000,
+    ]);
+    expect(screen.getByText('agora 82,5 kg')).toBeOnTheScreen();
   });
 });

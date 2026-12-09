@@ -286,3 +286,32 @@ describe('LogSetScreen: "Trocar para aquecimento?" (mockup 252 · opção 1)', (
     expect(screen.getByRole('radio', { name: 'Aquecimento' })).toBeChecked();
   });
 });
+
+describe('LogSetScreen: the typing screen names the part (mockup 256 · Tela 2)', () => {
+  it('says the part in the title of the repetitions and of the load', async () => {
+    const { db, workoutId } = fixture('drop_set');
+    await renderAt(db, workoutId);
+    await press('Concluir 1ª parte');
+    await fireEvent.press(screen.getByTestId('reps-value'));
+    expect(screen.getByText('Repetições · 1ª série · 2ª parte')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar sem guardar' }));
+    await fireEvent.press(screen.getByTestId('load-value'));
+    expect(screen.getByText('Carga · 1ª série · 2ª parte')).toBeOnTheScreen();
+  });
+
+  it('keeps the title of a plain set', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db, {
+      variations: [
+        {
+          exercises: [
+            exerciseDraft(db, 'Agachamento livre', [{ kind: 'work', loadGrams: 60000, reps: 10 }]),
+          ],
+        },
+      ],
+    });
+    await renderAt(db, startTestWorkout(db, { routineId }));
+    await fireEvent.press(screen.getByTestId('reps-value'));
+    expect(screen.getByText('Repetições · 1ª série')).toBeOnTheScreen();
+  });
+});

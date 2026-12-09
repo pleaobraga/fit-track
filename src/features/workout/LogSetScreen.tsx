@@ -13,7 +13,7 @@ import { useDb } from '@/db/DbProvider';
 import { getSettings, pauseDefaults as pauseDefaultsOf } from '@/db/repositories/settings';
 import { separateGroupToday } from '@/db/repositories/workoutParts';
 import { EXTRAS } from '@/domain/techniques/catalog';
-import { warmupQuestion } from '@/domain/techniques/text';
+import { ordinalPart, warmupQuestion } from '@/domain/techniques/text';
 import type { ExtraKind } from '@/domain/techniques/types';
 import {
   replaceWorkoutExercise,
@@ -559,7 +559,10 @@ export default function LogSetScreen() {
             context={{
               title: pad.extra
                 ? `${EXTRAS[pad.extra].name} · ${logSet.ordinal}ª série`
-                : `${WORDS[pad.field].title} · ${logSet.ordinal}ª série`,
+                : logSet.parts !== null
+                  ? // The part on the card, too (mockup 256 · Tela 2).
+                    `${WORDS[pad.field].title} · ${logSet.ordinal}ª série · ${ordinalPart(logSet.parts.index)}`
+                  : `${WORDS[pad.field].title} · ${logSet.ordinal}ª série`,
               subtitle: exercise.exerciseName,
             }}
             loadType={logSet.loadType}

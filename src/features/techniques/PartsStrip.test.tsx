@@ -126,3 +126,22 @@ describe('TechniqueLine', () => {
     expect(screen.queryByTestId('technique-line')).not.toBeOnTheScreen();
   });
 });
+
+describe('PartsStrip: the isometric hold (mockup 253 · opção 1)', () => {
+  it('writes "+120 s" and says the seconds', async () => {
+    await render(
+      <PartsStrip
+        chips={[]}
+        extras={[
+          { kind: 'isometric', plannedAmount: null, amount: 120 },
+          { kind: 'partials', plannedAmount: null, amount: 2 },
+        ]}
+      />,
+    );
+    expect(screen.getByText('+120 s')).toBeOnTheScreen();
+    expect(screen.getByText('+2')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Isometria no fim, 120 segundos' }),
+    ).toBeOnTheScreen();
+  });
+});

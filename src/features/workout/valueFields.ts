@@ -29,6 +29,7 @@ export function limitsOf(mode: PadMode, stepGrams: number, minReps = MIN_REPS): 
     case 'reps':
       return { min: minReps, max: MAX_REPS, step: 1 };
     case 'seconds':
+    case 'hold':
       return { min: MIN_SET_SECONDS, max: MAX_SET_SECONDS, step: TIME_STEP_SECONDS };
   }
 }
@@ -39,6 +40,8 @@ export const WORDS: Record<PadMode, Words> = {
   load: { noun: 'carga', title: 'Carga', unit: 'kg' },
   reps: { noun: 'repetições', title: 'Repetições', unit: 'reps' },
   seconds: { noun: 'tempo', title: 'Tempo', unit: 'min' },
+  // The isometric hold: whole seconds (mockup 253 · opção 1).
+  hold: { noun: 'tempo', title: 'Tempo', unit: 's' },
 };
 
 /** The number as the card shows it: "–" for none, the clock for a time. */
@@ -57,5 +60,6 @@ export function typedOf(mode: PadMode, text: string): string {
 export function spokenOf(mode: PadMode, value: number | null): string {
   if (value === null) return 'sem valor';
   if (mode === 'load') return `${formatLoad(value)} kg`;
+  if (mode === 'hold') return value === 1 ? '1 segundo' : `${value} segundos`;
   return mode === 'seconds' ? spokenSetTime(value) : String(value);
 }

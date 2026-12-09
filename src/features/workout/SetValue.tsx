@@ -37,12 +37,14 @@ const KICKER: Record<PadMode, string> = {
   load: 'CARGA',
   reps: 'REPS',
   seconds: 'TEMPO',
+  hold: 'TEMPO',
 };
 
 const SUBLINE: Record<PadMode, string> = {
   load: 'quilos',
   reps: 'repetições',
   seconds: 'minutos',
+  hold: 'segundos',
 };
 
 /**

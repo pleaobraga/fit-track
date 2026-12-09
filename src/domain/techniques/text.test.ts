@@ -235,3 +235,19 @@ describe('warmupQuestion (mockup 252 · opção 1)', () => {
     );
   });
 });
+
+describe('partsLine with the isometric hold (mockup 253 · opção 1)', () => {
+  it('writes the seconds with the unit', () => {
+    const rest = applyParts(null, 'rest_pause', {
+      plannedLoadGrams: 20_000,
+      plannedReps: 10,
+      loadGrams: null,
+      reps: null,
+    });
+    const held: Technique = {
+      ...rest,
+      extras: [{ kind: 'isometric', plannedAmount: 30, amount: null }],
+    };
+    expect(partsLine(held, 'planned')).toBe('10+–+– +30 s');
+  });
+});

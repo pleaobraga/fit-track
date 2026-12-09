@@ -274,7 +274,13 @@ export default function LogSetScreen() {
   };
   // What a field holds on the card now.
   const valueOf = (field: PadMode) =>
-    field === 'load' ? logSet.loadGrams : field === 'reps' ? logSet.reps : logSet.seconds;
+    field === 'load'
+      ? logSet.loadGrams
+      : field === 'reps'
+        ? logSet.reps
+        : field === 'seconds'
+          ? logSet.seconds
+          : null;
   // Tapping a number of the card opens the edit screen for it; nothing reaches the card until OK.
   const openPad = (field: PadMode) => {
     if (justSwitched()) return;
@@ -314,7 +320,8 @@ export default function LogSetScreen() {
   const openExtraPad = (kind: ExtraKind) => {
     if (justSwitched()) return;
     const extra = logSet.technique?.extras.find((item) => item.kind === kind);
-    const field: PadMode = kind === 'isometric' ? 'seconds' : 'reps';
+    // The isometric hold is typed in whole seconds (mockup 253 · opção 1).
+    const field: PadMode = kind === 'isometric' ? 'hold' : 'reps';
     const value = extra?.amount ?? extra?.plannedAmount ?? null;
     switchScreens({
       field,
@@ -556,7 +563,7 @@ export default function LogSetScreen() {
               subtitle: exercise.exerciseName,
             }}
             loadType={logSet.loadType}
-            diff={pad.extra ? null : logSet.diffWith(pad.field, padValue)}
+            diff={pad.extra || pad.field === 'hold' ? null : logSet.diffWith(pad.field, padValue)}
             minReps={padMinReps}
             hint={padHint}
             onStep={stepPad}

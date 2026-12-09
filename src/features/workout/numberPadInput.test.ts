@@ -185,3 +185,19 @@ describe('digitsFromSeconds', () => {
     expect(clockFromDigits(digitsFromSeconds(62))).toBe('1:02');
   });
 });
+
+describe("the isometric hold, 'hold' (mockup 253 · opção 1)", () => {
+  it('reads whole seconds as written, from 1 to the longest time', () => {
+    expect(parsePadValue('120', 'hold')).toBe(120);
+    expect(parsePadValue('5999', 'hold')).toBe(5999);
+    expect(parsePadValue('6000', 'hold')).toBeNull();
+    expect(parsePadValue('0', 'hold')).toBeNull();
+    expect(parsePadValue('', 'hold')).toBeNull();
+  });
+
+  it('takes up to four digits and no comma', () => {
+    expect(pressKey('120', '5', 'hold', false)).toBe('1205');
+    expect(pressKey('1205', '5', 'hold', false)).toBe('1205');
+    expect(pressKey('12', ',', 'hold', false)).toBe('12');
+  });
+});

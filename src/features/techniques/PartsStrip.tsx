@@ -147,13 +147,21 @@ export function PartsStrip({ chips, extras, onPressPart, onPressExtra, onPressAd
         ))}
         {extras.map((extra, extraIndex) => {
           const amount = extra.amount ?? extra.plannedAmount;
+          // The isometric hold is seconds, with the unit (mockup 253 · opção 1).
+          const held = extra.kind === 'isometric';
+          const spoken =
+            amount === null
+              ? ''
+              : held
+                ? `, ${amount} ${amount === 1 ? 'segundo' : 'segundos'}`
+                : `, ${amount}`;
           return (
             <Pressable
               key={extra.kind}
               onLayout={place(chips.length + extraIndex)}
               testID={`extra-chip-${extra.kind}`}
               accessibilityRole="button"
-              accessibilityLabel={`${EXTRAS[extra.kind].name}${amount === null ? '' : `, ${amount}`}`}
+              accessibilityLabel={`${EXTRAS[extra.kind].name}${spoken}`}
               onPress={() => onPressExtra?.(extra.kind)}
               style={({ pressed }) => [styles.chip, styles.extra, pressed && styles.pressed]}
             >
@@ -172,6 +180,11 @@ export function PartsStrip({ chips, extras, onPressPart, onPressExtra, onPressAd
                 numberOfLines={1}
               >
                 {amount === null ? '+' : `+${amount}`}
+                {amount !== null && held ? (
+                  <AppText variant="caption" style={styles.unit} color={colors.textMuted}>
+                    {' s'}
+                  </AppText>
+                ) : null}
               </AppText>
             </Pressable>
           );
@@ -265,6 +278,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     label: { fontFamily: fontFamilies.medium, fontSize: 11, lineHeight: 14 },
     number: { fontFamily: fontFamilies.condensedSemiBold, fontSize: 19, lineHeight: 22 },
+    unit: { fontSize: 12 },
     add: {
       width: 40,
       height: 48,

@@ -51,7 +51,9 @@ export function partsLine(technique: Technique, side: 'planned' | 'done'): strin
     side === 'planned' ? item.plannedAmount !== null : item.amount !== null,
   );
   const amount = extra ? (side === 'planned' ? extra.plannedAmount : extra.amount) : null;
-  const tail = amount === null ? '' : ` +${amount}`;
+  // The isometric hold is seconds, with the unit (mockup 253 · opção 1).
+  const unit = extra?.kind === 'isometric' ? ' s' : '';
+  const tail = amount === null ? '' : ` +${amount}${unit}`;
   return `${reps.join('+')}${tail}`;
 }
 

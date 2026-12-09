@@ -40,6 +40,8 @@ import {
   SkipForward,
   ChevronsRight,
   Layers,
+  Link,
+  Unlink,
   SlidersHorizontal,
   Smartphone,
   Timer,
@@ -111,6 +113,10 @@ const icons = {
   'chevrons-right': ChevronsRight,
   /** "Técnica da série" in the exercise menu. */
   layers: Layers,
+  /** The group tag of the set screen (mockup 231). */
+  link: Link,
+  /** "Separar só neste treino". */
+  unlink: Unlink,
   clock: Clock,
   // A rest day: the charging battery chosen in the mockups, never picked per screen.
   rest: BatteryCharging,

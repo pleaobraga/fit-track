@@ -18,6 +18,8 @@ type ButtonProps = {
   enabled: boolean;
   /** The name under "Próximo exercício". */
   nextName?: string;
+  /** Inside a group: what comes after this set, a second line in the button (mockup 231). */
+  secondLine?: string | null;
   onPress: () => void;
 };
 
@@ -84,7 +86,7 @@ export function LogSetFoot({ action, covered = false, onPress, ...rest }: Props)
   );
 }
 
-function FootButton({ action, color, enabled, nextName, onPress: press }: ButtonProps) {
+function FootButton({ action, color, enabled, nextName, secondLine, onPress: press }: ButtonProps) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   if (action.type === 'nextExercise') {
@@ -145,16 +147,33 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
   // "Pular a pausa" is outlined in the kind's colour, its arrows after the words (mockup 225).
   const iconAfter = action.type === 'skipPause';
   const compact = action.type === 'saveCorrection';
+  const withLine =
+    secondLine && (action.type === 'conclude' || (action.type === 'concludePart' && action.last))
+      ? secondLine
+      : null;
+  const iconElement = iconAfter ? null : (
+    <Icon name={icon} size={compact ? 18 : 20} color={textColor} testID={`foot-icon-${icon}`} />
+  );
+  const labelElement = (
+    <AppText
+      variant="heading"
+      color={textColor}
+      style={[styles.label, compact && styles.labelCompact, withLine !== null && styles.labelTwo]}
+    >
+      {label}
+    </AppText>
+  );
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={withLine ? `${label}, ${withLine}` : undefined}
       accessibilityState={{ disabled: !enabled }}
       disabled={!enabled}
       onPress={press}
       style={({ pressed }) => [
         styles.button,
         compact && styles.buttonCompact,
-        styles.row,
+        withLine === null && styles.row,
         filled && { backgroundColor: fillColor },
         action.type === 'finish' && styles.finish,
         action.type === 'back' && styles.back,
@@ -163,19 +182,25 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
         !enabled && styles.disabled,
       ]}
     >
-      {iconAfter ? null : (
-        <Icon name={icon} size={compact ? 18 : 20} color={textColor} testID={`foot-icon-${icon}`} />
+      {withLine !== null ? (
+        <>
+          <View style={styles.row}>
+            {iconElement}
+            {labelElement}
+          </View>
+          <AppText variant="caption" color={textColor} style={styles.secondLine} numberOfLines={1}>
+            {withLine}
+          </AppText>
+        </>
+      ) : (
+        <>
+          {iconElement}
+          {labelElement}
+          {iconAfter ? (
+            <Icon name={icon} size={19} color={textColor} testID={`foot-icon-${icon}`} />
+          ) : null}
+        </>
       )}
-      <AppText
-        variant="heading"
-        color={textColor}
-        style={[styles.label, compact && styles.labelCompact]}
-      >
-        {label}
-      </AppText>
-      {iconAfter ? (
-        <Icon name={icon} size={19} color={textColor} testID={`foot-icon-${icon}`} />
-      ) : null}
     </Pressable>
   );
 }
@@ -198,6 +223,8 @@ const createStyles = (colors: ColorPalette) =>
     label: { fontFamily: fontFamilies.semiBold, fontSize: 18 },
     labelCompact: { fontSize: 16 },
     nextName: { opacity: 0.75 },
+    labelTwo: { fontSize: 17, lineHeight: 22 },
+    secondLine: { fontSize: 12.5, lineHeight: 16, opacity: 0.92, paddingHorizontal: spacing.lg },
     pressed: { opacity: 0.85 },
     disabled: { opacity: 0.4 },
   });

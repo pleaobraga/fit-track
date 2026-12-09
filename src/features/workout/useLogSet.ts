@@ -153,7 +153,8 @@ export type LogSet = {
   startStopwatch(): void;
   stopStopwatch(): void; // marks clampSetSeconds(elapsed) as the time
   timeJustMarked(): boolean; // true for a moment after the stopwatch stops: the time ignores taps
-  confirm(): void;
+  /** 'completed': a set was done just now; 'written': a correction or a part; null: nothing written. */
+  confirm(): 'completed' | 'written' | null;
   removeSet(setId: string): void; // done or pending; nothing for an unknown set or when !canRemove
   /** The technique of the set on the card (parts, extras, ways); null for a plain set or a tentative one. */
   technique: Technique | null;
@@ -669,16 +670,17 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     busy.current = false;
   });
 
-  const run = (action: string, work: () => void, after: Partial<View> = {}) => {
-    if (busy.current || writeCooldownActive()) return;
+  const run = (action: string, work: () => void, after: Partial<View> = {}): boolean => {
+    if (busy.current || writeCooldownActive()) return false;
     busy.current = true;
     if (!attempt(action, work)) {
       busy.current = false;
-      return;
+      return false;
     }
     startWriteCooldown();
     update({ selection: null, edits: null, ...after });
     notifyWorkoutsChanged();
+    return true;
   };
 
   // Choosing the set that is already chosen changes nothing, so what was adjusted stays.
@@ -804,7 +806,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       });
     },
     confirm: () => {
-      if (!canConfirm || !exercise || loadGrams === null) return;
+      if (!canConfirm || !exercise || loadGrams === null) return null;
       if (part !== null && partIndex !== null && selectedSet !== null && reps !== null) {
         const setId = selectedSet.id;
         const values = { loadGrams, reps, loadType };
@@ -815,7 +817,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
             ? pauseSecondsOf(partsTechnique.parts, pauses) * 1000
             : 0;
         const pause = pauseMs > 0 ? { pauseEndsAt: readClock() + pauseMs } : {};
-        run(
+        const wrote = run(
           mode === 'correct' ? 'corrigir parte' : 'concluir parte',
           () => {
             if (mode === 'correct') correctPart(db, setId, partIndex, values);
@@ -826,17 +828,17 @@ export function useLogSet(workoutId: string, position: number): LogSet {
             ? { preferKind: kind }
             : { selection: selectSet(setId), preferKind: kind, ...pause },
         );
-        return;
+        return wrote ? (endsSet ? 'completed' : 'written') : null;
       }
       let values: SetValues;
       if (measure === 'time') {
-        if (seconds === null) return;
+        if (seconds === null) return null;
         values = { kind, measure: 'time', loadType, loadGrams, seconds };
       } else {
-        if (reps === null) return;
+        if (reps === null) return null;
         values = { kind, measure: 'reps', loadType, loadGrams, reps };
       }
-      run(
+      const wrote = run(
         mode === 'correct' ? 'corrigir série' : 'concluir série',
         () => {
           if (selection.type === 'tentative') {
@@ -855,6 +857,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         },
         { preferKind: kind },
       );
+      return wrote ? (mode === 'correct' ? 'written' : 'completed') : null;
     },
     removeSet: (setId) => {
       if (!canRemove || !sets.some((set) => set.id === setId)) return;

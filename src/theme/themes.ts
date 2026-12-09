@@ -48,6 +48,8 @@ export type ColorPalette = {
   workSetLine: string;
   /** The name of an extra still to do, on its dashed chip (226). */
   workSetDim: string;
+  /** The edge of the group tag, in the secondary accent (mockup 231). */
+  warmupLine: string;
   /** Semantic name for the aviso toast highlight (matches `warmup`). */
   info: string;
   infoSurface: string;
@@ -126,6 +128,7 @@ const OCEAN_COLORS: ColorPalette = {
   workSetTile: '#2E250B',
   workSetLine: '#6E5412',
   workSetDim: '#9A7A22',
+  warmupLine: '#1E5552',
   info: '#5EEAD4',
   infoSurface: '#0C282B',
   infoLine: '#1D6B68',
@@ -183,6 +186,7 @@ const CLASSIC_COLORS: ColorPalette = {
   workSetTile: '#3A2E0A',
   workSetLine: '#8C7A3A',
   workSetDim: '#A8892E',
+  warmupLine: '#24426B',
   info: '#5B9BF0',
   infoSurface: '#101827',
   infoLine: '#3D5F92',

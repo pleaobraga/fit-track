@@ -11,6 +11,7 @@ import {
 
 import { useDb } from '@/db/DbProvider';
 import { getSettings, pauseDefaults as pauseDefaultsOf } from '@/db/repositories/settings';
+import { separateGroupToday } from '@/db/repositories/workoutParts';
 import { EXTRAS } from '@/domain/techniques/catalog';
 import type { ExtraKind } from '@/domain/techniques/types';
 import {
@@ -70,6 +71,10 @@ import { WORDS } from './valueFields';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
 import { PauseSecondsSheet } from '../techniques/PauseSecondsSheet';
+import { GroupTag } from '../groups/GroupTag';
+import { groupOnScreen } from '../groups/groupOnScreen';
+import { RoundSheet } from '../groups/RoundSheet';
+import { ShowIfFits } from '../groups/ShowIfFits';
 import { TechniqueSheet, type TechniqueTab } from '../techniques/TechniqueSheet';
 import { useKeepAwakeWhile } from './useKeepAwakeWhile';
 import { useLogSet } from './useLogSet';
@@ -164,6 +169,7 @@ export default function LogSetScreen() {
   // The technique sheet, open on one of its tabs; and the "+" of the strip ("Parte" or "Extra").
   const [techniqueTab, setTechniqueTab] = useState<TechniqueTab | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [roundOpen, setRoundOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The machine settings of the exercise at the place of the workout (null: without place), read with the
   // screen so the dot and the menu line are ready before the sheet opens.
@@ -310,6 +316,11 @@ export default function LogSetScreen() {
   // not skipped exercise with a set to do, going round the list). With the exercise complete and
   // nowhere to go, the foot ends the workout, or goes back if it had ended already.
   const footTarget = nextPendingPosition(workout.exercises, position);
+  // The group of this exercise, around the set on the card (mockup 231); null outside a group.
+  const currentKey = logSet.items.find((item) => item.current)?.key ?? null;
+  const currentSetId =
+    currentKey !== null && exercise.sets.some((set) => set.id === currentKey) ? currentKey : null;
+  const group = groupOnScreen(workout.exercises, position, currentSetId);
   const action = footAction({
     padOpen: pad !== null,
     ended,
@@ -338,7 +349,12 @@ export default function LogSetScreen() {
   const pressFoot = () => {
     switch (action.type) {
       case 'conclude':
-      case 'concludePart':
+      case 'concludePart': {
+        // Inside a group, a set done takes the screen to the next exercise of the round by itself.
+        const target = group?.nextPosition ?? null;
+        if (logSet.confirm() === 'completed' && target !== null) goTo(target);
+        break;
+      }
       case 'saveCorrection':
         logSet.confirm();
         break;
@@ -444,6 +460,7 @@ export default function LogSetScreen() {
     pauseOpen ||
     techniqueTab !== null ||
     addOpen ||
+    roundOpen ||
     skipAsked ||
     endAsked ||
     saveSets.sheetOpen;
@@ -554,10 +571,28 @@ export default function LogSetScreen() {
                   {hasSettings ? <View testID="exercise-menu-dot" style={styles.menuDot} /> : null}
                 </Pressable>
               </View>
-              <View testID="exercise-subline" style={styles.subline}>
-                <Tag label={exercise.groupName} />
-                <SetCountText sets={exercise.sets} variant="label" />
-              </View>
+              {group ? (
+                <View testID="exercise-subline" style={[styles.subline, styles.sublineGroup]}>
+                  <View style={styles.muscleTag}>
+                    <Tag label={exercise.groupName} />
+                  </View>
+                  <GroupTag
+                    label={group.tag}
+                    onPress={() => {
+                      if (!justSwitched()) setRoundOpen(true);
+                    }}
+                  />
+                  {/* Shortened beside the group tag, and left out when it does not fit. */}
+                  <ShowIfFits>
+                    <SetCountText sets={exercise.sets} variant="label" short />
+                  </ShowIfFits>
+                </View>
+              ) : (
+                <View testID="exercise-subline" style={styles.subline}>
+                  <Tag label={exercise.groupName} />
+                  <SetCountText sets={exercise.sets} variant="label" />
+                </View>
+              )}
               <View testID="log-set-bar" style={[styles.bar, showingRemove && styles.barCompact]}>
                 <PlateBar
                   items={logSet.items}
@@ -645,6 +680,7 @@ export default function LogSetScreen() {
               ? workout.exercises[action.position]?.exerciseName
               : undefined
           }
+          secondLine={group?.footLine}
           covered={overFoot}
           onPress={pressFoot}
         />
@@ -656,6 +692,26 @@ export default function LogSetScreen() {
           label={armedItem.label ?? 'série'}
           onRemove={removeArmed}
           onCancel={() => setArmed(null)}
+        />
+      ) : null}
+
+      {group ? (
+        <RoundSheet
+          visible={roundOpen}
+          title={group.title}
+          rows={group.rows}
+          onPressRow={(index) => {
+            setRoundOpen(false);
+            const target = group.positions[index];
+            if (target !== undefined && target !== position) goTo(target);
+          }}
+          onSeparate={() => {
+            setRoundOpen(false);
+            if (attempt('separar o grupo', () => separateGroupToday(db, workoutId, group.key))) {
+              notifyWorkoutsChanged();
+            }
+          }}
+          onClose={() => setRoundOpen(false)}
         />
       ) : null}
 
@@ -802,6 +858,9 @@ const createStyles = (colors: ColorPalette) =>
       columnGap: 10,
       rowGap: 4,
     },
+    // Inside a group the row never wraps (mockup 231): the count goes instead.
+    sublineGroup: { flexWrap: 'nowrap', columnGap: 8 },
+    muscleTag: { flexShrink: 1, minWidth: 0 },
     menuButton: {
       width: 44,
       height: 44,

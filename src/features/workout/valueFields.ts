@@ -18,13 +18,16 @@ const MAX_REPS = 999;
 
 export type Limits = { min: number; max: number; step: number };
 
-/** The range of a field and how far a step button moves it (grams, reps or seconds). */
-export function limitsOf(mode: PadMode, stepGrams: number): Limits {
+/**
+ * The range of a field and how far a step button moves it (grams, reps or seconds). `minReps` 0 is
+ * the repetitions of a part after the first, which may end the set (mockup 243).
+ */
+export function limitsOf(mode: PadMode, stepGrams: number, minReps = MIN_REPS): Limits {
   switch (mode) {
     case 'load':
       return { min: MIN_LOAD, max: MAX_LOAD_GRAMS, step: stepGrams };
     case 'reps':
-      return { min: MIN_REPS, max: MAX_REPS, step: 1 };
+      return { min: minReps, max: MAX_REPS, step: 1 };
     case 'seconds':
       return { min: MIN_SET_SECONDS, max: MAX_SET_SECONDS, step: TIME_STEP_SECONDS };
   }

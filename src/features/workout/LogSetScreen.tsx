@@ -273,7 +273,20 @@ export default function LogSetScreen() {
         : open,
     );
   };
-  const padValue = pad ? parsePadValue(pad.text, pad.field) : null;
+  // The repetitions of a part after the first may be 0, which ends the set there (mockup 243).
+  const padMinReps =
+    pad !== null &&
+    !pad.extra &&
+    pad.field === 'reps' &&
+    logSet.parts !== null &&
+    logSet.parts.index > 0
+      ? 0
+      : 1;
+  const padValue = pad ? parsePadValue(pad.text, pad.field, 1, padMinReps) : null;
+  const padHint =
+    padMinReps === 0 && padValue === 0 && logSet.mode === 'record' && !logSet.parts?.last
+      ? '0 encerra a série nesta parte'
+      : null;
   const confirmPad = () => {
     if (!pad || padValue === null || justSwitched()) return;
     if (pad.extra) logSet.setExtraAmount(pad.extra, padValue);
@@ -524,6 +537,8 @@ export default function LogSetScreen() {
             }}
             loadType={logSet.loadType}
             diff={pad.extra ? null : logSet.diffWith(pad.field, padValue)}
+            minReps={padMinReps}
+            hint={padHint}
             onStep={stepPad}
             onKey={pressPadKey}
             onConfirm={confirmPad}

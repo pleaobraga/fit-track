@@ -82,6 +82,12 @@ describe('parsePadValue', () => {
     expect(parsePadValue('', 'reps')).toBeNull();
     expect(parsePadValue('1,5', 'reps')).toBeNull();
   });
+
+  it('reads 0 repetitions when the field takes 0 (a part after the first, mockup 243)', () => {
+    expect(parsePadValue('0', 'reps', 1, 0)).toBe(0);
+    expect(parsePadValue('7', 'reps', 1, 0)).toBe(7);
+    expect(parsePadValue('', 'reps', 1, 0)).toBeNull();
+  });
 });
 
 describe('seconds mode', () => {

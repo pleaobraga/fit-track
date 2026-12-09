@@ -117,3 +117,25 @@ describe('LogSetScreen with a part that has no number to show (mockup 240 · Tel
     expect(screen.queryByText('toque para digitar')).not.toBeOnTheScreen();
   });
 });
+
+describe('LogSetScreen: a part with 0 repetitions (mockup 243 · opção 1)', () => {
+  it('takes 0 on the pad from the second part on, with the hint', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await press('Concluir 1ª parte');
+    await press('Pular a pausa');
+    await press('Digitar as repetições');
+    await press('0');
+    expect(screen.getByRole('button', { name: 'OK' })).toBeEnabled();
+    expect(screen.getByText('0 encerra a série nesta parte')).toBeOnTheScreen();
+  });
+
+  it('refuses 0 on the first part, with no hint', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await fireEvent.press(screen.getByTestId('reps-value'));
+    await press('0');
+    expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
+    expect(screen.queryByText('0 encerra a série nesta parte')).not.toBeOnTheScreen();
+  });
+});

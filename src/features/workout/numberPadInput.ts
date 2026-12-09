@@ -78,13 +78,19 @@ export function digitsFromSeconds(seconds: number): string {
 }
 
 /**
- * The number typed on the pad: grams for a load, whole repetitions from 1 to 999, seconds (from
- * the digits, see `secondsFromDigits`) for a time; else null.
+ * The number typed on the pad: grams for a load, whole repetitions from `minReps` (1, or 0 for a
+ * part after the first, mockup 243) to 999, seconds (from the digits, see `secondsFromDigits`) for
+ * a time; else null.
  */
-export function parsePadValue(text: string, mode: PadMode, decimalDigits = 1): number | null {
+export function parsePadValue(
+  text: string,
+  mode: PadMode,
+  decimalDigits = 1,
+  minReps = 1,
+): number | null {
   if (mode === 'load') return decimalDigits === 2 ? parseLoadStep(text) : parseLoad(text);
   if (mode === 'seconds') return secondsFromDigits(text);
   if (!REPS_PATTERN.test(text)) return null;
   const reps = Number(text);
-  return reps >= 1 ? reps : null;
+  return reps >= minReps ? reps : null;
 }

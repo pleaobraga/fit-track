@@ -34,6 +34,10 @@ type Props = {
   diff?: ValueDiff | null;
   /** The kicker at the left of the display; null leaves it out. Absent: the load type or the field. */
   kicker?: string | null;
+  /** The lowest repetitions the field takes: 0 for a part after the first (mockup 243). Default 1. */
+  minReps?: number;
+  /** One line under the display ("0 encerra a série nesta parte", mockup 243); absent or null: none. */
+  hint?: string | null;
   /** A step button was pressed: the number it lands on. Absent: no step buttons (mockup 174). */
   onStep?: (value: number) => void;
   onKey: (key: PadKey) => void;
@@ -99,6 +103,8 @@ export function ValueEditScreen({
   loadType = 'total',
   diff = null,
   kicker,
+  minReps,
+  hint = null,
   onStep,
   onKey,
   onConfirm,
@@ -106,7 +112,7 @@ export function ValueEditScreen({
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const { min, max, step } = limitsOf(field, stepGrams);
+  const { min, max, step } = limitsOf(field, stepGrams, minReps);
   const { noun, title, unit } = WORDS[field];
   // The figure is one thing to a screen reader, and says the number as it stands.
   const spoken = [
@@ -202,6 +208,16 @@ export function ValueEditScreen({
             </AppText>
           </View>
         </View>
+        {hint ? (
+          <AppText
+            testID="edit-hint"
+            variant="caption"
+            color={colors.textMuted}
+            style={styles.hint}
+          >
+            {hint}
+          </AppText>
+        ) : null}
       </View>
 
       {onStep ? (
@@ -254,6 +270,7 @@ const createStyles = (colors: ColorPalette) =>
     pressed: { backgroundColor: colors.surface2 },
     // The room above the step bar and pad, holding the recessed full-width display card.
     room: { flex: 1, justifyContent: 'center', paddingVertical: spacing.md },
+    hint: { marginTop: spacing.md, textAlign: 'center' },
     display: {
       minHeight: 132,
       borderRadius: radius.xl,

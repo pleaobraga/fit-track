@@ -12,10 +12,20 @@ export function headLeft(m: {
   headWidth: number;
   offset: number;
   viewport: number;
+  /** The faded edge under a "‹ N" mark on the left, left out of the view (default none). */
+  insetLeft?: number;
+  /** The same under an "N ›" mark on the right. */
+  insetRight?: number;
 }): number {
   const room = Math.max(0, m.width - m.headWidth);
-  const from = Math.max(m.start, m.offset);
-  const to = Math.min(m.start + m.width, m.offset + m.viewport);
+  const end = m.start + m.width;
+  let from = Math.max(m.start, m.offset + (m.insetLeft ?? 0));
+  let to = Math.min(end, m.offset + m.viewport - (m.insetRight ?? 0));
+  // All of the set in view is under a mark: centre it in what shows, faded or not.
+  if (to <= from) {
+    from = Math.max(m.start, m.offset);
+    to = Math.min(end, m.offset + m.viewport);
+  }
   const centre = m.viewport > 0 && to > from ? (from + to) / 2 - m.start : m.width / 2;
   return Math.min(room, Math.max(0, centre - m.headWidth / 2));
 }

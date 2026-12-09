@@ -199,6 +199,9 @@ export function LoadsTable({ items, testID }: Props) {
                               headWidth: headWidths[item.key]!,
                               offset: fits ? 0 : offset,
                               viewport,
+                              // The name keeps clear of the marks' faded edges.
+                              insetLeft: hidden.left > 0 ? EDGE_WIDTH : 0,
+                              insetRight: hidden.right > 0 ? EDGE_WIDTH : 0,
                             }),
                           },
                     ]}

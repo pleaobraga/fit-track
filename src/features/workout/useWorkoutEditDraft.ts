@@ -1,9 +1,20 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getExercise } from '@/db/repositories/exercises';
 import type { WorkoutEditRow } from '@/db/repositories/workouts';
 import { moveItem } from '@/domain/list';
+import {
+  joinExercises,
+  moveGroup,
+  normalizeGroups,
+  separateGroup,
+  setGroupKind,
+  setGroupMembers,
+  type ExerciseGroup,
+} from '@/domain/routines/groups';
+import type { GroupKind } from '@/domain/techniques/types';
+import type { GroupActions } from '@/features/groups/groupRows';
 import type { SetKind, Workout } from '@/domain/workouts/types';
 
 import { positionInProgress } from './exerciseOrder';
@@ -21,9 +32,11 @@ export type EditRow = {
   hasDoneSet: boolean;
   skipped: boolean;
   inProgress: boolean;
+  /** Its group today (mockup 245): the edit list keeps the groups of the workout. */
+  group: ExerciseGroup | null;
 };
 
-export type WorkoutEditDraft = {
+export type WorkoutEditDraft = GroupActions & {
   editing: boolean;
   rows: EditRow[]; // empty while not editing
   changed: boolean; // rows differ from the workout (order, exercise, removed, added)
@@ -58,9 +71,13 @@ function rowsOf(workout: Workout): EditRow[] {
       hasDoneSet: sets.some((set) => set.done),
       skipped: exercise.skipped,
       inProgress: position === inProgress,
+      group: exercise.group ?? null,
     };
   });
 }
+
+const sameGroup = (a: ExerciseGroup | null, b: ExerciseGroup | null) =>
+  (a === null && b === null) || (a !== null && b !== null && a.key === b.key && a.kind === b.kind);
 
 /** Whether `rows` is not the workout's own list: another order, exercise, or rows added or gone. */
 function differs(rows: EditRow[], workout: Workout): boolean {
@@ -70,7 +87,8 @@ function differs(rows: EditRow[], workout: Workout): boolean {
     rows.some(
       (row, index) =>
         row.workoutExerciseId !== exercises[index]?.id ||
-        row.exerciseId !== exercises[index]?.exerciseId,
+        row.exerciseId !== exercises[index]?.exerciseId ||
+        !sameGroup(row.group, exercises[index]?.group ?? null),
     )
   );
 }
@@ -94,7 +112,7 @@ export function useWorkoutEditDraft(workout: Workout): WorkoutEditDraft {
   );
 
   const move = useCallback(
-    (from: number, to: number) => change((rows) => moveItem(rows, from, to)),
+    (from: number, to: number) => change((rows) => normalizeGroups(moveItem(rows, from, to))),
     [change],
   );
 
@@ -124,7 +142,7 @@ export function useWorkoutEditDraft(workout: Workout): WorkoutEditDraft {
       change((rows) => {
         const row = rows.find((item) => item.key === key);
         if (!row || row.hasDoneSet || rows.length <= 1) return rows;
-        return rows.filter((item) => item.key !== key);
+        return normalizeGroups(rows.filter((item) => item.key !== key));
       }),
     [change],
   );
@@ -156,6 +174,7 @@ export function useWorkoutEditDraft(workout: Workout): WorkoutEditDraft {
             hasDoneSet: false,
             skipped: false,
             inProgress: false,
+            group: null,
           };
         });
         return [...rows, ...added];
@@ -169,7 +188,11 @@ export function useWorkoutEditDraft(workout: Workout): WorkoutEditDraft {
 
   const toEdits = useCallback(
     (): WorkoutEditRow[] =>
-      rows.map((row) => ({ workoutExerciseId: row.workoutExerciseId, exerciseId: row.exerciseId })),
+      rows.map((row) => ({
+        workoutExerciseId: row.workoutExerciseId,
+        exerciseId: row.exerciseId,
+        group: row.group,
+      })),
     [rows],
   );
 
@@ -178,7 +201,22 @@ export function useWorkoutEditDraft(workout: Workout): WorkoutEditDraft {
     [rows],
   );
 
+  const groupActions = useMemo(
+    (): GroupActions => ({
+      joinExercises: (indexes: readonly number[], kind: GroupKind) =>
+        change((list) => joinExercises(list, indexes, kind)),
+      separateGroup: (key: number) => change((list) => separateGroup(list, key)),
+      setGroupKind: (key: number, kind: GroupKind) =>
+        change((list) => setGroupKind(list, key, kind)),
+      setGroupMembers: (key: number, indexes: readonly number[]) =>
+        change((list) => setGroupMembers(list, key, indexes)),
+      moveGroup: (key: number, toIndex: number) => change((list) => moveGroup(list, key, toIndex)),
+    }),
+    [change],
+  );
+
   return {
+    ...groupActions,
     editing: draft !== null,
     rows,
     changed,

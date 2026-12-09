@@ -791,7 +791,7 @@ function insertAddedExercise(
   workoutId: string,
   exerciseId: string,
   position: number,
-): void {
+): string {
   const now = Date.now();
   const measure = exerciseMeasure(tx, exerciseId);
   const loadType = exerciseLoadType(tx, exerciseId);
@@ -821,6 +821,7 @@ function insertAddedExercise(
       })
       .run();
   }
+  return workoutExerciseId;
 }
 
 /** One exercise of the workout as it should end up, in the final order. */
@@ -829,6 +830,8 @@ export type WorkoutEditRow = {
   workoutExerciseId: string | null;
   /** Different from the stored one: swapped. */
   exerciseId: string;
+  /** Its group today (mockup 245); absent: the stored group stays. */
+  group?: ExerciseGroup | null;
 };
 
 /**
@@ -893,7 +896,12 @@ export function applyWorkoutEdits(
     const now = Date.now();
     rows.forEach((row, position) => {
       if (row.workoutExerciseId === null) {
-        insertAddedExercise(tx, workoutId, row.exerciseId, position);
+        const added = insertAddedExercise(tx, workoutId, row.exerciseId, position);
+        if (row.group)
+          tx.update(workoutExercises)
+            .set(groupColumns(row.group))
+            .where(eq(workoutExercises.id, added))
+            .run();
         return;
       }
       const item = storedById.get(row.workoutExerciseId);
@@ -901,7 +909,11 @@ export function applyWorkoutEdits(
         swapExercise(tx, row.workoutExerciseId, row.exerciseId);
       }
       tx.update(workoutExercises)
-        .set({ position, updatedAt: now })
+        .set({
+          position,
+          updatedAt: now,
+          ...(row.group === undefined ? {} : groupColumns(row.group)),
+        })
         .where(eq(workoutExercises.id, row.workoutExerciseId))
         .run();
     });

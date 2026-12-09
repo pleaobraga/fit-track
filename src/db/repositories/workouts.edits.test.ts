@@ -369,3 +369,44 @@ describe('applyWorkoutEdits', () => {
     expect(workoutOf(db, otherId)).toEqual(otherBefore);
   });
 });
+
+describe('applyWorkoutEdits with groups (mockup 245)', () => {
+  it('writes the group of every row, an added one included, and keeps a group not given', () => {
+    const { db, workoutId } = setup();
+    const [a, b, c, d] = fourRows(db, workoutId);
+    const squat = exerciseId(db, 'Agachamento livre');
+    applyWorkoutEdits(db, workoutId, [
+      { ...a, group: null },
+      { ...c, group: { key: 1, kind: 'bi_set' } },
+      { ...b, group: { key: 1, kind: 'bi_set' } },
+      d,
+      { workoutExerciseId: null, exerciseId: squat, group: null },
+    ]);
+    const groups = workoutOf(db, workoutId).exercises.map((item) => item.group?.kind ?? null);
+    expect(groups).toEqual([null, 'bi_set', 'bi_set', null, null]);
+
+    // A row with no `group` keeps what is stored.
+    const rows = workoutOf(db, workoutId).exercises.map((item): Row => ({
+      workoutExerciseId: item.id,
+      exerciseId: item.exerciseId,
+    }));
+    applyWorkoutEdits(db, workoutId, rows);
+    expect(workoutOf(db, workoutId).exercises.map((item) => item.group?.kind ?? null)).toEqual(
+      groups,
+    );
+  });
+
+  it('dissolves a group left with one member', () => {
+    const { db, workoutId } = setup();
+    const [a, b, c, d] = fourRows(db, workoutId);
+    applyWorkoutEdits(db, workoutId, [
+      { ...a, group: { key: 1, kind: 'bi_set' } },
+      { ...b, group: null },
+      c,
+      d,
+    ]);
+    expect(workoutOf(db, workoutId).exercises.every((item) => (item.group ?? null) === null)).toBe(
+      true,
+    );
+  });
+});

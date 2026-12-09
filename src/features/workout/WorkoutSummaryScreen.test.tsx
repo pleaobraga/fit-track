@@ -1161,3 +1161,59 @@ describe('WorkoutSummaryScreen · updating the routine from the loads of an exer
     expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });
+
+describe('WorkoutSummaryScreen: edit mode with groups (mockup 245 · opção 1)', () => {
+  /** The 2nd and 3rd exercises of today in a bi-set. */
+  const biSet = (db: Db, id: string) => {
+    const rows = getWorkout(db, id)!.exercises.map((item, index) => ({
+      workoutExerciseId: item.id,
+      exerciseId: item.exerciseId,
+      group: index === 1 || index === 2 ? { key: 1, kind: 'bi_set' as const } : null,
+    }));
+    workouts.applyWorkoutEdits(db, id, rows);
+  };
+  const groupsInDb = (db: Db, id: string) =>
+    getWorkout(db, id)!.exercises.map((item) => item.group?.kind ?? null);
+
+  it('draws the group frame around its members in the edit list', async () => {
+    await renderSummary({ prepare: biSet });
+    await press('Editar exercícios');
+    const frame = within(screen.getByTestId('group-frame'));
+    expect(frame.getByTestId(`review-row-${NAMES[1]}`)).toBeOnTheScreen();
+    expect(frame.getByTestId(`review-row-${NAMES[2]}`)).toBeOnTheScreen();
+    expect(frame.queryByTestId(`review-row-${NAMES[0]}`)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Arrastar o Bi-set' })).toBeOnTheScreen();
+  });
+
+  it('drags the group as one row and saves it whole', async () => {
+    const { db, workoutId } = await renderSummary({ prepare: biSet });
+    await press('Editar exercícios');
+    // Rows: [first, group, fourth]; the group goes to the end.
+    await reorder('summary-edit-list', 1, 2);
+    await press('Salvar alterações');
+    expect(getWorkout(db, workoutId)!.exercises.map((item) => item.exerciseName)).toEqual([
+      NAMES[0],
+      NAMES[3],
+      NAMES[1],
+      NAMES[2],
+    ]);
+    expect(groupsInDb(db, workoutId)).toEqual([null, null, 'bi_set', 'bi_set']);
+  });
+
+  it('joins two exercises with "Juntar" and saves the group for today', async () => {
+    const { db, workoutId } = await renderSummary();
+    await press('Editar exercícios');
+    await press('Juntar');
+    await fireEvent.press(screen.getByRole('checkbox', { name: NAMES[0] }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: NAMES[1] }));
+    await press('Juntar 2 exercícios');
+    expect(screen.getByTestId('group-frame')).toBeOnTheScreen();
+    await press('Salvar alterações');
+    expect(groupsInDb(db, workoutId)).toEqual(['bi_set', 'bi_set', null, null]);
+  });
+
+  it('keeps the "Juntar" link out of the summary when not editing', async () => {
+    await renderSummary();
+    expect(screen.queryByRole('button', { name: 'Juntar' })).not.toBeOnTheScreen();
+  });
+});

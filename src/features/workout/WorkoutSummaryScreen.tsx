@@ -40,11 +40,17 @@ import { useFinishWorkout } from './useFinishWorkout';
 import { useFootGuard } from './useFootGuard';
 import { useNow } from './useNow';
 import { notifyWorkoutsChanged } from './useWorkout';
-import { useWorkoutEditDraft } from './useWorkoutEditDraft';
+import { useWorkoutEditDraft, type EditRow } from './useWorkoutEditDraft';
 import { SAVE_SETS_TEXT } from '@/domain/routines/saveSets';
 import { useSaveSets } from './saveSets/useSaveSets';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
 import { GroupedBlocks } from '@/features/groups/GroupedBlocks';
+import {
+  DraggableGroupFrame,
+  listRowsOf,
+  rowMove,
+  useGroupSheets,
+} from '@/features/groups/groupRows';
 import { PausedDim, ResumeWorkoutFoot, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Resumo do treino';
@@ -236,6 +242,34 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   };
 
   const rowIds = draft.rows.map((row) => row.exerciseId);
+  // The edit list keeps the groups of today: a group is one row, dragged whole (mockup 245).
+  const editRows = listRowsOf(draft.rows, (row) => row.key);
+  const groupSheets = useGroupSheets(draft.rows, (row) => row.exerciseName, draft);
+  const renderEditRow = (item: EditRow, inner: boolean) => (
+    <ReviewExerciseRow
+      key={item.key}
+      exercise={item}
+      inner={inner}
+      highlighted={item.inProgress}
+      skipped={item.skipped}
+      onSwap={
+        item.hasDoneSet
+          ? undefined
+          : () =>
+              openPicker(() => {
+                swapping.current = item.key;
+                swapPicker.open({ mode: 'single', exclude: rowIds });
+              })
+      }
+      onRemove={
+        item.hasDoneSet || draft.rows.length <= 1
+          ? undefined
+          : () => {
+              if (!guarded()) draft.remove(item.key);
+            }
+      }
+    />
+  );
   const openPicker = (open: () => void) => {
     if (guarded()) return;
     pickerOpen.current = true;
@@ -311,33 +345,54 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
             style={styles.list}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
-            ListHeaderComponent={summaryPanel}
-            data={draft.rows}
-            keyExtractor={(row) => row.key}
-            onReorder={({ from, to }: ReorderableListReorderEvent) => draft.move(from, to)}
-            renderItem={({ item }) => (
-              <ReviewExerciseRow
-                exercise={item}
-                highlighted={item.inProgress}
-                skipped={item.skipped}
-                onSwap={
-                  item.hasDoneSet
-                    ? undefined
-                    : () =>
-                        openPicker(() => {
-                          swapping.current = item.key;
-                          swapPicker.open({ mode: 'single', exclude: rowIds });
-                        })
-                }
-                onRemove={
-                  item.hasDoneSet || draft.rows.length <= 1
-                    ? undefined
-                    : () => {
-                        if (!guarded()) draft.remove(item.key);
-                      }
-                }
-              />
-            )}
+            ListHeaderComponent={
+              <View>
+                {summaryPanel}
+                {/* "EXERCÍCIOS" and "Juntar", as on Conferir o treino (mockup 245 · Tela 4). */}
+                <View style={styles.editHead}>
+                  <AppText variant="label" color={colors.textMuted} style={styles.editLabel}>
+                    EXERCÍCIOS
+                  </AppText>
+                  {groupSheets.canJoin ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        if (!guarded()) groupSheets.openJoin();
+                      }}
+                      style={({ pressed }) => [styles.join, pressed && styles.joinPressed]}
+                    >
+                      <Icon name="link" size={15} color={colors.accent} />
+                      <AppText variant="label" color={colors.accent}>
+                        Juntar
+                      </AppText>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+            }
+            data={editRows}
+            keyExtractor={(row) => row.id}
+            onReorder={({ from, to }: ReorderableListReorderEvent) => {
+              const move = rowMove(editRows, from, to);
+              if (move === null) return;
+              if ('group' in move) draft.moveGroup(move.group, move.toIndex);
+              else draft.move(move.from, move.to);
+            }}
+            renderItem={({ item: row }) =>
+              row.key === null ? (
+                renderEditRow(draft.rows[row.start]!, false)
+              ) : (
+                <DraggableGroupFrame
+                  kind={draft.rows[row.start]?.group?.kind ?? 'bi_set'}
+                  count={row.count}
+                  onPress={() => groupSheets.openGroup(row.key!)}
+                >
+                  {draft.rows
+                    .slice(row.start, row.start + row.count)
+                    .map((item) => renderEditRow(item, true))}
+                </DraggableGroupFrame>
+              )
+            }
           />
         ) : (
           <ScrollView
@@ -435,6 +490,7 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
       ) : null}
 
       {saveSets.sheet}
+      {editing ? groupSheets.sheets : null}
 
       <ConfirmDialog
         visible={endAsked}
@@ -495,6 +551,24 @@ const createStyles = (colors: ColorPalette) =>
     addFootPressed: { opacity: 0.8 },
     footer: { paddingTop: spacing.md },
     listLabel: { marginTop: spacing.md, fontSize: 12, lineHeight: 17, letterSpacing: 0.6 },
+    editHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: spacing.xs,
+      paddingLeft: spacing.xs,
+    },
+    editLabel: { fontSize: 12, lineHeight: 17, letterSpacing: 0.6 },
+    // 48 dp to touch, drawn as a text link at the right of the label (as on Conferir o treino).
+    join: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: spacing.xs,
+      borderRadius: radius.md,
+    },
+    joinPressed: { backgroundColor: colors.surface1 },
     // "Continuar" small over the exercise's name, the ▷ before them (mockup 168 · Option 2).
     continue: {
       minHeight: 58,

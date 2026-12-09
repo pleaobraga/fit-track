@@ -40,6 +40,8 @@ export type PlateBarItem = {
   measure: Measure; // what the set is measured by: heads its table with "reps" or "tempo"
   label?: string; // "Aquec. 4"; "série" under the dashed plate
   today?: PlateValues | 'now' | null; // 'now' marks the current set: "hoje" header in the kind's colour
+  /** A set in parts under way (mockup 234): the current part's load and the repetitions done so far. */
+  nowValues?: PlateValues;
   last?: LastValues | 'none'; // 'none': no equivalent set last time, dashes in that column
   removable?: boolean; // a stored set of an exercise with more than one set
 };
@@ -125,10 +127,11 @@ function todayCells(
   colors: ColorPalette,
 ): [Cell, Cell] {
   const { today } = item;
-  if (today !== null && today !== undefined && today !== 'now') {
+  const shown = today === 'now' ? item.nowValues : today;
+  if (shown !== null && shown !== undefined) {
     return [
-      valueCell(loadText(today), colors.text, true, colors),
-      valueCell(measureText(today, item.measure), colors.reps, true, colors),
+      valueCell(loadText(shown), colors.text, true, colors),
+      valueCell(measureText(shown, item.measure), colors.reps, true, colors),
     ];
   }
   const blank = today !== 'now' && plain && size === 'small';

@@ -201,6 +201,41 @@ function startWithDropSet(db: Db): string {
   return startTestWorkout(db, { routineId });
 }
 
+describe('the dumbbell bar with a set in parts', () => {
+  it('shows a pending set in parts as any pending set, and the repetitions so far once a part is done', async () => {
+    const db = seededDb();
+    const workoutId = startWithRestPause(db);
+    const hook = await render(db, workoutId);
+    const first = () => hook.result.current.items[0]!;
+    expect(first().today).toBe('now');
+    expect(first().nowValues).toBeUndefined();
+    expect(hook.result.current.items[1]!.today).toBeNull();
+    await act(async () => hook.result.current.confirm());
+    await act(async () => hook.result.current.skipPause());
+    await act(async () => hook.result.current.setReps(5));
+    await act(async () => hook.result.current.confirm());
+    await act(async () => hook.result.current.skipPause());
+    // two of three parts done: 10 + 5, and the load of the third part
+    expect(first().today).toBe('now');
+    expect(first().nowValues).toMatchObject({ loadGrams: 60000, reps: 15 });
+  });
+
+  it('shows a done set in parts by its summary: the first load and the total', async () => {
+    const db = seededDb();
+    const workoutId = startWithDropSet(db);
+    const hook = await render(db, workoutId);
+    await act(async () => hook.result.current.confirm());
+    await act(async () => hook.result.current.setLoad(45000));
+    await act(async () => hook.result.current.setReps(6));
+    await act(async () => hook.result.current.confirm());
+    await act(async () => hook.result.current.setLoad(30000));
+    await act(async () => hook.result.current.setReps(4));
+    await act(async () => hook.result.current.confirm());
+    expect(hook.result.current.items[0]!.today).toMatchObject({ loadGrams: 60000, reps: 18 });
+    expect(hook.result.current.items[0]!.nowValues).toBeUndefined();
+  });
+});
+
 describe('the technique of the set on the card', () => {
   function startPlain(db: Db): string {
     const base = routineDraft(db);

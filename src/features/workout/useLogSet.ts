@@ -70,7 +70,7 @@ import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 
 import type { TimedStep } from './footAction';
-import type { PlateBarItem } from './PlateBar';
+import type { PlateBarItem, PlateValues } from './PlateBar';
 import { notifyWorkoutsChanged, useWorkout } from './useWorkout';
 import {
   startStopwatchStopGuard,
@@ -636,6 +636,10 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         : slot.current
           ? 'now'
           : null,
+      // A set in parts with a part done: the repetitions so far and the load of the part on the card.
+      ...(slot.current && doneSet === null && set !== null && partsTechnique !== null
+        ? inProgress(set.loadType, loadGrams, partItems)
+        : null),
       last: lastValues[index] ?? 'none',
     };
   });
@@ -951,6 +955,18 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       update({ partIndex: index, edits: null });
     },
   };
+}
+
+/** The values of a set in parts under way, once a part is done; nothing before. */
+function inProgress(
+  loadType: LoadType,
+  loadGrams: number | null,
+  parts: readonly Part[],
+): { nowValues: PlateValues } | null {
+  const done = parts.filter((part) => part.completedAt !== null);
+  if (done.length === 0) return null;
+  const reps = done.reduce((sum, part) => sum + (part.reps ?? 0), 0);
+  return { nowValues: { loadType, loadGrams, reps, seconds: null } };
 }
 
 /** "2ª parte · 33,8 kg × 4": the part after the pause, with the numbers it has. */

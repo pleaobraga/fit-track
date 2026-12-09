@@ -653,3 +653,23 @@ describe('mini-cards (D1, mockup 141 · Option 1)', () => {
     expect(screen.queryByTestId('plate-bar-item-k1-card')).toBeNull();
   });
 });
+
+describe('PlateBar with a set in parts under way', () => {
+  it('shows the load of the part on the card and the repetitions so far, under the "hoje" of the turn', async () => {
+    const item: PlateBarItem = {
+      key: 'a',
+      kind: 'work',
+      state: 'pending',
+      current: true,
+      measure: 'reps',
+      label: 'Trab. 1',
+      today: 'now',
+      nowValues: { loadGrams: 60_000, reps: 15, seconds: null },
+      last: 'none',
+    };
+    await render(<PlateBar items={[item]} size="large" lastLabel="26/11" />);
+    expect(screen.getByText('hoje')).toHaveStyle({ color: colors.workSet });
+    expect(screen.getByText('60')).toBeOnTheScreen();
+    expect(screen.getByText('15')).toBeOnTheScreen();
+  });
+});

@@ -28,6 +28,8 @@ type Props = {
   onSwap?: () => void;
   /** Without it there is no remove button. */
   onRemove?: () => void;
+  /** A member inside a group's frame: no gap below and smaller corners (mockup 232). */
+  inner?: boolean;
 };
 
 /**
@@ -41,12 +43,16 @@ export function ReviewExerciseRow({
   skipped = false,
   onSwap,
   onRemove,
+  inner = false,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const drag = useReorderableDrag();
   return (
-    <View testID={`review-row-${exercise.exerciseName}`} style={styles.row}>
+    <View
+      testID={`review-row-${exercise.exerciseName}`}
+      style={[styles.row, inner && styles.rowInner]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Arrastar ${exercise.exerciseName}`}
@@ -127,6 +133,7 @@ const createStyles = (colors: ColorPalette) =>
       borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
+    rowInner: { marginBottom: 0, borderRadius: 13 },
     handle: { width: 38, height: 48, alignItems: 'center', justifyContent: 'center' },
     text: { flex: 1, gap: spacing.xs, paddingRight: spacing.xs },
     title: {

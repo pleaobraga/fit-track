@@ -7,6 +7,12 @@ import { ScrollView } from 'react-native-gesture-handler';
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import { useDb } from '@/db/DbProvider';
+import {
+  DraggableGroupFrame,
+  listRowsOf,
+  rowMove,
+  useGroupSheets,
+} from '@/features/groups/groupRows';
 import { createPastWorkout } from '@/db/repositories/pastWorkouts';
 import { startWorkout } from '@/db/repositories/workouts';
 import { todayIsoDate } from '@/domain/dates';
@@ -34,7 +40,7 @@ import { slopTo48 } from '@/ui/touch';
 import { ReviewExerciseRow } from './ReviewExerciseRow';
 import { RoutineSwitchSheet } from './RoutineSwitchSheet';
 import { useFootGuard } from './useFootGuard';
-import { toStartInput, useReviewDraft } from './useReviewDraft';
+import { toStartInput, useReviewDraft, type ReviewExercise } from './useReviewDraft';
 import { notifyWorkoutsChanged } from './useWorkout';
 
 const SCREEN = 'Conferir o treino';
@@ -82,6 +88,8 @@ export default function ReviewWorkoutScreen() {
   // on "Adicionar exercício" when the sheet reaches that far up. Nothing guards a screen
   // just opened: the button that opened it is on another screen.
   const footGuarded = useFootGuard('review', choosingPlace || switching, { atMount: false });
+  // What is joined or separated here is today's only (mockup 232).
+  const groupSheets = useGroupSheets(review?.list ?? [], (item) => item.exerciseName, draft);
 
   const swapPicker = usePickerResult((ids) => {
     const key = swapping.current;
@@ -172,6 +180,25 @@ export default function ReviewWorkoutScreen() {
     router.push(`/workout/${id}/exercise/0`);
   };
 
+  const rows = listRowsOf(review.list, (item) => item.key);
+  const renderExercise = (item: ReviewExercise, inner: boolean) => (
+    <ReviewExerciseRow
+      key={item.key}
+      exercise={item}
+      inner={inner}
+      launching={launching}
+      onSwap={() => {
+        if (footGuarded()) return;
+        swapping.current = item.key;
+        swapPicker.open({ mode: 'single', exclude: listedIds });
+      }}
+      onRemove={() => {
+        if (footGuarded()) return;
+        draft.remove(item.key);
+      }}
+    />
+  );
+
   return (
     <Screen>
       <TopBar
@@ -183,24 +210,29 @@ export default function ReviewWorkoutScreen() {
         testID="review-exercise-list"
         style={styles.fill}
         keyboardShouldPersistTaps="handled"
-        data={review.list}
-        keyExtractor={(item) => item.key}
-        onReorder={({ from, to }: ReorderableListReorderEvent) => draft.move(from, to)}
-        renderItem={({ item }) => (
-          <ReviewExerciseRow
-            exercise={item}
-            launching={launching}
-            onSwap={() => {
-              if (footGuarded()) return;
-              swapping.current = item.key;
-              swapPicker.open({ mode: 'single', exclude: listedIds });
-            }}
-            onRemove={() => {
-              if (footGuarded()) return;
-              draft.remove(item.key);
-            }}
-          />
-        )}
+        data={rows}
+        keyExtractor={(row) => row.id}
+        onReorder={({ from, to }: ReorderableListReorderEvent) => {
+          const move = rowMove(rows, from, to);
+          if (move === null) return;
+          if ('group' in move) draft.moveGroup(move.group, move.toIndex);
+          else draft.move(move.from, move.to);
+        }}
+        renderItem={({ item: row }) =>
+          row.key === null ? (
+            renderExercise(review.list[row.start]!, false)
+          ) : (
+            <DraggableGroupFrame
+              kind={review.list[row.start]?.group?.kind ?? 'bi_set'}
+              count={row.count}
+              onPress={() => groupSheets.openGroup(row.key!)}
+            >
+              {review.list
+                .slice(row.start, row.start + row.count)
+                .map((item) => renderExercise(item, true))}
+            </DraggableGroupFrame>
+          )
+        }
         ListHeaderComponent={
           <View>
             {launching ? (
@@ -322,20 +354,37 @@ export default function ReviewWorkoutScreen() {
               <AppText variant="label" color={colors.textMuted} style={styles.listLabel}>
                 EXERCÍCIOS
               </AppText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Adicionar exercício"
-                onPress={() => {
-                  if (footGuarded()) return;
-                  addPicker.open({ mode: 'multiple', exclude: listedIds });
-                }}
-                style={({ pressed }) => [styles.listAdd, pressed && styles.listAddPressed]}
-              >
-                <Icon name="plus" size={15} color={colors.accent} />
-                <AppText variant="label" color={colors.accent}>
-                  Adicionar
-                </AppText>
-              </Pressable>
+              <View style={styles.listActions}>
+                {groupSheets.canJoin ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      if (footGuarded()) return;
+                      groupSheets.openJoin();
+                    }}
+                    style={({ pressed }) => [styles.listAdd, pressed && styles.listAddPressed]}
+                  >
+                    <Icon name="link" size={15} color={colors.accent} />
+                    <AppText variant="label" color={colors.accent}>
+                      Juntar
+                    </AppText>
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Adicionar exercício"
+                  onPress={() => {
+                    if (footGuarded()) return;
+                    addPicker.open({ mode: 'multiple', exclude: listedIds });
+                  }}
+                  style={({ pressed }) => [styles.listAdd, pressed && styles.listAddPressed]}
+                >
+                  <Icon name="plus" size={15} color={colors.accent} />
+                  <AppText variant="label" color={colors.accent}>
+                    Adicionar
+                  </AppText>
+                </Pressable>
+              </View>
             </View>
           </View>
         }
@@ -355,6 +404,8 @@ export default function ReviewWorkoutScreen() {
           onPress={launching ? () => launch(date) : start}
         />
       </View>
+
+      {groupSheets.sheets}
 
       <PlacePicker
         visible={choosingPlace}
@@ -511,6 +562,7 @@ const createStyles = (colors: ColorPalette) =>
       marginBottom: spacing.xs,
       paddingLeft: spacing.xs,
     },
+    listActions: { flexDirection: 'row', alignItems: 'center' },
     listLabel: { fontSize: 12, lineHeight: 17, letterSpacing: 0.6 },
     // 48 dp to touch, drawn as a text link at the right of the label.
     listAdd: {

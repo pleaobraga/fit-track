@@ -24,10 +24,15 @@ import { formatLoad } from '@/domain/load';
 import { getSettings, pauseDefaults } from '@/db/repositories/settings';
 import { PARTS } from '@/domain/techniques/catalog';
 import { pauseSecondsOf } from '@/domain/techniques/summary';
-import { setPauseSeconds as setPauseSecondsOp } from '@/domain/techniques/ops';
+import {
+  addPart as addPartOp,
+  setExtraAmount as setExtraAmountOp,
+  setPauseSeconds as setPauseSecondsOp,
+  type SetNumbers,
+} from '@/domain/techniques/ops';
 import { partPrefill, type LastParts } from '@/domain/techniques/partPrefill';
 import { ordinalPart } from '@/domain/techniques/text';
-import type { Part, Technique } from '@/domain/techniques/types';
+import type { ExtraKind, Part, Technique } from '@/domain/techniques/types';
 import type { LoadType } from '@/domain/loadType';
 import {
   clampSetSeconds,
@@ -164,6 +169,16 @@ export type LogSet = {
   skipPause(): void;
   /** Changes the short pause of the set on the card, today. */
   setPauseSeconds(seconds: number): void;
+  /** Whether the set on the card can have a technique: a stored work set by repetitions. */
+  techniqueAllowed: boolean;
+  /** The numbers of the set on the card, planned and done: turning parts on starts from them. */
+  techniqueNumbers: SetNumbers;
+  /** "Pronto" of the technique sheet: the set on the card gets this technique, today. */
+  setTechnique(technique: Technique | null): void;
+  /** The "+" of the strip, "Parte": one more part at the end. */
+  addPart(): void;
+  /** The number of an extra, noted on the strip at the time; null takes it off. */
+  setExtraAmount(kind: ExtraKind, amount: number | null): void;
 };
 
 /** What the user changed in the card of one selection and has not saved yet. */
@@ -879,6 +894,51 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         !attempt('mudar a pausa curta', () =>
           changeSetTechnique(db, setId, (current) =>
             current ? setPauseSecondsOp(current, seconds) : current,
+          ),
+        )
+      ) {
+        return;
+      }
+      notifyWorkoutsChanged();
+    },
+    techniqueAllowed:
+      selectedSet !== null &&
+      selectedSet.kind === 'work' &&
+      selectedSet.measure === 'reps' &&
+      kind === 'work' &&
+      editedMeasure === 'reps',
+    techniqueNumbers: {
+      plannedLoadGrams: selectedSet?.plannedLoadGrams ?? null,
+      plannedReps: selectedSet?.plannedReps ?? null,
+      loadGrams: selectedSet?.loadGrams ?? null,
+      reps: selectedSet?.reps ?? null,
+    },
+    setTechnique: (next) => {
+      if (selectedSet === null) return;
+      const setId = selectedSet.id;
+      if (!attempt('mudar a técnica da série', () => setSetTechnique(db, setId, next))) return;
+      update({ partIndex: null, edits: null, pauseEndsAt: null });
+      notifyWorkoutsChanged();
+    },
+    addPart: () => {
+      if (selectedSet === null || !technique?.parts) return;
+      const setId = selectedSet.id;
+      if (
+        !attempt('acrescentar uma parte', () =>
+          changeSetTechnique(db, setId, (current) => (current ? addPartOp(current) : current)),
+        )
+      ) {
+        return;
+      }
+      notifyWorkoutsChanged();
+    },
+    setExtraAmount: (extraKind, amount) => {
+      if (selectedSet === null) return;
+      const setId = selectedSet.id;
+      if (
+        !attempt('anotar o extra', () =>
+          changeSetTechnique(db, setId, (current) =>
+            setExtraAmountOp(current, extraKind, 'amount', amount),
           ),
         )
       ) {

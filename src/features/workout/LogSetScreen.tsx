@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
-import { getSettings } from '@/db/repositories/settings';
+import { getSettings, pauseDefaults as pauseDefaultsOf } from '@/db/repositories/settings';
+import { EXTRAS } from '@/domain/techniques/catalog';
+import type { ExtraKind } from '@/domain/techniques/types';
 import {
   replaceWorkoutExercise,
   setCurrentPosition,
@@ -68,6 +70,7 @@ import { WORDS } from './valueFields';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
 import { PauseSecondsSheet } from '../techniques/PauseSecondsSheet';
+import { TechniqueSheet, type TechniqueTab } from '../techniques/TechniqueSheet';
 import { useKeepAwakeWhile } from './useKeepAwakeWhile';
 import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
@@ -84,7 +87,13 @@ const MEASURE_OPTIONS: Option<Measure>[] = [
 ];
 
 /** The edit screen open for one field: what is typed, and whether the next key starts it over. */
-type Pad = { field: PadMode; text: string; fresh: boolean };
+type Pad = {
+  field: PadMode;
+  text: string;
+  fresh: boolean;
+  /** The edit screen notes the number of this extra of the strip instead of a field of the card. */
+  extra?: ExtraKind;
+};
 
 /** A number as the pad holds it: "62,5" for a load, whole digits for repetitions, the digits that type the clock for a time (62 s is "102"). */
 function padText(field: PadMode, value: number): string {
@@ -143,6 +152,7 @@ export default function LogSetScreen() {
   useKeepAwakeWhile(logSet.pause !== null, 'short-pause');
   const { exercise, workout } = logSet;
   const stepGrams = useMemo(() => getSettings(db).loadStepGrams, [db]);
+  const pauseDefaults = useMemo(() => pauseDefaultsOf(getSettings(db)), [db]);
   const [pad, setPad] = useState<Pad | null>(null);
   // The exercise menu, and the question that "Pular exercício" asks before skipping.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -151,6 +161,9 @@ export default function LogSetScreen() {
   const [measureOpen, setMeasureOpen] = useState(false);
   const [loadTypeOpen, setLoadTypeOpen] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
+  // The technique sheet, open on one of its tabs; and the "+" of the strip ("Parte" or "Extra").
+  const [techniqueTab, setTechniqueTab] = useState<TechniqueTab | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The machine settings of the exercise at the place of the workout (null: without place), read with the
   // screen so the dot and the menu line are ready before the sheet opens.
@@ -257,8 +270,22 @@ export default function LogSetScreen() {
   const padValue = pad ? parsePadValue(pad.text, pad.field) : null;
   const confirmPad = () => {
     if (!pad || padValue === null || justSwitched()) return;
-    writeField(pad.field, padValue);
+    if (pad.extra) logSet.setExtraAmount(pad.extra, padValue);
+    else writeField(pad.field, padValue);
     switchScreens(null);
+  };
+  // An extra of the strip opens the edit screen in repetitions, or seconds for the isometric hold.
+  const openExtraPad = (kind: ExtraKind) => {
+    if (justSwitched()) return;
+    const extra = logSet.technique?.extras.find((item) => item.kind === kind);
+    const field: PadMode = kind === 'isometric' ? 'seconds' : 'reps';
+    const value = extra?.amount ?? extra?.plannedAmount ?? null;
+    switchScreens({
+      field,
+      text: value === null ? '' : padText(field, value),
+      fresh: true,
+      extra: kind,
+    });
   };
   // The step buttons of the edit screen act on the number being typed, and the next digit then
   // starts over; nothing is written to the field until OK.
@@ -359,6 +386,7 @@ export default function LogSetScreen() {
     previousName:
       previousTarget === null ? null : (workout.exercises[previousTarget]?.exerciseName ?? null),
     nextName: nextTarget === null ? null : (workout.exercises[nextTarget]?.exerciseName ?? null),
+    techniqueAllowed: logSet.techniqueAllowed,
   });
   const chooseMenuItem = (item: ExerciseMenuAction) => {
     // The switch changes at once and the sheet stays open to show it.
@@ -367,6 +395,10 @@ export default function LogSetScreen() {
       return;
     }
     setMenuOpen(false);
+    if (item === 'technique') {
+      setTechniqueTab('parts');
+      return;
+    }
     if (item === 'settings') {
       setSettingsOpen(true);
       return;
@@ -410,6 +442,8 @@ export default function LogSetScreen() {
     measureOpen ||
     loadTypeOpen ||
     pauseOpen ||
+    techniqueTab !== null ||
+    addOpen ||
     skipAsked ||
     endAsked ||
     saveSets.sheetOpen;
@@ -458,11 +492,13 @@ export default function LogSetScreen() {
             stepGrams={stepGrams}
             canConfirm={padValue !== null}
             context={{
-              title: `${WORDS[pad.field].title} · ${logSet.ordinal}ª série`,
+              title: pad.extra
+                ? `${EXTRAS[pad.extra].name} · ${logSet.ordinal}ª série`
+                : `${WORDS[pad.field].title} · ${logSet.ordinal}ª série`,
               subtitle: exercise.exerciseName,
             }}
             loadType={logSet.loadType}
-            diff={logSet.diffWith(pad.field, padValue)}
+            diff={pad.extra ? null : logSet.diffWith(pad.field, padValue)}
             onStep={stepPad}
             onKey={pressPadKey}
             onConfirm={confirmPad}
@@ -577,6 +613,13 @@ export default function LogSetScreen() {
                   onPressPause={() => {
                     if (!justSwitched()) setPauseOpen(true);
                   }}
+                  onPressTechnique={() => {
+                    if (!justSwitched()) setTechniqueTab('parts');
+                  }}
+                  onPressExtra={openExtraPad}
+                  onPressAddPart={() => {
+                    if (!justSwitched()) setAddOpen(true);
+                  }}
                 />
               )}
             </View>
@@ -615,6 +658,34 @@ export default function LogSetScreen() {
           onCancel={() => setArmed(null)}
         />
       ) : null}
+
+      <TechniqueSheet
+        visible={techniqueTab !== null}
+        technique={logSet.technique}
+        numbers={logSet.techniqueNumbers}
+        title={`Técnica da ${logSet.ordinal}ª série`}
+        subtitle={`${exercise.exerciseName} · trabalho`}
+        pauseDefaults={pauseDefaults}
+        initialTab={techniqueTab ?? 'parts'}
+        onChange={logSet.setTechnique}
+        onClose={() => setTechniqueTab(null)}
+      />
+
+      <OptionSheet
+        visible={addOpen}
+        title="Acrescentar"
+        options={[
+          { value: 'part', label: 'Parte', icon: 'plus' },
+          { value: 'extra', label: 'Extra', icon: 'plus' },
+        ]}
+        onSelect={(choice) => {
+          setAddOpen(false);
+          // A set with only extras has no parts to add to: "Parte" opens the sheet on its parts.
+          if (choice === 'part' && logSet.parts) logSet.addPart();
+          else setTechniqueTab(choice === 'part' ? 'parts' : 'extras');
+        }}
+        onClose={() => setAddOpen(false)}
+      />
 
       <PauseSecondsSheet
         visible={pauseOpen}

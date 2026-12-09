@@ -201,6 +201,70 @@ function startWithDropSet(db: Db): string {
   return startTestWorkout(db, { routineId });
 }
 
+describe('the technique of the set on the card', () => {
+  function startPlain(db: Db): string {
+    const base = routineDraft(db);
+    const routineId = saveRoutine(db, {
+      draft: {
+        ...base,
+        variations: [
+          {
+            name: null,
+            exercises: [
+              exerciseDraft(db, 'Leg press 45°', [{ kind: 'work', loadGrams: 60000, reps: 10 }]),
+            ],
+          },
+        ],
+      },
+    }).id;
+    return startTestWorkout(db, { routineId });
+  }
+
+  it('turns parts on for a plain work set, and the card records them', async () => {
+    const db = seededDb();
+    const workoutId = startPlain(db);
+    const hook = await render(db, workoutId);
+    expect(hook.result.current).toMatchObject({ techniqueAllowed: true, parts: null });
+    expect(hook.result.current.techniqueNumbers).toMatchObject({
+      plannedLoadGrams: 60000,
+      plannedReps: 10,
+    });
+    await act(async () =>
+      hook.result.current.setTechnique(
+        applyParts(null, 'drop_set', hook.result.current.techniqueNumbers),
+      ),
+    );
+    expect(hook.result.current.parts?.chips).toHaveLength(3);
+    expect(hook.result.current.parts?.index).toBe(0);
+  });
+
+  it('adds a part at the end and notes the number of an extra', async () => {
+    const db = seededDb();
+    const workoutId = startWithRestPause(db);
+    const hook = await render(db, workoutId);
+    await act(async () => hook.result.current.addPart());
+    expect(hook.result.current.parts?.chips).toHaveLength(4);
+    await act(async () =>
+      hook.result.current.setTechnique({
+        ...hook.result.current.technique!,
+        extras: [{ kind: 'partials', plannedAmount: null, amount: null }],
+      }),
+    );
+    await act(async () => hook.result.current.setExtraAmount('partials', 3));
+    const set = getWorkout(db, workoutId)!.exercises[0]!.sets[0]!;
+    expect(set.technique?.extras).toEqual([{ kind: 'partials', plannedAmount: null, amount: 3 }]);
+  });
+
+  it('takes the technique off', async () => {
+    const db = seededDb();
+    const workoutId = startWithRestPause(db);
+    const hook = await render(db, workoutId);
+    await act(async () => hook.result.current.setTechnique(null));
+    expect(hook.result.current.parts).toBeNull();
+    expect(getWorkout(db, workoutId)!.exercises[0]!.sets[0]!.technique ?? null).toBeNull();
+  });
+});
+
 describe('the short pause between parts', () => {
   let vibrate: jest.SpyInstance;
   beforeEach(() => {

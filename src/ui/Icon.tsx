@@ -39,6 +39,7 @@ import {
   Settings,
   SkipForward,
   ChevronsRight,
+  Layers,
   SlidersHorizontal,
   Smartphone,
   Timer,
@@ -108,6 +109,8 @@ const icons = {
   skip: SkipForward,
   /** "Pular a pausa" (mockup 225). */
   'chevrons-right': ChevronsRight,
+  /** "Técnica da série" in the exercise menu. */
+  layers: Layers,
   clock: Clock,
   // A rest day: the charging battery chosen in the mockups, never picked per screen.
   rest: BatteryCharging,

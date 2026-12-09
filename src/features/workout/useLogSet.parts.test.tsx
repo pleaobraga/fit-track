@@ -222,6 +222,16 @@ describe('the dumbbell bar with a set in parts', () => {
     expect(first().nowValues).toMatchObject({ loadGrams: 60000, reps: 15 });
   });
 
+  it('keeps the first-part load on the bar while a drop set is under way (C5, mockup 234)', async () => {
+    const db = seededDb();
+    const workoutId = startWithDropSet(db);
+    const hook = await render(db, workoutId);
+    // The 1st part at 60 kg × 8, then the 2nd part on the card at 45 kg.
+    await act(async () => hook.result.current.confirm());
+    await act(async () => hook.result.current.setLoad(45000));
+    expect(hook.result.current.items[0]!.nowValues).toMatchObject({ loadGrams: 60000, reps: 8 });
+  });
+
   it('shows a done set in parts by its summary: the first load and the total', async () => {
     const db = seededDb();
     const workoutId = startWithDropSet(db);

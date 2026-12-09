@@ -100,7 +100,10 @@ describe('load type columns', () => {
       for (const table of checked) {
         expect(rowsOf(db, table, oldColumns[table] ?? [])).toEqual(oldRows[table]);
       }
-      expect(columnsOf(db, 'planned_sets')).toEqual(oldColumns['planned_sets']);
+      // migration 9 later adds `technique`; this one adds nothing to planned_sets
+      expect(columnsOf(db, 'planned_sets').filter((name) => name !== 'technique')).toEqual(
+        oldColumns['planned_sets'],
+      );
 
       const exerciseRows = db.select().from(exercises).all();
       expect(exerciseRows.length).toBeGreaterThan(0);

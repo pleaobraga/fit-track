@@ -106,6 +106,10 @@ export const routineExercises = sqliteTable(
       .notNull()
       .references(() => exercises.id),
     position: integer('position').notNull(),
+    /** The number of its group of exercises inside the list; null outside a group (migration 9). */
+    groupKey: integer('group_key'),
+    /** The name of that group: bi_set, superset, tri_set and so on (migration 9). */
+    groupKind: text('group_kind'),
   },
   (table) => [
     index('routine_exercises_variation_id_idx').on(table.variationId),
@@ -127,6 +131,8 @@ export const plannedSets = sqliteTable(
     reps: integer('reps'),
     /** Planned seconds of a timed set; null for a repetitions one. */
     seconds: integer('seconds'),
+    /** The set's technique (parts, extras, ways) as JSON; null for a plain set (migration 9). */
+    technique: text('technique'),
   },
   (table) => [
     index('planned_sets_routine_exercise_id_idx').on(table.routineExerciseId),
@@ -249,6 +255,10 @@ export const workoutExercises = sqliteTable(
     originalExerciseId: text('original_exercise_id').references(() => exercises.id),
     position: integer('position').notNull(),
     skipped: integer('skipped', { mode: 'boolean' }).notNull().default(false),
+    /** The number of its group of exercises inside the list; null outside a group (migration 9). */
+    groupKey: integer('group_key'),
+    /** The name of that group: bi_set, superset, tri_set and so on (migration 9). */
+    groupKind: text('group_kind'),
   },
   (table) => [
     index('workout_exercises_workout_id_idx').on(table.workoutId),
@@ -287,6 +297,8 @@ export const workoutSets = sqliteTable(
     seconds: integer('seconds'),
     /** Null until the set is done: a done set is one that has `completedAt`. */
     completedAt: integer('completed_at'),
+    /** The set's technique (parts, extras, ways) as JSON; null for a plain set (migration 9). */
+    technique: text('technique'),
   },
   (table) => [
     index('workout_sets_workout_exercise_id_idx').on(table.workoutExerciseId),
@@ -380,6 +392,10 @@ export const placeRoutineExercises = sqliteTable(
       .notNull()
       .references(() => exercises.id),
     position: integer('position').notNull(),
+    /** The number of its group of exercises inside the list; null outside a group (migration 9). */
+    groupKey: integer('group_key'),
+    /** The name of that group: bi_set, superset, tri_set and so on (migration 9). */
+    groupKind: text('group_kind'),
   },
   (table) => [
     index('place_routine_exercises_place_routine_id_idx').on(table.placeRoutineId),
@@ -402,6 +418,8 @@ export const placePlannedSets = sqliteTable(
     reps: integer('reps'),
     /** Planned seconds of a timed set; null for a repetitions one. */
     seconds: integer('seconds'),
+    /** The set's technique (parts, extras, ways) as JSON; null for a plain set (migration 9). */
+    technique: text('technique'),
   },
   (table) => [
     index('place_planned_sets_place_routine_exercise_id_idx').on(table.placeRoutineExerciseId),

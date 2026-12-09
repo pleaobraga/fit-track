@@ -5,6 +5,8 @@ type PartsInfo = {
   name: string;
   /** Inside a sentence: "rest-pause". */
   word: string;
+  /** The article of `word` in a sentence: "o rest-pause", "a série 21". */
+  article?: 'o' | 'a';
   /** Whether there is a short pause between its parts. */
   hasPause: boolean;
   /** Whether every part keeps the load of the first. */
@@ -78,6 +80,7 @@ export const PARTS: Record<PartsKind, PartsInfo> = {
   serie_21: {
     name: 'Série 21',
     word: 'série 21',
+    article: 'a',
     hasPause: false,
     sameLoad: true,
     initialParts: 3,

@@ -13,6 +13,7 @@ import { useDb } from '@/db/DbProvider';
 import { getSettings, pauseDefaults as pauseDefaultsOf } from '@/db/repositories/settings';
 import { separateGroupToday } from '@/db/repositories/workoutParts';
 import { EXTRAS } from '@/domain/techniques/catalog';
+import { warmupQuestion } from '@/domain/techniques/text';
 import type { ExtraKind } from '@/domain/techniques/types';
 import {
   replaceWorkoutExercise,
@@ -169,6 +170,8 @@ export default function LogSetScreen() {
   const [pauseOpen, setPauseOpen] = useState(false);
   // The technique sheet, open on one of its tabs; and the "+" of the strip ("Parte" or "Extra").
   const [techniqueTab, setTechniqueTab] = useState<TechniqueTab | null>(null);
+  // "Trocar para aquecimento?" (mockup 252 · opção 1).
+  const [warmupAsked, setWarmupAsked] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [roundOpen, setRoundOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -500,6 +503,7 @@ export default function LogSetScreen() {
     addOpen ||
     roundOpen ||
     skipAsked ||
+    warmupAsked ||
     endAsked ||
     saveSets.sheetOpen;
   const hasSettings = machine.shown.settings.length > 0;
@@ -694,6 +698,16 @@ export default function LogSetScreen() {
                   onPressWays={() => {
                     if (!justSwitched()) setTechniqueTab('ways');
                   }}
+                  onChangeKind={(kind) => {
+                    // A set with done parts asks before it becomes a warm-up (mockup 252).
+                    if (
+                      kind === 'warmup' &&
+                      logSet.mode === 'record' &&
+                      warmupQuestion(logSet.technique) !== null
+                    )
+                      setWarmupAsked(true);
+                    else logSet.setKind(kind);
+                  }}
                   onPressExtra={openExtraPad}
                   onPressAddPart={() => {
                     if (!justSwitched()) setAddOpen(true);
@@ -844,6 +858,18 @@ export default function LogSetScreen() {
 
       {ended ? null : (
         <>
+          <ConfirmDialog
+            visible={warmupAsked}
+            title="Trocar para aquecimento?"
+            message={warmupQuestion(logSet.technique) ?? undefined}
+            confirmLabel="Trocar"
+            cancelLabel="Cancelar"
+            onConfirm={() => {
+              setWarmupAsked(false);
+              logSet.setKind('warmup');
+            }}
+            onCancel={() => setWarmupAsked(false)}
+          />
           <ConfirmDialog
             visible={skipAsked}
             title={`Pular ${exercise.exerciseName}?`}

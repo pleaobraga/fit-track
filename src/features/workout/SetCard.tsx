@@ -53,6 +53,8 @@ type Props = {
   tight?: boolean;
   /** The ways on the technique line: the technique sheet on "Execução" (mockup 254). */
   onPressWays?: () => void;
+  /** The kind chosen on the card; by default it is set at once (the screen may ask first, 252). */
+  onChangeKind?: (kind: SetKind) => void;
 };
 
 /**
@@ -77,6 +79,7 @@ export function SetCard({
   onPressExtra,
   onPressAddPart,
   onPressWays,
+  onChangeKind,
   tight = false,
 }: Props) {
   const colors = useColors();
@@ -114,7 +117,7 @@ export function SetCard({
             <Segmented
               options={KIND_OPTIONS}
               value={kind}
-              onChange={logSet.setKind}
+              onChange={onChangeKind ?? logSet.setKind}
               selectedTextColor={color}
               low
             />

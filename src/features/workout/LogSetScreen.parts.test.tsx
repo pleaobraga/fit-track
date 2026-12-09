@@ -247,3 +247,42 @@ describe('LogSetScreen: the ways open "Execução" (mockup 254 · opção 1)', (
     expect(screen.getByRole('checkbox', { name: 'Super lenta' })).toBeOnTheScreen();
   });
 });
+
+describe('LogSetScreen: "Trocar para aquecimento?" (mockup 252 · opção 1)', () => {
+  const warmup = () => fireEvent.press(screen.getByRole('radio', { name: 'Aquecimento' }));
+
+  it('asks before a set with a done part becomes a warm-up, and "Cancelar" keeps it', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await press('Concluir 1ª parte');
+    await press('Pular a pausa');
+    await warmup();
+    expect(screen.getByText('Trocar para aquecimento?')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Aquecimento não tem técnica. O rest-pause e a 1 parte já feita saem desta série.',
+      ),
+    ).toBeOnTheScreen();
+    await press('Cancelar');
+    expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
+    expect(screen.getByTestId('technique-line')).toBeOnTheScreen();
+  });
+
+  it('switches after "Trocar"', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await press('Concluir 1ª parte');
+    await press('Pular a pausa');
+    await warmup();
+    await press('Trocar');
+    expect(screen.getByRole('radio', { name: 'Aquecimento' })).toBeChecked();
+  });
+
+  it('switches with no question when no part is done', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await warmup();
+    expect(screen.queryByText('Trocar para aquecimento?')).not.toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Aquecimento' })).toBeChecked();
+  });
+});

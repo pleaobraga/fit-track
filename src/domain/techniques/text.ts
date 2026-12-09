@@ -8,6 +8,21 @@ export function ordinalPart(index: number): string {
 }
 
 /**
+ * The question before a set with done parts becomes a warm-up (mockup 252 · opção 1): "Aquecimento
+ * não tem técnica. O rest-pause e as 2 partes já feitas saem desta série."; null with no part done.
+ */
+export function warmupQuestion(technique: Technique | null): string | null {
+  const parts = technique?.parts;
+  if (!parts) return null;
+  const done = parts.items.filter((part) => part.completedAt !== null).length;
+  if (done === 0) return null;
+  const info = PARTS[parts.kind];
+  const article = info.article === 'a' ? 'A' : 'O';
+  const partsDone = done === 1 ? 'a 1 parte já feita' : `as ${done} partes já feitas`;
+  return `Aquecimento não tem técnica. ${article} ${info.word} e ${partsDone} saem desta série.`;
+}
+
+/**
  * The parts a set ended with 0 repetitions leaves out, by their ordinals (mockup 243 · Tela 3):
  * "sem a 4ª parte", "sem a 3ª e a 4ª parte", "sem as 3 últimas partes"; "" for none.
  */

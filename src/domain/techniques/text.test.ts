@@ -8,6 +8,7 @@ import {
   namesCandidates,
   techniqueNameList,
   techniqueNames,
+  warmupQuestion,
   waysCandidates,
   waysText,
 } from './text';
@@ -204,5 +205,33 @@ describe('the technique names on the exercise card (mockup 255 · Tela 2)', () =
     expect(namesCandidates(['a', 'b', 'c'])).toEqual(['a, b, c', 'a, b e mais 1', 'a e mais 2']);
     expect(namesCandidates(['rest-pause'])).toEqual(['rest-pause']);
     expect(namesCandidates([])).toEqual([]);
+  });
+});
+
+describe('warmupQuestion (mockup 252 · opção 1)', () => {
+  const numbers = { plannedLoadGrams: 20_000, plannedReps: 10, loadGrams: null, reps: null };
+  const done = (technique: Technique, count: number): Technique => {
+    let next = technique;
+    for (let index = 0; index < count; index += 1)
+      next = completePartAt(next, index, { loadGrams: 20_000, reps: 8 }, 1);
+    return next;
+  };
+
+  it('is null with no parts or no part done', () => {
+    expect(warmupQuestion(null)).toBeNull();
+    expect(warmupQuestion(applyParts(null, 'rest_pause', numbers))).toBeNull();
+  });
+
+  it('says the technique and the parts done that go', () => {
+    const rest = applyParts(null, 'rest_pause', numbers);
+    expect(warmupQuestion(done(rest, 2))).toBe(
+      'Aquecimento não tem técnica. O rest-pause e as 2 partes já feitas saem desta série.',
+    );
+    expect(warmupQuestion(done(rest, 1))).toBe(
+      'Aquecimento não tem técnica. O rest-pause e a 1 parte já feita saem desta série.',
+    );
+    expect(warmupQuestion(done(applyParts(null, 'serie_21', numbers), 1))).toBe(
+      'Aquecimento não tem técnica. A série 21 e a 1 parte já feita saem desta série.',
+    );
   });
 });

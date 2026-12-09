@@ -9,7 +9,9 @@ import { SetsLine, techniqueMarks } from './SetsLine';
 
 const numbers = { plannedLoadGrams: 20_000, plannedReps: 10, loadGrams: null, reps: null };
 const hidden = { includeHiddenElements: true };
-const layout = (width: number) => ({ nativeEvent: { layout: { width, height: 16, x: 0, y: 0 } } });
+const layout = (width: number, x = 0) => ({
+  nativeEvent: { layout: { width, height: 16, x, y: 0 } },
+});
 
 describe('MiniPlates marks', () => {
   it('adds nothing under a row with no technique', async () => {
@@ -111,5 +113,21 @@ describe('SetsLine (mockup 255 · Tela 2)', () => {
     await render(<SetsLine sets={[{ kind: 'work', technique: null }]} />);
     expect(screen.getByText('1 trab.')).toBeOnTheScreen();
     expect(screen.queryByTestId('sets-line')).not.toBeOnTheScreen();
+  });
+
+  it('drops below the dumbbells when not even the shortest form fits beside them', async () => {
+    await render(<SetsLine sets={sets} />);
+    await fireEvent(screen.getByTestId('sets-line'), 'layout', layout(100, 150));
+    for (const [index, width] of [320, 230, 140].entries())
+      await fireEvent(
+        screen.getByTestId(`sets-line-measure-${index}`, hidden),
+        'layout',
+        layout(width),
+      );
+    // A line of its own, as wide as the row, under the dumbbells (mockup 255 · Tela 2).
+    expect(screen.getByTestId('sets-line')).toHaveStyle({ width: 250 });
+    await fireEvent(screen.getByTestId('sets-line'), 'layout', layout(250));
+    expect(screen.getByText('2 trab. · parciais, pico de contração e mais 1')).toBeOnTheScreen();
+    expect(screen.getByTestId('sets-line')).toHaveStyle({ width: 250 });
   });
 });

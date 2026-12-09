@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { renderWithProviders } from '@/testing/renderWithProviders';
 
@@ -50,5 +50,19 @@ describe('FitFirst (mockup 251 · Tela 2)', () => {
     expect(screen.getByText('3 exercícios')).toBeOnTheScreen();
     await measure(50, [170, 70]);
     expect(screen.getByText('3 exercícios')).toBeOnTheScreen();
+  });
+
+  it('takes the rest of the row only without a style of its own, so a row can wrap it below', async () => {
+    await renderWithProviders(
+      <FitFirst
+        candidates={['a']}
+        render={(text) => <Text>{text}</Text>}
+        style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto' }}
+      />,
+    );
+    const style = StyleSheet.flatten(screen.getByTestId('fit-first').props.style);
+    // `flex: 1` would make the basis 0 in Yoga, whatever `flexBasis` says.
+    expect(style.flex).toBeUndefined();
+    expect(style.flexBasis).toBe('auto');
   });
 });

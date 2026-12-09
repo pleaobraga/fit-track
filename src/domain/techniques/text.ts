@@ -87,6 +87,11 @@ export function techniqueLine(technique: Technique, defaults: PauseDefaults): st
  * once, "rest-pause, drop set"; with none, the extras and ways. Empty with no technique.
  */
 export function techniqueNames(techniques: readonly (Technique | null)[]): string {
+  return techniqueNameList(techniques).join(', ');
+}
+
+/** The names `techniqueNames` joins, each once, in order. */
+export function techniqueNameList(techniques: readonly (Technique | null)[]): string[] {
   const parts: string[] = [];
   const others: string[] = [];
   const add = (list: string[], word: string) => {
@@ -98,7 +103,20 @@ export function techniqueNames(techniques: readonly (Technique | null)[]): strin
     for (const extra of technique.extras) add(others, EXTRAS[extra.kind].word);
     for (const way of technique.ways) add(others, WAYS[way.kind].word);
   }
-  return (parts.length > 0 ? parts : others).join(', ');
+  return parts.length > 0 ? parts : others;
+}
+
+/**
+ * The forms of the names on the exercise card, longest first (mockup 255 · Tela 2): all of them,
+ * then the first ones and "e mais N" for the others, down to the first name alone.
+ */
+export function namesCandidates(names: readonly string[]): string[] {
+  return names.map((_, index) => {
+    const count = names.length - index;
+    const left = names.length - count;
+    const shown = names.slice(0, count).join(', ');
+    return left === 0 ? shown : `${shown} e mais ${left}`;
+  });
 }
 
 /**

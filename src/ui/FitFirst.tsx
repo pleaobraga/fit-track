@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 type Props<T> = {
   /** The forms of a text, longest first. */
@@ -7,6 +7,8 @@ type Props<T> = {
   /** One line of text for a candidate. */
   render: (candidate: T) => ReactElement;
   testID?: string;
+  /** The room in its row; by default it takes the rest of the row (`flex: 1`). */
+  style?: StyleProp<ViewStyle>;
 };
 
 /**
@@ -15,7 +17,7 @@ type Props<T> = {
  * when none fits, the last. Before the measures arrive it draws the last (the shortest), so
  * nothing is ever shown cut and then fixed.
  */
-export function FitFirst<T>({ candidates, render, testID = 'fit-first' }: Props<T>) {
+export function FitFirst<T>({ candidates, render, testID = 'fit-first', style }: Props<T>) {
   const [room, setRoom] = useState<number | null>(null);
   const [widths, setWidths] = useState<Record<number, number>>({});
   const last = candidates.length - 1;
@@ -25,7 +27,7 @@ export function FitFirst<T>({ candidates, render, testID = 'fit-first' }: Props<
   return (
     <View
       testID={testID}
-      style={styles.room}
+      style={[styles.room, style]}
       onLayout={(event) => setRoom(event.nativeEvent.layout.width)}
     >
       <View

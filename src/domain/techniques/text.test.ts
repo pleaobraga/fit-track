@@ -5,6 +5,8 @@ import {
   partsLeftOut,
   partsLine,
   techniqueLine,
+  namesCandidates,
+  techniqueNameList,
   techniqueNames,
   waysCandidates,
   waysText,
@@ -177,5 +179,30 @@ describe('waysCandidates (mockup 254 · opção 1)', () => {
       { text: 'pico de contração 2 s', more: 0 },
     ]);
     expect(waysCandidates([])).toEqual([]);
+  });
+});
+
+describe('the technique names on the exercise card (mockup 255 · Tela 2)', () => {
+  it('lists each name once, the parts techniques first, and joins them as before', () => {
+    const technique: Technique = {
+      parts: null,
+      extras: [{ kind: 'partials', plannedAmount: null, amount: null }],
+      ways: [
+        { kind: 'peak', seconds: 2 },
+        { kind: 'pause', seconds: 1 },
+      ],
+    };
+    expect(techniqueNameList([technique, null, technique])).toEqual([
+      'parciais',
+      'pico de contração',
+      'pausa na repetição',
+    ]);
+    expect(techniqueNames([technique])).toBe('parciais, pico de contração, pausa na repetição');
+  });
+
+  it('gives the names whole, then the first ones and "e mais N"', () => {
+    expect(namesCandidates(['a', 'b', 'c'])).toEqual(['a, b, c', 'a, b e mais 1', 'a e mais 2']);
+    expect(namesCandidates(['rest-pause'])).toEqual(['rest-pause']);
+    expect(namesCandidates([])).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { applyParts, toggleWay } from '@/domain/techniques/ops';
+import type { Technique } from '@/domain/techniques/types';
 import { colors } from '@/theme/tokens';
 
 import { MiniPlates } from './MiniPlates';
@@ -8,6 +9,7 @@ import { SetsLine, techniqueMarks } from './SetsLine';
 
 const numbers = { plannedLoadGrams: 20_000, plannedReps: 10, loadGrams: null, reps: null };
 const hidden = { includeHiddenElements: true };
+const layout = (width: number) => ({ nativeEvent: { layout: { width, height: 16, x: 0, y: 0 } } });
 
 describe('MiniPlates marks', () => {
   it('adds nothing under a row with no technique', async () => {
@@ -41,6 +43,15 @@ describe('SetsLine', () => {
         ]}
       />,
     );
+    // Before the row is measured, the shortest form (mockup 255 · Tela 2).
+    expect(screen.getByText(' · rest-pause e mais 1')).toHaveStyle({ color: colors.workSet });
+    await fireEvent(screen.getByTestId('sets-line'), 'layout', layout(300));
+    for (const [index, width] of [190, 150].entries())
+      await fireEvent(
+        screen.getByTestId(`sets-line-measure-${index}`, hidden),
+        'layout',
+        layout(width),
+      );
     expect(screen.getByText(' · rest-pause, drop set')).toHaveStyle({ color: colors.workSet });
   });
 
@@ -53,5 +64,52 @@ describe('SetsLine', () => {
     expect(
       techniqueMarks([{ technique: null }, {}, { technique: toggleWay(null, 'peak') }]),
     ).toEqual([false, false, true]);
+  });
+});
+
+const technique: Technique = {
+  parts: null,
+  extras: [{ kind: 'partials', plannedAmount: null, amount: null }],
+  ways: [
+    { kind: 'peak', seconds: 2 },
+    { kind: 'pause', seconds: 1 },
+  ],
+};
+const sets = [
+  { kind: 'work' as const, technique },
+  { kind: 'work' as const, technique: null },
+];
+
+describe('SetsLine (mockup 255 · Tela 2)', () => {
+  it('shows the names that fit and "e mais N"', async () => {
+    await render(<SetsLine sets={sets} />);
+    await fireEvent(screen.getByTestId('sets-line'), 'layout', layout(150));
+    for (const [index, width] of [320, 230, 140].entries())
+      await fireEvent(
+        screen.getByTestId(`sets-line-measure-${index}`, hidden),
+        'layout',
+        layout(width),
+      );
+    expect(screen.getByText('2 trab. · parciais e mais 2')).toBeOnTheScreen();
+  });
+
+  it('shows every name when they fit', async () => {
+    await render(<SetsLine sets={sets} />);
+    await fireEvent(screen.getByTestId('sets-line'), 'layout', layout(330));
+    for (const [index, width] of [320, 230, 140].entries())
+      await fireEvent(
+        screen.getByTestId(`sets-line-measure-${index}`, hidden),
+        'layout',
+        layout(width),
+      );
+    expect(
+      screen.getByText('2 trab. · parciais, pico de contração, pausa na repetição'),
+    ).toBeOnTheScreen();
+  });
+
+  it('is the count alone with no technique', async () => {
+    await render(<SetsLine sets={[{ kind: 'work', technique: null }]} />);
+    expect(screen.getByText('1 trab.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('sets-line')).not.toBeOnTheScreen();
   });
 });

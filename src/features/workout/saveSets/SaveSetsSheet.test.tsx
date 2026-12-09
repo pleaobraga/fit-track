@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 
 import type { ExerciseSetsOffer } from '@/db/repositories/routineSets';
 import type { SetDraft } from '@/domain/routines/types';
+import { addPart, applyParts } from '@/domain/techniques/ops';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 
 import { colors } from '@/theme/tokens';
@@ -174,5 +175,48 @@ describe('SaveSetsSheet and its button with a technique (mockup 238)', () => {
     expect(screen.getByText('Trab. 2 · rest-pause')).toBeOnTheScreen();
     for (const reps of ['8', '4', '3']) expect(screen.getAllByText(reps).length).toBeGreaterThan(0);
     expect(screen.getAllByText('60')).toHaveLength(4);
+  });
+});
+
+describe('SaveSetsSheet: the set whose parts changed (mockup 250 · Tela 2)', () => {
+  const numbers = { plannedLoadGrams: 20_000, plannedReps: 10, loadGrams: null, reps: null };
+  const drop = (count: number) => {
+    let technique = applyParts(null, 'drop_set', numbers);
+    while ((technique.parts?.items.length ?? 0) < count) technique = addPart(technique);
+    return technique;
+  };
+  const withDrop = (count: number): SetDraft => ({
+    ...set('work', 20_000, 10),
+    technique: drop(count),
+  });
+  const dropItem: ExerciseSetsOffer = {
+    ...setsItem,
+    offer: {
+      kind: 'sets',
+      detail: 'Trab. 1 · drop set em 3 partes',
+      loadType: 'total',
+      planned: [set('warmup', 10_000, 15), withDrop(8)],
+      next: [set('warmup', 10_000, 15), withDrop(3)],
+    },
+  };
+
+  it('says the set and its parts on each line when the counts and names read the same', async () => {
+    await show(dropItem);
+    expect(screen.getByText('Trab. 1 · drop set em 8 partes')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 1 · drop set em 3 partes')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Na ficha: 1 aquec. + 1 trab., Trab. 1 · drop set em 8 partes'),
+    ).toBeOnTheScreen();
+  });
+
+  it('drops the "·" after the exercise name', async () => {
+    await show(dropItem);
+    expect(screen.getByText('Agachamento livre')).toBeOnTheScreen();
+    expect(screen.queryByText('Agachamento livre · ')).not.toBeOnTheScreen();
+  });
+
+  it('keeps the names when the lines already differ', async () => {
+    await show(setsItem);
+    expect(screen.queryByText(/drop set em/)).not.toBeOnTheScreen();
   });
 });

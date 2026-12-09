@@ -3,7 +3,9 @@ import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import type { Part, PartsKind, Technique } from '@/domain/techniques/types';
 import type { WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 
-import { loadsLine, offerLine, savedLine, setsOffer } from './saveSets';
+import { applyParts, addPart, removePartAt, toggleExtra } from '@/domain/techniques/ops';
+
+import { changedSetLines, loadsLine, offerLine, savedLine, setsOffer } from './saveSets';
 
 const plan = (kind: SetDraft['kind'], loadGrams: number | null, reps: number | null): SetDraft => ({
   kind,
@@ -334,5 +336,62 @@ describe('setsOffer with techniques (mockup 238)', () => {
         today({ ...done, parts: { ...done.parts!, pauseSeconds: 25 } }, 60, 12),
       ),
     ).toBeNull();
+  });
+});
+
+describe('changedSetLines (mockup 250 · Tela 2)', () => {
+  const numbers = { plannedLoadGrams: 20_000, plannedReps: 10, loadGrams: null, reps: null };
+  const work = (technique: Technique | null = null): SetDraft => ({
+    kind: 'work',
+    loadGrams: 20_000,
+    reps: 10,
+    seconds: null,
+    technique,
+  });
+  const drop = (count: number): Technique => {
+    let technique = applyParts(null, 'drop_set', numbers);
+    while ((technique.parts?.items.length ?? 0) < count) technique = addPart(technique);
+    while ((technique.parts?.items.length ?? 0) > count)
+      technique = removePartAt(technique, (technique.parts?.items.length ?? 1) - 1);
+    return technique;
+  };
+
+  it('is null when no set changed its parts, extras or ways', () => {
+    expect(changedSetLines([work(drop(3))], [work(drop(3))])).toBeNull();
+  });
+
+  it('says the set whose number of parts changed, on both sides', () => {
+    expect(changedSetLines([work(), work(drop(8))], [work(), work(drop(3))])).toEqual({
+      planned: 'Trab. 2 · drop set em 8 partes',
+      next: 'Trab. 2 · drop set em 3 partes',
+    });
+  });
+
+  it('says an extra or a way that came in or went out', () => {
+    const partials = toggleExtra(null, 'partials');
+    expect(changedSetLines([work()], [work(partials)])).toEqual({
+      planned: 'Trab. 1 · sem parciais',
+      next: 'Trab. 1 · com parciais',
+    });
+    expect(changedSetLines([work(partials)], [work()])).toEqual({
+      planned: 'Trab. 1 · com parciais',
+      next: 'Trab. 1 · sem parciais',
+    });
+  });
+
+  it('leaves out a technique that came in, went out or was replaced: the names differ', () => {
+    expect(changedSetLines([work()], [work(drop(3))])).toBeNull();
+  });
+
+  it('says the first changed set and how many more', () => {
+    expect(
+      changedSetLines(
+        [work(drop(8)), work(drop(8)), work(drop(8))],
+        [work(drop(3)), work(drop(3)), work(drop(4))],
+      ),
+    ).toEqual({
+      planned: 'Trab. 1 · drop set em 8 partes e mais 2 séries',
+      next: 'Trab. 1 · drop set em 3 partes e mais 2 séries',
+    });
   });
 });

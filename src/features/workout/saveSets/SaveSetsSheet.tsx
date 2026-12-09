@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import type { ExerciseSetsOffer } from '@/db/repositories/routineSets';
-import { offerLine, SAVE_SETS_TEXT } from '@/domain/routines/saveSets';
+import { changedSetLines, offerLine, SAVE_SETS_TEXT } from '@/domain/routines/saveSets';
 import { describeSets } from '@/domain/routines/validate';
 import { techniqueNames } from '@/domain/techniques/text';
 import type { TitleParts } from '@/domain/workouts/titles';
@@ -37,6 +37,7 @@ function CompareRow({
   text,
   suffix,
   technique,
+  change,
   divided = false,
 }: {
   label: string;
@@ -44,6 +45,8 @@ function CompareRow({
   suffix?: string;
   /** " · rest-pause" after the sets, in the work colour (mockup 238). */
   technique?: string;
+  /** Under the count, in the work colour: the set that changed (mockup 250 · Tela 2). */
+  change?: string;
   divided?: boolean;
 }) {
   const colors = useColors();
@@ -51,21 +54,28 @@ function CompareRow({
   return (
     <View
       accessible
-      accessibilityLabel={`${label}: ${text}${technique ? `, ${technique}` : ''}${suffix === undefined ? '' : `, ${suffix}`}`}
+      accessibilityLabel={`${label}: ${text}${change ? `, ${change}` : technique ? `, ${technique}` : ''}${suffix === undefined ? '' : `, ${suffix}`}`}
       style={[styles.compareRow, divided && styles.compareDivided]}
     >
       <AppText variant="label" color={colors.textMuted} style={styles.compareLabel}>
         {label}
       </AppText>
-      <AppText variant="label" style={styles.compareValue}>
-        <SetCounts text={text} variant="label" />
-        {technique ? (
-          <AppText variant="label" color={colors.workSet}>{` · ${technique}`}</AppText>
+      <View style={styles.compareValue}>
+        <AppText variant="label">
+          <SetCounts text={text} variant="label" />
+          {technique && !change ? (
+            <AppText variant="label" color={colors.workSet}>{` · ${technique}`}</AppText>
+          ) : null}
+          {suffix === undefined ? null : (
+            <AppText variant="label" color={colors.textMuted}>{` · ${suffix}`}</AppText>
+          )}
+        </AppText>
+        {change ? (
+          <AppText variant="label" color={colors.workSet}>
+            {change}
+          </AppText>
         ) : null}
-        {suffix === undefined ? null : (
-          <AppText variant="label" color={colors.textMuted}>{` · ${suffix}`}</AppText>
-        )}
-      </AppText>
+      </View>
     </View>
   );
 }
@@ -133,6 +143,12 @@ export function SaveSetsSheet({
   const [target, setTarget] = useState<SaveTarget>('routine');
   const { offer } = item;
   const line = offerLine(offer);
+  const plannedNames = techniqueNames(offer.planned.map((set) => set.technique ?? null));
+  const nextNames = techniqueNames(offer.next.map((set) => set.technique ?? null));
+  // The two lines would read the same: each says the set that changed (mockup 250 · Tela 2).
+  const changed = changedSetLines(offer.planned, offer.next);
+  const sameLines =
+    line.kind === 'sets' && line.planned === line.next && plannedNames === nextNames;
   const chosen: SaveTarget = item.canChoosePlace
     ? target
     : placeName === null
@@ -164,7 +180,7 @@ export function SaveSetsSheet({
           </AppText>
           <View style={styles.subtitle}>
             <AppText variant="label" color={colors.textMuted} numberOfLines={2}>
-              {`${item.exerciseName} · `}
+              {item.exerciseName}
             </AppText>
             <RoutineTitle
               parts={routine}
@@ -181,12 +197,14 @@ export function SaveSetsSheet({
                 <CompareRow
                   label="Na ficha"
                   text={line.planned}
-                  technique={techniqueNames(offer.planned.map((set) => set.technique ?? null))}
+                  technique={plannedNames}
+                  change={sameLines ? changed?.planned : undefined}
                 />
                 <CompareRow
                   label="Hoje"
                   text={line.next}
-                  technique={techniqueNames(offer.next.map((set) => set.technique ?? null))}
+                  technique={nextNames}
+                  change={sameLines ? changed?.next : undefined}
                   divided
                 />
               </>
@@ -256,10 +274,9 @@ const createStyles = (colors: ColorPalette) =>
     },
     body: { paddingHorizontal: spacing.xl },
     title: { fontSize: 18, lineHeight: 24 },
+    // The exercise, then the routine on the line below, with no "·" between (mockup 250).
     subtitle: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       marginTop: 2,
       marginBottom: spacing.md,
     },

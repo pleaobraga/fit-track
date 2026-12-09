@@ -2,6 +2,7 @@ import { formatLoad } from '@/domain/load';
 import { convertLoad, workLoadGrams, type LoadType } from '@/domain/loadType';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
+import { PARTS } from '@/domain/techniques/catalog';
 import { changeWords, shapeChanged } from '@/domain/techniques/text';
 import type { Technique } from '@/domain/techniques/types';
 import { isDone, setLabel } from '@/domain/workouts/progress';
@@ -138,6 +139,57 @@ function detailOf(planned: readonly SetDraft[], today: readonly WorkoutSet[]): s
     return `${label} com ${count} ${count === 1 ? 'parte' : 'partes'}`;
   }
   return null;
+}
+
+/** "drop set em 8 partes", "com parciais": how one side of a changed set is said; null for none. */
+function sideWords(
+  before: Technique | null,
+  after: Technique | null,
+): { planned: string; next: string } | null {
+  const a = before?.parts?.kind ?? null;
+  const b = after?.parts?.kind ?? null;
+  // A technique that came in, went out or was replaced is already in the names of the sheet.
+  if (a !== b) return null;
+  const countA = before?.parts?.items.length ?? 0;
+  const countB = after?.parts?.items.length ?? 0;
+  if (a !== null && countA !== countB) {
+    const word = PARTS[a].word;
+    return { planned: `${word} em ${countA} partes`, next: `${word} em ${countB} partes` };
+  }
+  const words = changeWords(before, after);
+  if (words === null) return null;
+  // "com parciais" today is "sem parciais" in the routine, and the other way round.
+  const opposite = words.startsWith('com ')
+    ? `sem ${words.slice(4)}`
+    : words.startsWith('sem ')
+      ? `com ${words.slice(4)}`
+      : null;
+  return opposite === null ? null : { planned: opposite, next: words };
+}
+
+/**
+ * The lines of the save sheet when "Na ficha" and "Hoje" would read the same (mockup 250 · Tela 2):
+ * the first set whose parts, extras or ways changed, "Trab. 1 · drop set em 8 partes" in the
+ * routine and "Trab. 1 · drop set em 3 partes" today, with "e mais N séries" for the others; null
+ * when no set changed that way.
+ */
+export function changedSetLines(
+  planned: readonly SetDraft[],
+  next: readonly SetDraft[],
+): { planned: string; next: string } | null {
+  const changed: { label: string; words: { planned: string; next: string } }[] = [];
+  next.forEach((set, index) => {
+    const words = sideWords(orNone(planned[index]?.technique), orNone(set.technique));
+    if (words) changed.push({ label: setLabel([...next], index), words });
+  });
+  const first = changed[0];
+  if (!first) return null;
+  const more = changed.length - 1;
+  const tail = more === 0 ? '' : ` e mais ${more} ${more === 1 ? 'série' : 'séries'}`;
+  return {
+    planned: `${first.label} · ${first.words.planned}${tail}`,
+    next: `${first.label} · ${first.words.next}${tail}`,
+  };
 }
 
 function sameKinds(planned: readonly SetDraft[], today: readonly WorkoutSet[]): boolean {

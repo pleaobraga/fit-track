@@ -205,3 +205,58 @@ describe('comparison parts (mockup 180)', () => {
     });
   });
 });
+
+describe('the work of a set in parts', () => {
+  const part = (loadGrams: number, reps: number, done = true) => ({
+    plannedLoadGrams: null,
+    plannedReps: null,
+    loadGrams,
+    reps,
+    completedAt: done ? 1 : null,
+    note: null,
+  });
+
+  it('is the sum of the done parts of a drop set', () => {
+    const technique = {
+      parts: {
+        kind: 'drop_set' as const,
+        pauseSeconds: null,
+        items: [part(60000, 8), part(47500, 6), part(35000, 5, false)],
+      },
+      extras: [{ kind: 'partials' as const, plannedAmount: 2, amount: 2 }],
+      ways: [],
+    };
+    const set = {
+      kind: 'work' as const,
+      measure: 'reps' as const,
+      loadGrams: 60000,
+      reps: 14,
+      completedAt: 1,
+      loadType: 'total' as const,
+      technique,
+    };
+    expect(setsWork([set])).toBe(60000 * 8 + 47500 * 6);
+  });
+
+  it('counts a side twice in a rest-pause of 67,6 kg × 9+4+3', () => {
+    const technique = {
+      parts: {
+        kind: 'rest_pause' as const,
+        pauseSeconds: null,
+        items: [part(67600, 9), part(67600, 4), part(67600, 3)],
+      },
+      extras: [],
+      ways: [],
+    };
+    const set = {
+      kind: 'work' as const,
+      measure: 'reps' as const,
+      loadGrams: 67600,
+      reps: 16,
+      completedAt: 1,
+      loadType: 'per_side' as const,
+      technique,
+    };
+    expect(setsWork([set])).toBe(2 * 67600 * 16);
+  });
+});

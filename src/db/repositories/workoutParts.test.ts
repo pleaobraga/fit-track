@@ -5,7 +5,11 @@ import { exerciseDraft, routineDraft, seededDb, exerciseId } from '@/testing/rou
 import { launchTestPastWorkout, startTestWorkout } from '@/testing/workoutFixtures';
 
 import type { Db } from '../types';
+import { setsWork } from '@/domain/analysis/work';
+
+import { listWorkSetsBetween } from './analysisQueries';
 import { saveRoutine } from './routines';
+import { workOfWorkouts } from './workoutQueries';
 import { finishWorkout, pauseWorkout } from './workoutLifecycle';
 import {
   completePart,
@@ -229,5 +233,18 @@ describe('a workout with techniques and groups', () => {
     const workout = getWorkout(db, id)!;
     expect(workout.exercises[0]!.sets[1]!.technique?.parts?.kind).toBe('drop_set');
     expect(workout.exercises[1]!.group).toEqual({ key: 1, kind: 'bi_set' });
+  });
+
+  it('gives the same work in the week volume and in the workout analysis', () => {
+    const db = seededDb();
+    const { id, setId } = start(db);
+    completePart(db, setId, 0, { loadGrams: 60000, reps: 8 }, T0 + 60_000);
+    completePart(db, setId, 1, { loadGrams: 47500, reps: 6 }, T0 + 70_000);
+    completePart(db, setId, 2, { loadGrams: 35000, reps: 5 }, T0 + 80_000);
+    finishWorkout(db, id);
+    const date = getWorkout(db, id)!.date;
+    const expected = 60000 * 8 + 47500 * 6 + 35000 * 5;
+    expect(workOfWorkouts(db, [id]).get(id)).toBe(expected);
+    expect(setsWork(listWorkSetsBetween(db, date, date))).toBe(expected);
   });
 });

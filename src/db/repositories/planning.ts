@@ -6,7 +6,7 @@ import { buildPlan } from '@/domain/planning/plan';
 import type { DoneFact, PlanInput, PlannedDay, PlanRoutine } from '@/domain/planning/types';
 import { variationLabel } from '@/domain/routines/recurrence';
 import type { RoutineDraft } from '@/domain/routines/types';
-import { estimateSeconds } from '@/domain/workouts/estimate';
+import { estimateWorkoutSeconds } from '@/domain/workouts/estimate';
 import {
   workoutTitle,
   workoutTitleParts,
@@ -21,7 +21,7 @@ import { ValidationError, type Db } from '../types';
 import { getRoutineDraftAt } from './placeRoutines';
 import { lastUsedPlace, placeNames } from './places';
 import { getRoutineDraft, listRoutines } from './routines';
-import { getSettings, type Settings } from './settings';
+import { getSettings, pauseDefaults, type Settings } from './settings';
 import { hasWorkoutOn } from './workouts';
 
 export type PlannedEntry = {
@@ -283,7 +283,6 @@ function entryBuilder(
       const variation = options?.atLastPlace
         ? { ...own, exercises: exercisesAtLastPlace(routineId, variationIndex) ?? own.exercises }
         : own;
-      const setCount = variation.exercises.reduce((total, item) => total + item.sets.length, 0);
       return {
         kind: 'planned',
         routineId,
@@ -293,11 +292,11 @@ function entryBuilder(
         letter: routineLetter(draft.name),
         groups: unique(variation.exercises.map((item) => item.groupName)),
         exerciseCount: variation.exercises.length,
-        estimatedSeconds: estimateSeconds(
-          setCount,
-          userSettings.secondsPerSet,
-          draft.restSeconds ?? userSettings.defaultRestSeconds,
-        ),
+        estimatedSeconds: estimateWorkoutSeconds(variation.exercises, {
+          secondsPerSet: userSettings.secondsPerSet,
+          restSeconds: draft.restSeconds ?? userSettings.defaultRestSeconds,
+          pauses: pauseDefaults(userSettings),
+        }),
       };
     },
     absence: (date, routineId) => {

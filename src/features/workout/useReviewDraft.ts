@@ -5,7 +5,8 @@ import { getExercise } from '@/db/repositories/exercises';
 import { getRoutineDraftAt } from '@/db/repositories/placeRoutines';
 import { lastUsedPlace, type Place } from '@/db/repositories/places';
 import { getNextPlannedDates } from '@/db/repositories/planning';
-import { getSettings } from '@/db/repositories/settings';
+import { getSettings, pauseDefaults } from '@/db/repositories/settings';
+import type { PauseDefaults } from '@/domain/techniques/types';
 import { listStartOptions, type StartOption } from '@/db/repositories/workoutQueries';
 import {
   nextVariationIndex,
@@ -18,7 +19,7 @@ import { moveItem } from '@/domain/list';
 import { sameExerciseList } from '@/domain/routines/placeRoutine';
 import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
-import { estimateSeconds } from '@/domain/workouts/estimate';
+import { estimateWorkoutSeconds } from '@/domain/workouts/estimate';
 import { reportError } from '@/errors/reportError';
 
 const SCREEN = 'Conferir o treino';
@@ -138,6 +139,8 @@ export type Review = {
   nextIndex: number;
   restSeconds: number;
   secondsPerSet: number;
+  /** The short pause of each technique, for the estimate. */
+  pauses: PauseDefaults;
   list: ReviewExercise[];
   /** Where the workout is going to be done; null for "Sem local". Kept when the routine or variation changes. */
   place: Place | null;
@@ -178,6 +181,7 @@ function openRoutine(
     nextIndex,
     restSeconds: draft.restSeconds ?? settings.defaultRestSeconds,
     secondsPerSet: settings.secondsPerSet,
+    pauses: pauseDefaults(settings),
     list: reviewExercises(draft, nextIndex),
   };
   return { draft, review };
@@ -354,9 +358,12 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     [db, changeList],
   );
 
-  const sets = review?.list.reduce((total, item) => total + item.sets.length, 0) ?? 0;
   const estimatedSeconds = review
-    ? estimateSeconds(sets, review.secondsPerSet, review.restSeconds)
+    ? estimateWorkoutSeconds(review.list, {
+        secondsPerSet: review.secondsPerSet,
+        restSeconds: review.restSeconds,
+        pauses: review.pauses,
+      })
     : 0;
 
   return {

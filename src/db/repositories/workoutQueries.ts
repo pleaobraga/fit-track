@@ -3,7 +3,7 @@ import type { SQL } from 'drizzle-orm';
 
 import { setsWork, type WorkCandidate } from '@/domain/analysis/work';
 import { variationLabel } from '@/domain/routines/recurrence';
-import { estimateSeconds } from '@/domain/workouts/estimate';
+import { estimateWorkoutSeconds } from '@/domain/workouts/estimate';
 import type { LastTime, PastSet } from '@/domain/workouts/prefill';
 import {
   workoutShortTitle,
@@ -18,8 +18,9 @@ import type { Db } from '../types';
 import { getRoutineDraftAt } from './placeRoutines';
 import { lastUsedPlace, placeNames } from './places';
 import { listRoutines } from './routines';
-import { getSettings } from './settings';
+import { getSettings, pauseDefaults } from './settings';
 import { nextVariationIndex } from './workouts';
+import { withTechnique } from './techniqueColumn';
 
 export type StartOption = {
   routineId: string;
@@ -63,7 +64,8 @@ function unique(values: string[]): string[] {
  * next, with the estimate from the current settings.
  */
 export function listStartOptions(db: Db): StartOption[] {
-  const { secondsPerSet, defaultRestSeconds } = getSettings(db);
+  const settings = getSettings(db);
+  const { secondsPerSet, defaultRestSeconds } = settings;
   // The workout starts at the last place: each option counts its list there.
   const placeId = lastUsedPlace(db)?.id ?? null;
   const options: StartOption[] = [];
@@ -82,7 +84,6 @@ export function listStartOptions(db: Db): StartOption[] {
       variationCount,
       variation.name ?? null,
     );
-    const setCount = variation.exercises.reduce((total, item) => total + item.sets.length, 0);
     options.push({
       routineId: routine.id,
       routineName: draft.name,
@@ -103,11 +104,11 @@ export function listStartOptions(db: Db): StartOption[] {
       }),
       groups: unique(variation.exercises.map((item) => item.groupName)),
       exerciseCount: variation.exercises.length,
-      estimatedSeconds: estimateSeconds(
-        setCount,
+      estimatedSeconds: estimateWorkoutSeconds(variation.exercises, {
         secondsPerSet,
-        draft.restSeconds ?? defaultRestSeconds,
-      ),
+        restSeconds: draft.restSeconds ?? defaultRestSeconds,
+        pauses: pauseDefaults(settings),
+      }),
     });
   }
   return options;
@@ -216,11 +217,13 @@ export function workOfWorkouts(db: Db, workoutIds: string[]): Map<string, number
       reps: workoutSets.reps,
       completedAt: workoutSets.completedAt,
       loadType: workoutSets.loadType,
+      technique: workoutSets.technique,
     })
     .from(workoutSets)
     .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
     .where(inArray(workoutExercises.workoutId, workoutIds))
-    .all();
+    .all()
+    .map(withTechnique);
   const setsByWorkout = new Map<string, WorkCandidate[]>();
   for (const { workoutId, ...set } of rows) {
     const sets = setsByWorkout.get(workoutId) ?? [];

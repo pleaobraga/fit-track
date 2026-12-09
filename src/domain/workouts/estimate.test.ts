@@ -1,4 +1,5 @@
-import { estimateSeconds, formatEstimate, formatMinutes } from './estimate';
+import { estimateSeconds, estimateWorkoutSeconds, formatEstimate, formatMinutes } from './estimate';
+import { applyParts } from '@/domain/techniques/ops';
 
 describe('estimateSeconds', () => {
   it('adds the set time and the rests between sets (90 s rest)', () => {
@@ -50,5 +51,53 @@ describe('formatEstimate', () => {
 
   it('leaves formatMinutes, the time of a workout, in minutes', () => {
     expect(formatMinutes(75 * 60)).toBe('75 min');
+  });
+});
+
+describe('estimateWorkoutSeconds', () => {
+  const options = {
+    secondsPerSet: 60,
+    restSeconds: 90,
+    pauses: { rest_pause: 15, myo_reps: 10, cluster: 20 },
+  };
+  const plain = (count: number) => ({ sets: Array.from({ length: count }, () => ({})) });
+
+  it('equals estimateSeconds for a list with no technique and no group', () => {
+    expect(estimateWorkoutSeconds([plain(3), plain(4), plain(2)], options)).toBe(
+      estimateSeconds(9, 60, 90),
+    );
+    expect(estimateWorkoutSeconds([], options)).toBe(0);
+  });
+
+  it('adds two short pauses for a rest-pause set of three parts', () => {
+    const technique = applyParts(null, 'rest_pause', {
+      plannedLoadGrams: 60000,
+      plannedReps: 10,
+      loadGrams: null,
+      reps: null,
+    });
+    const list = [{ sets: [{}, { technique }] }];
+    expect(estimateWorkoutSeconds(list, options)).toBe(estimateSeconds(2, 60, 90) + 2 * 15);
+  });
+
+  it('adds no pause for a drop set', () => {
+    const technique = applyParts(null, 'drop_set', {
+      plannedLoadGrams: 60000,
+      plannedReps: 10,
+      loadGrams: null,
+      reps: null,
+    });
+    expect(estimateWorkoutSeconds([{ sets: [{ technique }] }], options)).toBe(60);
+  });
+
+  it('rests a bi-set of 4 rounds 3 times, not 7', () => {
+    const group = { key: 1 };
+    const list = [
+      { ...plain(4), group },
+      { ...plain(4), group },
+    ];
+    expect(estimateWorkoutSeconds(list, options)).toBe(8 * 60 + 3 * 90);
+    // and a lone exercise after it: one rest between them
+    expect(estimateWorkoutSeconds([...list, plain(2)], options)).toBe(10 * 60 + (3 + 1 + 1) * 90);
   });
 });

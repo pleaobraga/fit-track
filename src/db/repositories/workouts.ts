@@ -11,7 +11,7 @@ import { parseTechnique, serializeTechnique } from '@/domain/techniques/codec';
 import { fitSetTechnique, groupColumns, readGroup } from '@/domain/techniques/rows';
 import { plannedSummary } from '@/domain/techniques/summary';
 import type { Technique } from '@/domain/techniques/types';
-import { estimateSeconds } from '@/domain/workouts/estimate';
+import { estimateWorkoutSeconds } from '@/domain/workouts/estimate';
 import { isPastEntry } from '@/domain/workouts/pastEntry';
 import { markSetDone, startTiming } from '@/domain/workouts/timing';
 import type {
@@ -36,7 +36,7 @@ import {
 import { ValidationError, type Db } from '../types';
 import { assertPlaceExists, placeNames } from './places';
 import { normalizeWorkoutGroups } from './workoutParts';
-import { getSettings } from './settings';
+import { getSettings, pauseDefaults } from './settings';
 
 export type StartExercise = {
   exerciseId: string;
@@ -202,7 +202,6 @@ export function insertWorkoutCopy(
   const loadTypes = exerciseLoadTypes(tx, exerciseIds);
 
   const restSeconds = routine.restSeconds ?? settings.defaultRestSeconds;
-  const setCount = input.exercises.reduce((total, item) => total + item.sets.length, 0);
   const id = newId();
   tx.insert(workouts)
     .values({
@@ -221,7 +220,11 @@ export function insertWorkoutCopy(
       ),
       variationCount,
       restSeconds,
-      estimatedSeconds: estimateSeconds(setCount, settings.secondsPerSet, restSeconds),
+      estimatedSeconds: estimateWorkoutSeconds(input.exercises, {
+        secondsPerSet: settings.secondsPerSet,
+        restSeconds,
+        pauses: pauseDefaults(settings),
+      }),
       status,
       date,
       currentPosition: 0,

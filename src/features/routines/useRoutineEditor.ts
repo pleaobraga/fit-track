@@ -8,7 +8,7 @@ import { todayIsoDate } from '@/domain/dates';
 import { showsVariations } from '@/domain/routines/recurrence';
 import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
-import type { Recurrence, RoutineDraft } from '@/domain/routines/types';
+import type { Recurrence, RoutineDraft, SetDraft } from '@/domain/routines/types';
 
 import {
   DEFAULT_REST_DAYS,
@@ -26,6 +26,7 @@ import {
   setMeasureFor,
   setVariationNameAt,
   updateSetAt,
+  replaceSetAt,
   type SetKind,
   type SetPatch,
 } from './routineDraftOps';
@@ -78,6 +79,8 @@ export type RoutineEditor = {
   moveExercise(from: number, to: number): void;
   addSet(exerciseIndex: number, kind: SetKind): void;
   updateSet(exerciseIndex: number, setIndex: number, patch: SetPatch): void;
+  /** The whole set at once: its technique changed, with the numbers that follow from it. */
+  replaceSet(exerciseIndex: number, setIndex: number, set: SetDraft): void;
   removeSet(exerciseIndex: number, setIndex: number): void;
   /** Saves the draft. A `ValidationError` for an invalid draft reaches the caller. */
   save(): SaveResult;
@@ -323,6 +326,8 @@ export function useRoutineEditor(id?: string): RoutineEditor {
       changeDraft((draft, selected) =>
         updateSetAt(draft, selected, exerciseIndex, setIndex, patch),
       ),
+    replaceSet: (exerciseIndex, setIndex, set) =>
+      changeDraft((draft, selected) => replaceSetAt(draft, selected, exerciseIndex, setIndex, set)),
     removeSet: (exerciseIndex, setIndex) =>
       changeDraft((draft, selected) => removeSetAt(draft, selected, exerciseIndex, setIndex)),
     save,

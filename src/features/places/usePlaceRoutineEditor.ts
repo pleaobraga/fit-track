@@ -7,7 +7,7 @@ import { getPlace } from '@/db/repositories/places';
 import type { Db } from '@/db/types';
 import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
-import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
+import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import {
   addSetAt,
   appendExercises,
@@ -19,6 +19,7 @@ import {
   setLoadTypeFor,
   setMeasureFor,
   updateSetAt,
+  replaceSetAt,
   type SetKind,
   type SetPatch,
 } from '@/features/routines/routineDraftOps';
@@ -39,6 +40,8 @@ export type PlaceRoutineEditor = {
   moveExercise(from: number, to: number): void;
   addSet(exerciseIndex: number, kind: SetKind): void;
   updateSet(exerciseIndex: number, setIndex: number, patch: SetPatch): void;
+  /** The whole set at once: its technique changed, with the numbers that follow from it. */
+  replaceSet(exerciseIndex: number, setIndex: number, set: SetDraft): void;
   removeSet(exerciseIndex: number, setIndex: number): void;
   /** After the exercise's load type was stored from its screen. */
   setLoadType(exerciseId: string, loadType: LoadType): void;
@@ -151,6 +154,8 @@ export function usePlaceRoutineEditor(
       change((current) => addSetAt(current, variationIndex, exerciseIndex, kind)),
     updateSet: (exerciseIndex, setIndex, patch) =>
       change((current) => updateSetAt(current, variationIndex, exerciseIndex, setIndex, patch)),
+    replaceSet: (exerciseIndex, setIndex, set) =>
+      change((current) => replaceSetAt(current, variationIndex, exerciseIndex, setIndex, set)),
     removeSet: (exerciseIndex, setIndex) =>
       change((current) => removeSetAt(current, variationIndex, exerciseIndex, setIndex)),
     setLoadType: (exerciseId, loadType) =>

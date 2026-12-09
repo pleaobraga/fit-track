@@ -319,6 +319,20 @@ export function removeSetAt(
   }));
 }
 
+/** Puts a whole set in place of the one at `setIndex` (a technique changed with its summary). */
+export function replaceSetAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  exerciseIndex: number,
+  setIndex: number,
+  set: SetDraft,
+): RoutineDraft {
+  return withExercise(draft, variationIndex, exerciseIndex, (exercise) => ({
+    ...exercise,
+    sets: exercise.sets.map((item, i) => (i === setIndex ? set : item)),
+  }));
+}
+
 /** Today's technique of a planned set, from the technique sheet; null takes it off. */
 export function setTechniqueAt(
   draft: RoutineDraft,

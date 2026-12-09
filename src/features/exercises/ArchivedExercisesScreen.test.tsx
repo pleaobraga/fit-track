@@ -9,6 +9,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { colors } from '@/theme/tokens';
 
 import ArchivedExercisesScreen from './ArchivedExercisesScreen';
+import { measureLines } from '@/testing/cutText';
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => {
@@ -113,5 +114,29 @@ describe('ArchivedExercisesScreen', () => {
     await renderWithProviders(<ArchivedExercisesScreen />, { db: dbWithArchived().db });
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows each name in up to two lines with its group tag (mockup 217)', async () => {
+    const { db, ids } = dbWithArchived();
+    await renderWithProviders(<ArchivedExercisesScreen />, { db });
+    const id = `archived-title-${ids[0]}`;
+    expect(within(screen.getByTestId(id)).getByText('Peito')).toBeOnTheScreen();
+    expect(screen.getByTestId(`${id}-name`)).toHaveProp('numberOfLines', 2);
+  });
+
+  it('opens the whole name when the cut name is tapped (mockup 223)', async () => {
+    const { db, ids } = dbWithArchived();
+    await renderWithProviders(<ArchivedExercisesScreen />, { db });
+    await measureLines(`archived-title-${ids[0]}-measure`, 3);
+    await fireEvent.press(screen.getByTestId(`archived-title-${ids[0]}-name`));
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the name is not cut (mockup 223)', async () => {
+    const { db, ids } = dbWithArchived();
+    await renderWithProviders(<ArchivedExercisesScreen />, { db });
+    await measureLines(`archived-title-${ids[0]}-measure`, 1);
+    await fireEvent.press(screen.getByTestId(`archived-title-${ids[0]}-name`));
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
 });

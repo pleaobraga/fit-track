@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { ROUTINE_NAME_MAX, fieldMaxLength } from '@/domain/names';
 import { useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { SwitchRow } from '@/ui/SwitchRow';
@@ -38,6 +39,8 @@ export function RoutineForm({ nameError, onChangeName }: Props) {
           label="Nome"
           value={draft.name}
           placeholder="Nome da ficha"
+          grows
+          maxLength={fieldMaxLength(ROUTINE_NAME_MAX, draft.name)}
           error={nameError}
           onChangeText={onChangeName}
         />

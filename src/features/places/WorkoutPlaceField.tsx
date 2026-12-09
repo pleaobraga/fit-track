@@ -9,7 +9,8 @@ import { useAttempt } from '@/errors/useAttempt';
 import { notifyWorkoutsChanged } from '@/features/workout/useWorkout';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
-import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
+import { CutText } from '@/ui/CutText';
 import { Icon } from '@/ui/Icon';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -59,6 +60,9 @@ export function WorkoutPlaceField({
   };
 
   // The picker closes itself (onClose) right before reporting the choice.
+  // Held, a cut place name is shown whole (mockup 223).
+  const whole = useCutFullText({ kind: 'place', name: placeLabel(workout.placeName) });
+
   const choose = (place: Place | null) => {
     const placeId = place?.id ?? null;
     if (placeId === workout.placeId) return;
@@ -76,14 +80,22 @@ export function WorkoutPlaceField({
         onPress={() => {
           if (!guarded?.()) setOpen(true);
         }}
+        onLongPress={whole.open}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         <View style={styles.tile}>
           <Icon name="map-pin" size={16} color={colors.warmup} />
         </View>
-        <AppText variant="body" numberOfLines={1} style={styles.name}>
+        <CutText
+          testID="workout-place-name"
+          variant="body"
+          numberOfLines={1}
+          style={styles.name}
+          boxStyle={styles.nameBox}
+          onCutChange={whole.onCutChange}
+        >
           {placeLabel(workout.placeName)}
-        </AppText>
+        </CutText>
         <Icon name="chevron-down" size={16} color={colors.textMuted} />
       </Pressable>
       <PlacePicker
@@ -120,5 +132,6 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    name: { flex: 1, fontFamily: fontFamilies.semiBold },
+    nameBox: { flex: 1 },
+    name: { fontFamily: fontFamilies.semiBold },
   });

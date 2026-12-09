@@ -18,6 +18,7 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { listErrors } from '@/errors/errorLog';
 import { finishTestWorkout } from '@/testing/analysisFixtures';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
+import { measureLines } from '@/testing/cutText';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';
 import { ancestorTypes, layoutEvent, scrollToOf } from '@/testing/scrollViewProbe';
@@ -814,6 +815,14 @@ describe('ReviewWorkoutScreen', () => {
     expect(mockBack).toHaveBeenCalled();
     consoleError.mockRestore();
   });
+
+  it('writes an estimate of an hour or more in hours and minutes', async () => {
+    const db = seededDb();
+    // 12 sets of 60 s and 11 rests of 600 s: 122 min.
+    const routineId = saveTestRoutine(db, { restSeconds: 600 });
+    await renderReview(db, routineId);
+    expect(screen.getByText('2 h 2 min')).toBeOnTheScreen();
+  });
 });
 
 describe('ReviewWorkoutScreen dragging the exercises', () => {
@@ -1240,6 +1249,26 @@ describe('ReviewWorkoutScreen place', () => {
     setWorkoutPlace(db, id, placeId);
   }
 
+  it('opens the whole name of the place on a long press when it is cut (mockup 223)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    workoutAt(db, routineId, 20, createPlace(db, 'Smart Fit Centro').id);
+    await renderReview(db, routineId);
+    await measureLines(`review-place-name-measure`, 2);
+    await fireEvent(screen.getByRole('button', { name: 'Local: Smart Fit Centro' }), 'longPress');
+    expect(screen.getByText('LOCAL')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name of the place is whole (mockup 223)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    workoutAt(db, routineId, 20, createPlace(db, 'Smart Fit Centro').id);
+    await renderReview(db, routineId);
+    await measureLines(`review-place-name-measure`, 1);
+    await fireEvent(screen.getByRole('button', { name: 'Local: Smart Fit Centro' }), 'longPress');
+    expect(screen.queryByText('LOCAL')).not.toBeOnTheScreen();
+  });
+
   async function choose(name: string) {
     await fireEvent.press(screen.getByRole('button', { name: /^Local: / }));
     await fireEvent.press(screen.getByRole('radio', { name }));
@@ -1279,7 +1308,8 @@ describe('ReviewWorkoutScreen place', () => {
   it('keeps a long place name on one line, cut with an ellipsis', async () => {
     const db = seededDb();
     const routineId = saveTestRoutine(db);
-    const name = 'Academia do Condomínio Residencial das Palmeiras Azuis';
+    // The longest name a place takes (40 characters).
+    const name = 'Academia do Condomínio Residencial Azuis';
     const place = createPlace(db, name);
     workoutAt(db, routineId, 20, place.id);
     await renderReview(db, routineId);
@@ -1667,5 +1697,28 @@ describe('ReviewWorkoutScreen after a sheet over the foot closes', () => {
     clock.wait(ACTION_CHANGE_GUARD_MS);
     await add();
     expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the routine name to three lines (mockup 219)', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    await renderReview(db, routineId);
+    expect(screen.getByText('Ficha A')).toHaveProp('numberOfLines', 3);
+  });
+
+  it('opens the whole name when the cut title is tapped (mockup 223)', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+    await measureLines('review-routine-name-measure', 4);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the title is not cut (mockup 223)', async () => {
+    const db = seededDb();
+    await renderReview(db, saveTestRoutine(db));
+    await measureLines('review-routine-name-measure', 1);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

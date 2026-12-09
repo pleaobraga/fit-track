@@ -16,6 +16,7 @@ import type { Db } from '@/db/types';
 import { formatTime } from '@/domain/dates';
 import { formatClockTime } from '@/domain/duration';
 import { deliverPickedIds } from '@/features/exercises/pickerResult';
+import { measureLines } from '@/testing/cutText';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';
 import { resetScreenFocus, setScreenFocused } from '@/testing/screenFocus';
@@ -289,7 +290,10 @@ describe('WorkoutSummaryScreen', () => {
 
     // Touches and screen readers no longer reach the list nor the button under it.
     expect(screen.queryByText('Leg press 45°')).not.toBeOnTheScreen();
-    expect(screen.getByText('Leg press 45°', { includeHiddenElements: true })).toBeOnTheScreen();
+    // The name, and its copy that measures it (mockup 217), are still there, out of reach.
+    expect(
+      screen.getAllByText('Leg press 45°', { includeHiddenElements: true })[0],
+    ).toBeOnTheScreen();
     expect(
       screen.queryByRole('button', { name: 'Continuar: Leg press 45°' }),
     ).not.toBeOnTheScreen();
@@ -303,6 +307,42 @@ describe('WorkoutSummaryScreen', () => {
     expect(getWorkout(db, workoutId)?.status).toBe('incomplete');
     expect(screen.queryByText('Treino encerrado')).not.toBeOnTheScreen();
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
+  });
+
+  describe('ending from the top bar with no set done', () => {
+    const question = 'Nenhuma série feita. Descartar este treino?';
+    // "Encerrar" and "Descartar" ignore presses for a moment; here the clock is always past it.
+    beforeEach(() => {
+      let tick = 0;
+      jest.spyOn(footClock, 'now').mockImplementation(() => (tick += 2 * ACTION_CHANGE_GUARD_MS));
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('asks before discarding, and "Voltar ao treino" keeps the workout', async () => {
+      const { db, workoutId } = await renderSummary();
+      await press('Pausar treino');
+
+      await press('Encerrar');
+
+      expect(screen.getByText(question)).toBeOnTheScreen();
+      expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+      await press('Voltar ao treino');
+      expect(screen.queryByText(question)).not.toBeOnTheScreen();
+      expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+      expect(mockDismissAll).not.toHaveBeenCalled();
+    });
+
+    it('discards it on "Descartar" with "Treino descartado"', async () => {
+      const { db, workoutId } = await renderSummary();
+      await press('Pausar treino');
+      await press('Encerrar');
+
+      await press('Descartar');
+
+      expect(getWorkout(db, workoutId)).toBeNull();
+      expect(screen.getByText('Treino descartado')).toBeOnTheScreen();
+      expect(mockPush).not.toHaveBeenCalled();
+    });
   });
 
   describe('when everything is done', () => {
@@ -1100,5 +1140,24 @@ describe('WorkoutSummaryScreen · updating the routine from the loads of an exer
     expect(
       screen.queryByRole('button', { name: 'Atualizar as cargas da ficha' }),
     ).not.toBeOnTheScreen();
+  });
+
+  it('keeps the routine name to three lines (mockup 219)', async () => {
+    await renderSummary();
+    expect(screen.getByText('Ficha A')).toHaveProp('numberOfLines', 3);
+  });
+
+  it('opens the whole name when the cut title is tapped (mockup 223)', async () => {
+    await renderSummary();
+    await measureLines('summary-routine-title-measure', 4);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the title is not cut (mockup 223)', async () => {
+    await renderSummary();
+    await measureLines('summary-routine-title-measure', 1);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

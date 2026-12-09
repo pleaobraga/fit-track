@@ -7,6 +7,7 @@ import { formatMinutes } from '@/domain/workouts/estimate';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 import { RoutineTitle } from '@/ui/RoutineTitle';
 
@@ -25,11 +26,14 @@ type Props = {
 export function HistoryRow({ item, first = false, last = false, onPress }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  // Held, a cut name is shown whole (mockup 223).
+  const whole = useCutFullText({ kind: 'routine', parts: item.titleParts });
   return (
     <Pressable
       testID={`history-row-${item.id}`}
       accessibilityRole="button"
       onPress={onPress}
+      onLongPress={whole.open}
       style={({ pressed }) => [
         styles.row,
         first && styles.first,
@@ -48,10 +52,12 @@ export function HistoryRow({ item, first = false, last = false, onPress }: Props
       </View>
       <View style={styles.main}>
         <RoutineTitle
+          testID={`history-title-${item.id}`}
           parts={item.titleParts}
           variant="body"
           numberOfLines={2}
           textStyle={styles.title}
+          onCutChange={whole.onCutChange}
         />
         {item.timesKnown || item.status === 'incomplete' || item.placeName !== null ? (
           <View style={styles.meta}>

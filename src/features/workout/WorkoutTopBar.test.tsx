@@ -14,6 +14,7 @@ import { colors } from '@/theme/tokens';
 import { PausedDim, ResumeWorkoutFoot, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 import { ACTION_CHANGE_GUARD_MS, footClock } from './useFootGuard';
 import { useReloadOnWorkoutsChanged, useWorkout } from './useWorkout';
+import { measureLines } from '@/testing/cutText';
 
 const mockDismissAll = jest.fn();
 const mockPush = jest.fn();
@@ -181,11 +182,29 @@ describe('WorkoutTopBar', () => {
     expect(order).toEqual(['dismiss', 'notify', 'push']);
   });
 
-  it('discards a workout with no set done, and says "Treino descartado"', async () => {
+  it('asks before discarding a workout with no set done, and "Voltar ao treino" keeps it', async () => {
     const { db, workoutId } = await renderBar();
     await press('Pausar treino');
 
     await press('Encerrar');
+
+    expect(screen.getByText('Nenhuma série feita. Descartar este treino?')).toBeOnTheScreen();
+    expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+    expect(mockDismissAll).not.toHaveBeenCalled();
+
+    await press('Voltar ao treino');
+
+    expect(screen.queryByText('Nenhuma série feita. Descartar este treino?')).not.toBeOnTheScreen();
+    expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+    expect(mockDismissAll).not.toHaveBeenCalled();
+  });
+
+  it('discards a workout with no set done on "Descartar", and says "Treino descartado"', async () => {
+    const { db, workoutId } = await renderBar();
+    await press('Pausar treino');
+    await press('Encerrar');
+
+    await press('Descartar');
 
     expect(getWorkout(db, workoutId)).toBeNull();
     expect(screen.getByText('Treino descartado')).toBeOnTheScreen();
@@ -240,6 +259,21 @@ describe('WorkoutTopBar', () => {
       expect(mockDismissAll).toHaveBeenCalledTimes(1);
     });
 
+    it('ignores "Descartar" 100 ms after the question opens, then lets it through', async () => {
+      const { db, workoutId } = await renderBar();
+      await press('Pausar treino');
+      now += ACTION_CHANGE_GUARD_MS;
+      await press('Encerrar');
+
+      now += 100;
+      await press('Descartar');
+      expect(getWorkout(db, workoutId)?.status).toBe('in_progress');
+
+      now += ACTION_CHANGE_GUARD_MS - 100;
+      await press('Descartar');
+      expect(getWorkout(db, workoutId)).toBeNull();
+    });
+
     it('keeps a workout with no set done when "Encerrar" comes 100 ms after the pause', async () => {
       const { db, workoutId } = await renderBar();
       await press('Pausar treino');
@@ -254,6 +288,12 @@ describe('WorkoutTopBar', () => {
     it('lets "Encerrar" through at once on a workout that was already paused when the bar opened', async () => {
       const db = seededDb();
       const workoutId = startTestWorkout(db);
+      const [first] = getWorkout(db, workoutId)?.exercises[0]?.sets ?? [];
+      completeSet(db, first?.id ?? '', {
+        kind: first?.kind ?? 'work',
+        loadGrams: 20_000,
+        reps: 10,
+      });
       pauseWorkout(db, workoutId);
       await renderWithProviders(<Bar workoutId={workoutId} />, { db });
 
@@ -320,5 +360,23 @@ describe('WorkoutTopBar', () => {
       await fireEvent.press(button);
       expect(onPress).not.toHaveBeenCalled();
     });
+  });
+
+  it('opens the whole routine name on a tap of the cut title (mockup 223)', async () => {
+    await renderBar();
+    // The name is in the bar while the workout is paused.
+    await press('Pausar treino');
+    await measureLines('workout-top-title-measure', 2);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of a whole title (mockup 223)', async () => {
+    await renderBar();
+    // The name is in the bar while the workout is paused.
+    await press('Pausar treino');
+    await measureLines('workout-top-title-measure', 1);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

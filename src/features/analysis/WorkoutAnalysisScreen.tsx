@@ -14,7 +14,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
-import { RoutineTitle } from '@/ui/RoutineTitle';
+import { TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
 
@@ -100,10 +100,11 @@ function Analysis({
       <View style={styles.summaryCard}>
         <View style={styles.summaryBody}>
           <View style={styles.titleRow}>
-            <RoutineTitle
+            <TapRoutineTitle
+              testID="workout-analysis-title"
               parts={workoutTitleParts(workout)}
               numberOfLines={2}
-              style={styles.titleBox}
+              boxStyle={styles.titleBox}
               textStyle={styles.title}
             />
             {completed ? (

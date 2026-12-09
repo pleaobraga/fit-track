@@ -9,6 +9,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { seededDb } from '@/testing/routineFixtures';
 
 import PlacesScreen from './PlacesScreen';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -99,5 +100,23 @@ describe('PlacesScreen', () => {
     });
     await renderWithProviders(<PlacesScreen />, { db });
     expect(listErrors(db).map((entry) => entry.action)).toContain('ler os locais');
+  });
+
+  it('opens the whole name of a place on a long press when it is cut (mockup 223)', async () => {
+    const db = seededDb();
+    const place = createPlace(db, 'Smart Fit Centro');
+    await renderWithProviders(<PlacesScreen />, { db });
+    await measureLines(`places-name-${place.id}-measure`, 2);
+    await fireEvent(screen.getByRole('button', { name: /^Smart Fit Centro/ }), 'longPress');
+    expect(screen.getByText('LOCAL')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name of a place is whole (mockup 223)', async () => {
+    const db = seededDb();
+    const place = createPlace(db, 'Smart Fit Centro');
+    await renderWithProviders(<PlacesScreen />, { db });
+    await measureLines(`places-name-${place.id}-measure`, 1);
+    await fireEvent(screen.getByRole('button', { name: /^Smart Fit Centro/ }), 'longPress');
+    expect(screen.queryByText('LOCAL')).not.toBeOnTheScreen();
   });
 });

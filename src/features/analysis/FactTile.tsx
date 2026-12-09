@@ -85,7 +85,8 @@ export function FactTile({
             <Icon name={icon} size={14} color={iconColor ?? colors.accent} />
           </View>
         ) : null}
-        <AppText variant="number" style={styles.tileValue}>
+        {/* The number and its unit on one line, shrinking to fit (mockup 221). */}
+        <AppText variant="number" numberOfLines={1} fit style={styles.tileValue}>
           {value}
         </AppText>
       </View>

@@ -1,6 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import type { Ref } from 'react';
+import { StyleSheet, View, type HostInstance } from 'react-native';
 
 import type { MuscleGroup } from '@/db/repositories/muscleGroups';
+import { GROUP_NAME_MAX, fieldMaxLength } from '@/domain/names';
 import { useColors } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -18,6 +20,8 @@ type Props = {
   onChangeNewGroupName: (name: string) => void;
   /** The message for the group, shown under the options or, for "Outro", on its own field. */
   error?: string;
+  /** The box of the "Outro" field and its caption, for the form to bring it into view. */
+  newGroupRef?: Ref<HostInstance>;
 };
 
 /** The muscle group options of the exercise form, ending with "Outro" for a new group. */
@@ -28,6 +32,7 @@ export function GroupPicker({
   newGroupName,
   onChangeNewGroupName,
   error,
+  newGroupRef,
 }: Props) {
   const colors = useColors();
   const isOther = choice?.type === 'other';
@@ -56,11 +61,12 @@ export function GroupPicker({
         />
       </View>
       {isOther ? (
-        <View style={styles.newGroup}>
+        <View ref={newGroupRef} style={styles.newGroup}>
           <TextField
             autoFocus
             label="Nome do grupo"
             value={newGroupName}
+            maxLength={fieldMaxLength(GROUP_NAME_MAX, newGroupName)}
             onChangeText={onChangeNewGroupName}
             error={error}
           />

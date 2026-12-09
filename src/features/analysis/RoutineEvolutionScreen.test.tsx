@@ -16,6 +16,7 @@ import {
 } from '@/testing/stackedFixtures';
 
 import RoutineEvolutionScreen from './RoutineEvolutionScreen';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -185,5 +186,25 @@ describe('RoutineEvolutionScreen', () => {
     await renderWithProviders(<RoutineEvolutionScreen />, { db });
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Evolução')).toBeNull();
+  });
+
+  it('cuts each legend label at one line inside the card (mockup 221)', async () => {
+    await open();
+    const legend = within(screen.getByTestId('stacked-legend'));
+    expect(legend.getByText('Costas')).toHaveProp('numberOfLines', 1);
+  });
+
+  it('opens the whole name on a tap of the cut title (mockup 223)', async () => {
+    await open();
+    await measureLines(`routine-evolution-title-measure`, 3);
+    await fireEvent.press(screen.getByText('Ficha B'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of a whole title (mockup 223)', async () => {
+    await open();
+    await measureLines(`routine-evolution-title-measure`, 1);
+    await fireEvent.press(screen.getByText('Ficha B'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

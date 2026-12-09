@@ -579,6 +579,31 @@ describe('the load row is always the total load', () => {
     expect(column('k7').getByText('30')).toBeOnTheScreen();
     expect(column('k7').getByText('40')).toBeOnTheScreen();
   });
+
+  it('keeps two big loads of the comparison apart, each shrinking to fit (mockup 221)', async () => {
+    const heavy: PlateBarItem = {
+      ...perSideDone,
+      today: { loadType: 'per_side', loadGrams: 999_900, reps: 999, seconds: null },
+      last: { measure: 'reps', loadType: 'per_side', loadGrams: 999_900, reps: 999, seconds: null },
+    };
+    await render(<PlateBar items={[heavy]} size="large" lastLabel="07/12" />);
+    const [lastLoad, todayLoad] = column('k1').getAllByText('1999,8');
+    for (const value of [lastLoad, todayLoad]) {
+      expect(value).toHaveProp('numberOfLines', 1);
+      expect(value).toHaveProp('adjustsFontSizeToFit', true);
+    }
+    // Each cell keeps 4 dp on each side: at least 8 dp between the two numbers.
+    const cell = StyleSheet.flatten(screen.getAllByTestId('plate-bar-cell')[0]?.props.style);
+    expect(cell.paddingHorizontal).toBeGreaterThanOrEqual(4);
+  });
+
+  it('keeps the whole width of a header cell for "carga", without the side room of the numbers', async () => {
+    await render(<PlateBar items={[perSideDone]} size="large" lastLabel="07/12" />);
+    const header = StyleSheet.flatten(
+      screen.getAllByTestId('plate-bar-header-cell')[0]?.props.style,
+    );
+    expect(header.paddingHorizontal ?? 0).toBe(0);
+  });
 });
 
 describe('mini-cards (D1, mockup 141 · Option 1)', () => {

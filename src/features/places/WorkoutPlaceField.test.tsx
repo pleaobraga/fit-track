@@ -11,6 +11,7 @@ import { expectWarning } from '@/testing/toastAssertions';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import { WorkoutPlaceField } from './WorkoutPlaceField';
+import { measureLines } from '@/testing/cutText';
 
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -251,5 +252,19 @@ describe('WorkoutPlaceField', () => {
     expectWarning('Este local não está disponível.');
     expect(getWorkout(db, workoutId)?.placeId).toBeNull();
     expect(listErrors(db)).toHaveLength(0);
+  });
+
+  it('opens the whole name of a place on a long press when it is cut (mockup 223)', async () => {
+    await renderField('Smart Fit Centro');
+    await measureLines(`workout-place-name-measure`, 2);
+    await fireEvent(screen.getByRole('button', { name: 'Local: Smart Fit Centro' }), 'longPress');
+    expect(screen.getByText('LOCAL')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name of a place is whole (mockup 223)', async () => {
+    await renderField('Smart Fit Centro');
+    await measureLines(`workout-place-name-measure`, 1);
+    await fireEvent(screen.getByRole('button', { name: 'Local: Smart Fit Centro' }), 'longPress');
+    expect(screen.queryByText('LOCAL')).not.toBeOnTheScreen();
   });
 });

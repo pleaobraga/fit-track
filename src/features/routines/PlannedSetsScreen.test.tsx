@@ -10,6 +10,7 @@ import { exercises } from '@/db/schema';
 import type { Db } from '@/db/types';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { colors } from '@/theme/tokens';
+import { measureLines } from '@/testing/cutText';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { expectWarning } from '@/testing/toastAssertions';
 import {
@@ -1018,4 +1019,41 @@ describe('PlannedSetsScreen', () => {
       expect(screen.queryByText('Salvar')).not.toBeOnTheScreen();
     },
   );
+
+  it('keeps the exercise title to two lines with its group tag (mockup 220)', async () => {
+    const db = seededDb();
+    await renderPlannedSets(db, '0');
+    expect(
+      within(screen.getByTestId('planned-sets-exercise')).getByTestId('tag'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('planned-sets-exercise-name')).toHaveProp('numberOfLines', 2);
+  });
+
+  it('opens the whole name when the cut title is tapped (mockup 223)', async () => {
+    await renderPlannedSets(seededDb(), '0');
+    await measureLines('planned-sets-exercise-measure', 3);
+    await fireEvent.press(screen.getByTestId('planned-sets-exercise-name'));
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the title is not cut (mockup 223)', async () => {
+    await renderPlannedSets(seededDb(), '0');
+    await measureLines('planned-sets-exercise-measure', 1);
+    await fireEvent.press(screen.getByTestId('planned-sets-exercise-name'));
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+  });
+
+  it('opens the whole routine name on a tap of the cut title (mockup 223)', async () => {
+    await renderPlannedSets(seededDb(), '0');
+    await measureLines('planned-sets-title-measure', 2);
+    await fireEvent.press(within(screen.getByTestId('planned-sets-title')).getByText(/Ficha/));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of the whole routine name (mockup 223)', async () => {
+    await renderPlannedSets(seededDb(), '0');
+    await measureLines('planned-sets-title-measure', 1);
+    await fireEvent.press(within(screen.getByTestId('planned-sets-title')).getByText(/Ficha/));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
+  });
 });

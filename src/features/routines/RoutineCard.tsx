@@ -4,6 +4,8 @@ import type { RoutineListItem } from '@/db/repositories/routines';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { CutText } from '@/ui/CutText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 
 import { RoutineGroups } from './RoutineGroups';
@@ -20,11 +22,14 @@ export function RoutineCard({ item, onPress }: Props) {
   const styles = useThemedStyles(createStyles);
   const icon = item.recurrenceType === 'rest_days' ? 'repeat' : 'calendar';
   const iconColor = item.recurrenceType === 'rest_days' ? colors.accent : colors.warmup;
+  // Held, a cut name is shown whole (mockup 223).
+  const whole = useCutFullText({ kind: 'routine', parts: { name: item.name, variation: null } });
   return (
     <Pressable
       testID={`routine-card-${item.id}`}
       accessibilityRole="button"
       onPress={onPress}
+      onLongPress={whole.open}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.body}>
@@ -33,9 +38,15 @@ export function RoutineCard({ item, onPress }: Props) {
             <Icon name="routines" size={18} color={colors.accent} />
           </View>
           <View style={styles.heading}>
-            <AppText variant="title" numberOfLines={1} style={styles.name}>
+            <CutText
+              testID={`routine-name-${item.id}`}
+              variant="title"
+              numberOfLines={2}
+              style={styles.name}
+              onCutChange={whole.onCutChange}
+            >
               {item.name}
-            </AppText>
+            </CutText>
             {item.variationLabels.length > 1 ? (
               <View style={styles.chips}>
                 {item.variationLabels.map((label) => (

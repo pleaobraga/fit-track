@@ -8,6 +8,7 @@ import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtu
 
 import ArchivedRoutinesScreen from './ArchivedRoutinesScreen';
 import * as routinesHook from './useRoutines';
+import { measureLines } from '@/testing/cutText';
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();
@@ -175,5 +176,30 @@ describe('ArchivedRoutinesScreen', () => {
     await renderWithProviders(<ArchivedRoutinesScreen />, { db: dbWithArchived().db });
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the routine name up to two lines (mockup 219)', async () => {
+    const { db, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+    expect(within(screen.getByTestId(`archived-row-${c}`)).getByText('Ficha C')).toHaveProp(
+      'numberOfLines',
+      2,
+    );
+  });
+
+  it('opens the whole name on a long press when it is cut (mockup 223)', async () => {
+    const { db, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+    await measureLines(`archived-name-${c}-measure`, 3);
+    await fireEvent(screen.getByTestId(`archived-open-${c}`), 'longPress');
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name is not cut (mockup 223)', async () => {
+    const { db, c } = dbWithArchived();
+    await renderWithProviders(<ArchivedRoutinesScreen />, { db });
+    await measureLines(`archived-name-${c}-measure`, 1);
+    await fireEvent(screen.getByTestId(`archived-open-${c}`), 'longPress');
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

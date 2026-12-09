@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react-native';
 import { saveRoutine, listRoutineVersions } from '@/db/repositories/routines';
 import { formatDateTime } from '@/domain/dates';
 import type { RoutineDraft } from '@/domain/routines/types';
+import { measureLines } from '@/testing/cutText';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { colors } from '@/theme/tokens';
 import { routineDraft, seededDb, workSet } from '@/testing/routineFixtures';
@@ -56,7 +57,9 @@ describe('RoutineHistoryScreen', () => {
 
     const [second, first] = listRoutineVersions(db, id);
     expect(second?.version).toBe(2);
-    expect(screen.getByText('Histórico da Ficha A')).toBeOnTheScreen();
+    expect(screen.getByText('Histórico')).toBeOnTheScreen();
+    expect(screen.getByTestId('history-routine-name')).toHaveTextContent('Ficha A');
+    expect(screen.getByTestId('history-routine-name')).toHaveProp('numberOfLines', 2);
     expect(screen.getByText('Versão 2')).toBeOnTheScreen();
     expect(screen.getByText('Versão 1')).toBeOnTheScreen();
     expect(formatDateTime(SECOND_SAVE)).toBe('22/11/2026, 19:10');
@@ -190,7 +193,7 @@ describe('RoutineHistoryScreen', () => {
     const { id } = saveRoutine(db, { draft: routineDraft(db, { name: 'Peito e tríceps' }) });
     await renderHistory(db, id);
 
-    expect(screen.getByText('Histórico de Peito e tríceps')).toBeOnTheScreen();
+    expect(screen.getByTestId('history-routine-name')).toHaveTextContent('Peito e tríceps');
   });
 
   it('reads the id when the route gives it as a list', async () => {
@@ -215,5 +218,21 @@ describe('RoutineHistoryScreen', () => {
 
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/^Versão/)).not.toBeOnTheScreen();
+  });
+
+  it('opens the whole name when the cut title is tapped (mockup 223)', async () => {
+    const db = seededDb();
+    await renderHistory(db, twoVersions(db));
+    await measureLines('history-routine-name-measure', 4);
+    await fireEvent.press(screen.getByTestId('history-routine-name'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the title is not cut (mockup 223)', async () => {
+    const db = seededDb();
+    await renderHistory(db, twoVersions(db));
+    await measureLines('history-routine-name-measure', 1);
+    await fireEvent.press(screen.getByTestId('history-routine-name'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

@@ -30,8 +30,9 @@ export function ValueCell({ value }: { value: Value }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.cell}>
-      <AppText variant="body" style={styles.value}>
+    <View testID="number-cell" style={styles.cell}>
+      {/* A number and its unit stay together; a number that does not fit shrinks (mockup 221). */}
+      <AppText testID="number-value" variant="body" numberOfLines={1} fit style={styles.value}>
         {value.text}
       </AppText>
       {value.unit === null ? null : (
@@ -178,10 +179,16 @@ const createStyles = (colors: ColorPalette) =>
     // Equal columns (three, or two without the load); the second line sits 3 under the first.
     columns: { flex: 1, rowGap: 3 },
     line: { flexDirection: 'row' },
-    cell: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'flex-end' },
+    cell: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      justifyContent: 'flex-end',
+      paddingLeft: 8,
+    },
     diffCell: { flex: 1, alignItems: 'flex-end' },
-    value: { fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
-    unit: { fontSize: 10.5, lineHeight: 15, marginLeft: 2 },
+    value: { flexShrink: 1, fontFamily: fontFamilies.semiBold, fontSize: 14, lineHeight: 20 },
+    unit: { flexShrink: 0, fontSize: 10.5, lineHeight: 15, marginLeft: 2 },
     note: { fontSize: 11, lineHeight: 16, textAlign: 'right' },
     changedText: { fontSize: 11, lineHeight: 16, marginTop: 3 },
   });

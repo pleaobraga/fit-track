@@ -593,6 +593,14 @@ describe('TodayScreen', () => {
     expect(listErrors(db)[0]).toMatchObject({ message: 'disk full', screen: 'Treinos' });
     consoleError.mockRestore();
   });
+
+  it("writes the estimate of today's card in hours and minutes from an hour", async () => {
+    const db = seededDb();
+    // 12 sets of 60 s and 11 rests of 600 s: 122 min.
+    saveTestRoutine(db, { restSeconds: 600 });
+    await renderWithProviders(<TodayScreen />, { db });
+    expect(within(screen.getByTestId('planned-card')).getByText('2 h 2 min')).toBeOnTheScreen();
+  });
 });
 
 const TODAY = '2026-11-30';

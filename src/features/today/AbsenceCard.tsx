@@ -5,7 +5,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
-import { RoutineTitle } from '@/ui/RoutineTitle';
+import { TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
 
 type Props = {
   entry: AbsenceEntry;
@@ -28,7 +28,12 @@ export function AbsenceCard({ entry, onUndo, today = true, style }: Props) {
     <View testID="absence-card" style={[styles.card, style]}>
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <RoutineTitle parts={entry.titleParts} numberOfLines={2} style={styles.title} />
+          <TapRoutineTitle
+            testID="absence-title"
+            parts={entry.titleParts}
+            numberOfLines={2}
+            boxStyle={styles.title}
+          />
           <View style={styles.pill}>
             <Icon name="close" size={12} color={colors.danger} />
             <AppText variant="caption" color={colors.danger} style={styles.pillText}>

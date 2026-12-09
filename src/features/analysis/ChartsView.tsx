@@ -33,6 +33,7 @@ import { placeLabel } from '@/domain/places';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 import { RoutineTitle } from '@/ui/RoutineTitle';
 
@@ -302,6 +303,8 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
   const prefix = CHART_TITLES[measure].totalPrefix;
   const total = splitTotal(formatTotal(point.total, measure));
   const date = dayParts(point.date);
+  // Held, a cut name is shown whole (mockup 223).
+  const whole = useCutFullText({ kind: 'routine', parts: point.titleParts });
   return (
     <View
       testID={`evolution-card-${point.workoutId}`}
@@ -311,6 +314,7 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
         testID={`evolution-row-${point.workoutId}`}
         accessibilityRole="button"
         onPress={onPress}
+        onLongPress={whole.open}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         <View style={styles.day} accessible accessibilityLabel={formatIsoDayMonth(point.date)}>
@@ -330,6 +334,7 @@ export function WorkoutRow({ row, measure, showPlace, onPress }: RowProps) {
             textStyle={styles.rowName}
             numberOfLines={1}
             tagWraps
+            onCutChange={whole.onCutChange}
           />
           <AppText variant="caption" color={colors.textMuted}>
             <Text style={styles.rowPosition}>{positionText(point.position)}</Text>

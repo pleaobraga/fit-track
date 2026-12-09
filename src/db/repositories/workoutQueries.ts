@@ -15,8 +15,9 @@ import type { WorkoutStatus } from '@/domain/workouts/types';
 
 import { exercises, muscleGroups, workoutExercises, workouts, workoutSets } from '../schema';
 import type { Db } from '../types';
-import { placeNames } from './places';
-import { getRoutineDraft, listRoutines } from './routines';
+import { getRoutineDraftAt } from './placeRoutines';
+import { lastUsedPlace, placeNames } from './places';
+import { listRoutines } from './routines';
 import { getSettings } from './settings';
 import { nextVariationIndex } from './workouts';
 
@@ -63,9 +64,11 @@ function unique(values: string[]): string[] {
  */
 export function listStartOptions(db: Db): StartOption[] {
   const { secondsPerSet, defaultRestSeconds } = getSettings(db);
+  // The workout starts at the last place: each option counts its list there.
+  const placeId = lastUsedPlace(db)?.id ?? null;
   const options: StartOption[] = [];
   for (const routine of listRoutines(db)) {
-    const stored = getRoutineDraft(db, routine.id);
+    const stored = getRoutineDraftAt(db, routine.id, placeId);
     if (!stored) continue;
     const { draft } = stored;
     const variationCount = draft.variations.length;

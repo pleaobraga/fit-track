@@ -6,8 +6,9 @@ import { isDone } from '@/domain/workouts/progress';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
-import { Tag } from '@/ui/Tag';
+import { NameWithTag } from '@/ui/NameWithTag';
 
 import { MiniPlates } from './MiniPlates';
 
@@ -41,36 +42,66 @@ export function NotDoneCard({ items, onOpen }: Props) {
       </Pressable>
       {expanded
         ? items.map((item, index) => (
-            <Pressable
+            <NotDoneRow
               key={item.position}
-              testID={`not-done-${item.exercise.exerciseName}`}
-              accessibilityRole="button"
-              onPress={() => onOpen(item.position)}
-              style={[styles.row, index < items.length - 1 && styles.line]}
-            >
-              {/* The card of a done exercise, muted (mockup 193, option 1): the name with the tag on
-                  its right, then a dumbbell per planned set and the reason. */}
-              <View testID={`not-done-title-${item.exercise.exerciseName}`} style={styles.title}>
-                <AppText variant="body" color={colors.textMuted} style={styles.name}>
-                  {item.exercise.exerciseName}
-                </AppText>
-                <View style={styles.tag}>
-                  <Tag label={item.exercise.groupName} />
-                </View>
-              </View>
-              <View testID={`not-done-sets-${item.exercise.exerciseName}`} style={styles.sets}>
-                <MiniPlates
-                  kinds={item.exercise.sets.map((set) => set.kind)}
-                  done={item.exercise.sets.map(isDone)}
-                />
-                <AppText variant="caption" color={colors.textMuted}>
-                  {notDoneReasonText(item.reason)}
-                </AppText>
-              </View>
-            </Pressable>
+              item={item}
+              last={index === items.length - 1}
+              onOpen={onOpen}
+            />
           ))
         : null}
     </View>
+  );
+}
+
+/** One exercise not done; held, a cut name is shown whole (mockup 223). */
+function NotDoneRow({
+  item,
+  last,
+  onOpen,
+}: {
+  item: NotDoneExercise;
+  last: boolean;
+  onOpen: (position: number) => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({
+    kind: 'exercise',
+    name: item.exercise.exerciseName,
+    group: item.exercise.groupName,
+  });
+  return (
+    <Pressable
+      key={item.position}
+      testID={`not-done-${item.exercise.exerciseName}`}
+      accessibilityRole="button"
+      onPress={() => onOpen(item.position)}
+      onLongPress={whole.open}
+      style={[styles.row, !last && styles.line]}
+    >
+      {/* The card of a done exercise, muted (mockup 193, option 1): the name with the tag on
+          its right, then a dumbbell per planned set and the reason. */}
+      <NameWithTag
+        testID={`not-done-title-${item.exercise.exerciseName}`}
+        tag={item.exercise.groupName}
+        onCutChange={whole.onCutChange}
+        renderName={(slot) => (
+          <AppText variant="body" color={colors.textMuted} style={styles.name} {...slot}>
+            {item.exercise.exerciseName}
+          </AppText>
+        )}
+      />
+      <View testID={`not-done-sets-${item.exercise.exerciseName}`} style={styles.sets}>
+        <MiniPlates
+          kinds={item.exercise.sets.map((set) => set.kind)}
+          done={item.exercise.sets.map(isDone)}
+        />
+        <AppText variant="caption" color={colors.textMuted}>
+          {notDoneReasonText(item.reason)}
+        </AppText>
+      </View>
+    </Pressable>
   );
 }
 
@@ -94,11 +125,9 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'space-between',
     },
     row: { minHeight: 48, justifyContent: 'center', paddingTop: 10, paddingBottom: 11 },
-    title: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
     // The tag's 23 dp centred on the 21 dp first line of the name.
-    tag: { marginTop: -1 },
     line: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
-    name: { fontFamily: fontFamilies.semiBold, flex: 1 },
+    name: { fontFamily: fontFamilies.semiBold },
     sets: {
       flexDirection: 'row',
       flexWrap: 'wrap',

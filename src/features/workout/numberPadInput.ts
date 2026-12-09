@@ -61,11 +61,15 @@ export function secondsFromDigits(digits: string): number | null {
   return seconds >= MIN_SET_SECONDS ? Math.min(seconds, MAX_SET_SECONDS) : null;
 }
 
-/** The digits typed so far on a time field as the clock they read ("102" is "1:02"); "" for none. */
+/**
+ * The digits typed so far on a time field as the clock OK would store ("102" is "1:02", "175" is
+ * "2:15", past 99:59 is "99:59"); "" for none.
+ */
 export function clockFromDigits(digits: string): string {
   if (digits === '') return '';
   const typed = Number(digits);
-  return `${Math.floor(typed / 100)}:${String(typed % 100).padStart(2, '0')}`;
+  const seconds = Math.min(Math.floor(typed / 100) * 60 + (typed % 100), MAX_SET_SECONDS);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 /** The digits that type a time of seconds on the pad: 62 s is "102". */

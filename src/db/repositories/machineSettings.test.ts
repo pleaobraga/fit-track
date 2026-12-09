@@ -5,7 +5,7 @@ import { exerciseId, seededDb } from '@/testing/routineFixtures';
 
 import { newId } from '../ids';
 import { machineSettings } from '../schema';
-import type { Db } from '../types';
+import { ValidationError, type Db } from '../types';
 import { getMachineSettings, listExerciseSettings, saveMachineSettings } from './machineSettings';
 import { createPlace, deletePlace } from './places';
 
@@ -275,5 +275,38 @@ describe('listExerciseSettings', () => {
     const s = setup();
     insertRaw(s.db, s.row, s.smartFit, 'x');
     expect(() => listExerciseSettings(s.db, s.row)).toThrow(Error);
+  });
+});
+
+describe('the length of a machine setting', () => {
+  function refusal(action: () => void): ValidationError | undefined {
+    try {
+      action();
+    } catch (error) {
+      if (error instanceof ValidationError) return error;
+      throw error;
+    }
+    return undefined;
+  }
+
+  it('refuses a name of 31 characters and a value of 21, and takes 30 and 20 after trimming', () => {
+    const { db, row, smartFit } = setup();
+    const save = (settings: MachineSetting[]) =>
+      saveMachineSettings(db, { exerciseId: row, placeId: smartFit, settings });
+
+    expect(refusal(() => save([{ name: 'N'.repeat(31), value: '4' }]))).toMatchObject({
+      field: 'name',
+      message: 'Use até 30 caracteres.',
+    });
+    expect(refusal(() => save([{ name: 'Banco', value: 'V'.repeat(21) }]))).toMatchObject({
+      field: 'value',
+      message: 'Use até 20 caracteres.',
+    });
+    expect(getMachineSettings(db, row, smartFit).settings).toEqual([]);
+
+    save([{ name: ` ${'N'.repeat(30)} `, value: ` ${'V'.repeat(20)} ` }]);
+    expect(getMachineSettings(db, row, smartFit).settings).toEqual([
+      { name: 'N'.repeat(30), value: 'V'.repeat(20) },
+    ]);
   });
 });

@@ -1,6 +1,12 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  BackHandler,
+  StyleSheet,
+  View,
+  type HostInstance,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import {
@@ -14,6 +20,7 @@ import type { MuscleGroup } from '@/db/repositories/muscleGroups';
 import { ValidationError } from '@/db/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
+import { EXERCISE_NAME_MAX, fieldMaxLength, scrollYToShow } from '@/domain/names';
 import { ExerciseSettingsSection } from '@/features/places/ExerciseSettingsSection';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
@@ -25,6 +32,7 @@ import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
+import { useKeyboardTop } from '@/ui/useKeyboardHeight';
 
 import { GroupPicker, type GroupChoice } from './GroupPicker';
 import { notifyExerciseCreated } from './pickerResult';
@@ -69,6 +77,26 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   const [choice, setChoice] = useState<GroupChoice>(savedChoice);
   const [newGroupName, setNewGroupName] = useState('');
   const [errors, setErrors] = useState<Errors>({});
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  const newGroupRef = useRef<HostInstance>(null);
+  const keyboardTop = useKeyboardTop();
+  const isOther = choice?.type === 'other';
+  // "+ Outro" (mockup 222): the group field and its caption are brought above the keyboard.
+  useEffect(() => {
+    if (!isOther || keyboardTop === null) return;
+    newGroupRef.current?.measureInWindow((_x, y, _width, height) => {
+      const current = scrollY.current;
+      const target = scrollYToShow({
+        top: current + y,
+        bottom: current + y + height,
+        viewportHeight: keyboardTop,
+        scrollY: current,
+        margin: spacing.lg,
+      });
+      if (target !== current) scrollRef.current?.scrollTo({ y: target, animated: true });
+    });
+  }, [isOther, keyboardTop]);
   // What "Sair" in the "Sair sem salvar?" dialog does: go back, or archive (which also goes back).
   const [pendingExit, setPendingExit] = useState<'back' | 'archive' | null>(null);
 
@@ -138,7 +166,13 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
   };
 
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      scrollRef={scrollRef}
+      onScroll={(event) => {
+        scrollY.current = event.nativeEvent.contentOffset.y;
+      }}
+    >
       <TopBar
         title={exercise ? 'Editar exercício' : 'Novo exercício'}
         onBack={goBack}
@@ -165,6 +199,8 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
             label="Nome"
             value={name}
             placeholder="Nome do exercício"
+            grows
+            maxLength={fieldMaxLength(EXERCISE_NAME_MAX, name)}
             error={errors.name}
             onChangeText={(text) => {
               setName(text);
@@ -184,6 +220,7 @@ export function ExerciseForm({ groups, exercise, initialName }: Props) {
               setErrors((current) => ({ ...current, group: undefined }));
             }}
             error={errors.group}
+            newGroupRef={newGroupRef}
           />
         </View>
       </View>

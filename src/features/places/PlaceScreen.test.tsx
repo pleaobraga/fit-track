@@ -10,6 +10,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import PlaceScreen from './PlaceScreen';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -192,5 +193,40 @@ describe('PlaceScreen', () => {
     await renderWithProviders(<PlaceScreen />, { db });
     expect(mockBack).toHaveBeenCalled();
     expect(listErrors(db).map((entry) => entry.action)).toContain('abrir local');
+  });
+
+  it('gives each routine name up to two lines (mockup 219)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceScreen />, { db });
+    expect(screen.getByText('Ficha A')).toHaveProp('numberOfLines', 2);
+  });
+
+  describe('the whole name of a cut name (mockup 223)', () => {
+    it('opens the place name on a tap when it is cut', async () => {
+      const { db } = setup();
+      await renderWithProviders(<PlaceScreen />, { db });
+      await measureLines('place-name-measure', 3);
+      await fireEvent.press(screen.getByText('Smart Fit Centro'));
+      expect(screen.getByText('LOCAL')).toBeOnTheScreen();
+    });
+
+    it('opens a routine name on a long press of its row when it is cut', async () => {
+      const { db, fichaB } = setup();
+      await renderWithProviders(<PlaceScreen />, { db });
+      await measureLines(`place-routine-name-${fichaB}-measure`, 3);
+      await fireEvent(screen.getByRole('button', { name: /^Ficha B/ }), 'longPress');
+      expect(screen.getByText('FICHA')).toBeOnTheScreen();
+    });
+
+    it('does nothing when the names are not cut', async () => {
+      const { db, fichaB } = setup();
+      await renderWithProviders(<PlaceScreen />, { db });
+      await measureLines('place-name-measure', 1);
+      await measureLines(`place-routine-name-${fichaB}-measure`, 1);
+      await fireEvent.press(screen.getByText('Smart Fit Centro'));
+      await fireEvent(screen.getByRole('button', { name: /^Ficha B/ }), 'longPress');
+      expect(screen.queryByText('LOCAL')).not.toBeOnTheScreen();
+      expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
+    });
   });
 });

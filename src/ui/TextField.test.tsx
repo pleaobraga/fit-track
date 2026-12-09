@@ -28,3 +28,26 @@ it('has no length limit unless one is given', async () => {
   await render(<TextField label="Nome" value="" onChangeText={() => {}} />);
   expect(screen.getByLabelText('Nome').props.maxLength).toBeUndefined();
 });
+
+describe('a field that grows (mockup 222 · option 1)', () => {
+  it('grows with its text, closes the keyboard on Enter and drops line breaks', async () => {
+    const onChangeText = jest.fn();
+    await render(<TextField label="Nome" value="" onChangeText={onChangeText} grows />);
+    const input = screen.getByLabelText('Nome');
+    expect(input).toHaveProp('multiline', true);
+    expect(input).toHaveProp('submitBehavior', 'blurAndSubmit');
+    await fireEvent.changeText(input, 'Ficha A\n');
+    expect(onChangeText).toHaveBeenLastCalledWith('Ficha A');
+    await fireEvent.changeText(input, 'Ficha\r\nA');
+    expect(onChangeText).toHaveBeenLastCalledWith('FichaA');
+  });
+
+  it('stays one line and passes the text through without it', async () => {
+    const onChangeText = jest.fn();
+    await render(<TextField label="Nome" value="" onChangeText={onChangeText} />);
+    const input = screen.getByLabelText('Nome');
+    expect(input.props.multiline).toBeFalsy();
+    await fireEvent.changeText(input, 'Ficha A');
+    expect(onChangeText).toHaveBeenLastCalledWith('Ficha A');
+  });
+});

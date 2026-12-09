@@ -13,12 +13,14 @@ import { useMachineSettings } from '@/features/places/useMachineSettings';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ReadWhole } from '@/ui/fullText/ReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon } from '@/ui/Icon';
 import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
 import { OptionSheet, type Option } from '@/ui/OptionSheet';
 import { Screen } from '@/ui/Screen';
-import { Tag } from '@/ui/Tag';
+import { NameWithTag } from '@/ui/NameWithTag';
 import { TopBar } from '@/ui/TopBar';
 
 import { PlannedSetRow, PlannedSetsColumns } from './PlannedSetRow';
@@ -121,6 +123,12 @@ export function PlannedSetsView({
     if (stored) onMeasureChanged(next);
   };
 
+  const wholeName = useCutFullText({
+    kind: 'exercise',
+    name: exercise.exerciseName,
+    group: exercise.groupName,
+  });
+
   return (
     <Screen>
       <TopBar
@@ -128,12 +136,21 @@ export function PlannedSetsView({
         onBack={onBack}
         right={<HeaderButton label="Salvar" icon="check" onPress={onSave} />}
       />
-      <View style={styles.heading}>
-        <View style={styles.name}>
-          <AppText variant="title">{exercise.exerciseName}</AppText>
-        </View>
-        <Tag label={exercise.groupName} />
-      </View>
+      {/* The title in up to two lines, the group tag below when it does not fit (mockup 220). */}
+      {/* Cut, a tap on it shows the whole name (mockup 223). */}
+      <ReadWhole open={wholeName.open} style={styles.heading}>
+        <NameWithTag
+          testID="planned-sets-exercise"
+          gap={spacing.md}
+          tag={exercise.groupName}
+          onCutChange={wholeName.onCutChange}
+          renderName={(slot) => (
+            <AppText variant="title" {...slot}>
+              {exercise.exerciseName}
+            </AppText>
+          )}
+        />
+      </ReadWhole>
       {placeName !== null ? (
         <View style={styles.placeLine} accessibilityLabel={`Local: ${placeName}`}>
           <Icon name="map-pin" size={14} color={colors.warmup} />
@@ -243,14 +260,7 @@ export function PlannedSetsView({
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     fill: { flex: 1 },
-    heading: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.md,
-      marginTop: spacing.xs,
-    },
-    name: { flex: 1 },
+    heading: { marginTop: spacing.xs },
     placeLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
     settings: { marginTop: spacing.md },
     panel: {

@@ -4,6 +4,8 @@ import { colors } from '@/theme/tokens';
 
 import type { PadMode } from './numberPadInput';
 import { ValueEditScreen } from './ValueEditScreen';
+import { measureLines } from '@/testing/cutText';
+import { renderWithProviders } from '@/testing/renderWithProviders';
 
 const noop = () => undefined;
 
@@ -320,5 +322,23 @@ describe('ValueEditScreen: a plain number (G2, mockups 174 and 175)', () => {
   it('leaves the kicker out when it is null', async () => {
     await render(edit('load', 2500, '2,5', { kicker: null }));
     expect(screen.queryByText('PESO TOTAL')).toBeNull();
+  });
+});
+
+describe('ValueEditScreen: the whole exercise name (mockup 223)', () => {
+  const context = { title: 'Carga · 1ª série', subtitle: 'Remada curvada com barra' };
+
+  it('opens on a tap of the cut exercise name under the title', async () => {
+    await renderWithProviders(edit('load', 42500, '42,5', { context }));
+    await measureLines('value-edit-subtitle-measure', 2);
+    await fireEvent.press(screen.getByText('Remada curvada com barra'));
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of a whole name', async () => {
+    await renderWithProviders(edit('load', 42500, '42,5', { context }));
+    await measureLines('value-edit-subtitle-measure', 1);
+    await fireEvent.press(screen.getByText('Remada curvada com barra'));
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
 });

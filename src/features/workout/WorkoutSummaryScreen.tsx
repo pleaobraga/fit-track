@@ -29,7 +29,7 @@ import { Button } from '@/ui/Button';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { HeaderButton } from '@/ui/HeaderButton';
 import { Icon, type IconName } from '@/ui/Icon';
-import { RoutineTitle } from '@/ui/RoutineTitle';
+import { TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -247,7 +247,11 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
   ).length;
   const summaryPanel = (
     <View style={styles.panel}>
-      <RoutineTitle parts={workoutTitleParts(workout)} />
+      <TapRoutineTitle
+        testID="summary-routine-title"
+        parts={workoutTitleParts(workout)}
+        numberOfLines={3}
+      />
       <WorkoutPlaceField
         workout={workout}
         screen={SCREEN}

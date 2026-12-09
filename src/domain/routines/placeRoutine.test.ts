@@ -115,6 +115,54 @@ describe('listChanges', () => {
     });
   });
 
+  describe('with the swaps the workout recorded (point 1, 08/12/2026)', () => {
+    const swappedFrom = (name: string, original: string): ListItem => ({
+      ...item(name),
+      originalExerciseId: original,
+    });
+    const recorded = { recordedSwaps: true };
+
+    it('calls a removal and an addition with no swap recorded a removal and an addition', () => {
+      const changes = listChanges([item('A'), item('B')], [item('A'), item('X')], recorded);
+      expect(changes).toEqual({ ...none, removed: ['B'], added: ['X'] });
+      expect(changeRows(changes)).toEqual([
+        { kind: 'removed', name: 'B' },
+        { kind: 'added', name: 'X' },
+      ]);
+    });
+
+    it('calls a recorded swap a swap', () => {
+      expect(
+        listChanges([item('A'), item('B')], [item('A'), swappedFrom('X', 'B')], recorded),
+      ).toEqual({ ...none, swapped: [{ from: 'B', to: 'X' }] });
+    });
+
+    it('counts six removals and eight additions with no swap as such (the audit case)', () => {
+      const base = ['A', 'B', 'C', 'D', 'E', 'F', 'K'].map((name) => item(name));
+      const done = ['K', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'].map((name) => item(name));
+      const changes = listChanges(base, done, recorded);
+      expect(changes.swapped).toEqual([]);
+      expect(changes.removed).toHaveLength(6);
+      expect(changes.added).toHaveLength(8);
+      expect(changesSentence(changes)).toBe(
+        'Neste treino você tirou 6 exercícios e acrescentou 8.',
+      );
+    });
+
+    it('does not call a swap one whose original is no longer in the list it started from', () => {
+      expect(listChanges([item('A')], [item('A'), swappedFrom('X', 'B')], recorded)).toEqual({
+        ...none,
+        added: ['X'],
+      });
+    });
+
+    it('pairs one original with one swap only', () => {
+      expect(
+        listChanges([item('B')], [swappedFrom('X', 'B'), swappedFrom('Y', 'B')], recorded),
+      ).toEqual({ ...none, swapped: [{ from: 'B', to: 'X' }], added: ['Y'] });
+    });
+  });
+
   it('counts different planned sets only when both sides have them', () => {
     const changed = listChanges(
       [item('A', [workSet])],

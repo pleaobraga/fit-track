@@ -6,6 +6,7 @@ import { layoutEvent } from '@/testing/scrollViewProbe';
 import { colors } from '@/theme/tokens';
 
 import { AnalysisExerciseRow, metaText } from './AnalysisExerciseRow';
+import { renderWithProviders } from '@/testing/renderWithProviders';
 
 const squat: AnalysisExerciseItem = {
   id: 'squat',
@@ -41,7 +42,7 @@ async function measure(id: string, m: { row: number; tag: number; lines: number[
     layoutEvent(0, m.row),
   );
   await fireEvent(
-    screen.getByTestId(`analysis-exercise-tag-${id}`),
+    screen.getByTestId(`analysis-exercise-measure-tag-${id}`, HIDDEN),
     'layout',
     layoutEvent(0, m.tag),
   );
@@ -77,7 +78,7 @@ describe('AnalysisExerciseRow', () => {
   it('decides only once the three measures are in, in whatever order they come', async () => {
     await render(<AnalysisExerciseRow item={squat} query="" onPress={jest.fn()} />);
     const textColumn = screen.getByTestId('analysis-exercise-text-squat');
-    const tagBox = screen.getByTestId('analysis-exercise-tag-squat');
+    const tagBox = screen.getByTestId('analysis-exercise-measure-tag-squat', HIDDEN);
     const copy = screen.getByTestId('analysis-exercise-measure-squat', HIDDEN);
 
     await fireEvent(copy, 'textLayout', textLayout(230));
@@ -111,7 +112,7 @@ describe('AnalysisExerciseRow', () => {
 
     // The tag is measured again, now narrower than before.
     await fireEvent(
-      screen.getByTestId('analysis-exercise-tag-squat'),
+      screen.getByTestId('analysis-exercise-measure-tag-squat', HIDDEN),
       'layout',
       layoutEvent(0, 40),
     );
@@ -143,7 +144,7 @@ describe('AnalysisExerciseRow', () => {
       layoutEvent(0, 300),
     );
     await fireEvent(
-      screen.getByTestId('analysis-exercise-tag-press'),
+      screen.getByTestId('analysis-exercise-measure-tag-press', HIDDEN),
       'layout',
       layoutEvent(0, 50),
     );
@@ -235,5 +236,45 @@ describe('AnalysisExerciseRow', () => {
     await fireEvent.press(screen.getByTestId('analysis-exercise-row-squat'));
 
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a tag of up to half the line whole on the meta line and cuts a longer one there (mockups 163, 217)', async () => {
+    await render(<AnalysisExerciseRow item={squat} query="" onPress={jest.fn()} />);
+    await measure('squat', { row: 300, tag: 70, lines: [230] });
+    // The meta text wraps before a short tag is cut ("Quadríceps" stays whole, as in 163);
+    // a tag wider than half the line stops there and is cut at one line.
+    expect(screen.getByTestId('analysis-exercise-tag-squat')).toHaveStyle({
+      flexShrink: 0,
+      maxWidth: '50%',
+    });
+  });
+
+  it('keeps the tag on the meta line when it is drawn narrower there', async () => {
+    await render(<AnalysisExerciseRow item={squat} query="" onPress={jest.fn()} />);
+    await measure('squat', { row: 300, tag: 200, lines: [120] });
+    expect(inMeta('squat').getByText('Quadríceps')).toBeOnTheScreen();
+    // Cut on the meta line, the tag reports a smaller box: that is not its width.
+    await fireEvent(
+      screen.getByTestId('analysis-exercise-tag-squat'),
+      'layout',
+      layoutEvent(0, 90),
+    );
+    expect(inMeta('squat').getByText('Quadríceps')).toBeOnTheScreen();
+  });
+
+  describe('the whole name of a cut name (mockup 223)', () => {
+    it('opens on a long press when the name takes more than two lines', async () => {
+      await renderWithProviders(<AnalysisExerciseRow item={press} query="" onPress={jest.fn()} />);
+      await measure('press', { row: 200, tag: 60, lines: [190, 190, 40] });
+      await fireEvent(screen.getByTestId('analysis-exercise-row-press'), 'longPress');
+      expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+    });
+
+    it('does nothing when the name fits', async () => {
+      await renderWithProviders(<AnalysisExerciseRow item={press} query="" onPress={jest.fn()} />);
+      await measure('press', { row: 200, tag: 60, lines: [190, 40] });
+      await fireEvent(screen.getByTestId('analysis-exercise-row-press'), 'longPress');
+      expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+    });
   });
 });

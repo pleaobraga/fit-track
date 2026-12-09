@@ -12,6 +12,9 @@ import { formatIsoDayMonth } from '@/domain/dates';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { CutText } from '@/ui/CutText';
+import { TapText } from '@/ui/fullText/TapToReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
@@ -143,9 +146,15 @@ export default function GroupAnalysisScreen() {
         contentContainerStyle={staticStyles.content}
         showsVerticalScrollIndicator={false}
       >
-        <AppText variant="title" numberOfLines={2} style={styles.name}>
+        <TapText
+          testID="group-analysis-name"
+          fullText={{ kind: 'group', name: subject }}
+          variant="title"
+          numberOfLines={2}
+          style={styles.name}
+        >
           {subject}
-        </AppText>
+        </TapText>
         <AppText variant="caption" color={colors.textMuted} style={styles.subtitle}>
           {routines === '' ? 'Grupo muscular' : `Grupo muscular · ${routines}`}
         </AppText>
@@ -156,44 +165,15 @@ export default function GroupAnalysisScreen() {
               {`EXERCÍCIOS DE ${subject.toLocaleUpperCase('pt-BR')}`}
             </AppText>
             <View style={styles.card}>
-              {rows.map((row, index) => {
-                const last = `último em ${formatIsoDayMonth(row.lastDate)} · ${formatWork(row.lastWork)}`;
-                return (
-                  <Pressable
-                    key={row.exerciseId}
-                    testID={`group-exercise-${row.exerciseId}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={[
-                      row.name,
-                      last,
-                      row.diff === null ? 'primeira vez' : row.diff.spoken,
-                    ].join(', ')}
-                    onPress={() => router.push(`/analysis/exercise/${row.exerciseId}`)}
-                    style={({ pressed }) => [
-                      styles.row,
-                      index > 0 && styles.divided,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <View style={styles.rowText}>
-                      <AppText variant="body" numberOfLines={2} style={styles.exercise}>
-                        {row.name}
-                      </AppText>
-                      <AppText variant="caption" color={colors.textMuted}>
-                        {last}
-                      </AppText>
-                    </View>
-                    {row.diff === null ? (
-                      <AppText variant="caption" color={colors.textMuted} style={styles.first}>
-                        primeira vez
-                      </AppText>
-                    ) : (
-                      <DiffValue diff={row.diff} />
-                    )}
-                    <Icon name="chevron-right" size={16} color={colors.textMuted} />
-                  </Pressable>
-                );
-              })}
+              {rows.map((row, index) => (
+                <GroupExerciseRow
+                  key={row.exerciseId}
+                  row={row}
+                  group={subject}
+                  divided={index > 0}
+                  onPress={() => router.push(`/analysis/exercise/${row.exerciseId}`)}
+                />
+              ))}
             </View>
           </>
         ) : null}
@@ -206,6 +186,61 @@ const staticStyles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingBottom: spacing.xl },
 });
+
+/** One exercise of the group; held, a cut name is shown whole (mockup 223). */
+function GroupExerciseRow({
+  row,
+  group,
+  divided,
+  onPress,
+}: {
+  row: ExerciseRow;
+  group: string;
+  divided: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({ kind: 'exercise', name: row.name, group });
+  const last = `último em ${formatIsoDayMonth(row.lastDate)} · ${formatWork(row.lastWork)}`;
+  return (
+    <Pressable
+      testID={`group-exercise-${row.exerciseId}`}
+      accessibilityRole="button"
+      accessibilityLabel={[
+        row.name,
+        last,
+        row.diff === null ? 'primeira vez' : row.diff.spoken,
+      ].join(', ')}
+      onPress={onPress}
+      onLongPress={whole.open}
+      style={({ pressed }) => [styles.row, divided && styles.divided, pressed && styles.pressed]}
+    >
+      <View style={styles.rowText}>
+        <CutText
+          testID={`group-name-${row.exerciseId}`}
+          variant="body"
+          numberOfLines={2}
+          style={styles.exercise}
+          onCutChange={whole.onCutChange}
+        >
+          {row.name}
+        </CutText>
+        <AppText variant="caption" color={colors.textMuted}>
+          {last}
+        </AppText>
+      </View>
+      {row.diff === null ? (
+        <AppText variant="caption" color={colors.textMuted} style={styles.first}>
+          primeira vez
+        </AppText>
+      ) : (
+        <DiffValue diff={row.diff} />
+      )}
+      <Icon name="chevron-right" size={16} color={colors.textMuted} />
+    </Pressable>
+  );
+}
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({

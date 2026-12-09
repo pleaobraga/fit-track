@@ -4,6 +4,8 @@ import type { WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 import { colors } from '@/theme/tokens';
 
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
+import { measureLines } from '@/testing/cutText';
+import { renderWithProviders } from '@/testing/renderWithProviders';
 
 function set(id: string, kind: WorkoutSet['kind'], done: [number, number] | null): WorkoutSet {
   return {
@@ -300,5 +302,50 @@ describe('WorkoutExerciseBlock', () => {
     expect(column('s1').getByText('40')).toBeOnTheScreen();
     expect(column('s1').queryByText('20')).not.toBeOnTheScreen();
     expect(column('s2').getByText('62,5')).toBeOnTheScreen();
+  });
+
+  it('shows the name in up to two lines with its group tag, below when it does not fit (mockup 217)', async () => {
+    await render(
+      <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+    );
+    const title = screen.getByTestId('exercise-block-title-Remada curvada com barra');
+    expect(within(title).getByText('Costas')).toBeOnTheScreen();
+    expect(screen.getByTestId('exercise-block-title-Remada curvada com barra-name')).toHaveProp(
+      'numberOfLines',
+      2,
+    );
+  });
+
+  describe('the whole name of a cut name (mockup 223)', () => {
+    const measure = 'exercise-block-title-Remada curvada com barra-measure';
+    const card = () => screen.getByTestId('workout-exercise-Remada curvada com barra');
+
+    it('opens on a long press of the card', async () => {
+      await renderWithProviders(
+        <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+      );
+      await measureLines(measure, 3);
+      await fireEvent(card(), 'longPress');
+      expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+    });
+
+    it('still opens the exercise on a simple tap', async () => {
+      const onPress = jest.fn();
+      await renderWithProviders(
+        <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={onPress} />,
+      );
+      await measureLines(measure, 3);
+      await fireEvent.press(card());
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing when the name is not cut', async () => {
+      await renderWithProviders(
+        <WorkoutExerciseBlock exercise={exercise} highlighted={false} onPress={jest.fn()} />,
+      );
+      await measureLines(measure, 1);
+      await fireEvent(card(), 'longPress');
+      expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+    });
   });
 });

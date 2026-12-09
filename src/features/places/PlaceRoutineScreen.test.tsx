@@ -10,6 +10,7 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import PlaceRoutineScreen from './PlaceRoutineScreen';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -192,5 +193,46 @@ describe('PlaceRoutineScreen', () => {
     });
     await renderWithProviders(<PlaceRoutineScreen />, { db });
     expect(listErrors(db).map((entry) => entry.action)).toContain('ler a ficha no local');
+  });
+
+  it('shows each exercise in up to two lines with its group tag (mockup 217)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    expect(
+      within(screen.getByTestId('place-exercise-title-0')).getByText('Quadríceps'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('place-exercise-title-0-name')).toHaveProp('numberOfLines', 2);
+  });
+
+  it('opens the whole name on a long press when it is cut (mockup 223)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    await measureLines(`place-exercise-title-0-measure`, 3);
+    await fireEvent(screen.getByTestId('place-exercise-0'), 'longPress');
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name is not cut (mockup 223)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    await measureLines(`place-exercise-title-0-measure`, 1);
+    await fireEvent(screen.getByTestId('place-exercise-0'), 'longPress');
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+  });
+
+  it('opens the whole routine name on a tap of the cut title (mockup 223)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    await measureLines('place-routine-name-measure', 3);
+    await fireEvent.press(screen.getByTestId('place-routine-name'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a tap of the whole routine name (mockup 223)', async () => {
+    const { db } = setup();
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    await measureLines('place-routine-name-measure', 1);
+    await fireEvent.press(screen.getByTestId('place-routine-name'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

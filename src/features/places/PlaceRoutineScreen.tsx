@@ -12,11 +12,13 @@ import { OutlinedAction } from '@/features/routines/OutlinedAction';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { TapText } from '@/ui/fullText/TapToReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { ChipStrip } from '@/ui/ChipStrip';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
-import { Tag } from '@/ui/Tag';
+import { NameWithTag } from '@/ui/NameWithTag';
 import { TopBar } from '@/ui/TopBar';
 import { useToast } from '@/ui/toast/useToast';
 
@@ -85,9 +87,14 @@ export default function PlaceRoutineScreen(): ReactElement {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.card}>
           <View style={styles.cardBody}>
-            <AppText variant="title" numberOfLines={2}>
+            <TapText
+              testID="place-routine-name"
+              fullText={{ kind: 'routine', parts: { name: routine.name, variation: null } }}
+              variant="title"
+              numberOfLines={2}
+            >
               {routine.name}
-            </AppText>
+            </TapText>
             <PlaceField name={shownPlace} onPress={() => setPicking(true)} />
             {count > 1 ? (
               <ChipStrip
@@ -128,23 +135,12 @@ export default function PlaceRoutineScreen(): ReactElement {
         </AppText>
         <View testID="place-routine-list" style={styles.list}>
           {exercises.map((exercise, index) => (
-            <Pressable
+            <PlaceExerciseRow
               key={`${exercise.exerciseId}-${index}`}
-              accessibilityRole="button"
-              accessibilityLabel={`${exercise.exerciseName}, ${exercise.groupName}`}
+              exercise={exercise}
+              index={index}
               onPress={() => setSettingsOf(exercise)}
-              style={({ pressed }) => [
-                styles.row,
-                index > 0 && styles.divided,
-                pressed && styles.pressed,
-              ]}
-            >
-              <AppText variant="body" numberOfLines={2} style={styles.name}>
-                {exercise.exerciseName}
-              </AppText>
-              <Tag label={exercise.groupName} />
-              <Icon name="chevron-right" size={17} color={colors.textMuted} />
-            </Pressable>
+            />
           ))}
         </View>
         <View style={styles.change}>
@@ -188,6 +184,48 @@ export default function PlaceRoutineScreen(): ReactElement {
         onCancel={() => setAsking(false)}
       />
     </Screen>
+  );
+}
+
+/** One exercise of the routine at the place; held, a cut name is shown whole (mockup 223). */
+function PlaceExerciseRow({
+  exercise,
+  index,
+  onPress,
+}: {
+  exercise: RoutineExerciseDraft;
+  index: number;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({
+    kind: 'exercise',
+    name: exercise.exerciseName,
+    group: exercise.groupName,
+  });
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${exercise.exerciseName}, ${exercise.groupName}`}
+      testID={`place-exercise-${index}`}
+      onPress={onPress}
+      onLongPress={whole.open}
+      style={({ pressed }) => [styles.row, index > 0 && styles.divided, pressed && styles.pressed]}
+    >
+      <NameWithTag
+        testID={`place-exercise-title-${index}`}
+        tag={exercise.groupName}
+        onCutChange={whole.onCutChange}
+        style={styles.title}
+        renderName={(slot) => (
+          <AppText variant="body" style={styles.name} {...slot}>
+            {exercise.exerciseName}
+          </AppText>
+        )}
+      />
+      <Icon name="chevron-right" size={17} color={colors.textMuted} />
+    </Pressable>
   );
 }
 
@@ -246,6 +284,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line1 },
     pressed: { backgroundColor: colors.surface2 },
-    name: { flex: 1, fontFamily: fontFamilies.semiBold },
+    title: { flex: 1 },
+    name: { fontFamily: fontFamilies.semiBold },
     change: { marginTop: spacing.md },
   });

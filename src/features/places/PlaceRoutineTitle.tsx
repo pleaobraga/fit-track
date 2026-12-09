@@ -3,11 +3,12 @@ import type { ReactElement } from 'react';
 import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft } from '@/domain/routines/types';
 import { workoutTitleParts } from '@/domain/workouts/titles';
-import { RoutineTitle } from '@/ui/RoutineTitle';
+import { TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
 
 /**
  * The bar's title of a routine changed at a place: the routine with its variation tag, as in mockup 92
- * ("Ficha A neste local" does not fit beside "✓ Salvar" in 360 dp; mockup 203 · 1).
+ * ("Ficha A neste local" does not fit beside "✓ Salvar" in 360 dp; mockup 203 · 1). Cut, a tap shows
+ * it whole (mockup 223).
  */
 export function PlaceRoutineTitle({
   draft,
@@ -19,7 +20,7 @@ export function PlaceRoutineTitle({
   testID: string;
 }): ReactElement {
   return (
-    <RoutineTitle
+    <TapRoutineTitle
       testID={testID}
       parts={workoutTitleParts({
         routineName: draft.name,

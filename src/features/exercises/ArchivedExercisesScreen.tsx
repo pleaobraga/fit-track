@@ -8,10 +8,10 @@ import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { TapExerciseName } from '@/ui/fullText/TapToReadWhole';
 import { ArchivedFoot } from '@/ui/ArchivedFoot';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
-import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
@@ -48,12 +48,16 @@ export default function ArchivedExercisesScreen() {
         renderItem={({ item }) => (
           <View testID={`archived-row-${item.id}`} style={styles.card}>
             <View style={styles.body}>
-              <View style={styles.top}>
-                <AppText variant="heading" style={styles.name}>
-                  {item.name}
-                </AppText>
-                <Tag label={item.group.name} />
-              </View>
+              <TapExerciseName
+                testID={`archived-title-${item.id}`}
+                name={item.name}
+                tag={item.group.name}
+                renderName={(slot) => (
+                  <AppText variant="heading" style={styles.name} {...slot}>
+                    {item.name}
+                  </AppText>
+                )}
+              />
               {item.lastDoneOn ? (
                 <View style={styles.meta}>
                   <Icon name="calendar" size={13} color={colors.textMuted} />
@@ -97,13 +101,7 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: spacing.md,
       paddingVertical: 11,
     },
-    top: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
-    },
-    name: { flex: 1, fontSize: 16 },
+    name: { fontSize: 16 },
     meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     empty: { paddingVertical: spacing.xxl, textAlign: 'center' },
   });

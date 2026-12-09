@@ -15,6 +15,7 @@ import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures
 
 import * as workoutHook from '../workout/useWorkout';
 import { DayView } from './DayView';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -673,5 +674,80 @@ describe('DayView', () => {
     expect(screen.queryByTestId('workout-exercise-Voador')).not.toBeOnTheScreen();
     expect(screen.getByText('Nenhum exercício feito.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '1 exercício não feito' })).toBeOnTheScreen();
+  });
+
+  it('shows each planned exercise in up to two lines with its group tag (mockup 217)', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    const future = dayOf(db, '2026-11-30', '2026-11-29');
+    await renderDay(db, future, '2026-11-29');
+    expect(
+      within(screen.getByTestId('planned-exercise-title-0')).getByText('Quadríceps'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('planned-exercise-title-0-name')).toHaveProp('numberOfLines', 2);
+  });
+
+  it('opens the whole name when the cut name is tapped (mockup 223)', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderDay(db, dayOf(db, '2026-11-30', '2026-11-29'), '2026-11-29');
+    await measureLines(`planned-exercise-title-0-measure`, 3);
+    await fireEvent.press(screen.getByTestId('planned-exercise-title-0-name'));
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the name is not cut (mockup 223)', async () => {
+    const db = seededDb();
+    saveTestRoutine(db);
+    await renderDay(db, dayOf(db, '2026-11-30', '2026-11-29'), '2026-11-29');
+    await measureLines(`planned-exercise-title-0-measure`, 1);
+    await fireEvent.press(screen.getByTestId('planned-exercise-title-0-name'));
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
+  });
+
+  describe('the whole routine name of a cut title (mockup 223)', () => {
+    it('opens on a long press of the title of a done workout, which opens it on a tap', async () => {
+      const db = seededDb();
+      const ended = endedWorkout(db, saveTestRoutine(db), at(11, 26, 18, 20), 42);
+      await renderDay(db, dayOf(db, '2026-11-26'));
+      await measureLines(`day-workout-title-${ended}-measure`, 3);
+      await fireEvent(screen.getByLabelText(/^Ficha A/), 'longPress');
+      expect(screen.getByText('FICHA')).toBeOnTheScreen();
+    });
+
+    it('opens on a tap of the title of the planned routine', async () => {
+      const db = seededDb();
+      saveTestRoutine(db);
+      await renderDay(db, dayOf(db, '2026-11-30', '2026-11-29'), '2026-11-29');
+      await measureLines('day-planned-title-measure', 3);
+      await fireEvent.press(screen.getByText('Ficha A'));
+      expect(screen.getByText('FICHA')).toBeOnTheScreen();
+    });
+
+    it('opens on a tap of the title of an absence', async () => {
+      const db = seededDb();
+      registerAbsence(db, '2026-11-26', saveTestRoutine(db), TODAY);
+      await renderDay(db, dayOf(db, '2026-11-26'));
+      await measureLines('absence-title-measure', 3);
+      await fireEvent.press(screen.getByText('Ficha A'));
+      expect(screen.getByText('FICHA')).toBeOnTheScreen();
+    });
+
+    it('does nothing on a whole title', async () => {
+      const db = seededDb();
+      registerAbsence(db, '2026-11-26', saveTestRoutine(db), TODAY);
+      await renderDay(db, dayOf(db, '2026-11-26'));
+      await measureLines('absence-title-measure', 1);
+      await fireEvent.press(screen.getByText('Ficha A'));
+      expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
+    });
+  });
+
+  it('writes a planned estimate of an hour or more in hours and minutes', async () => {
+    const db = seededDb();
+    // 12 sets of 60 s and 11 rests of 600 s: 122 min.
+    saveTestRoutine(db, { restSeconds: 600 });
+    await renderDay(db, dayOf(db, TODAY));
+    expect(screen.getByText('2 h 2 min')).toBeOnTheScreen();
   });
 });

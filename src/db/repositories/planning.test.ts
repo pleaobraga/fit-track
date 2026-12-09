@@ -18,6 +18,7 @@ import {
   registerAbsence,
   undoAbsence,
 } from './planning';
+import { getRoutineDraftAt, savePlaceVariation } from './placeRoutines';
 import { createPlace, setWorkoutPlace } from './places';
 import { archiveRoutine } from './routines';
 import { nextVariationIndex } from './workouts';
@@ -565,5 +566,64 @@ describe('the variation of a planned day', () => {
 
     expect(getPlannedToday(db, '2026-12-05')?.variationIndex).toBe(1);
     expect(nextVariationIndex(db, routineId, 2)).toBe(0);
+  });
+});
+
+describe('planned entries at the last place', () => {
+  /** Ficha A (A1 with four exercises) and a place whose A1 adds a chest exercise. */
+  function withPlaceList(db: Db): { routineId: string; placeId: string } {
+    const routineId = saveTestRoutine(db);
+    const placeId = createPlace(db, 'Smart Fit Centro').id;
+    const own = getRoutineDraftAt(db, routineId, null)?.draft.variations[0]?.exercises ?? [];
+    savePlaceVariation(db, {
+      routineId,
+      placeId,
+      variationIndex: 0,
+      exercises: [...own, exerciseDraft(db, 'Supino reto com halteres')],
+    });
+    return { routineId, placeId };
+  }
+
+  /** The latest workout, of another routine so Ficha A's plan stays, at `placeId`. */
+  function lastWorkoutAt(db: Db, placeId: string | null): void {
+    const other = saveTestRoutine(db, { name: 'Ficha B', startDate: '2027-01-01' });
+    setWorkoutPlace(db, workoutOn(db, other, '2026-11-29'), placeId);
+  }
+
+  it("counts today's planned workout from the list of the last place", () => {
+    const db = seededDb();
+    const { placeId } = withPlaceList(db);
+    lastWorkoutAt(db, placeId);
+
+    expect(getPlannedToday(db, '2026-12-01')).toMatchObject({
+      groups: ['Quadríceps', 'Costas', 'Bíceps', 'Peito'],
+      exerciseCount: 5,
+      estimatedSeconds: 15 * 60 + 14 * 60,
+    });
+    expect(getTodayPlan(db, '2026-12-01').planned).toMatchObject({ exerciseCount: 5 });
+  });
+
+  it('keeps the routine list on a future day, and today when the last workout had no place', () => {
+    const db = seededDb();
+    const { placeId } = withPlaceList(db);
+    lastWorkoutAt(db, placeId);
+
+    const entries = getCalendarDays(db, '2026-12-01', '2026-12-10', '2026-12-01').flatMap((day) =>
+      day.entries.map((entry) => [day.date, entry] as const),
+    );
+    const counts = entries.map(([date, entry]) => [
+      date,
+      entry.kind === 'planned' ? entry.exerciseCount : null,
+    ]);
+    expect(counts[0]).toEqual(['2026-12-01', 5]);
+    expect(counts.slice(1).length).toBeGreaterThan(0);
+    for (const [date, count] of counts.slice(1)) {
+      if (date !== '2026-12-01' && count !== null) expect(count).not.toBe(5);
+    }
+
+    const noPlace = seededDb();
+    withPlaceList(noPlace);
+    lastWorkoutAt(noPlace, null);
+    expect(getPlannedToday(noPlace, '2026-12-01')?.exerciseCount).toBe(4);
   });
 });

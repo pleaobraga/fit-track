@@ -19,16 +19,17 @@ import { formatTimeRange } from '@/domain/dates';
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { describeSets } from '@/domain/routines/validate';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
-import { formatMinutes } from '@/domain/workouts/estimate';
+import { formatEstimate, formatMinutes } from '@/domain/workouts/estimate';
 import type { Workout } from '@/domain/workouts/types';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { TapExerciseName, TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
-import { Tag } from '@/ui/Tag';
 import { useToast } from '@/ui/toast/useToast';
 import { slopTo48 } from '@/ui/touch';
 import { RoutineTitle } from '@/ui/RoutineTitle';
@@ -125,6 +126,8 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
   const router = useRouter();
   const inProgress = entry.status === 'in_progress';
   const completed = entry.status === 'completed';
+  // Held, a cut title is shown whole (mockup 223); a tap opens the workout.
+  const whole = useCutFullText({ kind: 'routine', parts: entry.titleParts });
   return (
     <View testID={`day-workout-${entry.workoutId}`} style={styles.block}>
       <View style={styles.card}>
@@ -134,10 +137,16 @@ function WorkoutBlock({ entry, workout }: { entry: WorkoutEntry; workout: Workou
               accessibilityRole="button"
               accessibilityLabel={entry.title}
               onPress={() => router.push(`/workout/${entry.workoutId}`)}
+              onLongPress={whole.open}
               hitSlop={{ top: slopTo48(44), bottom: slopTo48(44) }}
               style={({ pressed }) => [styles.titleTap, pressed && styles.pressed]}
             >
-              <RoutineTitle parts={entry.titleParts} numberOfLines={2} />
+              <RoutineTitle
+                testID={`day-workout-title-${entry.workoutId}`}
+                parts={entry.titleParts}
+                numberOfLines={2}
+                onCutChange={whole.onCutChange}
+              />
             </Pressable>
             {inProgress ? null : completed ? (
               <View style={[styles.badge, { backgroundColor: colors.upSurface }]}>
@@ -255,9 +264,12 @@ function PlannedBlock({
       <View style={styles.card}>
         <View style={styles.cardBody}>
           <View style={styles.titleRow}>
-            <View style={styles.titleText}>
-              <RoutineTitle parts={entry.titleParts} numberOfLines={2} />
-            </View>
+            <TapRoutineTitle
+              testID="day-planned-title"
+              parts={entry.titleParts}
+              numberOfLines={2}
+              boxStyle={styles.titleText}
+            />
             <View style={styles.plannedPill}>
               <Icon name="calendar" size={12} color={colors.textSecondary} />
               <AppText variant="caption" color={colors.textSecondary}>
@@ -284,7 +296,7 @@ function PlannedBlock({
               <View style={styles.statValueRow}>
                 <Icon name="clock" size={15} color={colors.warmup} />
                 <AppText variant="number" style={styles.statValue}>
-                  {formatMinutes(entry.estimatedSeconds)}
+                  {formatEstimate(entry.estimatedSeconds)}
                 </AppText>
               </View>
             </View>
@@ -295,12 +307,17 @@ function PlannedBlock({
       <View style={styles.exercises}>
         {exercises.map((exercise, index) => (
           <View key={`${exercise.exerciseId}-${index}`} style={styles.plannedCard}>
-            <View style={styles.head}>
-              <AppText variant="heading" numberOfLines={2} style={styles.name}>
-                {exercise.exerciseName}
-              </AppText>
-              <Tag label={exercise.groupName} />
-            </View>
+            <TapExerciseName
+              testID={`planned-exercise-title-${index}`}
+              name={exercise.exerciseName}
+              gap={spacing.md}
+              tag={exercise.groupName}
+              renderName={(slot) => (
+                <AppText variant="heading" {...slot}>
+                  {exercise.exerciseName}
+                </AppText>
+              )}
+            />
             <View style={styles.sets}>
               <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />
               <AppText variant="caption" color={colors.textMuted}>
@@ -649,8 +666,6 @@ const createStyles = (colors: ColorPalette) =>
       borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
-    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-    name: { flex: 1 },
     sets: {
       flexDirection: 'row',
       flexWrap: 'wrap',

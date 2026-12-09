@@ -13,10 +13,11 @@ import { formatLoad } from '@/domain/load';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useFullText } from '@/ui/fullText/FullTextProvider';
 import { Tag } from '@/ui/Tag';
 
 import { HighlightedName } from '../exercises/HighlightedName';
-import { TAG_GAP, tagFitsBeside } from './tagPlacement';
+import { TAG_GAP, isCut, tagFitsBeside } from '@/ui/tagPlacement';
 
 type Props = { item: AnalysisExerciseItem; query: string; onPress: () => void };
 
@@ -49,6 +50,11 @@ function MeasuredRow({ item, query, onPress }: Props) {
   const [rowWidth, setRowWidth] = useState<number>();
   const [tagWidth, setTagWidth] = useState<number>();
   const [nameLineWidths, setNameLineWidths] = useState<readonly number[]>();
+  const showWhole = useFullText();
+  // Held, a name cut at its two lines is shown whole (mockup 223).
+  const openWhole = isCut(nameLineWidths?.length, 2)
+    ? () => showWhole({ kind: 'exercise', name: item.name, group: item.groupName })
+    : undefined;
 
   const beside =
     rowWidth === undefined || tagWidth === undefined || nameLineWidths === undefined
@@ -63,7 +69,10 @@ function MeasuredRow({ item, query, onPress }: Props) {
   };
 
   const tag = (
-    <View testID={`analysis-exercise-tag-${item.id}`} onLayout={measureTag} style={styles.tag}>
+    <View
+      testID={`analysis-exercise-tag-${item.id}`}
+      style={[styles.tag, !beside && styles.tagOnMeta]}
+    >
       <Tag label={item.groupName} />
     </View>
   );
@@ -73,6 +82,7 @@ function MeasuredRow({ item, query, onPress }: Props) {
       testID={`analysis-exercise-row-${item.id}`}
       accessibilityRole="button"
       onPress={onPress}
+      onLongPress={openWhole}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View testID={`analysis-exercise-text-${item.id}`} onLayout={measureRow} style={styles.text}>
@@ -97,6 +107,14 @@ function MeasuredRow({ item, query, onPress }: Props) {
             onTextLayout={measureName}
             testID={`analysis-exercise-measure-${item.id}`}
           />
+          {/* The whole tag, measured here: the one drawn on the meta line may be cut. */}
+          <View
+            testID={`analysis-exercise-measure-tag-${item.id}`}
+            onLayout={measureTag}
+            style={styles.measureTag}
+          >
+            <Tag label={item.groupName} whole />
+          </View>
         </View>
       </View>
       {/* The heaviest load of all workouts (mockup 163, D29); the text column above gives way to
@@ -152,6 +170,10 @@ const createStyles = (colors: ColorPalette) =>
     meta: { marginTop: 5 },
     metaText: { flexShrink: 1 },
     tag: { flexShrink: 0 },
+    // On the meta line the meta text wraps first: a tag of up to half the line stays whole (mockup
+    // 163); a longer one stops at half and is cut at one line (mockup 217).
+    tagOnMeta: { flexShrink: 0, maxWidth: '50%' },
     // The name with the whole column, off the layout and out of sight, only to be measured.
     measure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
+    measureTag: { alignSelf: 'flex-start', maxWidth: '100%' },
   });

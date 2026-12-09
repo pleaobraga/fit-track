@@ -7,8 +7,9 @@ import type { WorkoutExercise } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { Icon } from '@/ui/Icon';
-import { Tag } from '@/ui/Tag';
+import { NameWithTag } from '@/ui/NameWithTag';
 import { slopTo48 } from '@/ui/touch';
 
 import { MiniPlates } from './MiniPlates';
@@ -70,6 +71,12 @@ export function WorkoutExerciseBlock({
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
+  // Held, a cut name is shown whole (mockup 223).
+  const whole = useCutFullText({
+    kind: 'exercise',
+    name: exercise.exerciseName,
+    group: exercise.groupName,
+  });
   const { skipped } = exercise;
   const inert = skipped && !undoableSkip;
   const swappedFrom =
@@ -91,25 +98,33 @@ export function WorkoutExerciseBlock({
         accessibilityHint={
           inert ? undefined : skipped ? 'Desfaz o pulo do exercício' : 'Abre o exercício'
         }
-        disabled={inert}
-        onPress={onPress}
+        // A skip that cannot be undone opens nothing, but a cut name is still shown whole.
+        disabled={inert && whole.open === undefined}
+        onPress={inert ? undefined : onPress}
+        onLongPress={whole.open}
         style={({ pressed }) => [styles.body, pressed && styles.pressed]}
       >
-        <View style={styles.head}>
-          <AppText
-            // A text that only has its style changed in place keeps its old look on Android: the
-            // strike-through is not repainted when the skip is made or undone. A new key makes the
-            // name a new text each time.
-            key={skipped ? 'skipped' : 'active'}
-            variant="heading"
-            color={nameColor}
-            numberOfLines={2}
-            style={[styles.name, skipped && styles.struck]}
-          >
-            {exercise.exerciseName}
-          </AppText>
-          <Tag label={exercise.groupName} />
-        </View>
+        {/* The group tag drops below a name that does not leave room for it (mockup 217). */}
+        <NameWithTag
+          testID={`exercise-block-title-${exercise.exerciseName}`}
+          gap={spacing.md}
+          tag={exercise.groupName}
+          onCutChange={whole.onCutChange}
+          renderName={(slot) => (
+            <AppText
+              // A text that only has its style changed in place keeps its old look on Android: the
+              // strike-through is not repainted when the skip is made or undone. A new key makes
+              // the name a new text each time.
+              key={skipped ? 'skipped' : 'active'}
+              variant="heading"
+              color={nameColor}
+              style={skipped && styles.struck}
+              {...slot}
+            >
+              {exercise.exerciseName}
+            </AppText>
+          )}
+        />
         {skipped ? (
           <View style={styles.skipped}>
             <View style={styles.mark}>
@@ -225,8 +240,6 @@ const createStyles = (colors: ColorPalette) =>
       paddingBottom: slopTo48(TOGGLE_HEIGHT),
     },
     pressed: { backgroundColor: colors.surface2 },
-    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-    name: { flex: 1 },
     struck: { textDecorationLine: 'line-through' },
     line: { marginTop: 3, fontFamily: fontFamilies.regular },
     summaryRow: {

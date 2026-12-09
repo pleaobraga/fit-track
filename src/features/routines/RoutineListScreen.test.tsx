@@ -7,6 +7,7 @@ import { exerciseDraft, routineDraft, saveTestRoutine, seededDb } from '@/testin
 
 import RoutineListScreen from './RoutineListScreen';
 import { notifyRoutinesChanged } from './useRoutines';
+import { measureLines } from '@/testing/cutText';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => {
@@ -184,5 +185,31 @@ describe('RoutineListScreen', () => {
 
     expect(screen.queryByText('Ficha A')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Fichas arquivadas (1)' })).toBeOnTheScreen();
+  });
+
+  it('gives the routine name up to two lines (mockup 219)', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderWithProviders(<RoutineListScreen />, { db });
+    const card = within(screen.getByTestId(`routine-card-${id}`));
+    expect(card.getByText('Ficha A')).toHaveProp('numberOfLines', 2);
+  });
+
+  it('opens the whole name on a long press when it is cut (mockup 223)', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderWithProviders(<RoutineListScreen />, { db });
+    await measureLines(`routine-name-${id}-measure`, 3);
+    await fireEvent(screen.getByTestId(`routine-card-${id}`), 'longPress');
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name is not cut (mockup 223)', async () => {
+    const db = seededDb();
+    const id = saveTestRoutine(db);
+    await renderWithProviders(<RoutineListScreen />, { db });
+    await measureLines(`routine-name-${id}-measure`, 1);
+    await fireEvent(screen.getByTestId(`routine-card-${id}`), 'longPress');
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 });

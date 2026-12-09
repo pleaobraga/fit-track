@@ -17,6 +17,7 @@ import {
 } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
+import { measureLines } from '@/testing/cutText';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import {
   exerciseDraft,
@@ -138,10 +139,24 @@ describe('WorkoutDetailScreen', () => {
     expect(screen.queryByLabelText('Pausar treino')).not.toBeOnTheScreen();
   });
 
-  it('keeps the routine name to two lines', async () => {
+  it('keeps the routine name to three lines (mockup 219)', async () => {
     await renderDetail(incompleteWorkout);
 
-    expect(screen.getByText('Ficha A').props.numberOfLines).toBe(2);
+    expect(screen.getByText('Ficha A').props.numberOfLines).toBe(3);
+  });
+
+  it('opens the whole name when the cut title is tapped (mockup 223)', async () => {
+    await renderDetail(incompleteWorkout);
+    await measureLines('detail-routine-title-measure', 4);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.getByText('FICHA')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the title is not cut (mockup 223)', async () => {
+    await renderDetail(incompleteWorkout);
+    await measureLines('detail-routine-title-measure', 1);
+    await fireEvent.press(screen.getByText('Ficha A'));
+    expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
   });
 
   it('lets a tap on a button of a sheet with a field go through while the keyboard is open', async () => {

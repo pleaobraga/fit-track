@@ -7,6 +7,8 @@ import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { CutText } from '@/ui/CutText';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { ArchivedFoot } from '@/ui/ArchivedFoot';
 import { Icon } from '@/ui/Icon';
 import { InfoNote } from '@/ui/InfoNote';
@@ -48,25 +50,7 @@ export default function ArchivedRoutinesScreen() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <View testID={`archived-row-${item.id}`} style={styles.card}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={item.name}
-              onPress={() => open(item)}
-              style={({ pressed }) => [styles.body, pressed && styles.pressed]}
-            >
-              <View style={styles.top}>
-                <View style={styles.tile}>
-                  <Icon name="routines" size={18} color={colors.accent} />
-                </View>
-                <AppText variant="title" style={styles.name}>
-                  {item.name}
-                </AppText>
-              </View>
-              <RoutineGroups groups={item.groups} />
-              <AppText variant="caption" color={colors.textMuted} style={styles.workouts}>
-                {describeRoutineWorkouts(item.workoutCount)}
-              </AppText>
-            </Pressable>
+            <ArchivedRoutineBody item={item} onPress={() => open(item)} />
             <ArchivedFoot
               label={describeArchivedOn(item.archivedAt ?? 0)}
               onRestore={() => restore(item)}
@@ -91,6 +75,43 @@ export default function ArchivedRoutinesScreen() {
         }
       />
     </Screen>
+  );
+}
+
+/** The part of an archived routine that opens it; held, a cut name is shown whole (mockup 223). */
+function ArchivedRoutineBody({ item, onPress }: { item: RoutineListItem; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const whole = useCutFullText({ kind: 'routine', parts: { name: item.name, variation: null } });
+  return (
+    <Pressable
+      testID={`archived-open-${item.id}`}
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
+      onPress={onPress}
+      onLongPress={whole.open}
+      style={({ pressed }) => [styles.body, pressed && styles.pressed]}
+    >
+      <View style={styles.top}>
+        <View style={styles.tile}>
+          <Icon name="routines" size={18} color={colors.accent} />
+        </View>
+        <CutText
+          testID={`archived-name-${item.id}`}
+          variant="title"
+          numberOfLines={2}
+          style={styles.name}
+          boxStyle={styles.nameBox}
+          onCutChange={whole.onCutChange}
+        >
+          {item.name}
+        </CutText>
+      </View>
+      <RoutineGroups groups={item.groups} />
+      <AppText variant="caption" color={colors.textMuted} style={styles.workouts}>
+        {describeRoutineWorkouts(item.workoutCount)}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -119,6 +140,8 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // The name and its hidden copy (mockup 223) take the room beside the tile.
+    nameBox: { flex: 1 },
     name: { flex: 1, fontSize: 24, lineHeight: typography.title.lineHeight - 10 },
     workouts: { marginTop: 4 },
     note: { marginTop: spacing.md },

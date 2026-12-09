@@ -19,7 +19,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
-import { RoutineTitle } from '@/ui/RoutineTitle';
+import { TapRoutineTitle } from '@/ui/fullText/TapToReadWhole';
 import { Screen } from '@/ui/Screen';
 import { Tag } from '@/ui/Tag';
 import { TopBar } from '@/ui/TopBar';
@@ -186,7 +186,8 @@ export default function RoutineEvolutionScreen() {
 
   const header = (
     <View>
-      <RoutineTitle
+      <TapRoutineTitle
+        testID="routine-evolution-title"
         parts={subject.parts}
         variant="title"
         numberOfLines={2}

@@ -66,3 +66,10 @@ it('keeps the note under the figure, or puts it beside it, aligned right (mockup
   expect(screen.getByTestId('fact-tile')).toHaveStyle({ flexDirection: 'row' });
   expect(screen.getByText('09:46 – 10:52')).toHaveStyle({ textAlign: 'right' });
 });
+
+it('keeps the number and its unit on one line, shrinking to fit (mockup 221)', async () => {
+  await render(<FactTile label="Trabalho da semana" value="3.995.600 kg" note="semana passada" />);
+  const value = screen.getByText('3.995.600 kg');
+  expect(value).toHaveProp('numberOfLines', 1);
+  expect(value).toHaveProp('adjustsFontSizeToFit', true);
+});

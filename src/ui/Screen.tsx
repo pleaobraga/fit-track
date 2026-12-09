@@ -1,5 +1,12 @@
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import type { ReactNode, RefObject } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useThemedStyles } from '@/theme/ThemeProvider';
@@ -16,12 +23,16 @@ type Props = {
    * the end of a scrolling list belongs in the list's own content.
    */
   inTab?: boolean;
+  /** The scroll view of a scrolling screen, for a screen that brings a field into view. */
+  scrollRef?: RefObject<ScrollViewInstance | null>;
+  /** Told as a scrolling screen scrolls. */
+  onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 };
 
 const STACK_EDGES: Edge[] = ['top', 'right', 'bottom', 'left'];
 const TAB_EDGES: Edge[] = ['top', 'right', 'left'];
 
-export function Screen({ children, scroll = false, inTab = false }: Props) {
+export function Screen({ children, scroll = false, inTab = false, scrollRef, onScroll }: Props) {
   const styles = useThemedStyles(createStyles);
   const keyboardHeight = useKeyboardHeight();
   const keyboardOpen = !inTab && keyboardHeight > 0;
@@ -40,6 +51,10 @@ export function Screen({ children, scroll = false, inTab = false }: Props) {
     >
       {scroll ? (
         <ScrollView
+          testID="screen-scroll"
+          ref={scrollRef}
+          onScroll={onScroll}
+          scrollEventThrottle={onScroll ? 16 : undefined}
           showsVerticalScrollIndicator={false}
           style={styles.fill}
           contentContainerStyle={content}

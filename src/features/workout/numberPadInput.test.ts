@@ -146,8 +146,16 @@ describe('clockFromDigits', () => {
     expect(clockFromDigits('0')).toBe('0:00');
   });
 
-  it('shows seconds above 59 as typed, before OK folds them in', () => {
-    expect(clockFromDigits('190')).toBe('1:90');
+  it('shows seconds above 59 folded into minutes, as OK stores them', () => {
+    expect(clockFromDigits('190')).toBe('2:30');
+    expect(clockFromDigits('175')).toBe('2:15');
+    expect(clockFromDigits('45')).toBe('0:45');
+  });
+
+  it('shows a time past 99:59 as 99:59, as OK stores it', () => {
+    expect(clockFromDigits('9999')).toBe('99:59');
+    expect(clockFromDigits('9960')).toBe('99:59');
+    expect(clockFromDigits('9959')).toBe('99:59');
   });
 
   it('shows nothing for nothing typed', () => {

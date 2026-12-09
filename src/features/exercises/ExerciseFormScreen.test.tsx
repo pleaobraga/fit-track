@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { BackHandler, Keyboard } from 'react-native';
 
 import {
   archiveExercise,
@@ -19,12 +19,15 @@ import type { Db } from '@/db/types';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
 import { listErrors } from '@/errors/errorLog';
 import { ACTION_CHANGE_GUARD_MS, footClock } from '@/features/workout/useFootGuard';
+import { answerMeasureInWindow } from '@/testing/measureInWindow';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { scrollToOf } from '@/testing/scrollViewProbe';
 import { colors } from '@/theme/tokens';
 import { startTestWorkout } from '@/testing/workoutFixtures';
 
 import ExerciseFormScreen from './ExerciseFormScreen';
 import * as exercisesHook from './useExercises';
+import { measureLines } from '@/testing/cutText';
 
 const mockBack = jest.fn();
 let mockParams: { id?: string; name?: string } = {};
@@ -156,6 +159,91 @@ describe('ExerciseFormScreen: new exercise', () => {
 
     expect(screen.getByText('Escolha um grupo muscular.')).toBeOnTheScreen();
     expect(listExercises(db).find((item) => item.name === 'Cadeira adutora')).toBeUndefined();
+  });
+
+  describe('the name fields (mockup 222 · option 1, limit A)', () => {
+    it('grows the exercise name with its text and stops typing at 60 characters', async () => {
+      await renderWithProviders(<ExerciseFormScreen />, { db: seededDb() });
+      const name = screen.getByLabelText('Nome');
+      expect(name).toHaveProp('multiline', true);
+      expect(name).toHaveProp('maxLength', 60);
+    });
+
+    it('never cuts a stored exercise name longer than the limit', async () => {
+      const db = seededDb();
+      const long = 'Extensão de tríceps unilateral na polia alta com corda'.padEnd(75, 'x');
+      const saved = saveExercise(db, { name: long, group: { newName: 'Adutores' } });
+      mockParams = { id: saved.id };
+      await renderWithProviders(<ExerciseFormScreen />, { db });
+      expect(screen.getByLabelText('Nome')).toHaveProp('maxLength', 75);
+    });
+
+    it('keeps the group name on one line and stops typing at 24 characters', async () => {
+      await renderWithProviders(<ExerciseFormScreen />, { db: seededDb() });
+      await fireEvent.press(screen.getByRole('button', { name: 'Outro' }));
+      const group = screen.getByLabelText('Nome do grupo');
+      expect(group).not.toHaveProp('multiline', true);
+      expect(group).toHaveProp('maxLength', 24);
+    });
+  });
+
+  describe('"+ Outro" with the keyboard open (mockup 222)', () => {
+    // Jest's Keyboard has no `emit`: keep every listener registered and call them all.
+    let handlers: Record<string, ((event: unknown) => void)[]> = {};
+    beforeEach(() => {
+      handlers = {};
+      jest.spyOn(Keyboard, 'addListener').mockImplementation((name, handler) => {
+        (handlers[name] ??= []).push(handler as (event: unknown) => void);
+        return { remove: jest.fn() };
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const showKeyboard = (screenY: number) =>
+      act(() => {
+        for (const handler of handlers.keyboardDidShow ?? []) {
+          handler({ endCoordinates: { height: 300, screenY } });
+        }
+      });
+
+    it('scrolls until the group field and its caption are above the keyboard', async () => {
+      // The field and its caption take 500 to 580 in the window; the keyboard starts at 480.
+      answerMeasureInWindow({ x: 0, y: 500, width: 300, height: 80 });
+      await renderWithProviders(<ExerciseFormScreen />, { db: seededDb() });
+      await fireEvent.press(screen.getByRole('button', { name: 'Outro' }));
+      await showKeyboard(480);
+
+      expect(scrollToOf('group-picker')).toHaveBeenLastCalledWith({
+        y: 580 + 16 - 480,
+        animated: true,
+      });
+    });
+
+    it('counts how far the form is already scrolled', async () => {
+      answerMeasureInWindow({ x: 0, y: 500, width: 300, height: 80 });
+      await renderWithProviders(<ExerciseFormScreen />, { db: seededDb() });
+      await fireEvent.scroll(screen.getByTestId('screen-scroll'), {
+        nativeEvent: { contentOffset: { x: 0, y: 40 } },
+      });
+      await fireEvent.press(screen.getByRole('button', { name: 'Outro' }));
+      await showKeyboard(480);
+
+      expect(scrollToOf('group-picker')).toHaveBeenLastCalledWith({
+        y: 40 + 580 + 16 - 480,
+        animated: true,
+      });
+    });
+
+    it('does not scroll when the field is already in view', async () => {
+      answerMeasureInWindow({ x: 0, y: 200, width: 300, height: 80 });
+      await renderWithProviders(<ExerciseFormScreen />, { db: seededDb() });
+      // Jest's scroll view shares one `scrollTo` mock between tests.
+      scrollToOf('group-picker').mockClear();
+      await fireEvent.press(screen.getByRole('button', { name: 'Outro' }));
+      await showKeyboard(480);
+
+      expect(scrollToOf('group-picker')).not.toHaveBeenCalled();
+    });
   });
 
   it('asks for the new group name when "Outro" is chosen', async () => {
@@ -765,5 +853,23 @@ describe('ExerciseFormScreen: machine settings by place (mockup 204 · 1 and 2)'
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.queryByText('Sair sem salvar?')).not.toBeOnTheScreen();
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the whole name of a place with settings on a long press when it is cut (mockup 223)', async () => {
+    const { db, row, smartFit } = seed();
+    saveMachineSettings(db, { exerciseId: row.id, placeId: smartFit, settings: [seat] });
+    await renderRow(db);
+    await measureLines(`settings-place-name-${smartFit}-measure`, 2);
+    await fireEvent(screen.getByRole('button', { name: /^Smart Fit Centro:/ }), 'longPress');
+    expect(screen.getByText('LOCAL')).toBeOnTheScreen();
+  });
+
+  it('does nothing on a long press when the name of a place with settings is whole (mockup 223)', async () => {
+    const { db, row, smartFit } = seed();
+    saveMachineSettings(db, { exerciseId: row.id, placeId: smartFit, settings: [seat] });
+    await renderRow(db);
+    await measureLines(`settings-place-name-${smartFit}-measure`, 1);
+    await fireEvent(screen.getByRole('button', { name: /^Smart Fit Centro:/ }), 'longPress');
+    expect(screen.queryByText('LOCAL')).not.toBeOnTheScreen();
   });
 });

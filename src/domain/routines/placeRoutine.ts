@@ -1,4 +1,6 @@
 import { convertLoad } from '@/domain/loadType';
+import { normalizeGroups, type ExerciseGroup } from '@/domain/routines/groups';
+import type { GroupKind } from '@/domain/techniques/types';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { serializeTechnique } from '@/domain/techniques/codec';
 import { isDone } from '@/domain/workouts/progress';
@@ -13,7 +15,12 @@ export type ListItem = {
   exerciseName: string;
   sets?: readonly SetDraft[];
   originalExerciseId?: string | null;
+  /** Its group of exercises; compared only when `listChanges` is asked for the groups. */
+  group?: ExerciseGroup | null;
 };
+
+/** A group of exercises that is only in one of the two lists: its name and its members' names. */
+export type GroupLine = { kind: GroupKind; names: string[] };
 
 /** What changed from a base list to the current one. Names, never ids, so the screens can say them. */
 export type ListChanges = {
@@ -30,7 +37,49 @@ export type ListChanges = {
   reordered: boolean;
   /** Exercises in both lists, both with `sets`, whose planned sets differ. */
   setsChanged: number;
+  /** With `groups`: the groups only in the current list (joined today); absent when none. */
+  joined?: GroupLine[];
+  /** With `groups`: the groups of the base gone from the current list (separated); absent when none. */
+  separated?: GroupLine[];
 };
+
+/** The groups of a list, each as its members' ids (sorted, to compare) and its line. */
+function groupsIn(items: readonly ListItem[]): { ids: string; line: GroupLine }[] {
+  const byKey = new Map<number, { kind: GroupKind; members: ListItem[] }>();
+  for (const item of items) {
+    if (!item.group) continue;
+    const entry = byKey.get(item.group.key) ?? { kind: item.group.kind, members: [] };
+    entry.members.push(item);
+    byKey.set(item.group.key, entry);
+  }
+  return [...byKey.values()]
+    .filter((entry) => entry.members.length >= 2)
+    .map((entry) => ({
+      ids: entry.members
+        .map((member) => member.exerciseId)
+        .sort()
+        .join('|'),
+      line: { kind: entry.kind, names: entry.members.map((member) => member.exerciseName) },
+    }));
+}
+
+/**
+ * The groups joined and separated from `base` to `current` (mockup 238 · Tela 5): a group is the
+ * same when it has the same exercises, whatever its name.
+ */
+function groupChanges(
+  base: readonly ListItem[],
+  current: readonly ListItem[],
+): Pick<ListChanges, 'joined' | 'separated'> {
+  const before = groupsIn(base);
+  const after = groupsIn(current);
+  const joined = after.filter((group) => !before.some((other) => other.ids === group.ids));
+  const separated = before.filter((group) => !after.some((other) => other.ids === group.ids));
+  return {
+    ...(joined.length > 0 ? { joined: joined.map((group) => group.line) } : {}),
+    ...(separated.length > 0 ? { separated: separated.map((group) => group.line) } : {}),
+  };
+}
 
 /**
  * For each exercise of `base`, in order, the index in `current` of its pair: the first exercise
@@ -114,7 +163,7 @@ function splitChanges(
 export function listChanges(
   base: readonly ListItem[],
   current: readonly ListItem[],
-  options: { recordedSwaps?: boolean } = {},
+  options: { recordedSwaps?: boolean; groups?: boolean } = {},
 ): ListChanges {
   const pairs = pairsOf(base, current);
   const paired = new Set(pairs.filter((index): index is number => index !== null));
@@ -139,7 +188,8 @@ export function listChanges(
     }
   });
 
-  return { ...split, reordered, setsChanged };
+  const groups = options.groups === true ? groupChanges(base, current) : {};
+  return { ...split, reordered, setsChanged, ...groups };
 }
 
 /** An exercise swapped, removed, added or moved: what makes the end of a workout offer to save. */
@@ -148,7 +198,9 @@ export function hasListChange(changes: ListChanges): boolean {
     changes.swapped.length > 0 ||
     changes.removed.length > 0 ||
     changes.added.length > 0 ||
-    changes.reordered
+    changes.reordered ||
+    (changes.joined?.length ?? 0) > 0 ||
+    (changes.separated?.length ?? 0) > 0
   );
 }
 
@@ -177,6 +229,14 @@ export function changesSentence(changes: ListChanges): string {
   const parts = counts
     .filter(([, count]) => count > 0)
     .map(([verb, count], index) => `${verb} ${index === 0 ? exerciseNoun(count) : count}`);
+  const members = (lines: readonly GroupLine[] | undefined) =>
+    (lines ?? []).reduce((sum, line) => sum + line.names.length, 0);
+  for (const [verb, count] of [
+    ['juntou', members(changes.joined)],
+    ['separou', members(changes.separated)],
+  ] as const) {
+    if (count > 0) parts.push(`${verb} ${parts.length === 0 ? exerciseNoun(count) : count}`);
+  }
   if (changes.reordered) {
     parts.push(parts.length === 0 ? 'mudou a ordem dos exercícios' : 'mudou a ordem');
   }
@@ -209,14 +269,21 @@ export type ChangeRow =
   | { kind: 'swap'; from: string; to: string }
   | { kind: 'removed'; name: string }
   | { kind: 'added'; name: string }
+  | { kind: 'joined'; group: GroupLine }
+  | { kind: 'separated'; group: GroupLine }
   | { kind: 'order' };
 
-/** The rows of the offer, with no titles: swaps, then removals, then additions, then the order. */
+/**
+ * The rows of the offer, with no titles: swaps, then removals, then additions, then the groups
+ * joined and separated today, then the order.
+ */
 export function changeRows(changes: ListChanges): ChangeRow[] {
   return [
     ...changes.swapped.map(({ from, to }): ChangeRow => ({ kind: 'swap', from, to })),
     ...changes.removed.map((name): ChangeRow => ({ kind: 'removed', name })),
     ...changes.added.map((name): ChangeRow => ({ kind: 'added', name })),
+    ...(changes.joined ?? []).map((group): ChangeRow => ({ kind: 'joined', group })),
+    ...(changes.separated ?? []).map((group): ChangeRow => ({ kind: 'separated', group })),
     ...(changes.reordered ? [{ kind: 'order' } as const] : []),
   ];
 }
@@ -265,7 +332,8 @@ function plannedFromWorkout(exercise: WorkoutExercise): SetDraft[] {
  * The list "Salvar" keeps for the place at the end of a workout: the workout's exercises in their
  * order (skipped ones too); one already in `base` keeps its entry there, planned sets included; a
  * new one gets its done sets as planned sets, written in the exercise's load type, or, with none
- * done, its sets with their planned values.
+ * done, its sets with their planned values. Each takes its group of the workout (none, when it had
+ * none today), the group rules kept.
  */
 export function listAfterWorkout(
   base: readonly RoutineExerciseDraft[],
@@ -277,17 +345,18 @@ export function listAfterWorkout(
     const entry = base[index];
     if (pair !== null && entry !== undefined) fromBase.set(pair, entry);
   });
-  return workout.map(
-    (exercise, index) =>
-      fromBase.get(index) ?? {
-        exerciseId: exercise.exerciseId,
-        exerciseName: exercise.exerciseName,
-        groupName: exercise.groupName,
-        measure: exercise.defaultMeasure,
-        loadType: exercise.defaultLoadType,
-        sets: plannedFromWorkout(exercise),
-      },
-  );
+  const list = workout.map((exercise, index): RoutineExerciseDraft => {
+    const { group: _old, ...entry } = fromBase.get(index) ?? {
+      exerciseId: exercise.exerciseId,
+      exerciseName: exercise.exerciseName,
+      groupName: exercise.groupName,
+      measure: exercise.defaultMeasure,
+      loadType: exercise.defaultLoadType,
+      sets: plannedFromWorkout(exercise),
+    };
+    return exercise.group ? { ...entry, group: exercise.group } : entry;
+  });
+  return normalizeGroups(list);
 }
 
 /**

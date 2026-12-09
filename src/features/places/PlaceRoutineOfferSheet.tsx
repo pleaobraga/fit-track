@@ -4,6 +4,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import type { PlaceRoutineOffer } from '@/db/repositories/placeRoutines';
 import { changeRows, changesSentence, type ChangeRow } from '@/domain/routines/placeRoutine';
+import { GROUPS } from '@/domain/techniques/catalog';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -27,6 +28,10 @@ function spokenRow(row: ChangeRow): string {
       return `Tirou ${row.name}`;
     case 'added':
       return `Acrescentou ${row.name}`;
+    case 'joined':
+      return `Juntou em ${GROUPS[row.group.kind].name}: ${row.group.names.join(' e ')}`;
+    case 'separated':
+      return `Separou o ${GROUPS[row.group.kind].name}: ${row.group.names.join(' e ')}`;
     case 'order':
       return 'Outra ordem dos exercícios';
   }
@@ -46,7 +51,11 @@ function OfferRow({ row }: { row: ChangeRow }) {
         ? { name: 'close' as const, color: colors.danger }
         : row.kind === 'added'
           ? { name: 'plus' as const, color: colors.accent }
-          : { name: 'grip' as const, color: colors.textMuted };
+          : row.kind === 'joined'
+            ? { name: 'link' as const, color: colors.warmup }
+            : row.kind === 'separated'
+              ? { name: 'unlink' as const, color: colors.warmup }
+              : { name: 'grip' as const, color: colors.textMuted };
   return (
     <View
       testID={`offer-row-${row.kind}`}
@@ -55,8 +64,32 @@ function OfferRow({ row }: { row: ChangeRow }) {
       style={styles.row}
     >
       <Icon name={icon.name} size={18} color={icon.color} testID={`offer-icon-${icon.name}`} />
-      <AppText variant="body" style={styles.rowText}>
-        {row.kind === 'swap' ? (
+      <AppText
+        variant="body"
+        style={styles.rowText}
+        numberOfLines={row.kind === 'joined' || row.kind === 'separated' ? 1 : undefined}
+      >
+        {row.kind === 'joined' || row.kind === 'separated' ? (
+          <>
+            <AppText
+              variant="body"
+              color={row.kind === 'joined' ? colors.text : colors.textMuted}
+              style={row.kind === 'joined' ? styles.came : styles.gone}
+            >
+              {GROUPS[row.group.kind].name}
+            </AppText>
+            <AppText variant="body" color={colors.textMuted}>
+              {' · '}
+            </AppText>
+            <AppText
+              variant="body"
+              color={row.kind === 'joined' ? colors.textSecondary : colors.textMuted}
+              style={row.kind === 'separated' ? styles.gone : undefined}
+            >
+              {row.group.names.join(' + ')}
+            </AppText>
+          </>
+        ) : row.kind === 'swap' ? (
           <>
             <AppText variant="body" color={colors.textMuted} style={styles.gone}>
               {row.from}

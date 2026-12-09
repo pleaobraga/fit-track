@@ -208,13 +208,14 @@ function offerParts(db: Db, workoutId: string) {
     .all();
   // Names and ids only: a WorkoutSet fits SetDraft by shape and would be compared by mistake.
   const changes = listChanges(
-    startedFrom.map(({ exerciseId, exerciseName }) => ({ exerciseId, exerciseName })),
-    workout.exercises.map(({ exerciseId, exerciseName }, index) => ({
+    startedFrom.map(({ exerciseId, exerciseName, group }) => ({ exerciseId, exerciseName, group })),
+    workout.exercises.map(({ exerciseId, exerciseName, group }, index) => ({
       exerciseId,
       exerciseName,
+      group,
       originalExerciseId: originals[index]?.originalExerciseId ?? null,
     })),
-    { recordedSwaps: true },
+    { recordedSwaps: true, groups: true },
   );
   if (!hasListChange(changes)) return null;
   return { workout, placeId: workout.placeId, placeName: workout.placeName, startedFrom, changes };

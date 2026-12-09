@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 
+import { changeRows, changesSentence } from '@/domain/routines/placeRoutine';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
@@ -14,6 +15,7 @@ import {
 import { createPlace } from './places';
 import { getRoutineDraft, saveRoutine } from './routines';
 import { finishWorkout } from './workoutLifecycle';
+import { separateGroupToday } from './workoutParts';
 import {
   addCompletedSet,
   completeSet,
@@ -230,5 +232,92 @@ describe('saveWorkoutListAtPlace', () => {
   it('throws when saving a workout with nothing to offer', () => {
     const { db, routineId, placeB } = setup();
     expect(() => saveWorkoutListAtPlace(db, finished(db, routineId, placeB, A1))).toThrow();
+  });
+});
+
+describe('the offer and groups changed today (mockup 238 · Tela 5)', () => {
+  const bi = { key: 1, kind: 'bi_set' as const };
+
+  /** Starts A1 at the place with these exercises (by index) in one group, as Conferir sends it. */
+  function startGrouped(db: Db, routineId: string, placeId: string, grouped: number[]): string {
+    day += 1;
+    const now = new Date(2026, 10, day, 18, 0).getTime();
+    const { id } = startWorkout(
+      db,
+      {
+        routineId,
+        variationIndex: 0,
+        placeId,
+        exercises: A1.map((entry, index) => ({
+          exerciseId: exerciseId(db, entry.name),
+          originalExerciseId: null,
+          sets: exerciseDraft(db, entry.name).sets,
+          group: grouped.includes(index) ? bi : null,
+        })),
+      },
+      now,
+    );
+    const first = getWorkout(db, id)!.exercises[0]!.sets[0]!;
+    completeSet(db, first.id, { kind: first.kind, loadGrams: 20_000, reps: 12 }, now + 60_000);
+    return id;
+  }
+
+  it('gives a group joined in Conferir one line, and saves it to the place', () => {
+    const { db, routineId, placeB } = setup();
+    const id = startGrouped(db, routineId, placeB, [1, 2]);
+    finishWorkout(db, id);
+    const offer = placeRoutineOffer(db, id);
+    expect(offer?.changes.joined).toEqual([
+      { kind: 'bi_set', names: ['Remada curvada com barra', 'Puxada alta pela frente'] },
+    ]);
+    expect(changesSentence(offer!.changes)).toBe('Neste treino você juntou 2 exercícios.');
+    expect(changeRows(offer!.changes)).toEqual([
+      { kind: 'joined', group: offer!.changes.joined![0] },
+    ]);
+    saveWorkoutListAtPlace(db, id);
+    const list = getRoutineDraftAt(db, routineId, placeB)!.draft.variations[0]!.exercises;
+    expect(list.map((entry) => entry.group ?? null)).toEqual([null, bi, bi, null]);
+    // The routine itself is untouched.
+    const routine = getRoutineDraft(db, routineId)!.draft.variations[0]!.exercises;
+    expect(routine.every((entry) => (entry.group ?? null) === null)).toBe(true);
+  });
+
+  it('gives a group separated only today the other line', () => {
+    const { db, routineId, placeB } = setup();
+    // The place's list has the bi-set.
+    const stored = getRoutineDraftAt(db, routineId, placeB)!.draft.variations[0]!.exercises;
+    savePlaceVariation(db, {
+      routineId,
+      placeId: placeB,
+      variationIndex: 0,
+      exercises: stored.map((entry, index) =>
+        index === 1 || index === 2 ? { ...entry, group: bi } : entry,
+      ),
+    });
+    const id = startGrouped(db, routineId, placeB, [1, 2]);
+    separateGroupToday(db, id, 1);
+    finishWorkout(db, id);
+    const offer = placeRoutineOffer(db, id);
+    expect(offer?.changes.separated).toEqual([
+      { kind: 'bi_set', names: ['Remada curvada com barra', 'Puxada alta pela frente'] },
+    ]);
+    expect(offer?.changes.joined).toBeUndefined();
+    expect(changesSentence(offer!.changes)).toBe('Neste treino você separou 2 exercícios.');
+  });
+
+  it('offers nothing when the groups stayed as they were', () => {
+    const { db, routineId, placeB } = setup();
+    const stored = getRoutineDraftAt(db, routineId, placeB)!.draft.variations[0]!.exercises;
+    savePlaceVariation(db, {
+      routineId,
+      placeId: placeB,
+      variationIndex: 0,
+      exercises: stored.map((entry, index) =>
+        index === 1 || index === 2 ? { ...entry, group: bi } : entry,
+      ),
+    });
+    const id = startGrouped(db, routineId, placeB, [1, 2]);
+    finishWorkout(db, id);
+    expect(placeRoutineOffer(db, id)).toBeNull();
   });
 });

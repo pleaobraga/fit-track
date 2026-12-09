@@ -119,3 +119,39 @@ describe('PlaceRoutineOfferSheet', () => {
     expect(screen.getByTestId('offer-sheet')).toHaveStyle({ maxHeight: '80%' });
   });
 });
+
+describe('PlaceRoutineOfferSheet with groups (mockup 238 · Tela 5)', () => {
+  it('draws a joined group after the additions and a separated one struck through, before the order', async () => {
+    await show({
+      placeName: 'Academia Centro',
+      changes: {
+        swapped: [],
+        removed: [],
+        added: ['Face pull na polia'],
+        reordered: true,
+        setsChanged: 0,
+        joined: [{ kind: 'bi_set', names: ['Agachamento livre', 'Cadeira extensora'] }],
+        separated: [{ kind: 'superset', names: ['Supino reto', 'Remada curvada'] }],
+      },
+    });
+    const rows = screen.getAllByTestId(/^offer-row-/).map((row) => row.props.testID);
+    expect(rows).toEqual([
+      'offer-row-added',
+      'offer-row-joined',
+      'offer-row-separated',
+      'offer-row-order',
+    ]);
+    const joined = within(screen.getByTestId('offer-row-joined'));
+    expect(joined.getByText('Bi-set')).toBeOnTheScreen();
+    expect(joined.getByText('Agachamento livre + Cadeira extensora')).toBeOnTheScreen();
+    expect(joined.getByTestId('offer-icon-link', { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      within(screen.getByTestId('offer-row-separated')).getByText('Supino reto + Remada curvada'),
+    ).toHaveStyle({ textDecorationLine: 'line-through' });
+    expect(
+      screen.getByText(
+        /^Neste treino você acrescentou 1 exercício, juntou 2, separou 2 e mudou a ordem\. /,
+      ),
+    ).toBeOnTheScreen();
+  });
+});

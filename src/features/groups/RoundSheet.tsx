@@ -1,5 +1,12 @@
-import { useContext } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useContext, useEffect, useRef, useState } from 'react';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -25,14 +32,33 @@ type Props = {
   onClose: () => void;
 };
 
+/** The row height the sheet scrolls back by, so the exercise before the turn shows too. */
+const ROW_HEIGHT = 58;
+
 /**
  * The round of a group (mockup 231, Tela 6): what was done and what is left, one row per exercise
  * (a tap goes to it), and "Separar só neste treino", which undoes the group today with no question.
+ * The sheet takes at most 80% of the screen and only the exercises scroll, names in up to two
+ * lines; it opens scrolled to the exercise of the turn (mockup 244 · opção 2, Tela 4).
  */
 export function RoundSheet({ visible, title, rows, onPressRow, onSeparate, onClose }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [viewport, setViewport] = useState(0);
+  const [content, setContent] = useState(0);
+  const [nowY, setNowY] = useState<number | null>(null);
+  const scrolled = useRef(false);
+  const nowIndex = rows.findIndex((row) => row.state === 'now');
+  useEffect(() => {
+    if (!visible) scrolled.current = false;
+  }, [visible]);
+  useEffect(() => {
+    if (scrolled.current || nowY === null || viewport <= 0 || content <= viewport + 0.5) return;
+    scrolled.current = true;
+    scrollRef.current?.scrollTo({ y: Math.max(0, nowY - ROW_HEIGHT), animated: false });
+  }, [nowY, viewport, content]);
   return (
     <Modal
       visible={visible}
@@ -58,43 +84,57 @@ export function RoundSheet({ visible, title, rows, onPressRow, onSeparate, onClo
           Uma série de cada exercício, sem descanso entre eles. O descanso vem no fim da volta.
         </AppText>
         <View style={styles.gap} />
-        {rows.map((row, index) => (
-          <Pressable
-            key={index}
-            accessibilityRole="button"
-            accessibilityLabel={row.name}
-            accessibilityHint={row.line ?? undefined}
-            onPress={() => onPressRow(index)}
-            style={({ pressed }) => [
-              styles.row,
-              index < rows.length - 1 && styles.rowLine,
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.number}>
-              <AppText variant="label" color={colors.warmup} style={styles.numberText}>
-                {String(index + 1)}
-              </AppText>
-            </View>
-            <View style={styles.text}>
-              <AppText variant="body" style={styles.name} numberOfLines={1}>
-                {row.name}
-              </AppText>
-              {row.line ? (
-                <AppText variant="caption" color={colors.textMuted} style={styles.line}>
-                  {row.line}
+        <ScrollView
+          ref={scrollRef}
+          testID="round-sheet-scroll"
+          style={styles.list}
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+          onLayout={(event) => setViewport(event.nativeEvent.layout.height)}
+          onContentSizeChange={(_, height) => setContent(height)}
+        >
+          {rows.map((row, index) => (
+            <Pressable
+              key={index}
+              testID={`round-row-${index}`}
+              accessibilityRole="button"
+              accessibilityLabel={row.name}
+              accessibilityHint={row.line ?? undefined}
+              onPress={() => onPressRow(index)}
+              onLayout={
+                index === nowIndex ? (event) => setNowY(event.nativeEvent.layout.y) : undefined
+              }
+              style={({ pressed }) => [
+                styles.row,
+                index < rows.length - 1 && styles.rowLine,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.number}>
+                <AppText variant="label" color={colors.warmup} style={styles.numberText}>
+                  {String(index + 1)}
+                </AppText>
+              </View>
+              <View style={styles.text}>
+                <AppText variant="body" style={styles.name} numberOfLines={2}>
+                  {row.name}
+                </AppText>
+                {row.line ? (
+                  <AppText variant="caption" color={colors.textMuted} style={styles.line}>
+                    {row.line}
+                  </AppText>
+                ) : null}
+              </View>
+              {row.state === 'done' ? (
+                <Icon name="check" size={16} color={colors.warmup} testID={`round-done-${index}`} />
+              ) : row.state === 'now' ? (
+                <AppText variant="label" color={colors.workSet} style={styles.now}>
+                  agora
                 </AppText>
               ) : null}
-            </View>
-            {row.state === 'done' ? (
-              <Icon name="check" size={16} color={colors.warmup} testID={`round-done-${index}`} />
-            ) : row.state === 'now' ? (
-              <AppText variant="label" color={colors.workSet} style={styles.now}>
-                agora
-              </AppText>
-            ) : null}
-          </Pressable>
-        ))}
+            </Pressable>
+          ))}
+        </ScrollView>
         <View style={styles.gapSmall} />
         <Pressable
           accessibilityRole="button"
@@ -122,6 +162,7 @@ const createStyles = (colors: ColorPalette) =>
       left: 0,
       right: 0,
       bottom: 0,
+      maxHeight: '80%',
       paddingHorizontal: spacing.xl,
       paddingTop: spacing.xl,
       borderTopLeftRadius: radius.sheet,
@@ -134,7 +175,15 @@ const createStyles = (colors: ColorPalette) =>
     subtitle: { marginTop: 2, fontSize: 12.5, lineHeight: 17 },
     gap: { height: 6 },
     gapSmall: { height: 8 },
-    row: { height: 58, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    list: { flexShrink: 1 },
+    // 58 dp, taller only when the name takes two lines (mockup 244 · opção 2).
+    row: {
+      minHeight: ROW_HEIGHT,
+      paddingVertical: 8,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
     rowLine: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
     number: {
       width: 36,

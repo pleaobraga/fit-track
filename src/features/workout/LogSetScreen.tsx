@@ -77,6 +77,7 @@ import { RoundSheet } from '../groups/RoundSheet';
 import { ShowIfFits } from '../groups/ShowIfFits';
 import { TechniqueSheet, type TechniqueTab } from '../techniques/TechniqueSheet';
 import { useKeepAwakeWhile } from './useKeepAwakeWhile';
+import { BAR_GAP, needsTight } from './tightCard';
 import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
@@ -213,6 +214,19 @@ export default function LogSetScreen() {
   // double tap lands on whatever the other screen has under the finger (a key of the pad, the
   // "‹" that sits where "Resumo do treino" is), so for a moment after a swap touches are ignored.
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // The set card tightens its gaps when the screen does not fit it (mockup 248 · opção 1): only a
+  // set with a technique line or parts strip, or the short pause; decided again for each set.
+  const [scrollHeight, setScrollHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const [tightState, setTightState] = useState<{ key: string; tight: boolean } | null>(null);
+  const tightKey = `${exercise?.id ?? ''}-${logSet.selectedSetId ?? logSet.ordinal}`;
+  const canTighten = logSet.technique !== null || logSet.pause !== null;
+  const wasTight = tightState?.key === tightKey && tightState.tight;
+  const shouldTight = canTighten && needsTight(contentHeight, scrollHeight, wasTight);
+  // Adjusted while rendering, so the gaps never draw one frame wrong.
+  if (tightState?.key !== tightKey || tightState.tight !== shouldTight)
+    setTightState({ key: tightKey, tight: shouldTight });
+  const tight = canTighten && tightState?.key === tightKey && tightState.tight;
   // The exercise whose "Atualizar as … da ficha" button was already brought into view.
   const revealed = useRef<string | null>(null);
   const switchedAt = useRef(-Infinity);
@@ -552,6 +566,8 @@ export default function LogSetScreen() {
           <ScrollView
             ref={scrollRef}
             testID="log-set-scroll"
+            onLayout={(event) => setScrollHeight(event.nativeEvent.layout.height)}
+            onContentSizeChange={(_, height) => setContentHeight(height)}
             style={styles.fill}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
@@ -615,7 +631,7 @@ export default function LogSetScreen() {
                   <SetCountText sets={exercise.sets} variant="label" />
                 </View>
               )}
-              <View testID="log-set-bar" style={styles.bar}>
+              <View testID="log-set-bar" style={[styles.bar, tight && styles.barTight]}>
                 <PlateBar
                   items={logSet.items}
                   size="large"
@@ -661,6 +677,7 @@ export default function LogSetScreen() {
               ) : (
                 <SetCard
                   logSet={logSet}
+                  tight={tight}
                   onPressValue={openPad}
                   onPressMeasure={() => {
                     if (!justSwitched()) setMeasureOpen(true);
@@ -904,8 +921,10 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.accent,
     },
     // 10 dp more above the dumbbells than before, in both cases (mockup 185 · option 2).
-    bar: { marginTop: 18, marginBottom: spacing.lg },
-    card: { marginTop: spacing.md },
+    // 28 dp between the bar and the card; 12 when the card does not fit (mockup 248 · opção 1).
+    bar: { marginTop: 18, marginBottom: BAR_GAP.loose - BAR_GAP.tight },
+    barTight: { marginBottom: 0 },
+    card: { marginTop: BAR_GAP.tight },
   });
 
 /**

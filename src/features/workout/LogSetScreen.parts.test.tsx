@@ -175,3 +175,46 @@ describe('LogSetScreen: "Encerrar a série" (mockup 243 · Tela 3)', () => {
     expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
   });
 });
+
+describe('LogSetScreen: the card tightens only when it does not fit (mockup 248 · opção 1)', () => {
+  async function overflow(contentHeight: number) {
+    await fireEvent(screen.getByTestId('log-set-scroll'), 'layout', {
+      nativeEvent: { layout: { width: 360, height: 500, x: 0, y: 0 } },
+    });
+    await fireEvent(screen.getByTestId('log-set-scroll'), 'contentSizeChange', 360, contentHeight);
+  }
+
+  it('keeps the gaps of a set in parts that fits', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await overflow(480);
+    expect(screen.getByTestId('log-set-bar')).toHaveStyle({ marginBottom: 16 });
+    expect(screen.getByTestId('set-card')).toHaveStyle({ gap: 10 });
+  });
+
+  it('tightens the gaps of a set in parts that does not fit: 12 dp above the card, 8 in it', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await overflow(520);
+    expect(screen.getByTestId('log-set-bar')).toHaveStyle({ marginBottom: 0 });
+    expect(screen.getByTestId('set-card-container')).toHaveStyle({ marginTop: 12 });
+    expect(screen.getByTestId('set-card')).toHaveStyle({ gap: 8 });
+  });
+
+  it('never tightens a plain set', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db, {
+      variations: [
+        {
+          exercises: [
+            exerciseDraft(db, 'Agachamento livre', [{ kind: 'work', loadGrams: 60000, reps: 10 }]),
+          ],
+        },
+      ],
+    });
+    await renderAt(db, startTestWorkout(db, { routineId }));
+    await overflow(700);
+    expect(screen.getByTestId('log-set-bar')).toHaveStyle({ marginBottom: 16 });
+    expect(screen.getByTestId('set-card')).toHaveStyle({ gap: 10 });
+  });
+});

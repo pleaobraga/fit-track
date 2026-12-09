@@ -23,6 +23,7 @@ import { LoadTypeLine } from './LoadTypeLine';
 import type { PadMode } from './numberPadInput';
 import { SetValue } from './SetValue';
 import { StopwatchRunning, StopwatchStart } from './TimedSetSteps';
+import { CARD_ROW_GAP } from './tightCard';
 import type { LogSet } from './useLogSet';
 
 const KIND_OPTIONS: { value: SetKind; label: string }[] = [
@@ -48,6 +49,8 @@ type Props = {
   onPressPause?: () => void;
   onPressExtra?: (kind: ExtraKind) => void;
   onPressAddPart?: () => void;
+  /** The screen does not fit: 8 dp between the rows of the card instead of 10 (mockup 248). */
+  tight?: boolean;
 };
 
 /**
@@ -71,6 +74,7 @@ export function SetCard({
   onPressPause,
   onPressExtra,
   onPressAddPart,
+  tight = false,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -98,7 +102,7 @@ export function SetCard({
 
   return (
     <View>
-      <View style={styles.card}>
+      <View testID="set-card" style={[styles.card, tight && { gap: CARD_ROW_GAP.tight }]}>
         <View style={styles.header}>
           <AppText variant="heading" color={color} style={styles.title}>
             {`${logSet.ordinal}ª série`}
@@ -191,7 +195,7 @@ export function SetCard({
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     card: {
-      gap: 10,
+      gap: CARD_ROW_GAP.loose,
       padding: 12,
       borderRadius: radius.xl,
       backgroundColor: colors.surface1,

@@ -1,0 +1,119 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+
+import type { Db } from '@/db/types';
+import { renderWithProviders } from '@/testing/renderWithProviders';
+import { applyParts } from '@/domain/techniques/ops';
+import type { PartsKind } from '@/domain/techniques/types';
+import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { colors } from '@/theme/tokens';
+import { startTestWorkout } from '@/testing/workoutFixtures';
+
+import LogSetScreen from './LogSetScreen';
+import { ACTION_CHANGE_GUARD_MS, footClock } from './LogSetFoot';
+import { cooldownClock, resetWriteCooldownForTests, WRITE_COOLDOWN_MS } from './writeCooldown';
+
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: { id?: string; position?: string } = {};
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useRouter: () => ({
+      back: mockBack,
+      replace: mockReplace,
+      push: jest.fn(),
+      dismissAll: jest.fn(),
+    }),
+    useLocalSearchParams: () => mockParams,
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+
+let clock: jest.SpyInstance<number, []>;
+let footTime: jest.SpyInstance<number, []>;
+beforeEach(() => {
+  resetWriteCooldownForTests();
+  let tick = 0;
+  clock = jest
+    .spyOn(cooldownClock, 'now')
+    .mockImplementation(() => (tick += 2 * WRITE_COOLDOWN_MS));
+  let footTick = 0;
+  footTime = jest
+    .spyOn(footClock, 'now')
+    .mockImplementation(() => (footTick += 2 * ACTION_CHANGE_GUARD_MS));
+  mockBack.mockReset();
+  mockReplace.mockReset();
+});
+afterEach(() => {
+  clock.mockRestore();
+  footTime.mockRestore();
+});
+
+/** "Agachamento livre" with one work set in parts, only the first part planned (60 kg × 10). */
+function fixture(kind: PartsKind): { db: Db; workoutId: string } {
+  const db = seededDb();
+  const technique = applyParts(null, kind, {
+    plannedLoadGrams: 60000,
+    plannedReps: 10,
+    loadGrams: null,
+    reps: null,
+  });
+  const routineId = saveTestRoutine(db, {
+    variations: [
+      {
+        exercises: [
+          exerciseDraft(db, 'Agachamento livre', [
+            { kind: 'work', loadGrams: 60000, reps: 10, technique },
+          ]),
+        ],
+      },
+    ],
+  });
+  return { db, workoutId: startTestWorkout(db, { routineId }) };
+}
+
+async function renderAt(db: Db, workoutId: string) {
+  mockParams = { id: workoutId, position: '0' };
+  return renderWithProviders(<LogSetScreen />, { db });
+}
+
+const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+
+describe('LogSetScreen with a part that has no number to show (mockup 240 · Tela 2)', () => {
+  it('asks for the repetitions in the foot, and concludes the part once they are typed', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await press('Concluir 1ª parte');
+    await press('Pular a pausa');
+
+    const foot = screen.getByRole('button', { name: 'Digitar as repetições' });
+    expect(foot).toBeEnabled();
+    expect(screen.getByTestId('foot-icon-keyboard', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('toque para digitar')).toBeOnTheScreen();
+    expect(screen.getByTestId('reps-column')).toHaveStyle({ borderColor: colors.workSet });
+
+    await press('Digitar as repetições');
+    await press('6');
+    await press('OK');
+
+    expect(screen.getByRole('button', { name: 'Concluir 2ª parte' })).toBeEnabled();
+    expect(screen.queryByText('toque para digitar')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('reps-column')).toHaveStyle({ borderColor: colors.line1 });
+  });
+
+  it('asks for the load first in a part whose load changes (drop set)', async () => {
+    const { db, workoutId } = fixture('drop_set');
+    await renderAt(db, workoutId);
+    await press('Concluir 1ª parte');
+    expect(screen.getByRole('button', { name: 'Digitar a carga' })).toBeEnabled();
+    await press('Digitar a carga');
+    expect(screen.getByRole('button', { name: 'OK' })).toBeOnTheScreen();
+  });
+
+  it('keeps "Concluir 1ª parte" on a part with its numbers', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    expect(screen.getByRole('button', { name: 'Concluir 1ª parte' })).toBeEnabled();
+    expect(screen.queryByText('toque para digitar')).not.toBeOnTheScreen();
+  });
+});

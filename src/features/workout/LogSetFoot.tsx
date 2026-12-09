@@ -43,6 +43,8 @@ const LABELS = {
   skipPause: 'Pular a pausa',
 } as const;
 
+const TYPE_LABELS = { load: 'Digitar a carga', reps: 'Digitar as repetições' } as const;
+
 const ICONS = {
   conclude: 'check',
   saveCorrection: 'check',
@@ -118,8 +120,15 @@ function FootButton({ action, color, enabled, nextName, secondLine, onPress: pre
       ? action.last
         ? LABELS.conclude
         : `Concluir ${action.ordinal}ª parte`
-      : LABELS[action.type];
-  const icon = action.type === 'concludePart' ? ICONS.conclude : ICONS[action.type];
+      : action.type === 'typePart'
+        ? TYPE_LABELS[action.field]
+        : LABELS[action.type];
+  const icon =
+    action.type === 'concludePart'
+      ? ICONS.conclude
+      : action.type === 'typePart'
+        ? 'keyboard'
+        : ICONS[action.type];
   const filled = action.type !== 'finish' && action.type !== 'back' && action.type !== 'skipPause';
   const fillColor =
     color === colors.workSet

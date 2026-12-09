@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { layoutEvent, scrollToOf } from '@/testing/scrollViewProbe';
 import { colors } from '@/theme/tokens';
 
 import { PartsStrip } from './PartsStrip';
@@ -46,6 +47,49 @@ describe('PartsStrip', () => {
     expect(onPressPart).toHaveBeenCalledWith(0);
     expect(onPressExtra).toHaveBeenCalledWith('partials');
     expect(onPressAdd).toHaveBeenCalled();
+  });
+});
+
+describe('PartsStrip when the parts do not fit (mockup 241 · Tela 2)', () => {
+  const four = [
+    { label: '1ª parte', state: 'done' as const, text: '67,5 × 8' },
+    { label: '2ª parte', state: 'done' as const, text: '225 × 3' },
+    { label: '3ª parte', state: 'done' as const, text: '255 × 4' },
+    { label: '4ª parte', state: 'current' as const, text: '3 × 9' },
+  ];
+  // Four chips of 84 dp, 6 apart, then the "+" of 40, in a strip of 292 dp.
+  async function measure() {
+    await fireEvent(screen.getByTestId('parts-strip'), 'layout', layoutEvent(0, 292));
+    await fireEvent(screen.getByTestId('parts-strip-scroll'), 'contentSizeChange', 400, 48);
+    for (const [index, x] of [0, 90, 180, 270].entries()) {
+      await fireEvent(screen.getByTestId(`part-chip-${index}`), 'layout', layoutEvent(x, 84));
+    }
+    await fireEvent(screen.getByTestId('parts-add'), 'layout', layoutEvent(360, 40));
+  }
+
+  it('keeps each number whole and scrolls, with the marks of the dumbbell bar', async () => {
+    await render(<PartsStrip chips={four} extras={[]} />);
+    expect(screen.getByText('67,5 × 8')).not.toHaveProp('ellipsizeMode', 'tail');
+    expect(screen.getByTestId('part-chip-0')).toHaveStyle({ flexGrow: 1, minWidth: 56 });
+    await measure();
+    // The part on the card comes into view.
+    expect(scrollToOf('parts-strip-scroll')).toHaveBeenLastCalledWith({ x: 108, animated: true });
+    await fireEvent.scroll(screen.getByTestId('parts-strip-scroll'), {
+      nativeEvent: { contentOffset: { x: 0, y: 0 } },
+    });
+    expect(screen.getByText('2 ›')).toBeOnTheScreen();
+    expect(screen.queryByTestId('parts-strip-edge-left')).not.toBeOnTheScreen();
+  });
+
+  it('brings the next hidden chip in when a mark is tapped', async () => {
+    await render(<PartsStrip chips={four} extras={[]} />);
+    await measure();
+    await fireEvent.scroll(screen.getByTestId('parts-strip-scroll'), {
+      nativeEvent: { contentOffset: { x: 108, y: 0 } },
+    });
+    expect(screen.getByText('‹ 2')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Partes anteriores' }));
+    expect(scrollToOf('parts-strip-scroll')).toHaveBeenLastCalledWith({ x: 62, animated: true });
   });
 });
 

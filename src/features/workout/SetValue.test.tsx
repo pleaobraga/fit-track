@@ -272,4 +272,24 @@ describe('SetValue: the difference to last time', () => {
       1,
     );
   });
+
+  describe('a part on the card (mockup 241 · Tela 2)', () => {
+    const fewer: ValueDiff = {
+      field: 'reps',
+      direction: 'down',
+      text: '1 rep',
+      spoken: '1 a menos',
+    };
+
+    it('keeps the part and the unit at the top, and the difference under the number', async () => {
+      await render(
+        <SetValue mode="reps" value={3} onPressValue={noop} diff={fewer} part="2ª parte" />,
+      );
+      expect(screen.getByText('REPS · 2ª PARTE', hidden)).toBeOnTheScreen();
+      expect(within(screen.getByTestId('reps-unit')).getByText('reps', hidden)).toBeOnTheScreen();
+      expect(screen.getByText('1 rep')).toBeOnTheScreen();
+      expect(screen.queryByText('repetições')).not.toBeOnTheScreen();
+      expect(within(screen.getByTestId('reps-diff-room')).queryByText('1 rep')).toBeNull();
+    });
+  });
 });

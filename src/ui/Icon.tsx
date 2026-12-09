@@ -39,6 +39,8 @@ import {
   Settings,
   SkipForward,
   ChevronsRight,
+  Flame,
+  Keyboard,
   Layers,
   Link,
   Unlink,
@@ -113,6 +115,10 @@ const icons = {
   'chevrons-right': ChevronsRight,
   /** "Técnica da série" in the exercise menu. */
   layers: Layers,
+  // "Técnica da série" in the ••• menu of the set screen (mockup 239 · Tela 2).
+  flame: Flame,
+  // The foot of a part with no number to show: "Digitar as repetições" (mockup 240 · Tela 2).
+  keyboard: Keyboard,
   /** The group tag of the set screen (mockup 231). */
   link: Link,
   /** "Separar só neste treino". */

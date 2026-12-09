@@ -328,7 +328,13 @@ export default function LogSetScreen() {
     timedStep: logSet.timedStep,
     mode: logSet.mode,
     nextTarget: footTarget,
-    part: logSet.parts ? { ordinal: logSet.parts.index + 1, last: logSet.parts.last } : null,
+    part: logSet.parts
+      ? {
+          ordinal: logSet.parts.index + 1,
+          last: logSet.parts.last,
+          missing: missingPartNumber(logSet),
+        }
+      : null,
     pausing: logSet.pause !== null,
   });
   // "Próximo" on an exercise with no work set done asks before it leaves, the way the menu's
@@ -357,6 +363,9 @@ export default function LogSetScreen() {
       }
       case 'saveCorrection':
         logSet.confirm();
+        break;
+      case 'typePart':
+        openPad(action.field);
         break;
       case 'skipPause':
         logSet.skipPause();
@@ -470,13 +479,12 @@ export default function LogSetScreen() {
     skip();
   };
 
-  // Only tighten the vertical spacing above the card when returning to a done set where
-  // "✕ Remover série" sits below it; otherwise keep the original generous gap below the table.
-  const showingRemove =
-    !logSet.exerciseComplete &&
-    logSet.timedStep !== 'start' &&
-    logSet.timedStep !== 'running' &&
-    logSet.mode === 'correct';
+  // A done set open to be corrected shows the X on its plate (mockup 242 · Tela 2), unless it is the
+  // only set of the exercise; a held plate shows the X of the hold instead.
+  const removeKey =
+    !logSet.exerciseComplete && logSet.mode === 'correct' && logSet.canRemove && !armed
+      ? (logSet.selectedSetId ?? undefined)
+      : undefined;
 
   return (
     <Screen>
@@ -533,10 +541,7 @@ export default function LogSetScreen() {
             showsVerticalScrollIndicator={false}
           >
             <>
-              <View
-                testID="exercise-name-row"
-                style={[styles.nameRow, showingRemove && styles.nameRowCompact]}
-              >
+              <View testID="exercise-name-row" style={styles.nameRow}>
                 {/* Cut, a tap on the name shows it whole (mockup 223). */}
                 <TapText
                   testID="log-set-exercise-name"
@@ -593,7 +598,7 @@ export default function LogSetScreen() {
                   <SetCountText sets={exercise.sets} variant="label" />
                 </View>
               )}
-              <View testID="log-set-bar" style={[styles.bar, showingRemove && styles.barCompact]}>
+              <View testID="log-set-bar" style={styles.bar}>
                 <PlateBar
                   items={logSet.items}
                   size="large"
@@ -608,14 +613,15 @@ export default function LogSetScreen() {
                     if (!justSwitched()) holdPlate(key, anchor);
                   }}
                   onRemoveItem={logSet.removeSet}
+                  removeKey={removeKey}
+                  onPressRemove={(key) => {
+                    if (!justSwitched()) logSet.removeSet(key);
+                  }}
                 />
               </View>
             </>
 
-            <View
-              testID="set-card-container"
-              style={[styles.card, showingRemove && styles.cardCompact]}
-            >
+            <View testID="set-card-container" style={styles.card}>
               {logSet.exerciseComplete ? (
                 <>
                   <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
@@ -847,7 +853,6 @@ const createStyles = (colors: ColorPalette) =>
       marginTop: spacing.sm,
       minHeight: 44,
     },
-    nameRowCompact: { marginTop: spacing.xs },
     // The group tag, then the count of sets; they wrap onto a second line when they do not fit.
     // 10 dp from the name (mockup 185 · option 2).
     subline: {
@@ -882,7 +887,20 @@ const createStyles = (colors: ColorPalette) =>
     },
     // 10 dp more above the dumbbells than before, in both cases (mockup 185 · option 2).
     bar: { marginTop: 18, marginBottom: spacing.lg },
-    barCompact: { marginTop: 14, marginBottom: 0 },
     card: { marginTop: spacing.md },
-    cardCompact: { marginTop: spacing.sm },
   });
+
+/**
+ * The number a part still to do has nothing to show for, the load first (mockup 240 · Tela 2): no
+ * part done today, last time or plan gives it. Null when both are there, or when correcting.
+ */
+function missingPartNumber(logSet: {
+  mode: 'record' | 'correct';
+  loadGrams: number | null;
+  reps: number | null;
+}): 'load' | 'reps' | null {
+  if (logSet.mode !== 'record') return null;
+  if (logSet.loadGrams === null) return 'load';
+  if (logSet.reps === null) return 'reps';
+  return null;
+}

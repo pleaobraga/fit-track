@@ -13,9 +13,10 @@ export type FootInput = {
   nextTarget: number | null;
   /**
    * The set on the card has parts: the ordinal of the part on it, and whether concluding it
-   * concludes the set. Absent or null for a plain set.
+   * concludes the set. Absent or null for a plain set. `missing`: the number the part has nothing
+   * to show for (no last time, no plan), which the foot asks for before it can conclude.
    */
-  part?: { ordinal: number; last: boolean } | null;
+  part?: { ordinal: number; last: boolean; missing?: 'load' | 'reps' | null } | null;
   /** A short pause runs between two parts: the foot skips it. */
   pausing?: boolean;
 };
@@ -24,6 +25,7 @@ export type FootAction =
   | { type: 'pad' }
   | { type: 'conclude' }
   | { type: 'concludePart'; ordinal: number; last: boolean }
+  | { type: 'typePart'; field: 'load' | 'reps' }
   | { type: 'skipPause' }
   | { type: 'saveCorrection' }
   | { type: 'startStopwatch' }
@@ -45,6 +47,8 @@ export function footAction(input: FootInput): FootAction {
   if (input.timedStep === 'running') return { type: 'stopStopwatch' };
   if (input.timedStep === 'start') return { type: 'startStopwatch' };
   if (input.mode === 'correct') return { type: 'saveCorrection' };
+  // A part with no number to show asks for it instead of waiting greyed out (mockup 240 · Tela 2).
+  if (input.part?.missing) return { type: 'typePart', field: input.part.missing };
   if (input.part)
     return { type: 'concludePart', ordinal: input.part.ordinal, last: input.part.last };
   return { type: 'conclude' };

@@ -511,6 +511,32 @@ describe('removing', () => {
     });
     expect(onRemoveItem).toHaveBeenCalledWith('k2');
   });
+
+  it('draws a standing X on the plate of removeKey only, above its card (mockup 242)', async () => {
+    const onPressRemove = jest.fn();
+    const items = [removable(workDone), removable(workNow), addPlate];
+    await render(
+      <PlateBar
+        items={items}
+        size="large"
+        cards
+        onPressItem={noop}
+        removeKey="k1"
+        onPressRemove={onPressRemove}
+      />,
+    );
+    expect(screen.getByTestId('plate-bar-item-k1-remove')).toHaveStyle({
+      position: 'absolute',
+      top: -10,
+      width: 26,
+      backgroundColor: colors.danger,
+    });
+    expect(screen.queryByTestId('plate-bar-item-k2-remove')).not.toBeOnTheScreen();
+    // The row reaches up by as much as it pads its top, so the cards stay where they were.
+    expect(screen.getByTestId('plate-bar-scroll')).toHaveStyle({ marginTop: -13 });
+    await fireEvent.press(screen.getByTestId('plate-bar-item-k1-remove'));
+    expect(onPressRemove).toHaveBeenCalledWith('k1');
+  });
 });
 
 describe('the load row is always the total load', () => {

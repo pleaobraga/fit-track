@@ -5,7 +5,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DbProvider } from '@/db/DbProvider';
 import { saveRoutine } from '@/db/repositories/routines';
-import { getWorkout } from '@/db/repositories/workouts';
+import { finishWorkout } from '@/db/repositories/workoutLifecycle';
+import { completePart } from '@/db/repositories/workoutParts';
+import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { applyParts } from '@/domain/techniques/ops';
 import type { Technique } from '@/domain/techniques/types';
@@ -297,6 +299,74 @@ describe('the technique of the set on the card', () => {
     await act(async () => hook.result.current.setTechnique(null));
     expect(hook.result.current.parts).toBeNull();
     expect(getWorkout(db, workoutId)!.exercises[0]!.sets[0]!.technique ?? null).toBeNull();
+  });
+});
+
+describe('useLogSet: the difference of a part (mockup 241 · Tela 2)', () => {
+  function routineWith(db: Db, sets: Parameters<typeof exerciseDraft>[2]): string {
+    const base = routineDraft(db);
+    return saveRoutine(db, {
+      draft: {
+        ...base,
+        variations: [{ name: null, exercises: [exerciseDraft(db, 'Leg press 45°', sets)] }],
+      },
+    }).id;
+  }
+  const diffs = (hook: Awaited<ReturnType<typeof render>>) =>
+    hook.result.current.lastTime.diffs.map((diff) => [diff.field, diff.direction]);
+
+  it('measures a part against the same part of the set last time', async () => {
+    const db = seededDb();
+    const routineId = routineWith(db, [
+      { kind: 'work', loadGrams: 60000, reps: 10, technique: restPause() },
+    ]);
+    const startedAt = new Date(2026, 10, 26, 18).getTime();
+    const first = startTestWorkout(db, { routineId, now: startedAt });
+    const setId = getWorkout(db, first)!.exercises[0]!.sets[0]!.id;
+    [10, 4, 3].forEach((reps, part) =>
+      completePart(db, setId, part, { loadGrams: 60000, reps }, startedAt + (part + 1) * 60_000),
+    );
+    finishWorkout(db, first);
+
+    const hook = await render(
+      db,
+      startTestWorkout(db, { routineId, now: new Date(2026, 10, 27, 18).getTime() }),
+    );
+    expect(hook.result.current).toMatchObject({ loadGrams: 60000, reps: 10 });
+    expect(diffs(hook)).toEqual([]);
+    await act(async () => hook.result.current.setLoad(62500));
+    expect(diffs(hook)).toEqual([['load', 'up']]);
+    await act(async () => hook.result.current.confirm());
+    // the 2nd part did 60 × 4 last time; today it keeps the 62,5 of the first
+    await act(async () => hook.result.current.setReps(5));
+    expect(diffs(hook)).toEqual([
+      ['load', 'up'],
+      ['reps', 'up'],
+    ]);
+  });
+
+  it('shows no difference for a part when the set last time had no parts', async () => {
+    const db = seededDb();
+    const routineId = routineWith(db, [{ kind: 'work', loadGrams: 60000, reps: 10 }]);
+    const startedAt = new Date(2026, 10, 26, 18).getTime();
+    const first = startTestWorkout(db, { routineId, now: startedAt });
+    const setId = getWorkout(db, first)!.exercises[0]!.sets[0]!.id;
+    completeSet(db, setId, { kind: 'work', loadGrams: 60000, reps: 10 }, startedAt + 60_000);
+    finishWorkout(db, first);
+
+    const hook = await render(
+      db,
+      startTestWorkout(db, { routineId, now: new Date(2026, 10, 27, 18).getTime() }),
+    );
+    await act(async () => hook.result.current.setReps(8));
+    expect(diffs(hook)).toEqual([['reps', 'down']]);
+    await act(async () =>
+      hook.result.current.setTechnique(
+        applyParts(null, 'drop_set', hook.result.current.techniqueNumbers),
+      ),
+    );
+    await act(async () => hook.result.current.setReps(8));
+    expect(diffs(hook)).toEqual([]);
   });
 });
 

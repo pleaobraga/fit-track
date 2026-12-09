@@ -81,6 +81,22 @@ describe('footAction with parts', () => {
     });
   });
 
+  it('asks for the number a part has nothing to show for, the load first (mockup 240)', () => {
+    const part = (missing: 'load' | 'reps' | null) => ({ ordinal: 2, last: false, missing });
+    expect(footAction({ ...base, part: part('reps') })).toEqual({
+      type: 'typePart',
+      field: 'reps',
+    });
+    expect(footAction({ ...base, part: part('load') })).toEqual({
+      type: 'typePart',
+      field: 'load',
+    });
+    expect(footAction({ ...base, part: part(null) })).toMatchObject({ type: 'concludePart' });
+    expect(footAction({ ...base, pausing: true, part: part('reps') })).toEqual({
+      type: 'skipPause',
+    });
+  });
+
   it('saves a correction of a done part', () => {
     expect(footAction({ ...base, mode: 'correct', part: { ordinal: 1, last: false } })).toEqual({
       type: 'saveCorrection',

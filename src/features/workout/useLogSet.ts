@@ -54,6 +54,7 @@ import {
   prefillSet,
   setsIn,
   type LastTime,
+  type LastValues,
   type PrefillInput,
 } from '@/domain/workouts/prefill';
 import { isDone } from '@/domain/workouts/progress';
@@ -591,7 +592,13 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     last === null && lastRead.elsewhere !== null ? 'elsewhere' : 'here';
   const lineValues = lineLead === 'here' ? lastValues : lastTimeValues(slots, lastRead.elsewhere);
   // The set of the turn against the same set of the last time, whatever the card shows now.
-  const currentLast = current ? (lineValues[slots.indexOf(current)] ?? null) : null;
+  const setLast = current ? (lineValues[slots.indexOf(current)] ?? null) : null;
+  // A part is measured against the same part of the equivalent set last time, when that set had
+  // the same technique; against nothing otherwise (mockup 241 · Tela 2).
+  const currentLast: LastValues | null =
+    partsTechnique !== null && partIndex !== null
+      ? samePartLast(partsTechnique, partIndex, lastParts)
+      : setLast;
   const lastTimeFor = (
     load: number | null,
     repetitions: number | null,
@@ -994,4 +1001,19 @@ function chipText(
   if (technique.parts && PARTS[technique.parts.kind].sameLoad) return reps;
   const load = values.loadGrams === null ? '–' : formatLoad(values.loadGrams);
   return `${load} × ${reps}`;
+}
+
+/** The same part of the equivalent set last time, done, when that set had the same parts technique. */
+function samePartLast(technique: Technique, index: number, last: LastParts): LastValues | null {
+  const lastParts = last?.technique?.parts;
+  if (!last || !lastParts || lastParts.kind !== technique.parts?.kind) return null;
+  const part = lastParts.items[index];
+  if (!part || part.completedAt === null) return null;
+  return {
+    measure: 'reps',
+    loadType: last.loadType,
+    loadGrams: part.loadGrams,
+    reps: part.reps,
+    seconds: null,
+  };
 }

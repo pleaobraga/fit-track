@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ordinalPart } from '@/domain/techniques/text';
 import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
@@ -12,7 +12,6 @@ import {
   type ColorPalette,
 } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Icon } from '@/ui/Icon';
 import { Segmented } from '@/ui/Segmented';
 
 import type { ExtraKind } from '@/domain/techniques/types';
@@ -82,16 +81,13 @@ export function SetCard({
   // is confirmed; until then the card holds only the time, with no load and nothing to save. The
   // choice of measure is not offered while the stopwatch runs.
   const step = logSet.timedStep;
-  // A done set under correction can be taken out of the workout, from under its numbers.
-  const removable = logSet.mode === 'correct' && logSet.canRemove;
   // How each number differs from the same one last time: it sits over the number.
   const { lastTime } = logSet;
   const diffOf = (field: ValueDiff['field']): ValueDiff | null =>
     lastTime.diffs.find((diff) => diff.field === field) ?? null;
   const partName = logSet.parts ? ordinalPart(logSet.parts.index) : null;
-  const removeSelected = () => {
-    if (logSet.selectedSetId !== null) logSet.removeSet(logSet.selectedSetId);
-  };
+  // A part still to do outlines the number it has nothing to show for (mockup 240 · Tela 2).
+  const awaitColor = logSet.parts && logSet.mode === 'record' ? color : undefined;
 
   return (
     <View>
@@ -145,12 +141,14 @@ export function SetCard({
               onPressValue={() => onPressValue('load')}
               diff={diffOf('load')}
               part={partName}
+              awaitColor={awaitColor}
               under={
                 <LoadTypeLine
                   loadType={logSet.loadType}
                   loadGrams={logSet.loadGrams}
                   accentColor={color}
                   onPress={onPressLoadType}
+                  diff={partName ? diffOf('load') : null}
                 />
               }
             />
@@ -172,31 +170,12 @@ export function SetCard({
                 onPressUnit={onPressMeasure}
                 diff={diffOf('reps')}
                 part={partName}
+                awaitColor={awaitColor}
               />
             )}
           </View>
         )}
       </View>
-
-      {step !== 'start' && step !== 'running' && logSet.mode === 'correct' ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={removable ? undefined : { disabled: true }}
-          disabled={!removable}
-          hitSlop={{ top: 4, bottom: 4 }}
-          onPress={removeSelected}
-          style={({ pressed }) => [
-            styles.remove,
-            pressed && removable && styles.removePressed,
-            !removable && styles.removeDisabled,
-          ]}
-        >
-          <Icon name="close" size={15} color={colors.danger} />
-          <AppText variant="label" color={colors.danger} style={styles.removeLabel}>
-            Remover série
-          </AppText>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -216,19 +195,4 @@ const createStyles = (colors: ColorPalette) =>
     kind: { flex: 1 },
     // The two tactile metric blocks side by side, stretched to identical height.
     fields: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
-    remove: {
-      marginTop: 8,
-      minHeight: 40,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 10,
-      borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: colors.dangerLine,
-      backgroundColor: colors.dangerSurface,
-    },
-    removePressed: { opacity: 0.78 },
-    removeDisabled: { opacity: 0.4 },
-    removeLabel: { fontFamily: fontFamilies.semiBold },
   });

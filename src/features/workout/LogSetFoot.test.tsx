@@ -255,6 +255,18 @@ describe('LogSetFoot', () => {
       expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
     });
 
+    it('says "Digitar as repetições" or "Digitar a carga" with the keyboard icon', async () => {
+      const view = await renderFoot({ type: 'typePart', field: 'reps' });
+      expect(screen.getByRole('button', { name: 'Digitar as repetições' })).toBeOnTheScreen();
+      expect(
+        screen.getByTestId('foot-icon-keyboard', { includeHiddenElements: true }),
+      ).toBeTruthy();
+      await view.rerender(
+        <LogSetFoot action={{ type: 'typePart', field: 'load' }} {...props(jest.fn())} />,
+      );
+      expect(screen.getByRole('button', { name: 'Digitar a carga' })).toBeOnTheScreen();
+    });
+
     it('outlines "Pular a pausa" in the kind colour, with its arrows after the words', async () => {
       await renderFoot({ type: 'skipPause' }, { color: colors.workSet });
       const button = screen.getByRole('button', { name: 'Pular a pausa' });

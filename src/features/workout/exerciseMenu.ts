@@ -28,11 +28,19 @@ export function exerciseMenuOptions(input: {
       value: 'settings',
       label: 'Ajustes do aparelho',
       icon: 'adjust',
+      // In the secondary aqua (the user, 09/12/2026: "deixe o ajuste do aparelho com a cor verde").
+      iconTone: 'secondary',
       description: input.settingsLine,
     },
   ];
   if (input.techniqueAllowed) {
-    options.push({ value: 'technique', label: 'Técnica da série', icon: 'layers' });
+    // The flame in the work-set colour (mockup 239 · Telas 2 and 7).
+    options.push({
+      value: 'technique',
+      label: 'Técnica da série',
+      icon: 'flame',
+      iconTone: 'work',
+    });
   }
   if (input.canCompare) {
     options.push({

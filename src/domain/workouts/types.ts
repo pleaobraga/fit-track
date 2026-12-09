@@ -1,5 +1,7 @@
 import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
+import type { ExerciseGroup } from '@/domain/routines/groups';
+import type { Technique } from '@/domain/techniques/types';
 
 export type SetKind = 'warmup' | 'work';
 export type WorkoutStatus = 'in_progress' | 'completed' | 'incomplete';
@@ -21,6 +23,12 @@ export type WorkoutSet = {
    * the exercise's type now.
    */
   loadType: LoadType;
+  /**
+   * Its parts, extras and ways. `readWorkout` always fills it (null for a plain set); optional only
+   * so sets built by hand before techniques stay valid. With parts, `plannedLoadGrams` /
+   * `plannedReps` and `loadGrams` / `reps` are their summary (first load, summed repetitions).
+   */
+  technique?: Technique | null;
 };
 
 export type WorkoutExercise = {
@@ -35,6 +43,8 @@ export type WorkoutExercise = {
   defaultLoadType: LoadType;
   skipped: boolean;
   sets: WorkoutSet[];
+  /** Its group of exercises today; `readWorkout` always fills it (null outside a group). */
+  group?: ExerciseGroup | null;
 };
 
 /** The workout clock. Timestamps are in milliseconds; `elapsedMs` counts closed segments only. */

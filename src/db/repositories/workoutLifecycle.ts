@@ -13,6 +13,7 @@ import {
 
 import { workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { closeHalfDoneSets } from './workoutParts';
 import { getActiveWorkout, getWorkout } from './workouts';
 
 export type FinishOutcome = 'completed' | 'incomplete' | 'discarded';
@@ -72,6 +73,7 @@ export function resumeWorkout(db: Db, id: string, now: number = Date.now()): voi
 function finishRow(tx: Db, id: string, alwaysIncomplete: boolean): FinishOutcome {
   const row = getWorkoutRow(tx, id);
   if (row.status !== 'in_progress') throw new Error(`Workout is not in progress: ${id}`);
+  closeHalfDoneSets(tx, id);
   const exercises = getWorkout(tx, id)?.exercises ?? [];
   if (!hasAnyDoneSet(exercises)) {
     deleteWorkoutRows(tx, id);

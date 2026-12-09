@@ -218,3 +218,62 @@ describe('LoadsTable with a technique (mockup 233 · opção 1)', () => {
     expect(screen.getByText('Trab. 1 · rest-pause')).toBeOnTheScreen();
   });
 });
+
+describe('LoadsTable: the head follows the scroll (mockup 246 · Tela 2)', () => {
+  const part = (reps: number) => ({
+    plannedLoadGrams: 40000,
+    plannedReps: reps,
+    loadGrams: 40000,
+    reps,
+    completedAt: 1,
+    note: null,
+  });
+  // A drop set of 8 parts with partials and forced reps: 10 columns, 480 dp at 48 each.
+  const wide = item(
+    'b',
+    'work',
+    { loadGrams: 40000, reps: 40 },
+    {
+      technique: {
+        parts: {
+          kind: 'drop_set',
+          pauseSeconds: null,
+          items: Array.from({ length: 8 }, () => part(5)),
+        },
+        extras: [
+          { kind: 'partials', plannedAmount: null, amount: 2 },
+          { kind: 'forced', plannedAmount: null, amount: 2 },
+        ],
+        ways: [],
+      },
+    },
+  );
+  const items = [
+    item('a', 'work', { loadGrams: 40000, reps: 10 }),
+    wide,
+    ...['c', 'd', 'e'].map((key) => item(key, 'work', { loadGrams: 40000, reps: 10 })),
+  ];
+
+  it('centres the head of a wide set in the stretch in view', async () => {
+    await render(<LoadsTable testID="t" items={items} />);
+    await layOut(250);
+    await fireEvent(screen.getByTestId('t-item-b-head-content'), 'layout', {
+      nativeEvent: { layout: { width: 40, height: 40, x: 0, y: 0 } },
+    });
+    await fireEvent.scroll(screen.getByTestId('t-scroll'), {
+      nativeEvent: { contentOffset: { x: 100, y: 0 } },
+    });
+    // The set spans 48..528; in view 100..350, centre 225: 225 - 48 - 20.
+    expect(screen.getByTestId('t-item-b-head')).toHaveStyle({ left: 157 });
+  });
+
+  it('counts at the edges only the sets whose head is out of view', async () => {
+    await render(<LoadsTable testID="t" items={items} />);
+    await layOut(250);
+    await fireEvent.scroll(screen.getByTestId('t-scroll'), {
+      nativeEvent: { contentOffset: { x: 100, y: 0 } },
+    });
+    expect(within(screen.getByTestId('t-edge-left')).getByText('‹ 1')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('t-edge-right')).getByText('3 ›')).toBeOnTheScreen();
+  });
+});

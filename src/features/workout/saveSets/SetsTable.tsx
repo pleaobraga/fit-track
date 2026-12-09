@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 
 import { formatLoad } from '@/domain/load';
 import { workLoadGrams } from '@/domain/loadType';
@@ -11,6 +18,8 @@ import { setLabel } from '@/domain/workouts/progress';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+
+import { headLeft } from '../loadsTableLayout';
 
 /** The narrowest a set's column gets: six sets fit the 360 dp screen; past that the table scrolls sideways. */
 const MIN_COLUMN = 42;
@@ -136,6 +145,15 @@ export function SetsTable({ offer }: { offer: SetsOffer }) {
   const count = spans.reduce((sum, span) => sum + span, 0);
   const column = Math.max(MIN_COLUMN, (width - LABELS_WIDTH) / Math.max(count, 1));
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
+  // The name of a set follows the scroll inside its own columns (mockup 246 · Tela 2).
+  const [viewport, setViewport] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [nameWidths, setNameWidths] = useState<Record<number, number>>({});
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) =>
+    setOffset(event.nativeEvent.contentOffset.x);
+  const starts = spans.map(
+    (_, index) => spans.slice(0, index).reduce((sum, span) => sum + span, 0) * column,
+  );
 
   return (
     <View style={styles.table} onLayout={onLayout}>
@@ -152,19 +170,55 @@ export function SetsTable({ offer }: { offer: SetsOffer }) {
           </View>
         ))}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll}>
+      <ScrollView
+        testID="sets-table-scroll"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.scroll}
+        scrollEventThrottle={16}
+        onScroll={onScroll}
+        onLayout={(event) => setViewport(event.nativeEvent.layout.width)}
+      >
         {sets.map((set, index) => (
           <View key={index} style={[styles.column, { width: column * (spans[index] ?? 1) }]}>
             <View style={styles.head}>
-              <AppText
-                variant="caption"
-                numberOfLines={1}
-                fit
-                color={set.kind === 'warmup' ? colors.warmupSet : colors.workSet}
-                style={styles.headText}
+              <View
+                testID={`sets-table-head-${index}`}
+                style={[
+                  styles.headFloat,
+                  nameWidths[index] === undefined
+                    ? styles.headWhole
+                    : {
+                        left: headLeft({
+                          start: starts[index] ?? 0,
+                          width: column * (spans[index] ?? 1),
+                          headWidth: nameWidths[index]!,
+                          offset,
+                          viewport,
+                        }),
+                      },
+                ]}
               >
-                {setTitle(setLabel(sets, index), set.technique)}
-              </AppText>
+                <View
+                  testID={`sets-table-head-${index}-text`}
+                  onLayout={(event: LayoutChangeEvent) => {
+                    const measured = event.nativeEvent.layout.width;
+                    setNameWidths((known) =>
+                      known[index] === measured ? known : { ...known, [index]: measured },
+                    );
+                  }}
+                >
+                  <AppText
+                    variant="caption"
+                    numberOfLines={1}
+                    fit
+                    color={set.kind === 'warmup' ? colors.warmupSet : colors.workSet}
+                    style={styles.headText}
+                  >
+                    {setTitle(setLabel(sets, index), set.technique)}
+                  </AppText>
+                </View>
+              </View>
             </View>
             {rows.map((row, rowIndex) => (
               <View
@@ -215,6 +269,9 @@ const createStyles = (colors: ColorPalette) =>
       borderBottomColor: colors.line1,
     },
     headText: { fontSize: 11 },
+    headFloat: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
+    // Until its width is known, the name sits in the middle of its columns, as before.
+    headWhole: { left: 0, right: 0, alignItems: 'center' },
     cell: { height: 26, justifyContent: 'center', alignItems: 'center' },
     labelCell: { alignItems: 'flex-start' },
     subRow: { flexDirection: 'row', alignItems: 'stretch' },

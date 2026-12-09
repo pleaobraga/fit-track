@@ -15,6 +15,7 @@ import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 
+import { headLeft, hiddenHeads } from './loadsTableLayout';
 import { Plate } from './Plate';
 import {
   EdgeMark,
@@ -33,6 +34,8 @@ const ROW_HEIGHT = 26;
 const EDGE_WIDTH = 26;
 const MARK_HEIGHT = 24;
 const DASH = '–';
+/** The width of a small dumbbell: a set with less than this in view has its head out of view. */
+const PLATE_WIDTH = 26;
 
 type Props = {
   /** The sets in order; a set's name ("Aquec. 1", "Trab. 2") is worked out from the kinds. */
@@ -92,29 +95,12 @@ export function columnsOf(item: PlateBarItem): Column[] {
 }
 
 /**
- * How many sets lie beyond each edge of the window, counting a set cut by the edge as beyond. Each
- * set spans `spans[i]` columns.
- */
-function hiddenCounts(offset: number, viewport: number, column: number, spans: number[]) {
-  const total = spans.reduce((sum, span) => sum + span, 0);
-  if (viewport <= 0 || column * total <= viewport + 0.5) return { left: 0, right: 0 };
-  let left = 0;
-  let right = 0;
-  let start = 0;
-  for (const span of spans) {
-    const end = start + span;
-    if (start * column < offset - 0.5) left += 1;
-    if (end * column > offset + viewport + 0.5) right += 1;
-    start = end;
-  }
-  return { left, right };
-}
-
-/**
  * The loads of an exercise's sets as one table (mockups 182 · C and 183): a column per set with its
  * dumbbell, its name, its load and its reps (or time) glued under it, the row names fixed on the
  * left. The columns share the width while each keeps `MIN_COLUMN_WIDTH`; past that the table
  * scrolls sideways, keeps the set of the turn in view and says how many sets are beyond each edge.
+ * A set's dumbbell and name follow the scroll inside its own columns, so a wide set shows them over
+ * the part in view, and the edge marks count only the sets whose head is out of view (mockup 246).
  */
 export function LoadsTable({ items, testID }: Props) {
   const colors = useColors();
@@ -127,7 +113,14 @@ export function LoadsTable({ items, testID }: Props) {
   const count = spans.reduce((sum, span) => sum + span, 0);
   const fits = viewport > 0 && count * MIN_COLUMN_WIDTH <= viewport;
   const column = viewport > 0 && fits ? viewport / count : MIN_COLUMN_WIDTH;
-  const hidden = hiddenCounts(offset, viewport, column, spans);
+  // Each set's columns in dp, for its head and the edge marks (mockup 246 · Tela 2).
+  const spansDp = spans.map((span, index) => ({
+    start: spans.slice(0, index).reduce((sum, value) => sum + value, 0) * column,
+    width: span * column,
+  }));
+  const hidden = hiddenHeads(fits ? 0 : offset, viewport, spansDp, PLATE_WIDTH);
+  // The natural width of each set's head (dumbbell and name), by key.
+  const [headWidths, setHeadWidths] = useState<Record<string, number>>({});
   const currentStart = spans
     .slice(
       0,
@@ -192,22 +185,51 @@ export function LoadsTable({ items, testID }: Props) {
                 accessibilityState={{ selected: item.current }}
                 style={[styles.column, { width: column * cells.length }]}
               >
-                <View style={styles.head}>
-                  <Plate
-                    testID={`${testID}-item-${item.key}-plate`}
-                    kind={item.kind}
-                    state={item.state === 'add' ? 'pending' : item.state}
-                    current={item.current}
-                    size="small"
-                  />
-                  <AppText
-                    variant="caption"
-                    color={color}
-                    numberOfLines={1}
-                    style={[styles.setName, item.current && styles.strong]}
+                <View style={styles.headRoom}>
+                  <View
+                    testID={`${testID}-item-${item.key}-head`}
+                    style={[
+                      styles.head,
+                      styles.headFloat,
+                      headWidths[item.key] === undefined
+                        ? styles.headWhole
+                        : {
+                            left: headLeft({
+                              ...spansDp[index]!,
+                              headWidth: headWidths[item.key]!,
+                              offset: fits ? 0 : offset,
+                              viewport,
+                            }),
+                          },
+                    ]}
                   >
-                    {setTitle(label, item.technique)}
-                  </AppText>
+                    <View
+                      testID={`${testID}-item-${item.key}-head-content`}
+                      style={styles.headContent}
+                      onLayout={(event) => {
+                        const width = event.nativeEvent.layout.width;
+                        setHeadWidths((known) =>
+                          known[item.key] === width ? known : { ...known, [item.key]: width },
+                        );
+                      }}
+                    >
+                      <Plate
+                        testID={`${testID}-item-${item.key}-plate`}
+                        kind={item.kind}
+                        state={item.state === 'add' ? 'pending' : item.state}
+                        current={item.current}
+                        size="small"
+                      />
+                      <AppText
+                        variant="caption"
+                        color={color}
+                        numberOfLines={1}
+                        style={[styles.setName, item.current && styles.strong]}
+                      >
+                        {setTitle(label, item.technique)}
+                      </AppText>
+                    </View>
+                  </View>
                 </View>
                 {[0, 1].map((row) => (
                   <View key={row} style={[styles.cell, styles.line, styles.subRow]}>
@@ -276,6 +298,11 @@ const createStyles = (colors: ColorPalette) =>
     viewport: { flex: 1 },
     column: { borderLeftWidth: 1, borderLeftColor: colors.line1 },
     head: { height: HEAD_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2 },
+    headRoom: { height: HEAD_HEIGHT },
+    headFloat: { position: 'absolute', top: 0 },
+    // Until its width is known, the head sits in the middle of its columns, as before.
+    headWhole: { left: 0, right: 0 },
+    headContent: { alignItems: 'center', gap: 2 },
     cell: { height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
     line: { borderTopWidth: 1, borderTopColor: colors.line1 },
     subRow: { flexDirection: 'row', alignItems: 'stretch' },

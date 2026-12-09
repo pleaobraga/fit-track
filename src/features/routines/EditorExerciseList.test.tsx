@@ -14,7 +14,6 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 import { colors } from '@/theme/tokens';
 
 import { EditorExerciseList, type ExerciseListRow, type GroupActions } from './EditorExerciseList';
-import { reorder } from '@/testing/reorder';
 
 const noGroups = (): GroupActions => ({
   joinExercises: jest.fn(),

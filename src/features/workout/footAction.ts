@@ -16,7 +16,13 @@ export type FootInput = {
    * concludes the set. Absent or null for a plain set. `missing`: the number the part has nothing
    * to show for (no last time, no plan), which the foot asks for before it can conclude.
    */
-  part?: { ordinal: number; last: boolean; missing?: 'load' | 'reps' | null } | null;
+  part?: {
+    ordinal: number;
+    last: boolean;
+    missing?: 'load' | 'reps' | null;
+    /** 0 repetitions on a part before the last: the ordinals of the parts it leaves out (mockup 243). */
+    endsHere?: number[];
+  } | null;
   /** A short pause runs between two parts: the foot skips it. */
   pausing?: boolean;
 };
@@ -25,6 +31,7 @@ export type FootAction =
   | { type: 'pad' }
   | { type: 'conclude' }
   | { type: 'concludePart'; ordinal: number; last: boolean }
+  | { type: 'endSet'; leftOut: number[] }
   | { type: 'typePart'; field: 'load' | 'reps' }
   | { type: 'skipPause' }
   | { type: 'saveCorrection' }
@@ -49,6 +56,9 @@ export function footAction(input: FootInput): FootAction {
   if (input.mode === 'correct') return { type: 'saveCorrection' };
   // A part with no number to show asks for it instead of waiting greyed out (mockup 240 · Tela 2).
   if (input.part?.missing) return { type: 'typePart', field: input.part.missing };
+  // 0 repetitions before the last part ends the set there (mockup 243 · Tela 3).
+  if (input.part && !input.part.last && (input.part.endsHere?.length ?? 0) > 0)
+    return { type: 'endSet', leftOut: input.part.endsHere ?? [] };
   if (input.part)
     return { type: 'concludePart', ordinal: input.part.ordinal, last: input.part.last };
   return { type: 'conclude' };

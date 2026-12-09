@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { partsLeftOut } from '@/domain/techniques/text';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -41,6 +42,7 @@ const LABELS = {
   finish: 'Encerrar treino',
   back: 'Voltar',
   skipPause: 'Pular a pausa',
+  endSet: 'Encerrar a série',
 } as const;
 
 const TYPE_LABELS = { load: 'Digitar a carga', reps: 'Digitar as repetições' } as const;
@@ -53,6 +55,7 @@ const ICONS = {
   finish: 'finish',
   back: 'back',
   skipPause: 'chevrons-right',
+  endSet: 'check',
 } as const satisfies Record<string, IconName>;
 
 /**
@@ -156,10 +159,14 @@ function FootButton({ action, color, enabled, nextName, secondLine, onPress: pre
   // "Pular a pausa" is outlined in the kind's colour, its arrows after the words (mockup 225).
   const iconAfter = action.type === 'skipPause';
   const compact = action.type === 'saveCorrection';
+  // "Encerrar a série" says the parts it leaves out (mockup 243), also inside a group.
   const withLine =
-    secondLine && (action.type === 'conclude' || (action.type === 'concludePart' && action.last))
-      ? secondLine
-      : null;
+    action.type === 'endSet'
+      ? partsLeftOut(action.leftOut)
+      : secondLine &&
+          (action.type === 'conclude' || (action.type === 'concludePart' && action.last))
+        ? secondLine
+        : null;
   const iconElement = iconAfter ? null : (
     <Icon name={icon} size={compact ? 18 : 20} color={textColor} testID={`foot-icon-${icon}`} />
   );

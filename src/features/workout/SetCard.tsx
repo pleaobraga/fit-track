@@ -88,6 +88,13 @@ export function SetCard({
   const partName = logSet.parts ? ordinalPart(logSet.parts.index) : null;
   // A part still to do outlines the number it has nothing to show for (mockup 240 · Tela 2).
   const awaitColor = logSet.parts && logSet.mode === 'record' ? color : undefined;
+  // 0 repetitions on a part before the last ends the set there (mockup 243 · Tela 3).
+  const endsSet =
+    logSet.parts !== null &&
+    logSet.mode === 'record' &&
+    logSet.parts.index > 0 &&
+    !logSet.parts.last &&
+    logSet.reps === 0;
 
   return (
     <View>
@@ -171,6 +178,7 @@ export function SetCard({
                 diff={diffOf('reps')}
                 part={partName}
                 awaitColor={awaitColor}
+                endsColor={endsSet ? color : undefined}
               />
             )}
           </View>

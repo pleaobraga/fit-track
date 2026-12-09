@@ -7,6 +7,17 @@ export function ordinalPart(index: number): string {
   return `${index + 1}ª parte`;
 }
 
+/**
+ * The parts a set ended with 0 repetitions leaves out, by their ordinals (mockup 243 · Tela 3):
+ * "sem a 4ª parte", "sem a 3ª e a 4ª parte", "sem as 3 últimas partes"; "" for none.
+ */
+export function partsLeftOut(ordinals: readonly number[]): string {
+  if (ordinals.length === 0) return '';
+  if (ordinals.length === 1) return `sem a ${ordinals[0]}ª parte`;
+  if (ordinals.length === 2) return `sem a ${ordinals[0]}ª e a ${ordinals[1]}ª parte`;
+  return `sem as ${ordinals.length} últimas partes`;
+}
+
 const partReps = (part: Part, side: 'planned' | 'done') =>
   side === 'planned' ? part.plannedReps : part.completedAt === null ? null : part.reps;
 

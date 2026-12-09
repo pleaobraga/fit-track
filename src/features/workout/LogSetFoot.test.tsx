@@ -255,6 +255,16 @@ describe('LogSetFoot', () => {
       expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
     });
 
+    it('says "Encerrar a série" with the parts it leaves out on a second line (mockup 243)', async () => {
+      await renderFoot({ type: 'endSet', leftOut: [3, 4] }, { color: colors.workSet });
+      const button = screen.getByRole('button', {
+        name: 'Encerrar a série, sem a 3ª e a 4ª parte',
+      });
+      expect(within(button).getByText('Encerrar a série')).toBeOnTheScreen();
+      expect(within(button).getByText('sem a 3ª e a 4ª parte')).toBeOnTheScreen();
+      expect(button).toHaveStyle({ backgroundColor: colors.workSetFill });
+    });
+
     it('says "Digitar as repetições" or "Digitar a carga" with the keyboard icon', async () => {
       const view = await renderFoot({ type: 'typePart', field: 'reps' });
       expect(screen.getByRole('button', { name: 'Digitar as repetições' })).toBeOnTheScreen();

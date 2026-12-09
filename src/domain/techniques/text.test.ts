@@ -2,6 +2,7 @@ import { applyParts, completePartAt } from './ops';
 import {
   changeWords,
   ordinalPart,
+  partsLeftOut,
   partsLine,
   techniqueLine,
   techniqueNames,
@@ -142,5 +143,15 @@ describe('changeWords', () => {
   it('is null when nothing a person calls a change happened', () => {
     expect(changeWords(null, null)).toBeNull();
     expect(changeWords(rest, { ...rest, parts: { ...rest.parts!, pauseSeconds: 30 } })).toBeNull();
+  });
+});
+
+describe('partsLeftOut (mockup 243 · Tela 3)', () => {
+  it('says the parts a set ended with 0 leaves out', () => {
+    expect(partsLeftOut([4])).toBe('sem a 4ª parte');
+    expect(partsLeftOut([3, 4])).toBe('sem a 3ª e a 4ª parte');
+    expect(partsLeftOut([3, 4, 5])).toBe('sem as 3 últimas partes');
+    expect(partsLeftOut([2, 3, 4, 5])).toBe('sem as 4 últimas partes');
+    expect(partsLeftOut([])).toBe('');
   });
 });

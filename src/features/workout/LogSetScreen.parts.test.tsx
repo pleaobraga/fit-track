@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
+import { getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { applyParts } from '@/domain/techniques/ops';
@@ -137,5 +138,40 @@ describe('LogSetScreen: a part with 0 repetitions (mockup 243 · opção 1)', ()
     await press('0');
     expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
     expect(screen.queryByText('0 encerra a série nesta parte')).not.toBeOnTheScreen();
+  });
+});
+
+describe('LogSetScreen: "Encerrar a série" (mockup 243 · Tela 3)', () => {
+  it('ends the set from the foot with 0 on a part before the last, keeping that part', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await press('Concluir 1ª parte');
+    await press('Pular a pausa');
+    await press('Digitar as repetições');
+    await press('0');
+    await press('OK');
+
+    expect(screen.getByText('encerra a série')).toBeOnTheScreen();
+    await press('Encerrar a série, sem a 3ª parte');
+
+    const set = getWorkout(db, workoutId)!.exercises[0]!.sets[0]!;
+    expect(set.completedAt).not.toBeNull();
+    expect(set.technique?.parts?.items.map((part) => part.reps)).toEqual([10, 0]);
+  });
+
+  it('keeps "Concluir série" with 0 on the last part', async () => {
+    const { db, workoutId } = fixture('rest_pause');
+    await renderAt(db, workoutId);
+    await press('Concluir 1ª parte');
+    await press('Pular a pausa');
+    await press('Digitar as repetições');
+    await press('5');
+    await press('OK');
+    await press('Concluir 2ª parte');
+    await press('Pular a pausa');
+    await press('Digitar as repetições');
+    await press('0');
+    await press('OK');
+    expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
   });
 });

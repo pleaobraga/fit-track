@@ -29,6 +29,8 @@ type Props = {
    * outlined in it and its subline says "toque para digitar".
    */
   awaitColor?: string;
+  /** 0 repetitions on a part before the last: the subline says "encerra a série" in it (mockup 243). */
+  endsColor?: string;
 };
 
 const KICKER: Record<PadMode, string> = {
@@ -77,6 +79,7 @@ export function SetValue({
   under,
   part = null,
   awaitColor,
+  endsColor,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -179,7 +182,18 @@ export function SetValue({
           ) : null}
         </View>
 
-        {under === undefined && below ? (
+        {under === undefined && endsColor !== undefined ? (
+          <View style={styles.sublineRoom}>
+            <AppText
+              variant="caption"
+              color={endsColor}
+              numberOfLines={1}
+              style={styles.sublineText}
+            >
+              encerra a série
+            </AppText>
+          </View>
+        ) : under === undefined && below ? (
           <View style={styles.sublineRoom}>
             <DiffMark diff={diff} testID={`${mode}-diff`} />
           </View>

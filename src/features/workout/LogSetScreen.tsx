@@ -346,6 +346,7 @@ export default function LogSetScreen() {
           ordinal: logSet.parts.index + 1,
           last: logSet.parts.last,
           missing: missingPartNumber(logSet),
+          endsHere: partsEndedHere(logSet),
         }
       : null,
     pausing: logSet.pause !== null,
@@ -368,7 +369,8 @@ export default function LogSetScreen() {
   const pressFoot = () => {
     switch (action.type) {
       case 'conclude':
-      case 'concludePart': {
+      case 'concludePart':
+      case 'endSet': {
         // Inside a group, a set done takes the screen to the next exercise of the round by itself.
         const target = group?.nextPosition ?? null;
         if (logSet.confirm() === 'completed' && target !== null) goTo(target);
@@ -692,6 +694,7 @@ export default function LogSetScreen() {
           enabled={
             action.type === 'conclude' ||
             action.type === 'concludePart' ||
+            action.type === 'endSet' ||
             action.type === 'saveCorrection'
               ? logSet.canConfirm
               : true
@@ -909,6 +912,24 @@ const createStyles = (colors: ColorPalette) =>
  * The number a part still to do has nothing to show for, the load first (mockup 240 · Tela 2): no
  * part done today, last time or plan gives it. Null when both are there, or when correcting.
  */
+/**
+ * 0 repetitions on a part before the last, while recording: the ordinals of the parts after it,
+ * which concluding leaves out (mockup 243); empty otherwise.
+ */
+function partsEndedHere(logSet: {
+  mode: 'record' | 'correct';
+  reps: number | null;
+  parts: { index: number; last: boolean; chips: readonly unknown[] } | null;
+}): number[] {
+  const parts = logSet.parts;
+  if (logSet.mode !== 'record' || parts === null || parts.index === 0 || parts.last) return [];
+  if (logSet.reps !== 0) return [];
+  return Array.from(
+    { length: parts.chips.length - parts.index - 1 },
+    (_, i) => parts.index + i + 2,
+  );
+}
+
 function missingPartNumber(logSet: {
   mode: 'record' | 'correct';
   loadGrams: number | null;

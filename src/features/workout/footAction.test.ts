@@ -97,6 +97,23 @@ describe('footAction with parts', () => {
     });
   });
 
+  it('ends the set when a part before the last has 0 repetitions (mockup 243)', () => {
+    expect(footAction({ ...base, part: { ordinal: 3, last: false, endsHere: [4] } })).toEqual({
+      type: 'endSet',
+      leftOut: [4],
+    });
+    // The last part concludes the set as always, 0 or not.
+    expect(footAction({ ...base, part: { ordinal: 3, last: true, endsHere: [] } })).toEqual({
+      type: 'concludePart',
+      ordinal: 3,
+      last: true,
+    });
+    // A part with no number asks for it first.
+    expect(
+      footAction({ ...base, part: { ordinal: 2, last: false, missing: 'load', endsHere: [3] } }),
+    ).toEqual({ type: 'typePart', field: 'load' });
+  });
+
   it('saves a correction of a done part', () => {
     expect(footAction({ ...base, mode: 'correct', part: { ordinal: 1, last: false } })).toEqual({
       type: 'saveCorrection',

@@ -6,6 +6,7 @@ import type { GroupKind } from '@/domain/techniques/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { FitFirst } from '@/ui/FitFirst';
 import { Icon } from '@/ui/Icon';
 
 type Props = {
@@ -63,14 +64,34 @@ export function GroupFrame({
           <AppText variant="label" color={colors.warmup} style={styles.name}>
             {name}
           </AppText>
-          <AppText
-            variant="caption"
-            color={colors.textMuted}
-            style={styles.count}
-            numberOfLines={1}
-          >
-            {text}
-          </AppText>
+          {caption === undefined ? (
+            // Shortened to "N exercícios" instead of cut when it does not fit (mockup 251).
+            <View style={styles.countRoom}>
+              <FitFirst
+                testID="group-caption"
+                candidates={[text, `${count} exercícios`]}
+                render={(candidate) => (
+                  <AppText
+                    variant="caption"
+                    color={colors.textMuted}
+                    style={styles.countText}
+                    numberOfLines={1}
+                  >
+                    {candidate}
+                  </AppText>
+                )}
+              />
+            </View>
+          ) : (
+            <AppText
+              variant="caption"
+              color={colors.textMuted}
+              style={styles.count}
+              numberOfLines={1}
+            >
+              {text}
+            </AppText>
+          )}
           {onPress ? <Icon name="chevron-down" size={14} color={colors.warmup} /> : null}
         </Pressable>
       </View>
@@ -103,6 +124,8 @@ const createStyles = (colors: ColorPalette) =>
     },
     name: { fontFamily: fontFamilies.semiBold, fontSize: 13.5 },
     count: { flex: 1, minWidth: 0, marginLeft: 2, fontSize: 12 },
+    countRoom: { flex: 1, minWidth: 0, marginLeft: 2, flexDirection: 'row' },
+    countText: { fontSize: 12 },
     members: { gap: 6 },
     pressed: { opacity: 0.78 },
   });

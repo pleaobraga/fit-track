@@ -239,4 +239,87 @@ describe('LogSetFoot', () => {
       expect(onPress).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('parts and the short pause', () => {
+    const props = (onPress: jest.Mock) => ({ color: colors.workSet, enabled: true, onPress });
+
+    it('says "Concluir 2ª parte", and "Concluir série" on the last part', async () => {
+      const view = await renderFoot({ type: 'concludePart', ordinal: 2, last: false });
+      expect(screen.getByRole('button', { name: 'Concluir 2ª parte' })).toBeOnTheScreen();
+      await view.rerender(
+        <LogSetFoot
+          action={{ type: 'concludePart', ordinal: 3, last: true }}
+          {...props(jest.fn())}
+        />,
+      );
+      expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+    });
+
+    it('says "Encerrar a série" with the parts it leaves out on a second line (mockup 243)', async () => {
+      await renderFoot({ type: 'endSet', leftOut: [3, 4] }, { color: colors.workSet });
+      const button = screen.getByRole('button', {
+        name: 'Encerrar a série, sem a 3ª e a 4ª parte',
+      });
+      expect(within(button).getByText('Encerrar a série')).toBeOnTheScreen();
+      expect(within(button).getByText('sem a 3ª e a 4ª parte')).toBeOnTheScreen();
+      expect(button).toHaveStyle({ backgroundColor: colors.workSetFill });
+    });
+
+    it('says "Digitar as repetições" or "Digitar a carga" with the keyboard icon', async () => {
+      const view = await renderFoot({ type: 'typePart', field: 'reps' });
+      expect(screen.getByRole('button', { name: 'Digitar as repetições' })).toBeOnTheScreen();
+      expect(
+        screen.getByTestId('foot-icon-keyboard', { includeHiddenElements: true }),
+      ).toBeTruthy();
+      await view.rerender(
+        <LogSetFoot action={{ type: 'typePart', field: 'load' }} {...props(jest.fn())} />,
+      );
+      expect(screen.getByRole('button', { name: 'Digitar a carga' })).toBeOnTheScreen();
+    });
+
+    it('outlines "Pular a pausa" in the kind colour, with its arrows after the words', async () => {
+      await renderFoot({ type: 'skipPause' }, { color: colors.workSet });
+      const button = screen.getByRole('button', { name: 'Pular a pausa' });
+      expect(button).toHaveStyle({ borderColor: colors.workSet, borderWidth: 1.5 });
+      expect(within(button).getByText('Pular a pausa')).toHaveStyle({ color: colors.workSet });
+      expect(screen.getByTestId('foot-icon-chevrons-right', hidden)).toBeOnTheScreen();
+    });
+
+    it('two presses 100 ms apart conclude one part and skip nothing', async () => {
+      const onPress = jest.fn();
+      const view = await render(
+        <LogSetFoot
+          action={{ type: 'concludePart', ordinal: 1, last: false }}
+          {...props(onPress)}
+        />,
+      );
+      at += ACTION_CHANGE_GUARD_MS;
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir 1ª parte' }));
+      await view.rerender(<LogSetFoot action={{ type: 'skipPause' }} {...props(onPress)} />);
+      at += 100;
+      await fireEvent.press(screen.getByRole('button', { name: 'Pular a pausa' }));
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('guards the next part of a set with no pause, such as a drop set', async () => {
+      const onPress = jest.fn();
+      const view = await render(
+        <LogSetFoot
+          action={{ type: 'concludePart', ordinal: 1, last: false }}
+          {...props(onPress)}
+        />,
+      );
+      at += ACTION_CHANGE_GUARD_MS;
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir 1ª parte' }));
+      await view.rerender(
+        <LogSetFoot
+          action={{ type: 'concludePart', ordinal: 2, last: false }}
+          {...props(onPress)}
+        />,
+      );
+      at += 100;
+      await fireEvent.press(screen.getByRole('button', { name: 'Concluir 2ª parte' }));
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+  });
 });

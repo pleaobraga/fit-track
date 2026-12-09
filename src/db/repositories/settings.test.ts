@@ -1,6 +1,6 @@
 import { createTestDb } from '../testing/createTestDb';
 import { settings } from '../schema';
-import { getSettings, updateSettings } from './settings';
+import { getSettings, pauseDefaults, updateSettings } from './settings';
 
 describe('settings repository', () => {
   it('returns the defaults, including the Ocean theme', () => {
@@ -9,7 +9,21 @@ describe('settings repository', () => {
       defaultRestSeconds: 120,
       loadStepGrams: 2500,
       theme: 'ocean',
+      restPauseSeconds: 15,
+      myoRepsSeconds: 10,
+      clusterSeconds: 20,
     });
+  });
+
+  it('stores the short pause of each technique and falls back outside 5 s to 2 min', () => {
+    const db = createTestDb();
+    updateSettings(db, { restPauseSeconds: 25, myoRepsSeconds: 3, clusterSeconds: 600 });
+    expect(getSettings(db)).toMatchObject({
+      restPauseSeconds: 25,
+      myoRepsSeconds: 10,
+      clusterSeconds: 20,
+    });
+    expect(pauseDefaults(getSettings(db))).toEqual({ rest_pause: 25, myo_reps: 10, cluster: 20 });
   });
 
   it('persists a change', () => {
@@ -20,6 +34,9 @@ describe('settings repository', () => {
       defaultRestSeconds: 120,
       loadStepGrams: 1000,
       theme: 'classic',
+      restPauseSeconds: 15,
+      myoRepsSeconds: 10,
+      clusterSeconds: 20,
     });
   });
 
@@ -33,6 +50,9 @@ describe('settings repository', () => {
       defaultRestSeconds: 90,
       loadStepGrams: 2500,
       theme: 'ocean',
+      restPauseSeconds: 15,
+      myoRepsSeconds: 10,
+      clusterSeconds: 20,
     });
     expect(db.select().from(settings).all()).toHaveLength(2);
   });
@@ -62,6 +82,9 @@ describe('settings repository', () => {
       defaultRestSeconds: 120,
       loadStepGrams: 2500,
       theme: 'ocean',
+      restPauseSeconds: 15,
+      myoRepsSeconds: 10,
+      clusterSeconds: 20,
     });
   });
 });

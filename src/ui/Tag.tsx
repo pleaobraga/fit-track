@@ -3,7 +3,7 @@ import { StyleSheet, View, type TextLayoutEvent } from 'react-native';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 
-import { AppText } from './AppText';
+import { CutText } from './CutText';
 
 type Props = {
   label: string;
@@ -11,6 +11,9 @@ type Props = {
   whole?: boolean;
   /** The lines of the label, for whoever measures it. */
   onTextLayout?: (event: TextLayoutEvent) => void;
+  /** Told whether the one line cuts the label (mockup 223); its hidden copy is `${testID}-measure`. */
+  onCutChange?: (cut: boolean) => void;
+  testID?: string;
 };
 
 /**
@@ -18,19 +21,21 @@ type Props = {
  * routines (mockup 187 · option 1), the same on raised and on recessed cards. It never grows past
  * its container: a long label is cut at one line with "…" (mockups 217 and 221).
  */
-export function Tag({ label, whole = false, onTextLayout }: Props) {
+export function Tag({ label, whole = false, onTextLayout, onCutChange, testID }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View testID="tag" style={styles.tag}>
-      <AppText
+      <CutText
+        testID={testID}
         variant="caption"
         color={colors.textSecondary}
         numberOfLines={whole ? undefined : 1}
         onTextLayout={onTextLayout}
+        onCutChange={onCutChange}
       >
         {label}
-      </AppText>
+      </CutText>
     </View>
   );
 }

@@ -324,4 +324,23 @@ describe('OptionSheet', () => {
     expect(tile).toHaveStyle({ backgroundColor: colors.dangerSurface });
     expect(screen.getByTestId('option-icon-trash', hidden).props.stroke).toBe(colors.danger);
   });
+
+  it('draws an icon tone on the icon and its tile only, the label as the others', async () => {
+    await render(
+      <OptionSheet
+        visible
+        title="Agachamento livre"
+        options={[
+          { value: 1, label: 'Ajustes do aparelho', icon: 'adjust', iconTone: 'secondary' },
+          { value: 2, label: 'Técnica da série', icon: 'flame', iconTone: 'work' },
+        ]}
+        onSelect={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+    const flame = screen.getByTestId('option-icon-flame', hidden);
+    expect(flame.props.stroke).toBe(colors.workSet);
+    expect(screen.getByTestId('option-icon-adjust', hidden).props.stroke).toBe(colors.warmup);
+    expect(screen.getByText('Técnica da série')).toHaveStyle({ color: colors.text });
+  });
 });

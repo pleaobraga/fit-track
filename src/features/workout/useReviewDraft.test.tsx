@@ -437,3 +437,84 @@ describe("useReviewDraft and the place's own list", () => {
     expect(shown(result)).toEqual(['Agachamento livre']);
   });
 });
+
+describe('useReviewDraft groups (today only)', () => {
+  function grouped(db: Db) {
+    const draft = routineDraft(db);
+    const variation = draft.variations[0]!;
+    return saveTestRoutine(db, {
+      ...draft,
+      variations: [
+        {
+          ...variation,
+          exercises: variation.exercises.map((exercise, index) =>
+            index === 1 || index === 2
+              ? { ...exercise, group: { key: 1, kind: 'bi_set' as const } }
+              : exercise,
+          ),
+        },
+        ...draft.variations.slice(1),
+      ],
+    });
+  }
+
+  it("opens with the routine's groups and gives them to the workout", async () => {
+    const db = seededDb();
+    const routineId = grouped(db);
+    const { result } = await renderDraft(db, routineId);
+    const list = result.current.review!.list;
+    expect(list.map((item) => item.group?.kind ?? null)).toEqual([null, 'bi_set', 'bi_set', null]);
+    const input = toStartInput(routineId, 0, list, null);
+    expect(input.exercises.map((item) => item.group?.key ?? null)).toEqual([null, 1, 1, null]);
+  });
+
+  it('joins, renames and separates without writing the routine', async () => {
+    const db = seededDb();
+    const routineId = saveTestRoutine(db);
+    const { result } = await renderDraft(db, routineId);
+    await act(async () => result.current.joinExercises([0, 3], 'superset'));
+    expect(result.current.review!.list.map((item) => item.exerciseName)).toEqual([
+      'Leg press 45°',
+      'Rosca direta com barra',
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+    ]);
+    expect(result.current.review!.list[1]?.group).toEqual({ key: 1, kind: 'superset' });
+    await act(async () => result.current.setGroupKind(1, 'bi_set'));
+    expect(result.current.review!.list[0]?.group?.kind).toBe('bi_set');
+    await act(async () => result.current.separateGroup(1));
+    expect(result.current.review!.list.every((item) => (item.group ?? null) === null)).toBe(true);
+    // The routine is untouched: a new review opens with no group.
+    const again = await renderDraft(db, routineId);
+    expect(again.result.current.review!.list.every((item) => (item.group ?? null) === null)).toBe(
+      true,
+    );
+  });
+
+  it('keeps a swapped member in its group, and dissolves a group of two when one is removed', async () => {
+    const db = seededDb();
+    const routineId = grouped(db);
+    const { result } = await renderDraft(db, routineId);
+    const [, first, second] = result.current.review!.list;
+    await act(async () => result.current.replace(first!.key, exerciseId(db, 'Voador')));
+    expect(result.current.review!.list[1]).toMatchObject({
+      exerciseName: 'Voador',
+      group: { key: 1, kind: 'bi_set' },
+    });
+    await act(async () => result.current.remove(second!.key));
+    expect(result.current.review!.list.every((item) => (item.group ?? null) === null)).toBe(true);
+  });
+
+  it('moves a group whole', async () => {
+    const db = seededDb();
+    const routineId = grouped(db);
+    const { result } = await renderDraft(db, routineId);
+    await act(async () => result.current.moveGroup(1, 0));
+    expect(result.current.review!.list.map((item) => item.exerciseName)).toEqual([
+      'Remada curvada com barra',
+      'Puxada alta pela frente',
+      'Leg press 45°',
+      'Rosca direta com barra',
+    ]);
+  });
+});

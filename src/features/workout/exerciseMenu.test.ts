@@ -152,4 +152,32 @@ describe('exerciseMenuOptions', () => {
       ).toEqual(['settings', 'next']);
     });
   });
+
+  it('offers "Técnica da série" after the machine settings for a work set by repetitions', () => {
+    const labels = (techniqueAllowed: boolean) =>
+      exerciseMenuOptions({
+        ended: false,
+        canCompare: false,
+        comparing: false,
+        settingsLine: NO_SETTINGS,
+        ...NO_NEIGHBOURS,
+        techniqueAllowed,
+      }).map((option) => option.label);
+    expect(labels(true).slice(0, 2)).toEqual(['Ajustes do aparelho', 'Técnica da série']);
+    expect(labels(false)).not.toContain('Técnica da série');
+    expect(labels(true)).not.toContain('Concluir a série aqui');
+  });
+
+  it('draws the technique as a yellow flame and the machine settings in aqua (mockup 239)', () => {
+    const [settings, technique] = exerciseMenuOptions({
+      ended: false,
+      canCompare: false,
+      comparing: false,
+      settingsLine: NO_SETTINGS,
+      ...NO_NEIGHBOURS,
+      techniqueAllowed: true,
+    });
+    expect(settings).toMatchObject({ icon: 'adjust', iconTone: 'secondary' });
+    expect(technique).toMatchObject({ icon: 'flame', iconTone: 'work' });
+  });
 });

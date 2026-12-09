@@ -44,6 +44,17 @@ function allRows(db: Db, table: string): Row[] {
   return db.all<Row>(sql.raw(`SELECT * FROM "${table}" ORDER BY id`));
 }
 
+/** The columns migration 9 adds later, null on every old row. */
+const LATER_COLUMNS: Record<string, string[]> = {
+  planned_sets: ['technique'],
+  routine_exercises: ['group_key', 'group_kind'],
+};
+
+function withLaterColumns(rows: Row[], table: string): Row[] {
+  const added = Object.fromEntries((LATER_COLUMNS[table] ?? []).map((name) => [name, null]));
+  return rows.map((row) => ({ ...row, ...added }));
+}
+
 function stamp(id: string) {
   return { id, createdAt: now, updatedAt: now };
 }
@@ -95,7 +106,9 @@ describe("a place's own routine list tables", () => {
         place_routine_exercises: 0,
         place_planned_sets: 0,
       });
-      for (const table of KEPT_TABLES) expect(allRows(db, table)).toEqual(oldRows[table]);
+      for (const table of KEPT_TABLES) {
+        expect(allRows(db, table)).toEqual(withLaterColumns(oldRows[table] ?? [], table));
+      }
       expect(allRows(db, 'machine_settings').map((row) => row['settings'])).toEqual(
         lists.map(([, , settings]) => settings),
       );
@@ -139,7 +152,14 @@ describe("a place's own routine list tables", () => {
       { ...stamp('pr1'), placeId: place.id, routineId, variationPosition: 0 },
     ]);
     expect(db.select().from(placeRoutineExercises).all()).toEqual([
-      { ...stamp('pre1'), placeRoutineId: 'pr1', exerciseId: row, position: 0 },
+      {
+        ...stamp('pre1'),
+        placeRoutineId: 'pr1',
+        exerciseId: row,
+        position: 0,
+        groupKey: null,
+        groupKind: null,
+      },
     ]);
     expect(db.select().from(placePlannedSets).all()).toEqual([
       {
@@ -150,6 +170,7 @@ describe("a place's own routine list tables", () => {
         loadGrams: 40_000,
         reps: 10,
         seconds: null,
+        technique: null,
       },
     ]);
 

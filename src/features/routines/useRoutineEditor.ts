@@ -3,12 +3,13 @@ import { useCallback, useState } from 'react';
 import { useDb } from '@/db/DbProvider';
 import { getExercise } from '@/db/repositories/exercises';
 import { getRoutineDraft, saveRoutine } from '@/db/repositories/routines';
+import type { GroupKind } from '@/domain/techniques/types';
 import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
 import { showsVariations } from '@/domain/routines/recurrence';
 import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
-import type { Recurrence, RoutineDraft } from '@/domain/routines/types';
+import type { Recurrence, RoutineDraft, SetDraft } from '@/domain/routines/types';
 
 import {
   DEFAULT_REST_DAYS,
@@ -26,6 +27,12 @@ import {
   setMeasureFor,
   setVariationNameAt,
   updateSetAt,
+  replaceSetAt,
+  joinExercisesAt,
+  separateGroupAt,
+  setGroupKindAt,
+  setGroupMembersAt,
+  moveGroupAt,
   type SetKind,
   type SetPatch,
 } from './routineDraftOps';
@@ -78,6 +85,15 @@ export type RoutineEditor = {
   moveExercise(from: number, to: number): void;
   addSet(exerciseIndex: number, kind: SetKind): void;
   updateSet(exerciseIndex: number, setIndex: number, patch: SetPatch): void;
+  /** The whole set at once: its technique changed, with the numbers that follow from it. */
+  replaceSet(exerciseIndex: number, setIndex: number, set: SetDraft): void;
+  /** "Juntar" (mockup 230): the exercises at `indexes` become a group of `kind`. */
+  joinExercises(indexes: readonly number[], kind: GroupKind): void;
+  separateGroup(key: number): void;
+  setGroupKind(key: number, kind: GroupKind): void;
+  setGroupMembers(key: number, indexes: readonly number[]): void;
+  /** Drags a whole group so it starts at `toIndex` (counted before the move). */
+  moveGroup(key: number, toIndex: number): void;
   removeSet(exerciseIndex: number, setIndex: number): void;
   /** Saves the draft. A `ValidationError` for an invalid draft reaches the caller. */
   save(): SaveResult;
@@ -323,6 +339,17 @@ export function useRoutineEditor(id?: string): RoutineEditor {
       changeDraft((draft, selected) =>
         updateSetAt(draft, selected, exerciseIndex, setIndex, patch),
       ),
+    joinExercises: (indexes, kind) =>
+      changeDraft((draft, selected) => joinExercisesAt(draft, selected, indexes, kind)),
+    separateGroup: (key) => changeDraft((draft, selected) => separateGroupAt(draft, selected, key)),
+    setGroupKind: (key, kind) =>
+      changeDraft((draft, selected) => setGroupKindAt(draft, selected, key, kind)),
+    setGroupMembers: (key, indexes) =>
+      changeDraft((draft, selected) => setGroupMembersAt(draft, selected, key, indexes)),
+    moveGroup: (key, toIndex) =>
+      changeDraft((draft, selected) => moveGroupAt(draft, selected, key, toIndex)),
+    replaceSet: (exerciseIndex, setIndex, set) =>
+      changeDraft((draft, selected) => replaceSetAt(draft, selected, exerciseIndex, setIndex, set)),
     removeSet: (exerciseIndex, setIndex) =>
       changeDraft((draft, selected) => removeSetAt(draft, selected, exerciseIndex, setIndex)),
     save,

@@ -1,5 +1,6 @@
 import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
+import type { PartsKind, Technique } from '@/domain/techniques/types';
 import type { SetKind, Workout, WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 
 import { workoutChanges, type ExerciseChange, type WorkoutChanges } from './workoutChanges';
@@ -12,6 +13,7 @@ type SetSpec = {
   seconds?: number | null;
   done?: boolean;
   loadType?: LoadType;
+  technique?: Technique | null;
 };
 
 let nextId = 0;
@@ -30,6 +32,7 @@ const makeSet = (spec: SetSpec): WorkoutSet => {
     seconds: spec.seconds ?? null,
     completedAt: spec.done === false ? null : 1000 + nextId,
     loadType: spec.loadType ?? 'total',
+    technique: spec.technique ?? null,
   };
 };
 
@@ -266,5 +269,113 @@ describe('workoutChanges', () => {
     expect(find(changes, 'Remada curvada com barra').spoken).toBe(
       'Remada curvada com barra, 292 kg a menos, 3 para 2 séries, carga 55 para 57,5 kg',
     );
+  });
+});
+
+describe('workoutChanges with techniques (mockup 236)', () => {
+  /** A done set in parts: its row holds the first load and the summed repetitions. */
+  const inParts = (kind: PartsKind, parts: [number, number][]): SetSpec => ({
+    loadGrams: parts[0]![0] * 1000,
+    reps: parts.reduce((sum, [, count]) => sum + count, 0),
+    technique: {
+      parts: {
+        kind,
+        pauseSeconds: null,
+        items: parts.map(([kg, count]) => ({
+          plannedLoadGrams: null,
+          plannedReps: null,
+          loadGrams: kg * 1000,
+          reps: count,
+          completedAt: 1,
+          note: null,
+        })),
+      },
+      extras: [],
+      ways: [],
+    },
+  });
+  const pair = (beforeSets: SetSpec[], afterSets: SetSpec[]) =>
+    workoutChanges(
+      makeWorkout('2026-12-09', [exercise('Supino', 'Peito', afterSets)]),
+      makeWorkout('2026-12-02', [exercise('Supino', 'Peito', beforeSets)]),
+    );
+
+  it('says a technique that came in or went out in place of the weak part', () => {
+    const came = pair(reps(60, 10, 9, 8), [
+      ...reps(60, 10, 9),
+      inParts('rest_pause', [
+        [60, 8],
+        [60, 4],
+        [60, 3],
+      ]),
+    ]);
+    expect(reasonOf(came, 'Supino')).toEqual([
+      ['27 → 34 reps', true],
+      ['com rest-pause', false],
+    ]);
+    expect(find(came, 'Supino').reason[1]?.technique).toBe(true);
+    const went = pair(
+      [
+        ...reps(40, 10, 10),
+        inParts('drop_set', [
+          [40, 8],
+          [30, 6],
+          [20, 5],
+        ]),
+      ],
+      reps(40, 10, 10, 7),
+    );
+    expect(reasonOf(went, 'Supino')).toEqual([
+      ['39 → 27 reps', true],
+      ['sem drop set', false],
+    ]);
+  });
+
+  it("keeps today's reason when the technique is the same on both sides", () => {
+    const changes = pair(
+      [
+        inParts('drop_set', [
+          [40, 8],
+          [30, 6],
+        ]),
+      ],
+      [
+        inParts('drop_set', [
+          [40, 9],
+          [30, 6],
+        ]),
+      ],
+    );
+    expect(reasonOf(changes, 'Supino')).toEqual([
+      ['14 → 15 reps', true],
+      ['carga igual', false],
+    ]);
+  });
+
+  it('puts the sets first and the technique second when both changed', () => {
+    const changes = pair(reps(60, 10, 10), [
+      ...reps(60, 10, 10),
+      inParts('rest_pause', [
+        [62, 8],
+        [62, 3],
+      ]),
+    ]);
+    expect(reasonOf(changes, 'Supino')).toEqual([
+      ['2 → 3 séries', true],
+      ['com rest-pause', false],
+    ]);
+  });
+
+  it('compares the heaviest part as the load', () => {
+    const changes = pair(reps(40, 10), [
+      inParts('drop_set', [
+        [45, 6],
+        [35, 4],
+      ]),
+    ]);
+    expect(reasonOf(changes, 'Supino')).toEqual([
+      ['carga 40 → 45 kg', true],
+      ['com drop set', false],
+    ]);
   });
 });

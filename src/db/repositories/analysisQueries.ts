@@ -26,6 +26,7 @@ import { exercises, muscleGroups, workoutExercises, workouts, workoutSets } from
 import type { Db } from '../types';
 import { placeNames } from './places';
 import { atPlace, placedBefore, workOfWorkouts } from './workoutQueries';
+import { withTechnique } from './techniqueColumn';
 import { getWorkout } from './workouts';
 
 export type WorkoutAnalysis = WorkoutBreakdown & {
@@ -170,18 +171,25 @@ export function listExerciseSessions(db: Db, exerciseId: string): ExerciseSessio
       seconds: workoutSets.seconds,
       completedAt: workoutSets.completedAt,
       loadType: workoutSets.loadType,
+      technique: workoutSets.technique,
     })
     .from(workoutSets)
     .innerJoin(workoutExercises, eq(workoutSets.workoutExerciseId, workoutExercises.id))
     .where(and(inArray(workoutExercises.workoutId, matching), isNotNull(workoutSets.completedAt)))
     .orderBy(asc(workoutSets.position))
-    .all();
+    .all()
+    .map(withTechnique);
 
   const setsByRow = new Map<string, SessionSet[]>();
-  for (const { workoutExerciseId, completedAt, loadGrams, ...set } of doneSets) {
+  for (const { workoutExerciseId, completedAt, loadGrams, technique, ...set } of doneSets) {
     if (completedAt === null) continue;
     const sets = setsByRow.get(workoutExerciseId) ?? [];
-    sets.push({ ...set, loadGrams: loadGrams ?? 0, completedAt });
+    sets.push({
+      ...set,
+      loadGrams: loadGrams ?? 0,
+      completedAt,
+      ...(technique ? { technique } : {}),
+    });
     setsByRow.set(workoutExerciseId, sets);
   }
   const rowsByWorkout = new Map<string, typeof rows>();
@@ -294,6 +302,7 @@ export function getLastRepsSession(
 export function listWorkSetsBetween(db: Db, from: string, to: string): WeekWorkSet[] {
   const rows: WeekWorkSet[] = db
     .select({
+      technique: workoutSets.technique,
       workoutId: workouts.id,
       groupId: muscleGroups.id,
       groupName: muscleGroups.name,
@@ -319,7 +328,8 @@ export function listWorkSetsBetween(db: Db, from: string, to: string): WeekWorkS
         lte(workouts.date, to),
       ),
     )
-    .all();
+    .all()
+    .map(withTechnique);
   return rows;
 }
 
@@ -345,6 +355,7 @@ const SLICE_SET_COLUMNS = {
   reps: workoutSets.reps,
   completedAt: workoutSets.completedAt,
   loadType: workoutSets.loadType,
+  technique: workoutSets.technique,
 };
 
 /** The workouts as the evolution lists them, each with its sets from `sets`, oldest first. */
@@ -408,7 +419,7 @@ export function listRoutineWorkSets(
     .where(and(ofVariation, eq(workoutSets.kind, 'work'), isNotNull(workoutSets.completedAt)))
     .orderBy(asc(workoutExercises.position), asc(workoutSets.position))
     .all();
-  return sliceWorkouts(db, rows, sets);
+  return sliceWorkouts(db, rows, sets.map(withTechnique));
 }
 
 /**
@@ -452,5 +463,5 @@ export function listGroupWorkSets(db: Db, groupId: string): SliceWorkout[] {
     .where(and(inArray(workouts.id, withSets), inArray(workouts.status, ENDED)))
     .orderBy(asc(workouts.date), asc(workouts.startedAt))
     .all();
-  return sliceWorkouts(db, rows, sets);
+  return sliceWorkouts(db, rows, sets.map(withTechnique));
 }

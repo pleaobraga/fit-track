@@ -1,7 +1,8 @@
 import type { Option } from '@/ui/OptionSheet';
 
 /** What the exercise menu of the set screen offers for the exercise. */
-export type ExerciseMenuAction = 'settings' | 'compare' | 'swap' | 'skip' | 'previous' | 'next';
+export type ExerciseMenuAction =
+  'settings' | 'technique' | 'compare' | 'swap' | 'skip' | 'previous' | 'next';
 
 /**
  * The items of the exercise menu, in their order. "Ajustes do aparelho" is always first, also in an
@@ -19,15 +20,28 @@ export function exerciseMenuOptions(input: {
   previousName: string | null;
   /** The name of the exercise "Próximo exercício" goes to; null when there is none. */
   nextName: string | null;
+  /** The set on the card is a work set by repetitions: "Técnica da série" opens its technique sheet. */
+  techniqueAllowed?: boolean;
 }): Option<ExerciseMenuAction>[] {
   const options: Option<ExerciseMenuAction>[] = [
     {
       value: 'settings',
       label: 'Ajustes do aparelho',
       icon: 'adjust',
+      // In the secondary aqua (the user, 09/12/2026: "deixe o ajuste do aparelho com a cor verde").
+      iconTone: 'secondary',
       description: input.settingsLine,
     },
   ];
+  if (input.techniqueAllowed) {
+    // The flame in the work-set colour (mockup 239 · Telas 2 and 7).
+    options.push({
+      value: 'technique',
+      label: 'Técnica da série',
+      icon: 'flame',
+      iconTone: 'work',
+    });
+  }
   if (input.canCompare) {
     options.push({
       value: 'compare',

@@ -125,6 +125,7 @@ describe('workout tables', () => {
       loadGrams: 82500,
       reps: 9,
       completedAt: now + 1000,
+      technique: null,
     });
   });
 

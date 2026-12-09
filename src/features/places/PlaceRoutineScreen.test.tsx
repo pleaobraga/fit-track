@@ -7,6 +7,7 @@ import { createPlace } from '@/db/repositories/places';
 import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
+import { applyParts } from '@/domain/techniques/ops';
 import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import PlaceRoutineScreen from './PlaceRoutineScreen';
@@ -234,5 +235,70 @@ describe('PlaceRoutineScreen', () => {
     await measureLines('place-routine-name-measure', 1);
     await fireEvent.press(screen.getByTestId('place-routine-name'));
     expect(screen.queryByText('FICHA')).not.toBeOnTheScreen();
+  });
+});
+
+describe('PlaceRoutineScreen with groups and techniques (mockup 249 · opção 1)', () => {
+  const restPause = applyParts(null, 'rest_pause', {
+    plannedLoadGrams: 20_000,
+    plannedReps: 10,
+    loadGrams: null,
+    reps: null,
+  });
+  const bi = { key: 1, kind: 'bi_set' as const };
+
+  function grouped(db: Db) {
+    return saveTestRoutine(db, {
+      variations: [
+        {
+          exercises: [
+            { ...exerciseDraft(db, 'Supino reto com halteres'), group: bi },
+            { ...exerciseDraft(db, 'Remada curvada com barra'), group: bi },
+            exerciseDraft(db, 'Rosca direta com barra', [
+              { kind: 'work', loadGrams: 20_000, reps: 10, technique: restPause },
+            ]),
+          ],
+        },
+      ],
+    });
+  }
+
+  it('draws the frame of a group around its rows, and the technique under a name', async () => {
+    const db = seededDb();
+    const routineId = grouped(db);
+    const place = createPlace(db, 'Smart Fit Centro');
+    mockParams = { id: place.id, routineId };
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    const frame = within(screen.getByTestId('group-frame'));
+    expect(frame.getByRole('button', { name: /^Supino reto com halteres/ })).toBeOnTheScreen();
+    expect(frame.getByRole('button', { name: /^Remada curvada com barra/ })).toBeOnTheScreen();
+    expect(frame.queryByRole('button', { name: /^Rosca direta/ })).toBeNull();
+    expect(frame.queryByTestId('marker-chevron')).toBeNull();
+    expect(screen.getByText('rest-pause')).toBeOnTheScreen();
+    expect(rows()).toEqual([
+      'Supino reto com halteres',
+      'Remada curvada com barra',
+      'Rosca direta com barra',
+    ]);
+  });
+
+  it('says the group separated at the place in the notice', async () => {
+    const db = seededDb();
+    const routineId = grouped(db);
+    const place = createPlace(db, 'Smart Fit Centro');
+    savePlaceVariation(db, {
+      routineId,
+      placeId: place.id,
+      variationIndex: 0,
+      exercises: [
+        'Supino reto com halteres',
+        'Remada curvada com barra',
+        'Rosca direta com barra',
+      ].map((name) => exerciseDraft(db, name)),
+    });
+    mockParams = { id: place.id, routineId };
+    await renderWithProviders(<PlaceRoutineScreen />, { db });
+    expect(screen.getByText(/bi-set separado/)).toBeOnTheScreen();
+    expect(screen.queryByText(/ordem mudada/)).not.toBeOnTheScreen();
   });
 });

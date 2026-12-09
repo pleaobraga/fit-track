@@ -5,8 +5,13 @@ import { todayIsoDate } from '@/domain/dates';
 import { MAX_LOAD_GRAMS, type LoadType } from '@/domain/loadType';
 import { MAX_SET_SECONDS, MIN_SET_SECONDS, type Measure } from '@/domain/measure';
 import { variationLabel } from '@/domain/routines/recurrence';
+import type { ExerciseGroup } from '@/domain/routines/groups';
 import type { SetDraft } from '@/domain/routines/types';
-import { estimateSeconds } from '@/domain/workouts/estimate';
+import { parseTechnique, serializeTechnique } from '@/domain/techniques/codec';
+import { fitSetTechnique, groupColumns, readGroup } from '@/domain/techniques/rows';
+import { plannedSummary } from '@/domain/techniques/summary';
+import type { Technique } from '@/domain/techniques/types';
+import { estimateWorkoutSeconds } from '@/domain/workouts/estimate';
 import { isPastEntry } from '@/domain/workouts/pastEntry';
 import { markSetDone, startTiming } from '@/domain/workouts/timing';
 import type {
@@ -30,13 +35,34 @@ import {
 } from '../schema';
 import { ValidationError, type Db } from '../types';
 import { assertPlaceExists, placeNames } from './places';
-import { getSettings } from './settings';
+import { normalizeWorkoutGroups } from './workoutParts';
+import { getSettings, pauseDefaults } from './settings';
 
 export type StartExercise = {
   exerciseId: string;
   originalExerciseId: string | null;
   sets: SetDraft[];
+  /** Its group of exercises, from the routine or joined in Conferir o treino. */
+  group?: ExerciseGroup | null;
 };
+
+/** A routine technique as a workout starts it: every part, extra amount and set pending. */
+function pendingTechnique(technique: Technique | null | undefined): Technique | null {
+  if (!technique) return null;
+  return {
+    ...technique,
+    parts: technique.parts && {
+      ...technique.parts,
+      items: technique.parts.items.map((part) => ({
+        ...part,
+        loadGrams: null,
+        reps: null,
+        completedAt: null,
+      })),
+    },
+    extras: technique.extras.map((extra) => ({ ...extra, amount: null })),
+  };
+}
 
 export type StartWorkoutInput = {
   routineId: string;
@@ -176,7 +202,6 @@ export function insertWorkoutCopy(
   const loadTypes = exerciseLoadTypes(tx, exerciseIds);
 
   const restSeconds = routine.restSeconds ?? settings.defaultRestSeconds;
-  const setCount = input.exercises.reduce((total, item) => total + item.sets.length, 0);
   const id = newId();
   tx.insert(workouts)
     .values({
@@ -195,7 +220,11 @@ export function insertWorkoutCopy(
       ),
       variationCount,
       restSeconds,
-      estimatedSeconds: estimateSeconds(setCount, settings.secondsPerSet, restSeconds),
+      estimatedSeconds: estimateWorkoutSeconds(input.exercises, {
+        secondsPerSet: settings.secondsPerSet,
+        restSeconds,
+        pauses: pauseDefaults(settings),
+      }),
       status,
       date,
       currentPosition: 0,
@@ -214,13 +243,20 @@ export function insertWorkoutCopy(
         exerciseId: item.exerciseId,
         originalExerciseId: item.originalExerciseId,
         position,
+        ...groupColumns(item.group),
         createdAt: now,
         updatedAt: now,
       })
       .run();
     const measure = measures.get(item.exerciseId) ?? 'reps';
     const loadType = loadTypes.get(item.exerciseId) ?? 'total';
-    item.sets.forEach((set, setPosition) => {
+    item.sets.forEach((rawSet, setPosition) => {
+      const fitted = fitSetTechnique(rawSet, measure);
+      const technique = pendingTechnique(fitted.technique);
+      const summary = plannedSummary(technique);
+      const set = summary
+        ? { ...fitted, loadGrams: summary.loadGrams, reps: summary.reps }
+        : fitted;
       tx.insert(workoutSets)
         .values({
           id: newId(),
@@ -234,6 +270,7 @@ export function insertWorkoutCopy(
           plannedLoadGrams: set.loadGrams,
           plannedReps: measure === 'time' ? null : set.reps,
           plannedSeconds: measure === 'time' ? (set.seconds ?? null) : null,
+          technique: serializeTechnique(technique),
           createdAt: now,
           updatedAt: now,
         })
@@ -295,6 +332,8 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
       defaultMeasure: exercises.measure,
       defaultLoadType: exercises.loadType,
       skipped: workoutExercises.skipped,
+      groupKey: workoutExercises.groupKey,
+      groupKind: workoutExercises.groupKind,
     })
     .from(workoutExercises)
     .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
@@ -348,6 +387,7 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
       defaultMeasure: item.defaultMeasure,
       defaultLoadType: item.defaultLoadType,
       skipped: item.skipped,
+      group: readGroup(item.groupKey, item.groupKind),
       sets: setRows
         .filter((set) => set.workoutExerciseId === item.id)
         .map((set): WorkoutSet => ({
@@ -363,6 +403,7 @@ function readWorkout(db: Db, row: typeof workouts.$inferSelect): Workout {
           seconds: set.seconds,
           completedAt: set.completedAt,
           loadType: set.loadType,
+          technique: parseTechnique(set.technique),
         })),
     })),
   };
@@ -430,13 +471,13 @@ function recordedColumns(values: SetValues, loadType: LoadType) {
 
 type WorkoutRow = typeof workouts.$inferSelect;
 
-function getWorkoutRow(tx: Db, workoutId: string): WorkoutRow {
+export function getWorkoutRow(tx: Db, workoutId: string): WorkoutRow {
   const row = tx.select().from(workouts).where(eq(workouts.id, workoutId)).get();
   if (!row) throw new Error(`Workout not found: ${workoutId}`);
   return row;
 }
 
-function getExerciseRow(tx: Db, workoutExerciseId: string) {
+export function getExerciseRow(tx: Db, workoutExerciseId: string) {
   const row = tx
     .select()
     .from(workoutExercises)
@@ -446,7 +487,7 @@ function getExerciseRow(tx: Db, workoutExerciseId: string) {
   return row;
 }
 
-function getSetRow(tx: Db, setId: string) {
+export function getSetRow(tx: Db, setId: string) {
   const row = tx.select().from(workoutSets).where(eq(workoutSets.id, setId)).get();
   if (!row) throw new Error(`Workout set not found: ${setId}`);
   return row;
@@ -457,7 +498,7 @@ function getSetRow(tx: Db, setId: string) {
  * workout stamps `now` and moves the clock to the set; an ended one (a later correction)
  * stamps the end and leaves the clock alone; a paused one refuses.
  */
-function stampSetDone(
+export function stampSetDone(
   workout: WorkoutRow,
   now: number,
 ): { completedAt: number; clock: Pick<Timing, 'lastSetAt' | 'elapsedAtLastSetMs'> | null } {
@@ -469,7 +510,7 @@ function stampSetDone(
   return { completedAt: now, clock: { lastSetAt, elapsedAtLastSetMs } };
 }
 
-function saveClock(
+export function saveClock(
   tx: Db,
   workoutId: string,
   clock: Pick<Timing, 'lastSetAt' | 'elapsedAtLastSetMs'> | null,
@@ -497,6 +538,9 @@ export function completeSet(
   db.transaction((tx) => {
     const set = getSetRow(tx, setId);
     if (set.completedAt !== null) return;
+    if (parseTechnique(set.technique)?.parts) {
+      throw new Error(`A set with parts is done part by part (completePart): ${setId}`);
+    }
     const exercise = getExerciseRow(tx, set.workoutExerciseId);
     const workout = getWorkoutRow(tx, exercise.workoutId);
     const { completedAt, clock } = stampSetDone(workout, now);
@@ -665,9 +709,10 @@ function swapExercise(tx: Db, workoutExerciseId: string, exerciseId: string): vo
     })
     .where(eq(workoutExercises.id, workoutExerciseId))
     .run();
+  const measure = exerciseMeasure(tx, exerciseId);
   tx.update(workoutSets)
     .set({
-      measure: exerciseMeasure(tx, exerciseId),
+      measure,
       loadType: exerciseLoadType(tx, exerciseId),
       plannedLoadGrams: null,
       plannedReps: null,
@@ -676,6 +721,38 @@ function swapExercise(tx: Db, workoutExerciseId: string, exerciseId: string): vo
     })
     .where(eq(workoutSets.workoutExerciseId, workoutExerciseId))
     .run();
+  // The technique stays with the set (by repetitions only); its planned numbers belonged to the
+  // old exercise, like the set's own.
+  const withTechnique = tx
+    .select({ id: workoutSets.id, technique: workoutSets.technique })
+    .from(workoutSets)
+    .where(
+      and(eq(workoutSets.workoutExerciseId, workoutExerciseId), isNotNull(workoutSets.technique)),
+    )
+    .all();
+  for (const row of withTechnique) {
+    const technique = measure === 'time' ? null : withoutPlan(parseTechnique(row.technique));
+    tx.update(workoutSets)
+      .set({ technique: serializeTechnique(technique), updatedAt: now })
+      .where(eq(workoutSets.id, row.id))
+      .run();
+  }
+}
+
+function withoutPlan(technique: Technique | null): Technique | null {
+  if (!technique) return null;
+  return {
+    ...technique,
+    parts: technique.parts && {
+      ...technique.parts,
+      items: technique.parts.items.map((part) => ({
+        ...part,
+        plannedLoadGrams: null,
+        plannedReps: null,
+      })),
+    },
+    extras: technique.extras.map((extra) => ({ ...extra, plannedAmount: null })),
+  };
 }
 
 /** The measure of one exercise in the register now. */
@@ -686,7 +763,7 @@ function exerciseMeasure(tx: Db, exerciseId: string): Measure {
 }
 
 /** The load type of one exercise in the register now. */
-function exerciseLoadType(tx: Db, exerciseId: string): LoadType {
+export function exerciseLoadType(tx: Db, exerciseId: string): LoadType {
   const loadType = exerciseLoadTypes(tx, [exerciseId]).get(exerciseId);
   if (!loadType) throw new Error(`Exercise not found: ${exerciseId}`);
   return loadType;
@@ -714,7 +791,7 @@ function insertAddedExercise(
   workoutId: string,
   exerciseId: string,
   position: number,
-): void {
+): string {
   const now = Date.now();
   const measure = exerciseMeasure(tx, exerciseId);
   const loadType = exerciseLoadType(tx, exerciseId);
@@ -744,6 +821,7 @@ function insertAddedExercise(
       })
       .run();
   }
+  return workoutExerciseId;
 }
 
 /** One exercise of the workout as it should end up, in the final order. */
@@ -752,6 +830,8 @@ export type WorkoutEditRow = {
   workoutExerciseId: string | null;
   /** Different from the stored one: swapped. */
   exerciseId: string;
+  /** Its group today (mockup 245); absent: the stored group stays. */
+  group?: ExerciseGroup | null;
 };
 
 /**
@@ -816,7 +896,12 @@ export function applyWorkoutEdits(
     const now = Date.now();
     rows.forEach((row, position) => {
       if (row.workoutExerciseId === null) {
-        insertAddedExercise(tx, workoutId, row.exerciseId, position);
+        const added = insertAddedExercise(tx, workoutId, row.exerciseId, position);
+        if (row.group)
+          tx.update(workoutExercises)
+            .set(groupColumns(row.group))
+            .where(eq(workoutExercises.id, added))
+            .run();
         return;
       }
       const item = storedById.get(row.workoutExerciseId);
@@ -824,7 +909,11 @@ export function applyWorkoutEdits(
         swapExercise(tx, row.workoutExerciseId, row.exerciseId);
       }
       tx.update(workoutExercises)
-        .set({ position, updatedAt: now })
+        .set({
+          position,
+          updatedAt: now,
+          ...(row.group === undefined ? {} : groupColumns(row.group)),
+        })
         .where(eq(workoutExercises.id, row.workoutExerciseId))
         .run();
     });
@@ -854,6 +943,7 @@ export function applyWorkoutEdits(
       .set({ currentPosition, updatedAt: now })
       .where(eq(workouts.id, workoutId))
       .run();
+    normalizeWorkoutGroups(tx, workoutId, now);
   });
 }
 

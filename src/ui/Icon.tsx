@@ -38,6 +38,12 @@ import {
   Search,
   Settings,
   SkipForward,
+  ChevronsRight,
+  Flame,
+  Keyboard,
+  Layers,
+  Link,
+  Unlink,
   SlidersHorizontal,
   Smartphone,
   Timer,
@@ -105,6 +111,18 @@ const icons = {
   // "Encerrar treino": the circled check of the two buttons that end the workout.
   finish: CircleCheckBig,
   skip: SkipForward,
+  /** "Pular a pausa" (mockup 225). */
+  'chevrons-right': ChevronsRight,
+  /** "Técnica da série" in the exercise menu. */
+  layers: Layers,
+  // "Técnica da série" in the ••• menu of the set screen (mockup 239 · Tela 2).
+  flame: Flame,
+  // The foot of a part with no number to show: "Digitar as repetições" (mockup 240 · Tela 2).
+  keyboard: Keyboard,
+  /** The group tag of the set screen (mockup 231). */
+  link: Link,
+  /** "Separar só neste treino". */
+  unlink: Unlink,
   clock: Clock,
   // A rest day: the charging battery chosen in the mockups, never picked per screen.
   rest: BatteryCharging,

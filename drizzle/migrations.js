@@ -8,6 +8,7 @@ import m0004 from './20261201151152_timed_sets/migration.sql';
 import m0005 from './20261202195218_load_type/migration.sql';
 import m0006 from './20261202224406_places/migration.sql';
 import m0007 from './20261208110112_place_routines/migration.sql';
+import m0008 from './20261209101514_set_techniques/migration.sql';
 
   export default {
     migrations: {
@@ -18,7 +19,8 @@ import m0007 from './20261208110112_place_routines/migration.sql';
 "20261201151152_timed_sets": m0004,
 "20261202195218_load_type": m0005,
 "20261202224406_places": m0006,
-"20261208110112_place_routines": m0007
+"20261208110112_place_routines": m0007,
+"20261209101514_set_techniques": m0008
 }
   }
   

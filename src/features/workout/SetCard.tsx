@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { ordinalPart } from '@/domain/techniques/text';
 import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
 import type { SetKind } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -11,13 +12,18 @@ import {
   type ColorPalette,
 } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
-import { Icon } from '@/ui/Icon';
 import { Segmented } from '@/ui/Segmented';
 
+import type { ExtraKind } from '@/domain/techniques/types';
+
+import { PartsStrip } from '../techniques/PartsStrip';
+import { PauseClock } from '../techniques/PauseClock';
+import { TechniqueLine } from '../techniques/TechniqueLine';
 import { LoadTypeLine } from './LoadTypeLine';
 import type { PadMode } from './numberPadInput';
 import { SetValue } from './SetValue';
 import { StopwatchRunning, StopwatchStart } from './TimedSetSteps';
+import { CARD_ROW_GAP } from './tightCard';
 import type { LogSet } from './useLogSet';
 
 const KIND_OPTIONS: { value: SetKind; label: string }[] = [
@@ -38,6 +44,17 @@ type Props = {
   onPressMeasure: () => void;
   /** Opens the choice of how the load is written: the total weight or each side. */
   onPressLoadType: () => void;
+  /** The technique of the set: its sheet, its pause, an extra's number and the strip's "+". */
+  onPressTechnique?: () => void;
+  onPressPause?: () => void;
+  onPressExtra?: (kind: ExtraKind) => void;
+  onPressAddPart?: () => void;
+  /** The screen does not fit: 8 dp between the rows of the card instead of 10 (mockup 248). */
+  tight?: boolean;
+  /** The ways on the technique line: the technique sheet on "Execução" (mockup 254). */
+  onPressWays?: () => void;
+  /** The kind chosen on the card; by default it is set at once (the screen may ask first, 252). */
+  onChangeKind?: (kind: SetKind) => void;
 };
 
 /**
@@ -52,7 +69,19 @@ type Props = {
  * number, subline and 34 dp hairline footer), matching mockup 71's vertical budget with room to
  * spare above the foot button.
  */
-export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType }: Props) {
+export function SetCard({
+  logSet,
+  onPressValue,
+  onPressMeasure,
+  onPressLoadType,
+  onPressTechnique,
+  onPressPause,
+  onPressExtra,
+  onPressAddPart,
+  onPressWays,
+  onChangeKind,
+  tight = false,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { kind } = logSet;
@@ -62,19 +91,24 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
   // is confirmed; until then the card holds only the time, with no load and nothing to save. The
   // choice of measure is not offered while the stopwatch runs.
   const step = logSet.timedStep;
-  // A done set under correction can be taken out of the workout, from under its numbers.
-  const removable = logSet.mode === 'correct' && logSet.canRemove;
   // How each number differs from the same one last time: it sits over the number.
   const { lastTime } = logSet;
   const diffOf = (field: ValueDiff['field']): ValueDiff | null =>
     lastTime.diffs.find((diff) => diff.field === field) ?? null;
-  const removeSelected = () => {
-    if (logSet.selectedSetId !== null) logSet.removeSet(logSet.selectedSetId);
-  };
+  const partName = logSet.parts ? ordinalPart(logSet.parts.index) : null;
+  // A part still to do outlines the number it has nothing to show for (mockup 240 · Tela 2).
+  const awaitColor = logSet.parts && logSet.mode === 'record' ? color : undefined;
+  // 0 repetitions on a part before the last ends the set there (mockup 243 · Tela 3).
+  const endsSet =
+    logSet.parts !== null &&
+    logSet.mode === 'record' &&
+    logSet.parts.index > 0 &&
+    !logSet.parts.last &&
+    logSet.reps === 0;
 
   return (
     <View>
-      <View style={styles.card}>
+      <View testID="set-card" style={[styles.card, tight && { gap: CARD_ROW_GAP.tight }]}>
         <View style={styles.header}>
           <AppText variant="heading" color={color} style={styles.title}>
             {`${logSet.ordinal}ª série`}
@@ -83,14 +117,37 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
             <Segmented
               options={KIND_OPTIONS}
               value={kind}
-              onChange={logSet.setKind}
+              onChange={onChangeKind ?? logSet.setKind}
               selectedTextColor={color}
               low
             />
           </View>
         </View>
 
-        {step === 'start' ? (
+        {logSet.technique ? (
+          <>
+            <TechniqueLine
+              technique={logSet.technique}
+              pauseSeconds={logSet.pauseSeconds}
+              onPressTechnique={onPressTechnique}
+              onPressPause={onPressPause}
+              onPressWays={onPressWays}
+            />
+            {logSet.parts || logSet.technique.extras.length > 0 ? (
+              <PartsStrip
+                chips={logSet.parts?.chips ?? []}
+                extras={logSet.technique.extras}
+                onPressPart={logSet.choosePart}
+                onPressExtra={onPressExtra}
+                onPressAdd={onPressAddPart}
+              />
+            ) : null}
+          </>
+        ) : null}
+
+        {logSet.pause ? (
+          <PauseClock secondsLeft={logSet.pause.secondsLeft} next={logSet.pause.next} />
+        ) : step === 'start' ? (
           <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
         ) : step === 'running' ? (
           <StopwatchRunning color={color} elapsedSeconds={logSet.stopwatch.elapsedSeconds} />
@@ -101,12 +158,15 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
               value={logSet.loadGrams}
               onPressValue={() => onPressValue('load')}
               diff={diffOf('load')}
+              part={partName}
+              awaitColor={awaitColor}
               under={
                 <LoadTypeLine
                   loadType={logSet.loadType}
                   loadGrams={logSet.loadGrams}
                   accentColor={color}
                   onPress={onPressLoadType}
+                  diff={partName ? diffOf('load') : null}
                 />
               }
             />
@@ -127,31 +187,14 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
                 onPressValue={() => onPressValue('reps')}
                 onPressUnit={onPressMeasure}
                 diff={diffOf('reps')}
+                part={partName}
+                awaitColor={awaitColor}
+                endsColor={endsSet ? color : undefined}
               />
             )}
           </View>
         )}
       </View>
-
-      {step !== 'start' && step !== 'running' && logSet.mode === 'correct' ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={removable ? undefined : { disabled: true }}
-          disabled={!removable}
-          hitSlop={{ top: 4, bottom: 4 }}
-          onPress={removeSelected}
-          style={({ pressed }) => [
-            styles.remove,
-            pressed && removable && styles.removePressed,
-            !removable && styles.removeDisabled,
-          ]}
-        >
-          <Icon name="close" size={15} color={colors.danger} />
-          <AppText variant="label" color={colors.danger} style={styles.removeLabel}>
-            Remover série
-          </AppText>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -159,7 +202,7 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     card: {
-      gap: 10,
+      gap: CARD_ROW_GAP.loose,
       padding: 12,
       borderRadius: radius.xl,
       backgroundColor: colors.surface1,
@@ -171,19 +214,4 @@ const createStyles = (colors: ColorPalette) =>
     kind: { flex: 1 },
     // The two tactile metric blocks side by side, stretched to identical height.
     fields: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
-    remove: {
-      marginTop: 8,
-      minHeight: 40,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 10,
-      borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: colors.dangerLine,
-      backgroundColor: colors.dangerSurface,
-    },
-    removePressed: { opacity: 0.78 },
-    removeDisabled: { opacity: 0.4 },
-    removeLabel: { fontFamily: fontFamilies.semiBold },
   });

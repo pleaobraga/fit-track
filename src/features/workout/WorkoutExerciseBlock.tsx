@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { describeSets } from '@/domain/routines/validate';
 import { isDone } from '@/domain/workouts/progress';
 import type { WorkoutExercise } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -15,6 +14,7 @@ import { slopTo48 } from '@/ui/touch';
 import { MiniPlates } from './MiniPlates';
 import { LoadsTable } from './LoadsTable';
 import type { PlateBarItem } from './PlateBar';
+import { SetsLine, techniqueMarks } from './SetsLine';
 
 /** The drawn height of the "Cargas ⌄" button (mockup 186 · option 2). */
 const TOGGLE_HEIGHT = 26;
@@ -33,6 +33,8 @@ type Props = {
    * exercise whose sets or loads differ from the routine. Absent: no foot.
    */
   saveSets?: { label: string; onPress: () => void };
+  /** A member inside a group's frame: no gap above and smaller corners (mockup 233). */
+  inner?: boolean;
 };
 
 function plateItems(exercise: WorkoutExercise, currentSetId: string | null): PlateBarItem[] {
@@ -44,6 +46,7 @@ function plateItems(exercise: WorkoutExercise, currentSetId: string | null): Pla
       state: isDone(set) ? 'done' : 'pending',
       current,
       measure: set.measure,
+      technique: set.technique ?? null,
       today: isDone(set)
         ? { loadType: set.loadType, loadGrams: set.loadGrams, reps: set.reps, seconds: set.seconds }
         : current
@@ -67,6 +70,7 @@ export function WorkoutExerciseBlock({
   undoableSkip = true,
   onPress,
   saveSets,
+  inner = false,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -90,7 +94,9 @@ export function WorkoutExerciseBlock({
       : -1;
 
   return (
-    <View style={[styles.card, highlighted && !skipped && styles.cardActive]}>
+    <View
+      style={[styles.card, inner && styles.cardInner, highlighted && !skipped && styles.cardActive]}
+    >
       {highlighted && !skipped ? <View testID="exercise-rail" style={styles.rail} /> : null}
       <Pressable
         testID={`workout-exercise-${exercise.exerciseName}`}
@@ -149,12 +155,11 @@ export function WorkoutExerciseBlock({
               <View style={styles.summaryLeft}>
                 <MiniPlates
                   kinds={exercise.sets.map((set) => set.kind)}
+                  marked={techniqueMarks(exercise.sets)}
                   done={exercise.sets.map(isDone)}
                   currentIndex={currentIndex >= 0 ? currentIndex : undefined}
                 />
-                <AppText variant="caption" color={colors.textMuted}>
-                  {describeSets(exercise.sets)}
-                </AppText>
+                <SetsLine sets={exercise.sets} />
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -222,6 +227,7 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface1,
       overflow: 'hidden',
     },
+    cardInner: { marginTop: 0, borderRadius: 13 },
     cardActive: { borderColor: colors.accentDim },
     // The exercise of the turn: a 3 dp accent rail on the left edge (mockup 148, D9).
     rail: {

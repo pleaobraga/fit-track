@@ -10,7 +10,7 @@ import type { Db } from '@/db/types';
 import { listErrors } from '@/errors/errorLog';
 import { formatMinutes } from '@/domain/workouts/estimate';
 import { renderWithProviders } from '@/testing/renderWithProviders';
-import { exerciseDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
+import { exerciseDraft, routineDraft, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 import { startTestWorkout, withSecondWorkoutOn } from '@/testing/workoutFixtures';
 
 import * as workoutHook from '../workout/useWorkout';
@@ -749,5 +749,34 @@ describe('DayView', () => {
     saveTestRoutine(db, { restSeconds: 600 });
     await renderDay(db, dayOf(db, TODAY));
     expect(screen.getByText('2 h 2 min')).toBeOnTheScreen();
+  });
+});
+
+describe('DayView: the groups of a planned day (mockup 249, Calendário › Dia)', () => {
+  it('draws the frame of a group around its cards, with no grip and no ⌄', async () => {
+    const db = seededDb();
+    const draft = routineDraft(db);
+    const variation = draft.variations[0]!;
+    saveTestRoutine(db, {
+      ...draft,
+      variations: [
+        {
+          ...variation,
+          exercises: variation.exercises.map((exercise, index) =>
+            index === 1 || index === 2
+              ? { ...exercise, group: { key: 1, kind: 'bi_set' as const } }
+              : exercise,
+          ),
+        },
+        ...draft.variations.slice(1),
+      ],
+    });
+    await renderDay(db, dayOf(db, '2026-11-30', '2026-11-29'), '2026-11-29');
+    const frame = within(screen.getByTestId('group-frame'));
+    expect(frame.getByTestId('planned-exercise-title-1')).toBeOnTheScreen();
+    expect(frame.getByTestId('planned-exercise-title-2')).toBeOnTheScreen();
+    expect(frame.queryByTestId('planned-exercise-title-0')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Arrastar o/ })).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Bi-set, 2 exercícios · sem descanso')).toBeOnTheScreen();
   });
 });

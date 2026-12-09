@@ -1,13 +1,22 @@
-import { useState, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { setExerciseLoadType, setExerciseMeasure } from '@/db/repositories/exercises';
+import { getSettings, pauseDefaults as pauseDefaultsOf } from '@/db/repositories/settings';
 import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
+import { PARTS } from '@/domain/techniques/catalog';
+import { addPart, removeParts, setPartValues } from '@/domain/techniques/ops';
+import { fitSetTechnique } from '@/domain/techniques/rows';
+import { plannedSummary } from '@/domain/techniques/summary';
+import { partsLine } from '@/domain/techniques/text';
+import type { Technique } from '@/domain/techniques/types';
 import { useAttempt } from '@/errors/useAttempt';
 import { MachineSettingsSheet } from '@/features/places/MachineSettingsSheet';
+import { PlannedParts } from '@/features/techniques/PlannedParts';
+import { TechniqueSheet, type TechniqueTab } from '@/features/techniques/TechniqueSheet';
 import { SettingsBox } from '@/features/places/SettingsBox';
 import { useMachineSettings } from '@/features/places/useMachineSettings';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -63,6 +72,8 @@ type Props = {
   screen: string;
   onAddSet: (kind: SetKind) => void;
   onUpdateSet: (setIndex: number, patch: SetPatch) => void;
+  /** A set whose technique changed, with the numbers that follow from it. */
+  onReplaceSet: (setIndex: number, set: SetDraft) => void;
   onRemoveSet: (setIndex: number) => void;
   /** After the exercise's load type was stored, so the list being edited follows it. */
   onLoadTypeChanged: (loadType: LoadType) => void;
@@ -86,6 +97,7 @@ export function PlannedSetsView({
   screen,
   onAddSet,
   onUpdateSet,
+  onReplaceSet,
   onRemoveSet,
   onLoadTypeChanged,
   onMeasureChanged,
@@ -100,6 +112,12 @@ export function PlannedSetsView({
   const [measureOpen, setMeasureOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settings = useMachineSettings(exercise.exerciseId, settingsPlaceId, screen);
+  const pauseDefaults = useMemo(() => pauseDefaultsOf(getSettings(db)), [db]);
+  // The set whose technique sheet is open, and on which tab; the set whose "+" sheet is open.
+  const [sheetFor, setSheetFor] = useState<{ index: number; tab: TechniqueTab } | null>(null);
+  const [addFor, setAddFor] = useState<number | null>(null);
+  // The sets whose parts are open in place (mockup 228 · opção 3), by index.
+  const [openSets, setOpenSets] = useState<ReadonlySet<number>>(new Set());
 
   const labels = setLabels(exercise.sets);
   const measure = exercise.measure ?? 'reps';
@@ -122,6 +140,45 @@ export function PlannedSetsView({
     );
     if (stored) onMeasureChanged(next);
   };
+
+  // A set with a technique carries the summary of its parts: the first load, the repetitions summed.
+  const replaceTechnique = (setIndex: number, set: SetDraft, technique: Technique | null) =>
+    onReplaceSet(setIndex, fitSetTechnique({ ...set, technique: technique ?? undefined }, measure));
+  // The row's own fields of a set in parts are those of its first part.
+  const changeRow = (setIndex: number, set: SetDraft, patch: SetPatch) => {
+    const technique = set.technique;
+    if (!technique?.parts) {
+      onUpdateSet(setIndex, patch);
+      return;
+    }
+    let next = technique;
+    if ('loadGrams' in patch) {
+      const grams = patch.loadGrams ?? null;
+      next = PARTS[technique.parts.kind].sameLoad
+        ? {
+            ...next,
+            parts: {
+              ...technique.parts,
+              items: technique.parts.items.map((part) => ({ ...part, plannedLoadGrams: grams })),
+            },
+          }
+        : setPartValues(next, 0, { plannedLoadGrams: grams });
+    }
+    if ('reps' in patch) next = setPartValues(next, 0, { plannedReps: patch.reps ?? null });
+    replaceTechnique(setIndex, set, next);
+  };
+  // "Pronto" of the sheet. "Sem partes" (or "Tirar tudo") gives the row the numbers of the first part.
+  const applySheet = (setIndex: number, technique: Technique | null) => {
+    const set = exercise.sets[setIndex];
+    if (!set) return;
+    const restored =
+      set.technique?.parts && !technique?.parts ? removeParts(set.technique).numbers : null;
+    const base: SetDraft = restored
+      ? { ...set, loadGrams: restored.plannedLoadGrams, reps: restored.plannedReps }
+      : set;
+    replaceTechnique(setIndex, base, technique);
+  };
+  const sheetSet = sheetFor === null ? undefined : exercise.sets[sheetFor.index];
 
   const wholeName = useCutFullText({
     kind: 'exercise',
@@ -182,21 +239,65 @@ export function PlannedSetsView({
           contentContainerStyle={styles.rows}
           keyboardShouldPersistTaps="handled"
         >
-          {exercise.sets.map((set, setIndex) => (
-            <PlannedSetRow
-              // The sets have no id of their own. A row holds the text typed in its load field, so
-              // the key changes with the exercise and the number of sets: adding or removing a set
-              // starts every row afresh, and no typed text can end up on another set.
-              key={`${exercise.exerciseId}-${exercise.sets.length}-${setIndex}`}
-              set={set}
-              label={labels[setIndex]?.full ?? ''}
-              shortLabel={labels[setIndex]?.short ?? ''}
-              measure={measure}
-              loadType={loadType}
-              onChange={(patch) => onUpdateSet(setIndex, patch)}
-              onRemove={() => onRemoveSet(setIndex)}
-            />
-          ))}
+          {exercise.sets.map((set, setIndex) => {
+            const canHaveTechnique = set.kind === 'work' && measure === 'reps';
+            const technique = canHaveTechnique ? (set.technique ?? null) : null;
+            const open = openSets.has(setIndex);
+            const label = labels[setIndex]?.full ?? '';
+            return (
+              <PlannedSetRow
+                // The sets have no id of their own. A row holds the text typed in its load field, so
+                // the key changes with the exercise and the number of sets: adding or removing a set
+                // starts every row afresh, and no typed text can end up on another set.
+                key={`${exercise.exerciseId}-${exercise.sets.length}-${setIndex}`}
+                // Open, the row's repetitions are those of the first part (closed: "10+4+3").
+                set={
+                  technique?.parts
+                    ? { ...set, reps: technique.parts.items[0]?.plannedReps ?? null }
+                    : set
+                }
+                label={label}
+                shortLabel={labels[setIndex]?.short ?? ''}
+                measure={measure}
+                loadType={loadType}
+                onChange={(patch) => changeRow(setIndex, set, patch)}
+                onRemove={() => onRemoveSet(setIndex)}
+                onPressMarker={
+                  canHaveTechnique
+                    ? () => setSheetFor({ index: setIndex, tab: 'parts' })
+                    : undefined
+                }
+                repsText={technique?.parts && !open ? partsLine(technique, 'planned') : undefined}
+                repsTotal={
+                  technique?.parts
+                    ? {
+                        total: plannedSummary(technique)?.reps ?? null,
+                        parts: technique.parts.items.length,
+                      }
+                    : undefined
+                }
+              >
+                {technique ? (
+                  <PlannedParts
+                    technique={technique}
+                    setLabel={label}
+                    pauseDefaults={pauseDefaults}
+                    open={open}
+                    onToggle={() =>
+                      setOpenSets((current) => {
+                        const next = new Set(current);
+                        if (next.has(setIndex)) next.delete(setIndex);
+                        else next.add(setIndex);
+                        return next;
+                      })
+                    }
+                    onChange={(next) => replaceTechnique(setIndex, set, next)}
+                    onAdd={() => setAddFor(setIndex)}
+                  />
+                ) : null}
+              </PlannedSetRow>
+            );
+          })}
         </ScrollView>
         <View style={styles.panelFooter}>
           <Pressable
@@ -242,6 +343,46 @@ export function PlannedSetsView({
         value={measure}
         onSelect={chooseMeasure}
         onClose={() => setMeasureOpen(false)}
+      />
+
+      <TechniqueSheet
+        visible={sheetSet !== undefined}
+        technique={sheetSet?.technique ?? null}
+        numbers={{
+          plannedLoadGrams: sheetSet?.loadGrams ?? null,
+          plannedReps: sheetSet?.reps ?? null,
+          loadGrams: null,
+          reps: null,
+        }}
+        title={`Técnica da ${sheetFor ? (labels[sheetFor.index]?.short ?? '') : ''}`}
+        subtitle={exercise.exerciseName}
+        pauseDefaults={pauseDefaults}
+        initialTab={sheetFor?.tab ?? 'parts'}
+        onChange={(technique) => {
+          if (sheetFor) applySheet(sheetFor.index, technique);
+        }}
+        onClose={() => setSheetFor(null)}
+      />
+
+      <OptionSheet
+        visible={addFor !== null}
+        title="Acrescentar"
+        options={[
+          { value: 'part', label: 'Parte', icon: 'plus' },
+          { value: 'extra', label: 'Extra', icon: 'plus' },
+        ]}
+        onSelect={(choice) => {
+          const index = addFor;
+          setAddFor(null);
+          if (index === null) return;
+          const set = exercise.sets[index];
+          if (choice === 'part' && set?.technique?.parts) {
+            replaceTechnique(index, set, addPart(set.technique));
+          } else {
+            setSheetFor({ index, tab: choice === 'part' ? 'parts' : 'extras' });
+          }
+        }}
+        onClose={() => setAddFor(null)}
       />
 
       <MachineSettingsSheet

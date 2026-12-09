@@ -4,10 +4,11 @@ import { useDb } from '@/db/DbProvider';
 import { getExercise } from '@/db/repositories/exercises';
 import { getRoutineDraftAt, savePlaceVariation } from '@/db/repositories/placeRoutines';
 import { getPlace } from '@/db/repositories/places';
+import type { GroupKind } from '@/domain/techniques/types';
 import type { Db } from '@/db/types';
 import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
-import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
+import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import {
   addSetAt,
   appendExercises,
@@ -19,6 +20,12 @@ import {
   setLoadTypeFor,
   setMeasureFor,
   updateSetAt,
+  replaceSetAt,
+  joinExercisesAt,
+  separateGroupAt,
+  setGroupKindAt,
+  setGroupMembersAt,
+  moveGroupAt,
   type SetKind,
   type SetPatch,
 } from '@/features/routines/routineDraftOps';
@@ -39,6 +46,15 @@ export type PlaceRoutineEditor = {
   moveExercise(from: number, to: number): void;
   addSet(exerciseIndex: number, kind: SetKind): void;
   updateSet(exerciseIndex: number, setIndex: number, patch: SetPatch): void;
+  /** The whole set at once: its technique changed, with the numbers that follow from it. */
+  replaceSet(exerciseIndex: number, setIndex: number, set: SetDraft): void;
+  /** "Juntar" (mockup 230): the exercises at `indexes` become a group of `kind`. */
+  joinExercises(indexes: readonly number[], kind: GroupKind): void;
+  separateGroup(key: number): void;
+  setGroupKind(key: number, kind: GroupKind): void;
+  setGroupMembers(key: number, indexes: readonly number[]): void;
+  /** Drags a whole group so it starts at `toIndex` (counted before the move). */
+  moveGroup(key: number, toIndex: number): void;
   removeSet(exerciseIndex: number, setIndex: number): void;
   /** After the exercise's load type was stored from its screen. */
   setLoadType(exerciseId: string, loadType: LoadType): void;
@@ -151,6 +167,17 @@ export function usePlaceRoutineEditor(
       change((current) => addSetAt(current, variationIndex, exerciseIndex, kind)),
     updateSet: (exerciseIndex, setIndex, patch) =>
       change((current) => updateSetAt(current, variationIndex, exerciseIndex, setIndex, patch)),
+    joinExercises: (indexes, kind) =>
+      change((current) => joinExercisesAt(current, variationIndex, indexes, kind)),
+    separateGroup: (key) => change((current) => separateGroupAt(current, variationIndex, key)),
+    setGroupKind: (key, kind) =>
+      change((current) => setGroupKindAt(current, variationIndex, key, kind)),
+    setGroupMembers: (key, indexes) =>
+      change((current) => setGroupMembersAt(current, variationIndex, key, indexes)),
+    moveGroup: (key, toIndex) =>
+      change((current) => moveGroupAt(current, variationIndex, key, toIndex)),
+    replaceSet: (exerciseIndex, setIndex, set) =>
+      change((current) => replaceSetAt(current, variationIndex, exerciseIndex, setIndex, set)),
     removeSet: (exerciseIndex, setIndex) =>
       change((current) => removeSetAt(current, variationIndex, exerciseIndex, setIndex)),
     setLoadType: (exerciseId, loadType) =>

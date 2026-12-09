@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useDb } from '@/db/DbProvider';
 import { getExercise } from '@/db/repositories/exercises';
 import { getRoutineDraftAt } from '@/db/repositories/placeRoutines';
 import { lastUsedPlace, type Place } from '@/db/repositories/places';
 import { getNextPlannedDates } from '@/db/repositories/planning';
-import { getSettings } from '@/db/repositories/settings';
+import { getSettings, pauseDefaults } from '@/db/repositories/settings';
+import type { GroupKind, PauseDefaults } from '@/domain/techniques/types';
 import { listStartOptions, type StartOption } from '@/db/repositories/workoutQueries';
 import {
   nextVariationIndex,
@@ -15,10 +16,19 @@ import {
 import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
 import { moveItem } from '@/domain/list';
+import {
+  joinExercises,
+  moveGroup as moveGroupIn,
+  normalizeGroups,
+  separateGroup as separateGroupIn,
+  setGroupKind as setGroupKindIn,
+  setGroupMembers as setGroupMembersIn,
+  type ExerciseGroup,
+} from '@/domain/routines/groups';
 import { sameExerciseList } from '@/domain/routines/placeRoutine';
 import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft, SetDraft } from '@/domain/routines/types';
-import { estimateSeconds } from '@/domain/workouts/estimate';
+import { estimateWorkoutSeconds } from '@/domain/workouts/estimate';
 import { reportError } from '@/errors/reportError';
 
 const SCREEN = 'Conferir o treino';
@@ -35,6 +45,8 @@ export type ReviewExercise = {
    */
   originalExerciseId: string | null;
   sets: SetDraft[];
+  /** Its group of exercises: the routine's, or joined on this screen (today only). */
+  group?: ExerciseGroup | null;
 };
 
 type ExerciseInfo = { id: string; name: string; groupName: string };
@@ -49,12 +61,14 @@ export function reviewExercises(draft: RoutineDraft, variationIndex: number): Re
     groupName: exercise.groupName,
     originalExerciseId: exercise.exerciseId,
     sets: exercise.sets,
+    group: exercise.group ?? null,
   }));
 }
 
 /**
- * Swaps the exercise of a row: same sets, with no planned load or repetitions (they belonged to
- * the other exercise). The original is kept from the first swap on.
+ * Swaps the exercise of a row: same sets, with no planned load, repetitions or technique (they
+ * belonged to the other exercise). The original is kept from the first swap on, and so is the
+ * row's group.
  */
 export function replaceInReview(
   list: ReviewExercise[],
@@ -74,13 +88,14 @@ export function replaceInReview(
   );
 }
 
+/** Drops a row; a group left with one member dissolves. */
 export function removeFromReview(list: ReviewExercise[], key: string): ReviewExercise[] {
-  return list.filter((item) => item.key !== key);
+  return normalizeGroups(list.filter((item) => item.key !== key));
 }
 
 /** The list after the row at `from` is dragged to `to`; every row keeps its key and its changes. */
 export function moveInReview(list: ReviewExercise[], from: number, to: number): ReviewExercise[] {
-  return moveItem(list, from, to);
+  return normalizeGroups(moveItem(list, from, to));
 }
 
 /** Puts the exercises at the end, each with two work sets and nothing planned. */
@@ -97,6 +112,7 @@ export function addToReview(list: ReviewExercise[], exercises: ExerciseInfo[]): 
       exerciseName: exercise.name,
       groupName: exercise.groupName,
       originalExerciseId: null,
+      group: null,
       sets: Array.from({ length: ADDED_WORK_SETS }, () => ({
         kind: 'work' as const,
         loadGrams: null,
@@ -122,6 +138,7 @@ export function toStartInput(
       originalExerciseId:
         item.originalExerciseId === item.exerciseId ? null : item.originalExerciseId,
       sets: item.sets,
+      group: item.group ?? null,
     })),
   };
 }
@@ -138,6 +155,8 @@ export type Review = {
   nextIndex: number;
   restSeconds: number;
   secondsPerSet: number;
+  /** The short pause of each technique, for the estimate. */
+  pauses: PauseDefaults;
   list: ReviewExercise[];
   /** Where the workout is going to be done; null for "Sem local". Kept when the routine or variation changes. */
   place: Place | null;
@@ -178,6 +197,7 @@ function openRoutine(
     nextIndex,
     restSeconds: draft.restSeconds ?? settings.defaultRestSeconds,
     secondsPerSet: settings.secondsPerSet,
+    pauses: pauseDefaults(settings),
     list: reviewExercises(draft, nextIndex),
   };
   return { draft, review };
@@ -199,6 +219,12 @@ export type ReviewDraftApi = {
   /** Drags the exercise at position `from` to position `to`. */
   move(from: number, to: number): void;
   add(exerciseIds: string[]): void;
+  /** Groups of exercises, for today only: the routine is not written (mockup 232). */
+  joinExercises(indexes: readonly number[], kind: GroupKind): void;
+  separateGroup(key: number): void;
+  setGroupKind(key: number, kind: GroupKind): void;
+  setGroupMembers(key: number, indexes: readonly number[]): void;
+  moveGroup(key: number, toIndex: number): void;
   /**
    * Changes the place. When the list shown changes with it (the new place, or the old one, has a list of
    * its own for the variation), the list starts over from the new one; otherwise the list stays as changed.
@@ -354,9 +380,27 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     [db, changeList],
   );
 
-  const sets = review?.list.reduce((total, item) => total + item.sets.length, 0) ?? 0;
+  const groupActions = useMemo(
+    () => ({
+      joinExercises: (indexes: readonly number[], kind: GroupKind) =>
+        changeList((list) => joinExercises(list, indexes, kind)),
+      separateGroup: (key: number) => changeList((list) => separateGroupIn(list, key)),
+      setGroupKind: (key: number, kind: GroupKind) =>
+        changeList((list) => setGroupKindIn(list, key, kind)),
+      setGroupMembers: (key: number, indexes: readonly number[]) =>
+        changeList((list) => setGroupMembersIn(list, key, indexes)),
+      moveGroup: (key: number, toIndex: number) =>
+        changeList((list) => moveGroupIn(list, key, toIndex)),
+    }),
+    [changeList],
+  );
+
   const estimatedSeconds = review
-    ? estimateSeconds(sets, review.secondsPerSet, review.restSeconds)
+    ? estimateWorkoutSeconds(review.list, {
+        secondsPerSet: review.secondsPerSet,
+        restSeconds: review.restSeconds,
+        pauses: review.pauses,
+      })
     : 0;
 
   return {
@@ -371,5 +415,6 @@ export function useReviewDraft(routineId: string, date: string | null = null): R
     move,
     add,
     selectPlace,
+    ...groupActions,
   };
 }

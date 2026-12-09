@@ -97,6 +97,7 @@ export default function PlannedSetsScreen() {
       screen={PLANNED_SETS_SCREEN}
       onAddSet={(kind) => editor.addSet(index, kind)}
       onUpdateSet={(setIndex, patch) => editor.updateSet(index, setIndex, patch)}
+      onReplaceSet={(setIndex, set) => editor.replaceSet(index, setIndex, set)}
       onRemoveSet={(setIndex) => editor.removeSet(index, setIndex)}
       onLoadTypeChanged={(next) => editor.setLoadType(exercise.exerciseId, next)}
       onMeasureChanged={(next) => editor.setMeasure(exercise.exerciseId, next)}

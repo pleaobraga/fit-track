@@ -1,5 +1,7 @@
 import { inArray } from 'drizzle-orm';
 
+import { MAX_PAUSE_SECONDS, MIN_PAUSE_SECONDS } from '@/domain/techniques/catalog';
+import type { PauseDefaults } from '@/domain/techniques/types';
 import { DEFAULT_THEME_ID, isThemeId, type ThemeId } from '@/theme/themes';
 
 import { settings } from '../schema';
@@ -10,6 +12,10 @@ export type Settings = {
   defaultRestSeconds: number;
   loadStepGrams: number;
   theme: ThemeId;
+  /** The short pause of each technique that has one, in seconds (Configurações › Pausa curta). */
+  restPauseSeconds: number;
+  myoRepsSeconds: number;
+  clusterSeconds: number;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,7 +23,25 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultRestSeconds: 120,
   loadStepGrams: 2500,
   theme: DEFAULT_THEME_ID,
+  restPauseSeconds: 15,
+  myoRepsSeconds: 10,
+  clusterSeconds: 20,
 };
+
+const PAUSE_KEYS = new Set<keyof Settings>([
+  'restPauseSeconds',
+  'myoRepsSeconds',
+  'clusterSeconds',
+]);
+
+/** The short pauses as `pauseSecondsOf` wants them. */
+export function pauseDefaults(value: Settings): PauseDefaults {
+  return {
+    rest_pause: value.restPauseSeconds,
+    myo_reps: value.myoRepsSeconds,
+    cluster: value.clusterSeconds,
+  };
+}
 
 type NumericSettingKey = Exclude<keyof Settings, 'theme'>;
 
@@ -34,7 +58,9 @@ export function getSettings(db: Db): Settings {
     }
     const key = row.key as NumericSettingKey;
     const value = Number(row.value);
-    if (Number.isFinite(value)) result[key] = value;
+    if (!Number.isFinite(value)) continue;
+    if (PAUSE_KEYS.has(key) && (value < MIN_PAUSE_SECONDS || value > MAX_PAUSE_SECONDS)) continue;
+    result[key] = value;
   }
   return result;
 }

@@ -232,6 +232,19 @@ describe('ValueEditScreen: the step buttons', () => {
     expect(onStep).not.toHaveBeenCalled();
   });
 
+  it('go down to 0 repetitions when the field takes 0 (a part after the first, mockup 243)', async () => {
+    const onStep = jest.fn();
+    await render(edit('reps', 1, '1', { onStep, minReps: 0 }));
+    expect(screen.getByLabelText('Diminuir repetições')).not.toBeDisabled();
+    await press('Diminuir repetições');
+    expect(onStep).toHaveBeenCalledWith(0);
+  });
+
+  it('show the hint under the display when given (mockup 243 · Tela 2)', async () => {
+    await render(edit('reps', 0, '0', { minReps: 0, hint: '0 encerra a série nesta parte' }));
+    expect(screen.getByText('0 encerra a série nesta parte')).toBeOnTheScreen();
+  });
+
   it('stop at the limits of time: 1 s and 99:59', async () => {
     const onStep = jest.fn();
     const { rerender } = await render(edit('seconds', 3, '3', { onStep }));

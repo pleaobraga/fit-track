@@ -13,7 +13,15 @@ import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { colors } from '@/theme/tokens';
 
-import { EditorExerciseList } from './EditorExerciseList';
+import { EditorExerciseList, type ExerciseListRow, type GroupActions } from './EditorExerciseList';
+
+const noGroups = (): GroupActions => ({
+  joinExercises: jest.fn(),
+  separateGroup: jest.fn(),
+  setGroupKind: jest.fn(),
+  setGroupMembers: jest.fn(),
+  moveGroup: jest.fn(),
+});
 
 // What the screen does when it is left: the effect of `useFocusEffect` runs on focus and its
 // clean-up on blur or unmount. The test keeps the effect, so it can blur the screen by hand.
@@ -91,10 +99,11 @@ async function renderList() {
   const rendered = await renderWithProviders(
     <EditorExerciseList
       header={<View />}
-      listRef={createRef<FlatList<RoutineExerciseDraft>>()}
+      listRef={createRef<FlatList<ExerciseListRow>>()}
       title="EXERCÍCIOS DA VARIAÇÃO A1"
       exercises={EXERCISES}
       onMove={jest.fn()}
+      groups={noGroups()}
       {...handlers}
     />,
   );

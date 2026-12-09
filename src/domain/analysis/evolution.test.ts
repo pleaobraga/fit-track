@@ -472,3 +472,85 @@ describe('the same texts in words for a screen reader', () => {
     expect(spokenSetsLine(pointAt(7, points).workSets)).toBe('70 × 10, 75 × 8');
   });
 });
+
+describe('a set in parts in the evolution', () => {
+  it('takes the heaviest done part and counts the work of every done part', () => {
+    const part = (loadGrams: number, reps: number) => ({
+      plannedLoadGrams: null,
+      plannedReps: null,
+      loadGrams,
+      reps,
+      completedAt: 1,
+      note: null,
+    });
+    const session = {
+      workoutId: 'w1',
+      date: '2026-12-09',
+      startedAt: 1,
+      title: 'Ficha A',
+      titleParts: { routineName: 'Ficha A', variationLabel: null },
+      placeId: null,
+      placeName: null,
+      routineName: 'Ficha A',
+      variationLabel: 'A',
+      position: 1,
+      sets: [
+        {
+          kind: 'work' as const,
+          measure: 'reps' as const,
+          loadGrams: 40000,
+          reps: 16,
+          seconds: null,
+          completedAt: 1,
+          loadType: 'total' as const,
+          technique: {
+            parts: {
+              kind: 'strip_set' as const,
+              pauseSeconds: null,
+              items: [part(40000, 8), part(50000, 5), part(30000, 3)],
+            },
+            extras: [],
+            ways: [],
+          },
+        },
+      ],
+    };
+    const [point] = evolutionPoints([session as never], 'reps');
+    expect(point?.maxValue).toBe(50000);
+    expect(point?.companion).toBe(5);
+    expect(point?.total).toBe(40000 * 8 + 50000 * 5 + 30000 * 3);
+  });
+});
+
+describe('setLine of a set in parts', () => {
+  it('writes the first load and the repetitions of each done part', () => {
+    const part = (kg: number, reps: number, done = true) => ({
+      plannedLoadGrams: null,
+      plannedReps: null,
+      loadGrams: kg * 1000,
+      reps,
+      completedAt: done ? 1 : null,
+      note: null,
+    });
+    expect(
+      setLine({
+        kind: 'work',
+        measure: 'reps',
+        loadGrams: 47600,
+        reps: 19,
+        seconds: null,
+        completedAt: 1,
+        loadType: 'total',
+        technique: {
+          parts: {
+            kind: 'drop_set',
+            pauseSeconds: null,
+            items: [part(47.6, 8), part(37.6, 6), part(27.6, 5), part(20, 4, false)],
+          },
+          extras: [],
+          ways: [],
+        },
+      }),
+    ).toBe('47,6 × 8+6+5');
+  });
+});

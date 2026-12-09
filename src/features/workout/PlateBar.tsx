@@ -15,11 +15,13 @@ import {
 import { formatLoad } from '@/domain/load';
 import { workLoadGrams, type LoadType } from '@/domain/loadType';
 import { formatSetTime, type Measure } from '@/domain/measure';
+import type { Technique } from '@/domain/techniques/types';
 import type { LastValues } from '@/domain/workouts/prefill';
 import type { SetKind } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { Icon } from '@/ui/Icon';
 
 import { Plate } from './Plate';
 import { barLayout, hiddenCounts, offsetToCenter, restingOffsets } from './plateBarLayout';
@@ -40,6 +42,10 @@ export type PlateBarItem = {
   measure: Measure; // what the set is measured by: heads its table with "reps" or "tempo"
   label?: string; // "Aquec. 4"; "série" under the dashed plate
   today?: PlateValues | 'now' | null; // 'now' marks the current set: "hoje" header in the kind's colour
+  /** A set in parts under way (mockup 234): the current part's load and the repetitions done so far. */
+  nowValues?: PlateValues;
+  /** Its technique: the loads table gives each part and each extra a narrow column (mockup 233). */
+  technique?: Technique | null;
   last?: LastValues | 'none'; // 'none': no equivalent set last time, dashes in that column
   removable?: boolean; // a stored set of an exercise with more than one set
 };
@@ -65,6 +71,12 @@ type Props = {
   onLongPressItem?: (key: string, anchor: PlateAnchor | null) => void;
   /** The "Remover série" accessibility action of a removable plate. */
   onRemoveItem?: (key: string) => void;
+  /**
+   * The plate that shows a standing X at the corner of its card: the done set open to be corrected
+   * (mockup 242 · Tela 2). A tap on the X calls `onPressRemove`.
+   */
+  removeKey?: string;
+  onPressRemove?: (key: string) => void;
   /** Each set in its own rounded mini-card (the set screen, mockup 141 · Option 1). */
   cards?: boolean;
   testID?: string;
@@ -81,6 +93,12 @@ const ROW_HEIGHT: Record<Size, number> = { large: 19, small: 18 };
 const ROW_LABELS_WIDTH = 36;
 const MARK_HEIGHT = 24;
 const FADED_OPACITY = 0.28;
+// The standing X of a plate (mockup 242), the same as the X of a held plate: 26 dp with a ring of
+// the screen's colour, 10 dp above the card and 4 dp in from its right edge; touch reaches 48 dp.
+const X_SIZE = 26;
+const X_RING = 3;
+const X_RISE = 10;
+const X_HIT_SLOP = { top: 11, bottom: 11, left: 11, right: 11 } as const;
 const HINT_GAP = 10;
 // A mini-card: 2 dp in from each side of the 78 dp step, a 1 dp border and 4 dp of room inside.
 const CARD_MARGIN = 2;
@@ -125,10 +143,11 @@ function todayCells(
   colors: ColorPalette,
 ): [Cell, Cell] {
   const { today } = item;
-  if (today !== null && today !== undefined && today !== 'now') {
+  const shown = today === 'now' ? item.nowValues : today;
+  if (shown !== null && shown !== undefined) {
     return [
-      valueCell(loadText(today), colors.text, true, colors),
-      valueCell(measureText(today, item.measure), colors.reps, true, colors),
+      valueCell(loadText(shown), colors.text, true, colors),
+      valueCell(measureText(shown, item.measure), colors.reps, true, colors),
     ];
   }
   const blank = today !== 'now' && plain && size === 'small';
@@ -274,6 +293,8 @@ type ColumnProps = {
   /** Not called `onLongPress`: a test firing a long press would find it on this component. */
   onHold?: (anchor: PlateAnchor | null) => void;
   onRemove?: () => void;
+  /** Draws the X at the corner of the card; a tap on it removes the set. */
+  onPressX?: () => void;
   card: boolean;
   testID: string;
 };
@@ -288,6 +309,7 @@ function Column({
   onPress,
   onHold,
   onRemove,
+  onPressX,
   card,
   testID,
 }: ColumnProps) {
@@ -365,6 +387,18 @@ function Column({
           />
         )}
       </ColumnBody>
+      {onPressX ? (
+        <Pressable
+          testID={`${testID}-remove`}
+          accessibilityRole="button"
+          accessibilityLabel={`Remover ${item.label ?? 'série'}`}
+          hitSlop={X_HIT_SLOP}
+          onPress={onPressX}
+          style={({ pressed }) => [styles.x, pressed && styles.xPressed]}
+        >
+          <Icon name="close" size={15} color={colors.background} testID={`${testID}-remove-icon`} />
+        </Pressable>
+      ) : null}
     </Pressable>
   );
 }
@@ -469,6 +503,8 @@ export function PlateBar({
   armedKey,
   onLongPressItem,
   onRemoveItem,
+  removeKey,
+  onPressRemove,
   cards = false,
   testID = 'plate-bar',
 }: Props) {
@@ -542,6 +578,10 @@ export function PlateBar({
           <ScrollView
             ref={scrollRef}
             testID={`${testID}-scroll`}
+            // The X of a plate rises above the cards: the row reaches up into the gap above the
+            // bar, by as much as it pads its top, so nothing moves and the X is not clipped.
+            style={removeKey === undefined ? undefined : styles.scrollRaised}
+            contentContainerStyle={removeKey === undefined ? undefined : styles.rowRaised}
             horizontal
             showsHorizontalScrollIndicator={false}
             snapToOffsets={snapOffsets}
@@ -563,6 +603,11 @@ export function PlateBar({
                 onPress={onPressItem ? () => onPressItem(item.key) : undefined}
                 onHold={onLongPressItem ? (anchor) => onLongPressItem(item.key, anchor) : undefined}
                 onRemove={onRemoveItem ? () => onRemoveItem(item.key) : undefined}
+                onPressX={
+                  item.key === removeKey && !armed && onPressRemove
+                    ? () => onPressRemove(item.key)
+                    : undefined
+                }
                 card={cards}
               />
             ))}
@@ -650,4 +695,19 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'center',
     },
     markText: { fontSize: 11, lineHeight: 15 },
+    x: {
+      position: 'absolute',
+      top: -X_RISE,
+      right: CARD_MARGIN + 2,
+      width: X_SIZE,
+      height: X_SIZE,
+      borderRadius: X_SIZE / 2,
+      backgroundColor: colors.danger,
+      alignItems: 'center',
+      justifyContent: 'center',
+      boxShadow: `0 0 0 ${X_RING}px ${colors.background}`,
+    },
+    xPressed: { opacity: 0.78 },
+    scrollRaised: { marginTop: -(X_RISE + X_RING) },
+    rowRaised: { paddingTop: X_RISE + X_RING },
   });

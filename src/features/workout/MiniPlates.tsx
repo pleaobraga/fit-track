@@ -9,14 +9,20 @@ type Props = {
   done?: boolean[];
   /** Position of the active set, highlighted with a subtle halo ring (mockups 80 and 82). */
   currentIndex?: number;
+  /**
+   * Which sets have a technique (parts, extras or a way): a short dash under their dumbbell (mockup
+   * 232). Nothing is added under the row when no set is marked.
+   */
+  marked?: boolean[];
 };
 
 /**
  * The sets of a workout as 19×12 lying-down dumbbells (mockups 77, 82, 87 and 103):
  * filled when done, outlined when pending, and softly ringed when active.
  */
-export function MiniPlates({ kinds, done, currentIndex }: Props) {
+export function MiniPlates({ kinds, done, currentIndex, marked }: Props) {
   const colors = useColors();
+  const anyMarked = marked?.some(Boolean) ?? false;
   return (
     // The row already says "1 aquec. + 3 trab." in words; the drawing adds nothing for a screen reader.
     <View style={styles.row} importantForAccessibility="no-hide-descendants">
@@ -26,9 +32,8 @@ export function MiniPlates({ kinds, done, currentIndex }: Props) {
         const current = currentIndex === index;
         const plateFill = filled ? { backgroundColor: color } : { backgroundColor: 'transparent' };
         const plateBorder = { borderColor: color, borderWidth: 1.2 };
-        return (
+        const plate = (
           <View
-            // The order is the identity: sets of one kind have nothing else to tell them apart.
             key={index}
             testID="mini-plate"
             style={[
@@ -47,6 +52,17 @@ export function MiniPlates({ kinds, done, currentIndex }: Props) {
             <View style={[styles.bar, { backgroundColor: color }]} />
             <View style={[styles.innerPlate, plateFill, plateBorder]} />
             <View style={[styles.outerPlate, plateFill, plateBorder]} />
+          </View>
+        );
+        if (!anyMarked) return plate;
+        return (
+          // The order is the identity: sets of one kind have nothing else to tell them apart.
+          <View key={index} style={styles.markedColumn}>
+            {plate}
+            <View
+              testID={marked?.[index] ? 'mini-plate-mark' : undefined}
+              style={[styles.mark, marked?.[index] ? { backgroundColor: color } : null]}
+            />
           </View>
         );
       })}
@@ -73,4 +89,6 @@ const styles = StyleSheet.create({
   outerPlate: { width: 2.5, height: 7, borderRadius: 1, marginHorizontal: 0.3 },
   innerPlate: { width: 3, height: 10.5, borderRadius: 1, marginHorizontal: 0.3 },
   bar: { width: 5.5, height: 1.6, borderRadius: 1 },
+  markedColumn: { alignItems: 'center', gap: 2.5 },
+  mark: { width: 11, height: 2.5, borderRadius: 2 },
 });

@@ -4,7 +4,14 @@ import { Modal, StyleSheet, View } from 'react-native';
 
 import { APP_VERSION } from '@/appInfo';
 import { useDb } from '@/db/DbProvider';
-import { getSettings, updateSettings, type Settings } from '@/db/repositories/settings';
+import {
+  getSettings,
+  pauseDefaults,
+  updateSettings,
+  type Settings,
+} from '@/db/repositories/settings';
+import type { PauseDefaults } from '@/domain/techniques/types';
+import { ShortPauseSheet } from './ShortPauseSheet';
 import { formatClockTime } from '@/domain/duration';
 import { formatLoadStep } from '@/domain/load';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
@@ -127,6 +134,19 @@ export default function SettingsScreen() {
   const [settings, setSettings] = useState(() => getSettings(db));
   const [editing, setEditing] = useState<ChoiceDefinition | null>(null);
   const [editingTheme, setEditingTheme] = useState(false);
+  const [editingPause, setEditingPause] = useState(false);
+
+  const savePause = (value: PauseDefaults) => {
+    setEditingPause(false);
+    const change = {
+      restPauseSeconds: value.rest_pause,
+      myoRepsSeconds: value.myo_reps,
+      clusterSeconds: value.cluster,
+    };
+    if (!attempt('salvar pausa curta', () => updateSettings(db, change))) return;
+    setSettings((current) => ({ ...current, ...change }));
+    toast.show({ message: 'Configuração salva' });
+  };
   const [typing, setTyping] = useState<Typing | null>(null);
 
   const choose = (definition: ChoiceDefinition, value: number) => {
@@ -214,7 +234,17 @@ export default function SettingsScreen() {
       <View style={styles.card}>
         {renderChoice(secondsPerSet)}
         {renderChoice(defaultRest)}
-        {renderChoice(loadStep, true)}
+        {renderChoice(loadStep)}
+        <SettingRow
+          label="Pausa curta"
+          hint="rest-pause, myo-reps e cluster"
+          icon="timer"
+          iconColor={colors.warmup}
+          iconBg={colors.warmupTile}
+          last
+          onPress={() => setEditingPause(true)}
+          right={<Icon name="chevron-right" size={17} color={colors.textMuted} />}
+        />
       </View>
 
       <SectionTitle>Aparência</SectionTitle>
@@ -333,6 +363,14 @@ export default function SettingsScreen() {
         onSelect={chooseTheme}
         onClose={() => setEditingTheme(false)}
       />
+      {editingPause ? (
+        <ShortPauseSheet
+          visible
+          value={pauseDefaults(settings)}
+          onSave={savePause}
+          onClose={() => setEditingPause(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

@@ -13,6 +13,7 @@ import { validateExerciseList } from '@/domain/routines/validate';
 
 import { workoutExercises, workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { normalizeGroups } from '@/domain/routines/groups';
 import { deletePlaceLists, placeListIds, readPlaceLists, writePlaceList } from './placeRoutineRows';
 import { assertPlaceExists } from './places';
 import { fitToMeasures, getRoutineDraft, listRoutines } from './routines';
@@ -99,9 +100,10 @@ export function savePlaceVariation(
     const [problem] = validateExerciseList(input.exercises, label);
     if (problem) throw new ValidationError(problem.field, problem.message);
 
-    const fitted =
+    const fitted = normalizeGroups(
       fitToMeasures({ ...routine, variations: [{ exercises: [...input.exercises] }] }, tx)
-        .variations[0]?.exercises ?? [];
+        .variations[0]?.exercises ?? [],
+    );
     const key = {
       routineId: input.routineId,
       placeId: input.placeId,
@@ -206,13 +208,14 @@ function offerParts(db: Db, workoutId: string) {
     .all();
   // Names and ids only: a WorkoutSet fits SetDraft by shape and would be compared by mistake.
   const changes = listChanges(
-    startedFrom.map(({ exerciseId, exerciseName }) => ({ exerciseId, exerciseName })),
-    workout.exercises.map(({ exerciseId, exerciseName }, index) => ({
+    startedFrom.map(({ exerciseId, exerciseName, group }) => ({ exerciseId, exerciseName, group })),
+    workout.exercises.map(({ exerciseId, exerciseName, group }, index) => ({
       exerciseId,
       exerciseName,
+      group,
       originalExerciseId: originals[index]?.originalExerciseId ?? null,
     })),
-    { recordedSwaps: true },
+    { recordedSwaps: true, groups: true },
   );
   if (!hasListChange(changes)) return null;
   return { workout, placeId: workout.placeId, placeName: workout.placeName, startedFrom, changes };

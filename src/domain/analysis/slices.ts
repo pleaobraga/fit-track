@@ -2,6 +2,7 @@ import type { LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import type { TitleParts } from '@/domain/workouts/titles';
 import type { SetKind } from '@/domain/workouts/types';
+import type { Technique } from '@/domain/techniques/types';
 
 /** What the row of places needs of a workout: when it was and where. */
 export type PlacedSession = {
@@ -25,6 +26,7 @@ export type SliceSet = {
   reps: number | null;
   completedAt: number | null;
   loadType: LoadType;
+  technique?: Technique | null;
 };
 
 /**

@@ -1,13 +1,18 @@
 import { formatLoad } from '@/domain/load';
 import { workLoadGrams } from '@/domain/loadType';
 import { formatSetTime } from '@/domain/measure';
+import { changeWords } from '@/domain/techniques/text';
+import type { PartsKind, Technique } from '@/domain/techniques/types';
 import type { Workout, WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 
 import { workDiff, type Diff } from './comparison';
 import { roundedKilograms, setsWork } from './work';
 
-/** One piece of the reason of a change; the first one says what changed most and is drawn stronger. */
-export type ReasonPart = { text: string; strong: boolean };
+/**
+ * One piece of the reason of a change; the first one says what changed most and is drawn stronger.
+ * `technique`: the piece says a technique that came in, went out or changed (mockup 236).
+ */
+export type ReasonPart = { text: string; strong: boolean; technique?: boolean };
 
 export type ExerciseChange = {
   exerciseId: string;
@@ -47,6 +52,8 @@ type Side = {
   reps: number;
   seconds: number;
   timedSets: number;
+  /** The parts technique of its done work sets (the first one met); extras and ways stay out. */
+  partsKind: PartsKind | null;
 };
 
 const isDoneWork = (set: WorkoutSet) => set.kind === 'work' && set.completedAt !== null;
@@ -59,14 +66,26 @@ function sideOf(rows: readonly WorkoutExercise[]): Side {
     done: sets.length > 0,
     repsSets: byReps.length,
     work: setsWork(byReps),
-    load: byReps.reduce(
-      (most, set) => Math.max(most, workLoadGrams(set.loadGrams ?? 0, set.loadType)),
-      0,
-    ),
+    // A set in parts weighs its heaviest part; its repetitions are already the sum of its parts.
+    load: byReps.reduce((most, set) => {
+      const parts = set.technique?.parts?.items.filter((part) => part.completedAt !== null) ?? [];
+      const grams = parts.length
+        ? Math.max(...parts.map((part) => part.loadGrams ?? 0))
+        : (set.loadGrams ?? 0);
+      return Math.max(most, workLoadGrams(grams, set.loadType));
+    }, 0),
     reps: byReps.reduce((sum, set) => sum + (set.reps ?? 0), 0),
     seconds: byTime.reduce((sum, set) => sum + (set.seconds ?? 0), 0),
     timedSets: byTime.length,
+    partsKind: sets.find((set) => set.technique?.parts)?.technique?.parts?.kind ?? null,
   };
+}
+
+/** "com rest-pause", "sem drop set", "drop set no lugar de rest-pause"; null when it stayed. */
+function techniqueWords(before: Side, after: Side): string | null {
+  const as = (kind: PartsKind | null): Technique | null =>
+    kind === null ? null : { parts: { kind, pauseSeconds: null, items: [] }, extras: [], ways: [] };
+  return changeWords(as(before.partsKind), as(after.partsKind));
 }
 
 /** The difference of the kilograms as they are shown, so a row never contradicts its numbers. */
@@ -76,6 +95,7 @@ function shownDiff(before: number, after: number): Diff {
 
 const strong = (text: string): ReasonPart => ({ text, strong: true });
 const weak = (text: string): ReasonPart => ({ text, strong: false });
+const technique = (text: string): ReasonPart => ({ text, strong: false, technique: true });
 
 function reasonOf(before: Side, after: Side, groupHasWork: boolean): ReasonPart[] {
   if (!before.done) return [strong('novo desta vez')];
@@ -86,18 +106,26 @@ function reasonOf(before: Side, after: Side, groupHasWork: boolean): ReasonPart[
   }
   const loadChanged = Math.round(before.load / 100) !== Math.round(after.load / 100);
   const loadText = `carga ${formatLoad(before.load)} → ${formatLoad(after.load)} kg`;
+  // A technique that came in, went out or changed takes the place of the weak part (mockup 236).
+  const words = techniqueWords(before, after);
   if (before.repsSets !== after.repsSets) {
     const sets = strong(
       `${before.repsSets} → ${after.repsSets} ${after.repsSets === 1 ? 'série' : 'séries'}`,
     );
+    if (words) return [sets, technique(words)];
     return loadChanged ? [sets, weak(loadText)] : [sets];
   }
   const repsChanged = before.reps !== after.reps;
   // The unit agrees with the number beside it: "3 → 1 série", "2 → 1 rep".
   const repsText = `${before.reps} → ${after.reps} ${after.reps === 1 ? 'rep' : 'reps'}`;
-  if (loadChanged) return [strong(loadText), weak(repsChanged ? repsText : 'reps iguais')];
-  if (repsChanged) return [strong(repsText), weak('carga igual')];
-  return [weak('carga e reps iguais')];
+  if (loadChanged) {
+    return [
+      strong(loadText),
+      words ? technique(words) : weak(repsChanged ? repsText : 'reps iguais'),
+    ];
+  }
+  if (repsChanged) return [strong(repsText), words ? technique(words) : weak('carga igual')];
+  return words ? [weak('carga e reps iguais'), technique(words)] : [weak('carga e reps iguais')];
 }
 
 function spokenOf(name: string, diff: Diff | null, reason: readonly ReasonPart[]): string {

@@ -108,4 +108,19 @@ describe('LoadTypeLine', () => {
     expect(screen.queryByTestId('load-type-sum')).toBeNull();
     expect(screen.getByText('quilos')).toBeOnTheScreen();
   });
+
+  it('draws the difference of a part in place of the line above the hairline (mockup 241)', async () => {
+    await render(
+      <LoadTypeLine
+        loadType="per_side"
+        loadGrams={20_000}
+        onPress={jest.fn()}
+        diff={{ field: 'load', direction: 'up', text: '2,5 kg', spoken: '2,5 kg a mais' }}
+      />,
+    );
+    expect(screen.getByTestId('load-diff')).toBeOnTheScreen();
+    expect(screen.getByText('2,5 kg')).toHaveStyle({ color: colors.up });
+    expect(screen.queryByText('quilos')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('load-type-sum')).not.toBeOnTheScreen();
+  });
 });

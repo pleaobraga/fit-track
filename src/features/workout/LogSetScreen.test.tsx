@@ -219,6 +219,9 @@ async function chooseKind(name: 'Aquecimento' | 'Trabalho') {
   await fireEvent.press(screen.getByRole('radio', { name }));
 }
 
+/** The X on the plate of the done set open to be corrected (mockup 242), "Remover Trab. 1". */
+const REMOVE_X = /^Remover (Aquec|Trab)\. \d+$/;
+
 describe('LogSetScreen', () => {
   it('opens on the first pending set, with its number, kind and the set count', async () => {
     await renderLogSet(fixture());
@@ -1043,18 +1046,20 @@ describe('LogSetScreen', () => {
     expect(screen.queryByLabelText('Mais opções')).not.toBeOnTheScreen();
   });
 
-  it('offers "Remover série" under the reps of a done set, and the set leaves the workout', async () => {
+  it('shows the X on the plate of a done set, and the set leaves the workout (mockup 242)', async () => {
     const setup = fixture();
     await renderLogSet(setup);
-    // A set that is not done has no such button.
-    expect(screen.queryByRole('button', { name: 'Remover série' })).not.toBeOnTheScreen();
+    // A set that is not done has no X, and no "Remover série" button is left under the card.
+    expect(screen.queryByRole('button', { name: REMOVE_X })).not.toBeOnTheScreen();
     await conclude();
     const [warmup, work1] = setsOf(setup.db, setup.workoutId);
     await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
     expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
 
-    const remove = screen.getByRole('button', { name: 'Remover série' });
-    expect(remove).toBeEnabled();
+    expect(screen.queryByText('Remover série')).not.toBeOnTheScreen();
+    const remove = within(screen.getByTestId(`plate-bar-item-${warmup?.id}`)).getByRole('button', {
+      name: 'Remover Aquec. 1',
+    });
     await fireEvent.press(remove);
 
     const sets = setsOf(setup.db, setup.workoutId);
@@ -1062,20 +1067,20 @@ describe('LogSetScreen', () => {
     expect(sets.map((set) => set.id)).not.toContain(warmup?.id);
     expect(screen.getByText('3 séries: 3 trab.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Salvar correção' })).not.toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Remover série' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: REMOVE_X })).not.toBeOnTheScreen();
     // Back to the set of the turn, the first of the ones that are left.
     expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Trabalho' })).toBeChecked();
     expect(screen.getByTestId(`plate-bar-item-${work1?.id}`)).toBeOnTheScreen();
   });
 
-  it('does not offer "Remover série" while the number pad is open, and offers it again after', async () => {
+  it('does not show the X while the number pad is open, and shows it again after', async () => {
     const setup = fixture();
     await renderLogSet(setup);
     await conclude();
     const [warmup] = setsOf(setup.db, setup.workoutId);
     await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
-    const remove = () => screen.queryByRole('button', { name: 'Remover série' });
+    const remove = () => screen.queryByRole('button', { name: REMOVE_X });
     expect(remove()).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByLabelText(/^Repetições, .*, toque para digitar$/));
@@ -1087,17 +1092,14 @@ describe('LogSetScreen', () => {
     expect(setsOf(setup.db, setup.workoutId)).toHaveLength(4);
   });
 
-  it('greys out "Remover série" on the only set of an exercise', async () => {
+  it('shows no X on the only set of an exercise', async () => {
     const setup = fixture();
     await renderLogSet(setup, 1);
     await conclude();
     const [only] = setsOf(setup.db, setup.workoutId, 1);
     await fireEvent.press(screen.getByTestId(`plate-bar-item-${only?.id}`));
 
-    const remove = screen.getByRole('button', { name: 'Remover série' });
-    expect(remove).toBeDisabled();
-    await fireEvent.press(remove);
-
+    expect(screen.queryByRole('button', { name: REMOVE_X })).not.toBeOnTheScreen();
     expect(setsOf(setup.db, setup.workoutId, 1).map((set) => set.id)).toEqual([only?.id]);
     expect(screen.getByRole('button', { name: 'Salvar correção' })).toBeOnTheScreen();
   });
@@ -1119,7 +1121,7 @@ describe('LogSetScreen', () => {
     await renderLogSet(setup);
 
     await fireEvent.press(screen.getByTestId(`plate-bar-item-${work1?.id}`));
-    await fireEvent.press(screen.getByRole('button', { name: 'Remover série' }));
+    await fireEvent.press(screen.getByRole('button', { name: REMOVE_X }));
 
     const after = getWorkout(setup.db, setup.workoutId);
     expect(after?.exercises[0]?.sets.map((set) => set.id)).not.toContain(work1?.id);
@@ -2109,7 +2111,7 @@ describe('LogSetScreen', () => {
       await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
       expect(endButton()).not.toBeOnTheScreen();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Remover série' }));
+      await fireEvent.press(screen.getByRole('button', { name: REMOVE_X }));
 
       expect(setsOf(setup.db, setup.workoutId)).toHaveLength(3);
       expect(endButton()).toBeOnTheScreen();
@@ -2596,13 +2598,13 @@ describe('LogSetScreen', () => {
       expect(screen.getByTestId('exercise-subline')).toHaveStyle({ marginTop: 10 });
       expect(screen.getByTestId('log-set-bar')).toHaveStyle({ marginTop: 18 });
 
-      // A done set, with "Remover série": the same 10 dp more, from its tighter spacing.
+      // A done set keeps the same spacing: its X sits on its plate, not under the card (mockup 242).
       await conclude();
       const [warmup] = setsOf(setup.db, setup.workoutId);
       await fireEvent.press(screen.getByTestId(`plate-bar-item-${warmup?.id}`));
-      expect(screen.getByRole('button', { name: 'Remover série' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: REMOVE_X })).toBeOnTheScreen();
       expect(screen.getByTestId('exercise-subline')).toHaveStyle({ marginTop: 10 });
-      expect(screen.getByTestId('log-set-bar')).toHaveStyle({ marginTop: 14 });
+      expect(screen.getByTestId('log-set-bar')).toHaveStyle({ marginTop: 18 });
     });
 
     it('keeps "Resumo do treino" and the pause at the top, with no row of arrows above the name', async () => {

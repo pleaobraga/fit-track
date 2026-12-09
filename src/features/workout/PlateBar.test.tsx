@@ -511,6 +511,32 @@ describe('removing', () => {
     });
     expect(onRemoveItem).toHaveBeenCalledWith('k2');
   });
+
+  it('draws a standing X on the plate of removeKey only, above its card (mockup 242)', async () => {
+    const onPressRemove = jest.fn();
+    const items = [removable(workDone), removable(workNow), addPlate];
+    await render(
+      <PlateBar
+        items={items}
+        size="large"
+        cards
+        onPressItem={noop}
+        removeKey="k1"
+        onPressRemove={onPressRemove}
+      />,
+    );
+    expect(screen.getByTestId('plate-bar-item-k1-remove')).toHaveStyle({
+      position: 'absolute',
+      top: -10,
+      width: 26,
+      backgroundColor: colors.danger,
+    });
+    expect(screen.queryByTestId('plate-bar-item-k2-remove')).not.toBeOnTheScreen();
+    // The row reaches up by as much as it pads its top, so the cards stay where they were.
+    expect(screen.getByTestId('plate-bar-scroll')).toHaveStyle({ marginTop: -13 });
+    await fireEvent.press(screen.getByTestId('plate-bar-item-k1-remove'));
+    expect(onPressRemove).toHaveBeenCalledWith('k1');
+  });
 });
 
 describe('the load row is always the total load', () => {
@@ -651,5 +677,25 @@ describe('mini-cards (D1, mockup 141 · Option 1)', () => {
   it('draws no card without the option', async () => {
     await render(<PlateBar items={items} size="large" />);
     expect(screen.queryByTestId('plate-bar-item-k1-card')).toBeNull();
+  });
+});
+
+describe('PlateBar with a set in parts under way', () => {
+  it('shows the load of the part on the card and the repetitions so far, under the "hoje" of the turn', async () => {
+    const item: PlateBarItem = {
+      key: 'a',
+      kind: 'work',
+      state: 'pending',
+      current: true,
+      measure: 'reps',
+      label: 'Trab. 1',
+      today: 'now',
+      nowValues: { loadGrams: 60_000, reps: 15, seconds: null },
+      last: 'none',
+    };
+    await render(<PlateBar items={[item]} size="large" lastLabel="26/11" />);
+    expect(screen.getByText('hoje')).toHaveStyle({ color: colors.workSet });
+    expect(screen.getByText('60')).toBeOnTheScreen();
+    expect(screen.getByText('15')).toBeOnTheScreen();
   });
 });

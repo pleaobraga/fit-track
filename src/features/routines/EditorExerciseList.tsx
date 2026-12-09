@@ -5,6 +5,14 @@ import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSw
 import ReorderableList, { type ReorderableListReorderEvent } from 'react-native-reorderable-list';
 
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
+import {
+  DraggableGroupFrame,
+  listRowsOf,
+  rowMove,
+  useGroupSheets,
+  type ExerciseListRow,
+  type GroupActions,
+} from '@/features/groups/groupRows';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -12,19 +20,22 @@ import { Icon } from '@/ui/Icon';
 
 import { ExerciseRow } from './ExerciseRow';
 
+export type { ExerciseListRow, GroupActions };
+
 type Props = {
   /** Optional header above the exercises (the variation bar and name when variations are on). */
   header?: ReactElement;
   /** The label above the exercises: "EXERCÍCIOS DA VARIAÇÃO A1", or "EXERCÍCIOS" with no variations. */
   title: string;
   /** The list, so the screen can scroll it back to the top. */
-  listRef: RefObject<FlatList<RoutineExerciseDraft> | null>;
+  listRef: RefObject<FlatList<ExerciseListRow> | null>;
   exercises: RoutineExerciseDraft[];
   onOpen: (index: number) => void;
   onMove: (from: number, to: number) => void;
   /** Takes the exercise at this position out of the variation. */
   onRemove: (index: number) => void;
   onAdd: () => void;
+  groups: GroupActions;
 };
 
 /**
@@ -45,6 +56,7 @@ export function EditorExerciseList({
   onMove,
   onRemove,
   onAdd,
+  groups,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -64,6 +76,34 @@ export function EditorExerciseList({
     closeOpenRow();
     onAdd();
   };
+  const rows = listRowsOf(exercises, (exercise) => exercise.exerciseId);
+  const sheets = useGroupSheets(exercises, (exercise) => exercise.exerciseName, groups);
+  const moveRow = (from: number, to: number) => {
+    const move = rowMove(rows, from, to);
+    if (move === null) return;
+    if ('group' in move) groups.moveGroup(move.group, move.toIndex);
+    else onMove(move.from, move.to);
+  };
+  const renderExercise = (item: RoutineExerciseDraft, index: number, inner: boolean) => (
+    <ExerciseRow
+      key={item.exerciseId}
+      exercise={item}
+      inner={inner}
+      onPress={() => {
+        closeOpenRow();
+        onOpen(index);
+      }}
+      onDragStart={closeOpenRow}
+      onRemove={() => onRemove(index)}
+      onWillOpen={(row) => {
+        if (openRow.current !== null && openRow.current !== row) openRow.current.close();
+        openRow.current = row;
+      }}
+      onClosed={(row) => {
+        if (openRow.current === row) openRow.current = null;
+      }}
+    />
+  );
   return (
     <>
       <ReorderableList
@@ -73,28 +113,29 @@ export function EditorExerciseList({
         style={styles.list}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        data={exercises}
-        keyExtractor={(exercise) => exercise.exerciseId}
+        data={rows}
+        keyExtractor={(row) => row.id}
         onScrollBeginDrag={closeOpenRow}
-        onReorder={({ from, to }: ReorderableListReorderEvent) => onMove(from, to)}
-        renderItem={({ item, index }) => (
-          <ExerciseRow
-            exercise={item}
-            onPress={() => {
-              closeOpenRow();
-              onOpen(index);
-            }}
-            onDragStart={closeOpenRow}
-            onRemove={() => onRemove(index)}
-            onWillOpen={(row) => {
-              if (openRow.current !== null && openRow.current !== row) openRow.current.close();
-              openRow.current = row;
-            }}
-            onClosed={(row) => {
-              if (openRow.current === row) openRow.current = null;
-            }}
-          />
-        )}
+        onReorder={({ from, to }: ReorderableListReorderEvent) => moveRow(from, to)}
+        renderItem={({ item: row }) =>
+          row.key === null ? (
+            renderExercise(exercises[row.start]!, row.start, false)
+          ) : (
+            <DraggableGroupFrame
+              kind={exercises[row.start]?.group?.kind ?? 'bi_set'}
+              count={row.count}
+              onPress={() => {
+                closeOpenRow();
+                sheets.openGroup(row.key!);
+              }}
+              onDragStart={closeOpenRow}
+            >
+              {exercises
+                .slice(row.start, row.start + row.count)
+                .map((item, offset) => renderExercise(item, row.start + offset, true))}
+            </DraggableGroupFrame>
+          )
+        }
         ListHeaderComponent={
           <>
             {header}
@@ -102,6 +143,21 @@ export function EditorExerciseList({
               <AppText variant="label" color={colors.textMuted} style={styles.listLabel}>
                 {title}
               </AppText>
+              {sheets.canJoin ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    closeOpenRow();
+                    sheets.openJoin();
+                  }}
+                  style={({ pressed }) => [styles.listAdd, pressed && styles.listAddPressed]}
+                >
+                  <Icon name="link" size={15} color={colors.accent} />
+                  <AppText variant="label" color={colors.accent}>
+                    Juntar
+                  </AppText>
+                </Pressable>
+              ) : null}
               <Pressable
                 accessibilityRole="button"
                 onPress={add}
@@ -116,6 +172,7 @@ export function EditorExerciseList({
           </>
         }
       />
+      {sheets.sheets}
       <View testID="exercise-add-footer" style={styles.footer}>
         <Pressable
           accessibilityRole="button"

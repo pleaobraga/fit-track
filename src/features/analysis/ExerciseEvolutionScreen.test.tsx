@@ -877,7 +877,7 @@ describe('ExerciseEvolutionScreen', () => {
   });
   describe('export', () => {
     const BOM_AND_HEADER =
-      '﻿data;ficha;variacao;local;posicao_no_treino;exercicio;serie;tipo;carga_kg;tipo_carga;repeticoes;tempo_s\r\n';
+      '﻿data;ficha;variacao;local;posicao_no_treino;exercicio;serie;tipo;carga_kg;tipo_carga;repeticoes;tempo_s;tecnica;parte;extra\r\n';
 
     /** The bench workouts plus one on 10/05, which is out of the 3 months and the 6 months. */
     function benchWithOldWorkout() {
@@ -937,7 +937,7 @@ describe('ExerciseEvolutionScreen', () => {
       // Newest first: 26/11 (a warm-up and two work sets), then 18/11 and 11/11, two sets each.
       const lines = String(content).split('\r\n');
       expect(lines[1]).toBe(
-        '26/11/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;aquecimento;40;total;12;',
+        '26/11/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;aquecimento;40;total;12;;;;',
       );
       expect(lines.filter((line) => line.includes('10/05/2026'))).toEqual([]);
       expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1);
@@ -969,10 +969,10 @@ describe('ExerciseEvolutionScreen', () => {
 
       const lines = String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n');
       expect(lines[1]).toBe(
-        '18/11/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;trabalho;22,5;cada_lado;10;',
+        '18/11/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;trabalho;22,5;cada_lado;10;;;;',
       );
       expect(lines[2]).toBe(
-        '11/11/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;trabalho;40;total;12;',
+        '11/11/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;trabalho;40;total;12;;;;',
       );
     });
 
@@ -989,7 +989,7 @@ describe('ExerciseEvolutionScreen', () => {
       const lines = String(content).split('\r\n');
       expect(lines).toHaveLength(1 + 3 + 2 + 2 + 1 + 1);
       expect(lines.at(-2)).toBe(
-        '10/05/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;trabalho;60;total;12;',
+        '10/05/2026;Ficha A;Foco peito;sem local;1;Supino reto;1;trabalho;60;total;12;;;;',
       );
     });
 
@@ -1058,7 +1058,7 @@ describe('ExerciseEvolutionScreen', () => {
 
       const content = String(mockShareCsv.mock.calls[0]?.[1]);
       expect(content.split('\r\n')[1]).toBe(
-        '26/11/2026;"Ficha ""A""; nova";Foco;sem local;1;Supino reto;1;trabalho;70;total;10;',
+        '26/11/2026;"Ficha ""A""; nova";Foco;sem local;1;Supino reto;1;trabalho;70;total;10;;;;',
       );
     });
 
@@ -1325,8 +1325,8 @@ describe('ExerciseEvolutionScreen by place', () => {
     const period = String(mockShareCsv.mock.calls[0]?.[1]).split('\r\n');
     expect(period[0]).toContain('variacao;local;posicao_no_treino');
     expect(period.slice(1, -1)).toEqual([
-      '26/11/2026;Ficha A;Foco peito;Smart Fit Centro;1;Supino reto;1;trabalho;75;total;10;',
-      '18/11/2026;Ficha A;Foco peito;Smart Fit Centro;1;Supino reto;1;trabalho;70;total;10;',
+      '26/11/2026;Ficha A;Foco peito;Smart Fit Centro;1;Supino reto;1;trabalho;75;total;10;;;;',
+      '18/11/2026;Ficha A;Foco peito;Smart Fit Centro;1;Supino reto;1;trabalho;70;total;10;;;;',
     ]);
 
     // The whole history is the history of the place too: the one of May, not the one at Bluefit.

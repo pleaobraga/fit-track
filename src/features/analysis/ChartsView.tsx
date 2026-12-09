@@ -263,6 +263,7 @@ function plateItems(sets: readonly SessionSet[]): PlateBarItem[] {
     state: 'done',
     current: false,
     measure: set.measure,
+    technique: set.technique ?? null,
     today: {
       loadType: set.loadType,
       loadGrams: set.loadGrams,

@@ -22,18 +22,29 @@ type Props = {
   diff?: ValueDiff | null;
   /** The lower band inside the block (the load sum and load-type footer on the load block). */
   under?: ReactNode;
+  /** The part on the card, said after the kicker: "CARGA · 3ª PARTE" (mockup 224). */
+  part?: string | null;
+  /**
+   * The colour of a part's number still to type (mockup 240 · Tela 2): with no value, the block is
+   * outlined in it and its subline says "toque para digitar".
+   */
+  awaitColor?: string;
+  /** 0 repetitions on a part before the last: the subline says "encerra a série" in it (mockup 243). */
+  endsColor?: string;
 };
 
 const KICKER: Record<PadMode, string> = {
   load: 'CARGA',
   reps: 'REPS',
   seconds: 'TEMPO',
+  hold: 'TEMPO',
 };
 
 const SUBLINE: Record<PadMode, string> = {
   load: 'quilos',
   reps: 'repetições',
   seconds: 'minutos',
+  hold: 'segundos',
 };
 
 /**
@@ -61,7 +72,17 @@ const MIN_NUMBER_SCALE = 0.6;
  * time on the right), in the middle the big number, and at the bottom a separated hairline footer
  * for the secondary selector (load type or measure).
  */
-export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, under }: Props) {
+export function SetValue({
+  mode,
+  value,
+  onPressValue,
+  onPressUnit,
+  diff = null,
+  under,
+  part = null,
+  awaitColor,
+  endsColor,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { title, unit } = WORDS[mode];
@@ -69,7 +90,11 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
   // A load is always "kg": only reps and time offer a measure selector in the footer.
   const selector = mode !== 'load' && onPressUnit !== undefined;
   // When a difference occupies the top-right slot, keep "kg" or "min" beside the number so the unit stays visible.
-  const showInlineUnit = diff !== null && (mode === 'load' || mode === 'seconds');
+  // A part on the card says its name at the top, so its difference goes under the number, in place
+  // of the unit word (mockup 241 · Tela 2).
+  const below = part !== null && diff !== null;
+  const showInlineUnit = diff !== null && !below && (mode === 'load' || mode === 'seconds');
+  const awaiting = awaitColor !== undefined && value === null;
 
   // The difference is spoken with the value: the screen reader reads the whole block body as one button.
   const spoken = [
@@ -80,7 +105,10 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
   ].join(', ');
 
   return (
-    <View testID={`${mode}-column`} style={styles.column}>
+    <View
+      testID={`${mode}-column`}
+      style={[styles.column, awaiting && [styles.awaiting, { borderColor: awaitColor }]]}
+    >
       <Pressable
         testID={`${mode}-value`}
         accessibilityRole="button"
@@ -101,10 +129,10 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
               numberOfLines={1}
               style={styles.kicker}
             >
-              {KICKER[mode]}
+              {part ? `${KICKER[mode]} · ${part.toUpperCase()}` : KICKER[mode]}
             </AppText>
           </View>
-          {diff ? (
+          {diff && !below ? (
             <View
               testID={`${mode}-diff-room`}
               // Spoken in the label of the block body: read apart, it would be said twice, and without "a mais".
@@ -112,18 +140,7 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
               accessibilityElementsHidden
               style={styles.diffRoom}
             >
-              <View testID={`${mode}-diff`} style={styles.diff}>
-                <DiffTriangle direction={diff.direction} />
-                <AppText
-                  variant="label"
-                  color={diff.direction === 'up' ? colors.up : colors.danger}
-                  style={styles.diffText}
-                  maxFontSizeMultiplier={META_MAX_FONT_SCALE}
-                  numberOfLines={1}
-                >
-                  {diff.text}
-                </AppText>
-              </View>
+              <DiffMark diff={diff} testID={`${mode}-diff`} />
             </View>
           ) : (
             <View testID={`${mode}-diff-room`} style={styles.diffRoom}>
@@ -167,7 +184,22 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
           ) : null}
         </View>
 
-        {under === undefined ? (
+        {under === undefined && endsColor !== undefined ? (
+          <View style={styles.sublineRoom}>
+            <AppText
+              variant="caption"
+              color={endsColor}
+              numberOfLines={1}
+              style={styles.sublineText}
+            >
+              encerra a série
+            </AppText>
+          </View>
+        ) : under === undefined && below ? (
+          <View style={styles.sublineRoom}>
+            <DiffMark diff={diff} testID={`${mode}-diff`} />
+          </View>
+        ) : under === undefined ? (
           <View style={styles.sublineRoom}>
             <AppText
               variant="caption"
@@ -175,7 +207,7 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
               numberOfLines={1}
               style={styles.sublineText}
             >
-              {SUBLINE[mode]}
+              {awaiting ? 'toque para digitar' : SUBLINE[mode]}
             </AppText>
           </View>
         ) : null}
@@ -210,6 +242,26 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
   );
 }
 
+/** A difference to last time: the app's triangle and the amount, green up and red down. */
+export function DiffMark({ diff, testID }: { diff: ValueDiff; testID?: string }) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View testID={testID} style={styles.diff}>
+      <DiffTriangle direction={diff.direction} />
+      <AppText
+        variant="label"
+        color={diff.direction === 'up' ? colors.up : colors.danger}
+        style={styles.diffText}
+        maxFontSizeMultiplier={META_MAX_FONT_SCALE}
+        numberOfLines={1}
+      >
+        {diff.text}
+      </AppText>
+    </View>
+  );
+}
+
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     // Half of the card as a recessed tactile well; `minWidth: 0` lets a wide number shrink instead of pushing.
@@ -224,6 +276,7 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: radius.lg,
       overflow: 'hidden',
     },
+    awaiting: { borderWidth: 1.5 },
     body: {
       flex: 1,
       alignItems: 'center',

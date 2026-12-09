@@ -31,6 +31,12 @@ type Props = {
   onFocus?: () => void;
   onBlur?: () => void;
   invalid?: boolean;
+  /** False: the value is shown and cannot be typed (a set in parts, closed: "10+4+3"). */
+  editable?: boolean;
+  /** 40 dp high, for the rows of the parts of a set (mockup 228). */
+  compact?: boolean;
+  /** Muted text: a value that follows another (the load of a part in a same-load technique). */
+  dim?: boolean;
 };
 
 /** 48 dp, the smallest touch: a text field has no slop, so it grows (validation point F). */
@@ -52,6 +58,9 @@ export function SetNumberField({
   onFocus,
   onBlur,
   invalid = false,
+  editable = true,
+  compact = false,
+  dim = false,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -61,6 +70,7 @@ export function SetNumberField({
       <TextInput
         accessibilityLabel={label}
         value={value}
+        editable={editable}
         onChangeText={onChangeText}
         keyboardType={keyboardType}
         maxLength={maxLength}
@@ -78,7 +88,8 @@ export function SetNumberField({
         }}
         style={[
           styles.input,
-          { color },
+          { color: dim ? colors.textFaint : color },
+          compact && styles.compact,
           suffix ? (wide ? styles.withWideSuffix : styles.withSuffix) : null,
           focused && styles.focused,
           invalid && styles.invalid,
@@ -120,6 +131,7 @@ const createStyles = (colors: ColorPalette) =>
     // (mockup 139) that leaves 47 dp for the number (79 - 2 border - 4 - 26 padding). The unit sits
     // closer to the edge and the left padding shrinks to keep the number centred in what is left.
     withWideSuffix: { paddingLeft: spacing.xs, paddingRight: 26 },
+    compact: { height: 40, fontSize: 15 },
     focused: { borderColor: colors.accent },
     invalid: { borderColor: colors.danger },
     suffix: {

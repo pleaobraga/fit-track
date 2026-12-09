@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useReorderableDrag } from 'react-native-reorderable-list';
 
-import { describeSets } from '@/domain/routines/validate';
+import type { Technique } from '@/domain/techniques/types';
 import type { SetKind } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
@@ -10,12 +10,13 @@ import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 
 import { MiniPlates } from './MiniPlates';
+import { SetsLine, techniqueMarks } from './SetsLine';
 
 type Props = {
   exercise: {
     exerciseName: string;
     groupName: string;
-    sets: { kind: SetKind; done?: boolean }[];
+    sets: { kind: SetKind; done?: boolean; technique?: Technique | null }[];
   };
   /** The workout is launched for a past day: the button does not say "de hoje". */
   launching?: boolean;
@@ -27,6 +28,8 @@ type Props = {
   onSwap?: () => void;
   /** Without it there is no remove button. */
   onRemove?: () => void;
+  /** A member inside a group's frame: no gap below and smaller corners (mockup 232). */
+  inner?: boolean;
 };
 
 /**
@@ -40,12 +43,16 @@ export function ReviewExerciseRow({
   skipped = false,
   onSwap,
   onRemove,
+  inner = false,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const drag = useReorderableDrag();
   return (
-    <View testID={`review-row-${exercise.exerciseName}`} style={styles.row}>
+    <View
+      testID={`review-row-${exercise.exerciseName}`}
+      style={[styles.row, inner && styles.rowInner]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Arrastar ${exercise.exerciseName}`}
@@ -71,6 +78,7 @@ export function ReviewExerciseRow({
         <View style={styles.sets}>
           <MiniPlates
             kinds={exercise.sets.map((set) => set.kind)}
+            marked={techniqueMarks(exercise.sets)}
             done={exercise.sets.map((set) => set.done === true)}
           />
           {skipped ? (
@@ -78,9 +86,7 @@ export function ReviewExerciseRow({
               pulado
             </AppText>
           ) : null}
-          <AppText variant="caption" color={colors.textMuted}>
-            {describeSets(exercise.sets)}
-          </AppText>
+          <SetsLine sets={exercise.sets} />
         </View>
       </View>
       <View style={styles.actions}>
@@ -127,6 +133,7 @@ const createStyles = (colors: ColorPalette) =>
       borderColor: colors.line1,
       backgroundColor: colors.surface1,
     },
+    rowInner: { marginBottom: 0, borderRadius: 13 },
     handle: { width: 38, height: 48, alignItems: 'center', justifyContent: 'center' },
     text: { flex: 1, gap: spacing.xs, paddingRight: spacing.xs },
     title: {

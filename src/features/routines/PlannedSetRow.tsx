@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatLoad, parseLoad } from '@/domain/load';
@@ -15,6 +15,7 @@ import { LOAD_TYPE_TITLES } from '@/ui/loadTypeOptions';
 import { slopTo48 } from '@/ui/touch';
 
 import type { SetPatch } from './routineDraftOps';
+import { PartsRepsField } from './PartsRepsField';
 import { SetNumberField } from './SetNumberField';
 
 type Props = {
@@ -29,6 +30,14 @@ type Props = {
   loadType: LoadType;
   onChange: (patch: SetPatch) => void;
   onRemove: () => void;
+  /** A work set by repetitions: the marker gets a ⌄ and opens the technique sheet (mockup 229). */
+  onPressMarker?: () => void;
+  /** A set in parts, closed: the repetitions field shows this ("10+4+3") and is not typed in. */
+  repsText?: string;
+  /** With `repsText`: the planned total and the number of parts, shown when the sum does not fit. */
+  repsTotal?: { total: number | null; parts: number };
+  /** Under the row, inside its line: the technique of the set (mockup 228 · opção 3). */
+  children?: ReactNode;
 };
 
 const MAX_LOAD_LENGTH = 5;
@@ -51,6 +60,10 @@ export function PlannedSetRow({
   loadType,
   onChange,
   onRemove,
+  onPressMarker,
+  repsText,
+  repsTotal,
+  children,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -93,64 +106,82 @@ export function PlannedSetRow({
   const markerBorder = set.kind === 'warmup' ? colors.warmupSet : colors.workSet;
   const markerTextColor = set.kind === 'warmup' ? colors.warmupSet : colors.workSet;
   return (
-    <View style={styles.row}>
-      <View
-        testID="planned-set-marker"
-        style={[styles.marker, { backgroundColor: markerBackground, borderColor: markerBorder }]}
-      >
-        <AppText
-          variant="label"
-          color={markerTextColor}
-          numberOfLines={1}
-          style={styles.markerText}
+    <View style={styles.line}>
+      <View style={styles.row}>
+        <Pressable
+          testID="planned-set-marker"
+          accessibilityRole={onPressMarker ? 'button' : undefined}
+          accessibilityLabel={onPressMarker ? `Técnica do ${label}` : undefined}
+          disabled={!onPressMarker}
+          hitSlop={onPressMarker ? slopTo48(36) : undefined}
+          onPress={onPressMarker}
+          style={[styles.marker, { backgroundColor: markerBackground, borderColor: markerBorder }]}
         >
-          {shortLabel}
-        </AppText>
+          <AppText
+            variant="label"
+            color={markerTextColor}
+            numberOfLines={1}
+            style={styles.markerText}
+          >
+            {shortLabel}
+          </AppText>
+          {onPressMarker ? (
+            <Icon name="chevron-down" size={11} color={markerTextColor} testID="marker-chevron" />
+          ) : null}
+        </Pressable>
+        <SetNumberField
+          label={loadType === 'per_side' ? `Carga de cada lado do ${label}` : `Carga do ${label}`}
+          value={loadText}
+          onChangeText={changeLoad}
+          keyboardType="decimal-pad"
+          maxLength={MAX_LOAD_LENGTH}
+          color={colors.text}
+          suffix="kg"
+          invalid={loadInvalid}
+        />
+        {measure === 'time' ? (
+          <SetNumberField
+            label={`Tempo do ${label}`}
+            value={timeText}
+            onChangeText={changeTime}
+            onFocus={() => setTimeDigits(seconds === null ? '' : digitsFromSeconds(seconds))}
+            onBlur={() => setTimeDigits(null)}
+            keyboardType="number-pad"
+            maxLength={timeDigits === null ? MAX_CLOCK_LENGTH : MAX_TIME_DIGITS}
+            color={colors.reps}
+            suffix="min"
+            wide
+            cursorAtEnd
+          />
+        ) : repsText !== undefined ? (
+          <PartsRepsField
+            label={label}
+            sum={repsText}
+            total={repsTotal?.total ?? null}
+            parts={repsTotal?.parts ?? 0}
+          />
+        ) : (
+          <SetNumberField
+            label={`Repetições do ${label}`}
+            value={set.reps === null ? '' : String(set.reps)}
+            onChangeText={changeReps}
+            keyboardType="number-pad"
+            maxLength={MAX_REPS_LENGTH}
+            color={colors.reps}
+          />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Remover ${label}`}
+          // Drawn 44 dp; the touch reaches 48 dp in the row's padding (validation point F).
+          hitSlop={slopTo48(44)}
+          onPress={onRemove}
+          style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
+        >
+          <Icon name="close" size={17} color={colors.textFaint} />
+        </Pressable>
       </View>
-      <SetNumberField
-        label={loadType === 'per_side' ? `Carga de cada lado do ${label}` : `Carga do ${label}`}
-        value={loadText}
-        onChangeText={changeLoad}
-        keyboardType="decimal-pad"
-        maxLength={MAX_LOAD_LENGTH}
-        color={colors.text}
-        suffix="kg"
-        invalid={loadInvalid}
-      />
-      {measure === 'time' ? (
-        <SetNumberField
-          label={`Tempo do ${label}`}
-          value={timeText}
-          onChangeText={changeTime}
-          onFocus={() => setTimeDigits(seconds === null ? '' : digitsFromSeconds(seconds))}
-          onBlur={() => setTimeDigits(null)}
-          keyboardType="number-pad"
-          maxLength={timeDigits === null ? MAX_CLOCK_LENGTH : MAX_TIME_DIGITS}
-          color={colors.reps}
-          suffix="min"
-          wide
-          cursorAtEnd
-        />
-      ) : (
-        <SetNumberField
-          label={`Repetições do ${label}`}
-          value={set.reps === null ? '' : String(set.reps)}
-          onChangeText={changeReps}
-          keyboardType="number-pad"
-          maxLength={MAX_REPS_LENGTH}
-          color={colors.reps}
-        />
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Remover ${label}`}
-        // Drawn 44 dp; the touch reaches 48 dp in the row's padding (validation point F).
-        hitSlop={slopTo48(44)}
-        onPress={onRemove}
-        style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
-      >
-        <Icon name="close" size={17} color={colors.textFaint} />
-      </Pressable>
+      {children}
     </View>
   );
 }
@@ -209,13 +240,12 @@ const REMOVE_WIDTH = 44;
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    line: { borderBottomWidth: 1, borderBottomColor: colors.line1 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
       paddingVertical: 7,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.line1,
     },
     marker: {
       width: MARKER_WIDTH,
@@ -224,6 +254,8 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'center',
       borderRadius: radius.sm,
       borderWidth: 1,
+      flexDirection: 'row',
+      gap: 3,
     },
     markerText: { fontFamily: fontFamilies.semiBold },
     remove: {

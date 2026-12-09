@@ -1,6 +1,8 @@
 import { workLoadGrams, type LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
 import { SHORT_LABEL_PATTERN } from '@/domain/routines/recurrence';
+import { techniqueWork } from '@/domain/techniques/summary';
+import type { Technique } from '@/domain/techniques/types';
 import { hasCustomVariationName, type TitleSource } from '@/domain/workouts/titles';
 import type { SetKind } from '@/domain/workouts/types';
 
@@ -16,6 +18,8 @@ export type WorkCandidate = {
   completedAt: number | null;
   /** How `loadGrams` was written: a side counts twice in the work. */
   loadType: LoadType;
+  /** With parts, the work is the sum of the done parts' (their own load × repetitions). */
+  technique?: Technique | null;
 };
 
 /**
@@ -25,13 +29,22 @@ export function setWork(loadGrams: number, reps: number, loadType: LoadType): nu
   return workLoadGrams(loadGrams, loadType) * reps;
 }
 
+/** The work of one set as recorded, whatever its kind: its parts' when it has them. */
+export function candidateWork(
+  set: Omit<WorkCandidate, 'kind' | 'measure' | 'completedAt'>,
+): number {
+  const parts = set.technique?.parts;
+  if (parts) return techniqueWork(parts.items, set.loadType);
+  if (set.loadGrams === null || set.reps === null) return 0;
+  return setWork(set.loadGrams, set.reps, set.loadType);
+}
+
 /** Done work sets measured by reps; warm-up, pending and timed sets give 0. */
 export function setsWork(sets: readonly WorkCandidate[]): number {
   let total = 0;
   for (const set of sets) {
     if (set.kind !== 'work' || set.measure !== 'reps' || set.completedAt === null) continue;
-    if (set.loadGrams === null || set.reps === null) continue;
-    total += setWork(set.loadGrams, set.reps, set.loadType);
+    total += candidateWork(set);
   }
   return total;
 }

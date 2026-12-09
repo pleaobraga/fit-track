@@ -2,11 +2,14 @@ import type { ReactElement } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatLoad } from '@/domain/load';
+import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
 import { LOAD_TYPE_WORDS, workLoadGrams, type LoadType } from '@/domain/loadType';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, spacing, typography, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
+
+import { DiffMark } from './SetValue';
 
 /** The footer button is 34 dp high and reaches 44 dp of touch height by its vertical slop. */
 const FOOTER_HIT_SLOP = { top: 5, bottom: 5 } as const;
@@ -21,6 +24,8 @@ type Props = {
   onPress: () => void;
   /** Colour of the total sum for a per-side load (the set's kind colour; defaults to accent). */
   accentColor?: string;
+  /** The difference of a part on the card, drawn in place of the line above the hairline (mockup 241 · Tela 2). */
+  diff?: ValueDiff | null;
 };
 
 /**
@@ -29,7 +34,13 @@ type Props = {
  * blocks share the same rhythm; below the hairline, the full-width "cada lado ⌄" / "peso total ⌄"
  * button that opens the choice of load type.
  */
-export function LoadTypeLine({ loadType, loadGrams, onPress, accentColor }: Props): ReactElement {
+export function LoadTypeLine({
+  loadType,
+  loadGrams,
+  onPress,
+  accentColor,
+  diff = null,
+}: Props): ReactElement {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const resolvedAccentColor = accentColor ?? colors.accent;
@@ -42,7 +53,9 @@ export function LoadTypeLine({ loadType, loadGrams, onPress, accentColor }: Prop
   return (
     <View testID="load-type-line" style={styles.column}>
       <View style={styles.sublineRoom}>
-        {sum === null ? (
+        {diff !== null ? (
+          <DiffMark diff={diff} testID="load-diff" />
+        ) : sum === null ? (
           <AppText
             variant="caption"
             color={colors.textFaint}

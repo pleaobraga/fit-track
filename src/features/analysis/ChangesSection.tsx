@@ -63,7 +63,13 @@ function ExerciseRow({
           {item.reason.map((part, index) => (
             <Text
               key={part.text}
-              style={part.strong ? { color: colors.textSecondary, ...styles.strong } : undefined}
+              style={
+                part.strong
+                  ? { color: colors.textSecondary, ...styles.strong }
+                  : part.technique
+                    ? { color: colors.workSet }
+                    : undefined
+              }
             >
               {index > 0 ? ` · ${part.text}` : part.text}
             </Text>

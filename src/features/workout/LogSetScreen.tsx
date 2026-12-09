@@ -10,7 +10,11 @@ import {
 } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
-import { getSettings } from '@/db/repositories/settings';
+import { getSettings, pauseDefaults as pauseDefaultsOf } from '@/db/repositories/settings';
+import { separateGroupToday } from '@/db/repositories/workoutParts';
+import { EXTRAS } from '@/domain/techniques/catalog';
+import { ordinalPart, warmupQuestion } from '@/domain/techniques/text';
+import type { ExtraKind } from '@/domain/techniques/types';
 import {
   replaceWorkoutExercise,
   setCurrentPosition,
@@ -31,7 +35,9 @@ import { useMachineSettings } from '@/features/places/useMachineSettings';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ReadWhole } from '@/ui/fullText/ReadWhole';
 import { TapText } from '@/ui/fullText/TapToReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
 import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
@@ -67,7 +73,14 @@ import { kindColor, SetCard } from './SetCard';
 import { WORDS } from './valueFields';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
+import { PauseSecondsSheet } from '../techniques/PauseSecondsSheet';
+import { GroupTag } from '../groups/GroupTag';
+import { groupOnScreen } from '../groups/groupOnScreen';
+import { RoundSheet } from '../groups/RoundSheet';
+import { ShowIfFits } from '../groups/ShowIfFits';
+import { TechniqueSheet, type TechniqueTab } from '../techniques/TechniqueSheet';
 import { useKeepAwakeWhile } from './useKeepAwakeWhile';
+import { BAR_GAP, needsTight } from './tightCard';
 import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
 import { startWriteCooldown, writeCooldownActive } from './writeCooldown';
@@ -83,7 +96,16 @@ const MEASURE_OPTIONS: Option<Measure>[] = [
 ];
 
 /** The edit screen open for one field: what is typed, and whether the next key starts it over. */
-type Pad = { field: PadMode; text: string; fresh: boolean };
+type Pad = {
+  field: PadMode;
+  text: string;
+  fresh: boolean;
+  /** The edit screen notes the number of this extra of the strip instead of a field of the card. */
+  extra?: ExtraKind;
+};
+
+/** A tag of about 22 dp reaches 48 dp to touch. */
+const TAG_SLOP = { top: 13, bottom: 13 };
 
 /** A number as the pad holds it: "62,5" for a load, whole digits for repetitions, the digits that type the clock for a time (62 s is "102"). */
 function padText(field: PadMode, value: number): string {
@@ -138,8 +160,11 @@ export default function LogSetScreen() {
   const position = Number(firstParam(params.position));
   const logSet = useLogSet(workoutId, position);
   useKeepAwakeWhile(logSet.stopwatch.running);
+  // The screen stays on while a short pause counts down between two parts.
+  useKeepAwakeWhile(logSet.pause !== null, 'short-pause');
   const { exercise, workout } = logSet;
   const stepGrams = useMemo(() => getSettings(db).loadStepGrams, [db]);
+  const pauseDefaults = useMemo(() => pauseDefaultsOf(getSettings(db)), [db]);
   const [pad, setPad] = useState<Pad | null>(null);
   // The exercise menu, and the question that "Pular exercício" asks before skipping.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -147,6 +172,13 @@ export default function LogSetScreen() {
   const [endAsked, setEndAsked] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
   const [loadTypeOpen, setLoadTypeOpen] = useState(false);
+  const [pauseOpen, setPauseOpen] = useState(false);
+  // The technique sheet, open on one of its tabs; and the "+" of the strip ("Parte" or "Extra").
+  const [techniqueTab, setTechniqueTab] = useState<TechniqueTab | null>(null);
+  // "Trocar para aquecimento?" (mockup 252 · opção 1).
+  const [warmupAsked, setWarmupAsked] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [roundOpen, setRoundOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The machine settings of the exercise at the place of the workout (null: without place), read with the
   // screen so the dot and the menu line are ready before the sheet opens.
@@ -190,6 +222,25 @@ export default function LogSetScreen() {
   // double tap lands on whatever the other screen has under the finger (a key of the pad, the
   // "‹" that sits where "Resumo do treino" is), so for a moment after a swap touches are ignored.
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // The muscle tag beside the group tag, cut: a tap shows it whole (rule of 223, audit B8).
+  const muscleTag = useCutFullText({
+    kind: 'exercise',
+    name: exercise?.exerciseName ?? '',
+    group: exercise?.groupName ?? '',
+  });
+  // The set card tightens its gaps when the screen does not fit it (mockup 248 · opção 1): only a
+  // set with a technique line or parts strip, or the short pause; decided again for each set.
+  const [scrollHeight, setScrollHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const [tightState, setTightState] = useState<{ key: string; tight: boolean } | null>(null);
+  const tightKey = `${exercise?.id ?? ''}-${logSet.selectedSetId ?? logSet.ordinal}`;
+  const canTighten = logSet.technique !== null || logSet.pause !== null;
+  const wasTight = tightState?.key === tightKey && tightState.tight;
+  const shouldTight = canTighten && needsTight(contentHeight, scrollHeight, wasTight);
+  // Adjusted while rendering, so the gaps never draw one frame wrong.
+  if (tightState?.key !== tightKey || tightState.tight !== shouldTight)
+    setTightState({ key: tightKey, tight: shouldTight });
+  const tight = canTighten && tightState?.key === tightKey && tightState.tight;
   // The exercise whose "Atualizar as … da ficha" button was already brought into view.
   const revealed = useRef<string | null>(null);
   const switchedAt = useRef(-Infinity);
@@ -234,7 +285,13 @@ export default function LogSetScreen() {
   };
   // What a field holds on the card now.
   const valueOf = (field: PadMode) =>
-    field === 'load' ? logSet.loadGrams : field === 'reps' ? logSet.reps : logSet.seconds;
+    field === 'load'
+      ? logSet.loadGrams
+      : field === 'reps'
+        ? logSet.reps
+        : field === 'seconds'
+          ? logSet.seconds
+          : null;
   // Tapping a number of the card opens the edit screen for it; nothing reaches the card until OK.
   const openPad = (field: PadMode) => {
     if (justSwitched()) return;
@@ -250,11 +307,39 @@ export default function LogSetScreen() {
         : open,
     );
   };
-  const padValue = pad ? parsePadValue(pad.text, pad.field) : null;
+  // The repetitions of a part after the first may be 0, which ends the set there (mockup 243).
+  const padMinReps =
+    pad !== null &&
+    !pad.extra &&
+    pad.field === 'reps' &&
+    logSet.parts !== null &&
+    logSet.parts.index > 0
+      ? 0
+      : 1;
+  const padValue = pad ? parsePadValue(pad.text, pad.field, 1, padMinReps) : null;
+  const padHint =
+    padMinReps === 0 && padValue === 0 && logSet.mode === 'record' && !logSet.parts?.last
+      ? '0 encerra a série nesta parte'
+      : null;
   const confirmPad = () => {
     if (!pad || padValue === null || justSwitched()) return;
-    writeField(pad.field, padValue);
+    if (pad.extra) logSet.setExtraAmount(pad.extra, padValue);
+    else writeField(pad.field, padValue);
     switchScreens(null);
+  };
+  // An extra of the strip opens the edit screen in repetitions, or seconds for the isometric hold.
+  const openExtraPad = (kind: ExtraKind) => {
+    if (justSwitched()) return;
+    const extra = logSet.technique?.extras.find((item) => item.kind === kind);
+    // The isometric hold is typed in whole seconds (mockup 253 · opção 1).
+    const field: PadMode = kind === 'isometric' ? 'hold' : 'reps';
+    const value = extra?.amount ?? extra?.plannedAmount ?? null;
+    switchScreens({
+      field,
+      text: value === null ? '' : padText(field, value),
+      fresh: true,
+      extra: kind,
+    });
   };
   // The step buttons of the edit screen act on the number being typed, and the next digit then
   // starts over; nothing is written to the field until OK.
@@ -279,6 +364,11 @@ export default function LogSetScreen() {
   // not skipped exercise with a set to do, going round the list). With the exercise complete and
   // nowhere to go, the foot ends the workout, or goes back if it had ended already.
   const footTarget = nextPendingPosition(workout.exercises, position);
+  // The group of this exercise, around the set on the card (mockup 231); null outside a group.
+  const currentKey = logSet.items.find((item) => item.current)?.key ?? null;
+  const currentSetId =
+    currentKey !== null && exercise.sets.some((set) => set.id === currentKey) ? currentKey : null;
+  const group = groupOnScreen(workout.exercises, position, currentSetId);
   const action = footAction({
     padOpen: pad !== null,
     ended,
@@ -286,6 +376,15 @@ export default function LogSetScreen() {
     timedStep: logSet.timedStep,
     mode: logSet.mode,
     nextTarget: footTarget,
+    part: logSet.parts
+      ? {
+          ordinal: logSet.parts.index + 1,
+          last: logSet.parts.last,
+          missing: missingPartNumber(logSet),
+          endsHere: partsEndedHere(logSet),
+        }
+      : null,
+    pausing: logSet.pause !== null,
   });
   // "Próximo" on an exercise with no work set done asks before it leaves, the way the menu's
   // "Pular exercício" does. An ended workout has no skipping, so it never asks.
@@ -305,8 +404,21 @@ export default function LogSetScreen() {
   const pressFoot = () => {
     switch (action.type) {
       case 'conclude':
+      case 'concludePart':
+      case 'endSet': {
+        // Inside a group, a set done takes the screen to the next exercise of the round by itself.
+        const target = group?.nextPosition ?? null;
+        if (logSet.confirm() === 'completed' && target !== null) goTo(target);
+        break;
+      }
       case 'saveCorrection':
         logSet.confirm();
+        break;
+      case 'typePart':
+        openPad(action.field);
+        break;
+      case 'skipPause':
+        logSet.skipPause();
         break;
       case 'startStopwatch':
         logSet.startStopwatch();
@@ -349,6 +461,7 @@ export default function LogSetScreen() {
     previousName:
       previousTarget === null ? null : (workout.exercises[previousTarget]?.exerciseName ?? null),
     nextName: nextTarget === null ? null : (workout.exercises[nextTarget]?.exerciseName ?? null),
+    techniqueAllowed: logSet.techniqueAllowed,
   });
   const chooseMenuItem = (item: ExerciseMenuAction) => {
     // The switch changes at once and the sheet stays open to show it.
@@ -357,6 +470,10 @@ export default function LogSetScreen() {
       return;
     }
     setMenuOpen(false);
+    if (item === 'technique') {
+      setTechniqueTab('parts');
+      return;
+    }
     if (item === 'settings') {
       setSettingsOpen(true);
       return;
@@ -399,7 +516,12 @@ export default function LogSetScreen() {
     settingsOpen ||
     measureOpen ||
     loadTypeOpen ||
+    pauseOpen ||
+    techniqueTab !== null ||
+    addOpen ||
+    roundOpen ||
     skipAsked ||
+    warmupAsked ||
     endAsked ||
     saveSets.sheetOpen;
   const hasSettings = machine.shown.settings.length > 0;
@@ -408,13 +530,12 @@ export default function LogSetScreen() {
     skip();
   };
 
-  // Only tighten the vertical spacing above the card when returning to a done set where
-  // "✕ Remover série" sits below it; otherwise keep the original generous gap below the table.
-  const showingRemove =
-    !logSet.exerciseComplete &&
-    logSet.timedStep !== 'start' &&
-    logSet.timedStep !== 'running' &&
-    logSet.mode === 'correct';
+  // A done set open to be corrected shows the X on its plate (mockup 242 · Tela 2), unless it is the
+  // only set of the exercise; a held plate shows the X of the hold instead.
+  const removeKey =
+    !logSet.exerciseComplete && logSet.mode === 'correct' && logSet.canRemove && !armed
+      ? (logSet.selectedSetId ?? undefined)
+      : undefined;
 
   return (
     <Screen>
@@ -447,11 +568,18 @@ export default function LogSetScreen() {
             stepGrams={stepGrams}
             canConfirm={padValue !== null}
             context={{
-              title: `${WORDS[pad.field].title} · ${logSet.ordinal}ª série`,
+              title: pad.extra
+                ? `${EXTRAS[pad.extra].name} · ${logSet.ordinal}ª série`
+                : logSet.parts !== null
+                  ? // The part on the card, too (mockup 256 · Tela 2).
+                    `${WORDS[pad.field].title} · ${logSet.ordinal}ª série · ${ordinalPart(logSet.parts.index)}`
+                  : `${WORDS[pad.field].title} · ${logSet.ordinal}ª série`,
               subtitle: exercise.exerciseName,
             }}
             loadType={logSet.loadType}
-            diff={logSet.diffWith(pad.field, padValue)}
+            diff={pad.extra || pad.field === 'hold' ? null : logSet.diffWith(pad.field, padValue)}
+            minReps={padMinReps}
+            hint={padHint}
             onStep={stepPad}
             onKey={pressPadKey}
             onConfirm={confirmPad}
@@ -463,16 +591,15 @@ export default function LogSetScreen() {
           <ScrollView
             ref={scrollRef}
             testID="log-set-scroll"
+            onLayout={(event) => setScrollHeight(event.nativeEvent.layout.height)}
+            onContentSizeChange={(_, height) => setContentHeight(height)}
             style={styles.fill}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             <>
-              <View
-                testID="exercise-name-row"
-                style={[styles.nameRow, showingRemove && styles.nameRowCompact]}
-              >
+              <View testID="exercise-name-row" style={styles.nameRow}>
                 {/* Cut, a tap on the name shows it whole (mockup 223). */}
                 <TapText
                   testID="log-set-exercise-name"
@@ -507,11 +634,34 @@ export default function LogSetScreen() {
                   {hasSettings ? <View testID="exercise-menu-dot" style={styles.menuDot} /> : null}
                 </Pressable>
               </View>
-              <View testID="exercise-subline" style={styles.subline}>
-                <Tag label={exercise.groupName} />
-                <SetCountText sets={exercise.sets} variant="label" />
-              </View>
-              <View testID="log-set-bar" style={[styles.bar, showingRemove && styles.barCompact]}>
+              {group ? (
+                <View testID="exercise-subline" style={[styles.subline, styles.sublineGroup]}>
+                  {/* Cut, a tap shows the whole tag (rule of 223, audit B8); 48 dp to touch. */}
+                  <ReadWhole open={muscleTag.open} style={styles.muscleTag} hitSlop={TAG_SLOP}>
+                    <Tag
+                      label={exercise.groupName}
+                      testID="log-set-muscle-tag"
+                      onCutChange={muscleTag.onCutChange}
+                    />
+                  </ReadWhole>
+                  <GroupTag
+                    label={group.tag}
+                    onPress={() => {
+                      if (!justSwitched()) setRoundOpen(true);
+                    }}
+                  />
+                  {/* Shortened beside the group tag, and left out when it does not fit. */}
+                  <ShowIfFits>
+                    <SetCountText sets={exercise.sets} variant="label" short />
+                  </ShowIfFits>
+                </View>
+              ) : (
+                <View testID="exercise-subline" style={styles.subline}>
+                  <Tag label={exercise.groupName} />
+                  <SetCountText sets={exercise.sets} variant="label" />
+                </View>
+              )}
+              <View testID="log-set-bar" style={[styles.bar, tight && styles.barTight]}>
                 <PlateBar
                   items={logSet.items}
                   size="large"
@@ -526,14 +676,15 @@ export default function LogSetScreen() {
                     if (!justSwitched()) holdPlate(key, anchor);
                   }}
                   onRemoveItem={logSet.removeSet}
+                  removeKey={removeKey}
+                  onPressRemove={(key) => {
+                    if (!justSwitched()) logSet.removeSet(key);
+                  }}
                 />
               </View>
             </>
 
-            <View
-              testID="set-card-container"
-              style={[styles.card, showingRemove && styles.cardCompact]}
-            >
+            <View testID="set-card-container" style={styles.card}>
               {logSet.exerciseComplete ? (
                 <>
                   <ExerciseDoneCard sets={exercise.sets} onAddSet={logSet.addSet} />
@@ -556,12 +707,36 @@ export default function LogSetScreen() {
               ) : (
                 <SetCard
                   logSet={logSet}
+                  tight={tight}
                   onPressValue={openPad}
                   onPressMeasure={() => {
                     if (!justSwitched()) setMeasureOpen(true);
                   }}
                   onPressLoadType={() => {
                     if (!justSwitched()) setLoadTypeOpen(true);
+                  }}
+                  onPressPause={() => {
+                    if (!justSwitched()) setPauseOpen(true);
+                  }}
+                  onPressTechnique={() => {
+                    if (!justSwitched()) setTechniqueTab('parts');
+                  }}
+                  onPressWays={() => {
+                    if (!justSwitched()) setTechniqueTab('ways');
+                  }}
+                  onChangeKind={(kind) => {
+                    // A set with done parts asks before it becomes a warm-up (mockup 252).
+                    if (
+                      kind === 'warmup' &&
+                      logSet.mode === 'record' &&
+                      warmupQuestion(logSet.technique) !== null
+                    )
+                      setWarmupAsked(true);
+                    else logSet.setKind(kind);
+                  }}
+                  onPressExtra={openExtraPad}
+                  onPressAddPart={() => {
+                    if (!justSwitched()) setAddOpen(true);
                   }}
                 />
               )}
@@ -577,7 +752,10 @@ export default function LogSetScreen() {
           action={action}
           color={kindColor(logSet.kind, colors)}
           enabled={
-            action.type === 'conclude' || action.type === 'saveCorrection'
+            action.type === 'conclude' ||
+            action.type === 'concludePart' ||
+            action.type === 'endSet' ||
+            action.type === 'saveCorrection'
               ? logSet.canConfirm
               : true
           }
@@ -586,6 +764,7 @@ export default function LogSetScreen() {
               ? workout.exercises[action.position]?.exerciseName
               : undefined
           }
+          secondLine={group?.footLine}
           covered={overFoot}
           onPress={pressFoot}
         />
@@ -599,6 +778,63 @@ export default function LogSetScreen() {
           onCancel={() => setArmed(null)}
         />
       ) : null}
+
+      {group ? (
+        <RoundSheet
+          visible={roundOpen}
+          title={group.title}
+          rows={group.rows}
+          onPressRow={(index) => {
+            setRoundOpen(false);
+            const target = group.positions[index];
+            if (target !== undefined && target !== position) goTo(target);
+          }}
+          onSeparate={() => {
+            setRoundOpen(false);
+            if (attempt('separar o grupo', () => separateGroupToday(db, workoutId, group.key))) {
+              notifyWorkoutsChanged();
+            }
+          }}
+          onClose={() => setRoundOpen(false)}
+        />
+      ) : null}
+
+      <TechniqueSheet
+        visible={techniqueTab !== null}
+        technique={logSet.technique}
+        numbers={logSet.techniqueNumbers}
+        title={`Técnica da ${logSet.ordinal}ª série`}
+        subtitle={`${exercise.exerciseName} · trabalho`}
+        pauseDefaults={pauseDefaults}
+        initialTab={techniqueTab ?? 'parts'}
+        onChange={logSet.setTechnique}
+        onClose={() => setTechniqueTab(null)}
+      />
+
+      <OptionSheet
+        visible={addOpen}
+        title="Acrescentar"
+        options={[
+          { value: 'part', label: 'Parte', icon: 'plus' },
+          { value: 'extra', label: 'Extra', icon: 'plus' },
+        ]}
+        onSelect={(choice) => {
+          setAddOpen(false);
+          // A set with only extras has no parts to add to: "Parte" opens the sheet on its parts.
+          if (choice === 'part' && logSet.parts) logSet.addPart();
+          else setTechniqueTab(choice === 'part' ? 'parts' : 'extras');
+        }}
+        onClose={() => setAddOpen(false)}
+      />
+
+      <PauseSecondsSheet
+        visible={pauseOpen}
+        title="Pausa curta"
+        subtitle="Só nesta série, hoje."
+        rows={[{ key: 'set', label: 'Entre as partes', seconds: logSet.pauseSeconds }]}
+        onChange={(_key, seconds) => logSet.setPauseSeconds(seconds)}
+        onClose={() => setPauseOpen(false)}
+      />
 
       <OptionSheet
         visible={measureOpen}
@@ -649,6 +885,18 @@ export default function LogSetScreen() {
       {ended ? null : (
         <>
           <ConfirmDialog
+            visible={warmupAsked}
+            title="Trocar para aquecimento?"
+            message={warmupQuestion(logSet.technique) ?? undefined}
+            confirmLabel="Trocar"
+            cancelLabel="Cancelar"
+            onConfirm={() => {
+              setWarmupAsked(false);
+              logSet.setKind('warmup');
+            }}
+            onCancel={() => setWarmupAsked(false)}
+          />
+          <ConfirmDialog
             visible={skipAsked}
             title={`Pular ${exercise.exerciseName}?`}
             confirmLabel="Pular"
@@ -695,7 +943,6 @@ const createStyles = (colors: ColorPalette) =>
       marginTop: spacing.sm,
       minHeight: 44,
     },
-    nameRowCompact: { marginTop: spacing.xs },
     // The group tag, then the count of sets; they wrap onto a second line when they do not fit.
     // 10 dp from the name (mockup 185 · option 2).
     subline: {
@@ -706,6 +953,9 @@ const createStyles = (colors: ColorPalette) =>
       columnGap: 10,
       rowGap: 4,
     },
+    // Inside a group the row never wraps (mockup 231): the count goes instead.
+    sublineGroup: { flexWrap: 'nowrap', columnGap: 8 },
+    muscleTag: { flexShrink: 1, minWidth: 0 },
     menuButton: {
       width: 44,
       height: 44,
@@ -726,8 +976,41 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.accent,
     },
     // 10 dp more above the dumbbells than before, in both cases (mockup 185 · option 2).
-    bar: { marginTop: 18, marginBottom: spacing.lg },
-    barCompact: { marginTop: 14, marginBottom: 0 },
-    card: { marginTop: spacing.md },
-    cardCompact: { marginTop: spacing.sm },
+    // 28 dp between the bar and the card; 12 when the card does not fit (mockup 248 · opção 1).
+    bar: { marginTop: 18, marginBottom: BAR_GAP.loose - BAR_GAP.tight },
+    barTight: { marginBottom: 0 },
+    card: { marginTop: BAR_GAP.tight },
   });
+
+/**
+ * The number a part still to do has nothing to show for, the load first (mockup 240 · Tela 2): no
+ * part done today, last time or plan gives it. Null when both are there, or when correcting.
+ */
+/**
+ * 0 repetitions on a part before the last, while recording: the ordinals of the parts after it,
+ * which concluding leaves out (mockup 243); empty otherwise.
+ */
+function partsEndedHere(logSet: {
+  mode: 'record' | 'correct';
+  reps: number | null;
+  parts: { index: number; last: boolean; chips: readonly unknown[] } | null;
+}): number[] {
+  const parts = logSet.parts;
+  if (logSet.mode !== 'record' || parts === null || parts.index === 0 || parts.last) return [];
+  if (logSet.reps !== 0) return [];
+  return Array.from(
+    { length: parts.chips.length - parts.index - 1 },
+    (_, i) => parts.index + i + 2,
+  );
+}
+
+function missingPartNumber(logSet: {
+  mode: 'record' | 'correct';
+  loadGrams: number | null;
+  reps: number | null;
+}): 'load' | 'reps' | null {
+  if (logSet.mode !== 'record') return null;
+  if (logSet.loadGrams === null) return 'load';
+  if (logSet.reps === null) return 'reps';
+  return null;
+}

@@ -11,6 +11,7 @@ import { Icon } from '@/ui/Icon';
 import { NameWithTag } from '@/ui/NameWithTag';
 
 import { MiniPlates } from './MiniPlates';
+import { techniqueMarks } from './SetsLine';
 
 type Props = {
   items: NotDoneExercise[];
@@ -95,6 +96,7 @@ function NotDoneRow({
       <View testID={`not-done-sets-${item.exercise.exerciseName}`} style={styles.sets}>
         <MiniPlates
           kinds={item.exercise.sets.map((set) => set.kind)}
+          marked={techniqueMarks(item.exercise.sets)}
           done={item.exercise.sets.map(isDone)}
         />
         <AppText variant="caption" color={colors.textMuted}>

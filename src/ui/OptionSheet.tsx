@@ -23,6 +23,12 @@ export type Option<T extends string | number = number> = {
   accent?: boolean;
   /** Draws the label and the icon in the danger colour, and the icon's tile in a tinted danger surface. */
   danger?: boolean;
+  /**
+   * Draws only the icon in a colour on its tinted tile; the label stays as the others'. 'work': the
+   * work-set yellow ("Técnica da série", mockup 239 · Tela 7); 'secondary': the aqua ("Ajustes do
+   * aparelho", the user on 09/12/2026: "deixe o ajuste do aparelho com a cor verde").
+   */
+  iconTone?: 'work' | 'secondary';
 };
 
 type Props<T extends string | number> = {
@@ -128,6 +134,8 @@ export function OptionSheet<T extends string | number>({
                         styles.tile,
                         option.accent && styles.tileAccent,
                         option.danger && styles.tileDanger,
+                        option.iconTone === 'work' && styles.tileWork,
+                        option.iconTone === 'secondary' && styles.tileSecondary,
                       ]}
                     >
                       <Icon
@@ -138,7 +146,11 @@ export function OptionSheet<T extends string | number>({
                             ? colors.danger
                             : option.accent
                               ? colors.accent
-                              : colors.textSecondary
+                              : option.iconTone === 'work'
+                                ? colors.workSet
+                                : option.iconTone === 'secondary'
+                                  ? colors.warmup
+                                  : colors.textSecondary
                         }
                         testID={`option-icon-${option.icon}`}
                       />
@@ -253,6 +265,8 @@ const createStyles = (colors: ColorPalette) =>
     },
     tileAccent: { backgroundColor: colors.accentTile },
     tileDanger: { backgroundColor: colors.dangerSurface },
+    tileWork: { backgroundColor: colors.workSetTile },
+    tileSecondary: { backgroundColor: colors.warmupTile },
     optionWithLine: { paddingVertical: spacing.md },
     // The label and the line under it, in one column that takes the room left of the row.
     text: { flex: 1 },

@@ -2,7 +2,9 @@ import { formatIsoDayMonth } from '@/domain/dates';
 import { formatLoad } from '@/domain/load';
 import { workLoadGrams, type LoadType } from '@/domain/loadType';
 import { formatSetTime, spokenSetTime, type Measure } from '@/domain/measure';
-import { formatWork, setWork } from '@/domain/analysis/work';
+import { candidateWork, formatWork } from '@/domain/analysis/work';
+import { heaviestPartLoad } from '@/domain/techniques/summary';
+import type { Technique } from '@/domain/techniques/types';
 import type { TitleParts } from '@/domain/workouts/titles';
 import type { SetKind } from '@/domain/workouts/types';
 
@@ -18,6 +20,8 @@ export type SessionSet = {
   completedAt: number;
   /** How `loadGrams` was written. */
   loadType: LoadType;
+  /** Its parts, extras and ways; absent or null for a plain set. */
+  technique?: Technique | null;
 };
 
 /**
@@ -119,6 +123,18 @@ export function inTotal(set: SessionSet): SessionSet {
 }
 
 /**
+ * A set in parts as its heaviest done part (its load and repetitions), so the heaviest of a session
+ * compares parts, not the first load the row keeps. A plain set as it is.
+ */
+export function atPeak(set: SessionSet): SessionSet {
+  const items = (set.technique?.parts?.items ?? []).filter((part) => part.completedAt !== null);
+  if (items.length === 0) return set;
+  const peak = heaviestPartLoad(items);
+  const part = items.find((item) => (item.loadGrams ?? 0) === peak);
+  return { ...set, loadGrams: peak, reps: part?.reps ?? set.reps };
+}
+
+/**
  * One point per session that has a done work set of the measure, oldest first. A session with only
  * warm-up sets of that measure, or whose work sets are of the other measure, gives no point. A bodyweight session is a point at 0 kg and 0 work.
  *
@@ -137,7 +153,7 @@ export function evolutionPoints(
   for (const session of ordered) {
     const workSets = workSetsOf(session, measure);
     if (workSets.length === 0) continue;
-    const shown = workSets.map(inTotal);
+    const shown = workSets.map((set) => inTotal(atPeak(set)));
     const common = {
       workoutId: session.workoutId,
       date: session.date,
@@ -153,10 +169,7 @@ export function evolutionPoints(
         ...common,
         maxValue: heaviest?.loadGrams ?? 0,
         companion: heaviest?.reps ?? 0,
-        total: workSets.reduce(
-          (sum, set) => sum + setWork(set.loadGrams, set.reps ?? 0, set.loadType),
-          0,
-        ),
+        total: workSets.reduce((sum, set) => sum + candidateWork(set), 0),
       });
     } else {
       const longest = longestSet(shown);
@@ -246,6 +259,11 @@ export function spokenTotal(value: number, measure: Measure): string {
 
 /** One set as the list writes it: "70 × 10" by reps, "0:50" or "10 kg × 0:45" by time. */
 export function setLine(set: SessionSet): string {
+  const parts = (set.technique?.parts?.items ?? []).filter((part) => part.completedAt !== null);
+  // A set in parts: its first load and the repetitions of each part, "47,6 × 8+6+5".
+  if (set.measure === 'reps' && parts.length > 0) {
+    return `${formatLoad(set.loadGrams)} × ${parts.map((part) => part.reps ?? 0).join('+')}`;
+  }
   if (set.measure === 'reps') return `${formatLoad(set.loadGrams)} × ${set.reps ?? 0}`;
   const time = formatSetTime(set.seconds ?? 0);
   return set.loadGrams > 0 ? `${formatLoad(set.loadGrams)} kg × ${time}` : time;

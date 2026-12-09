@@ -7,7 +7,7 @@ import { draftVariationLabels, showsVariations } from '@/domain/routines/recurre
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
-import { EditorExerciseList } from '@/features/routines/EditorExerciseList';
+import { EditorExerciseList, type ExerciseListRow } from '@/features/routines/EditorExerciseList';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -40,7 +40,7 @@ export default function PlaceRoutineEditorScreen(): ReactElement {
   const router = useRouter();
   const toast = useToast();
   const { placeId, routineId, variationIndex } = placeRoutineParams(useLocalSearchParams());
-  const listRef = useRef<FlatList<RoutineExerciseDraft>>(null);
+  const listRef = useRef<FlatList<ExerciseListRow>>(null);
   const [saveError, setSaveError] = useState<SaveError | null>(null);
   const [confirmingExit, setConfirmingExit] = useState(false);
   const picker = usePickerResult((ids) => {
@@ -159,6 +159,7 @@ export default function PlaceRoutineEditorScreen(): ReactElement {
         }
         onMove={editor.moveExercise}
         onRemove={editor.removeExercise}
+        groups={editor}
         onAdd={() =>
           picker.open({
             mode: 'multiple',

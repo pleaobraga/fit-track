@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 
 import { colors } from '@/theme/tokens';
 
-import { LoadsTable } from './LoadsTable';
+import { columnsOf, LoadsTable } from './LoadsTable';
 import type { PlateBarItem } from './PlateBar';
 
 function item(
@@ -135,5 +135,145 @@ describe('LoadsTable (mockups 182 · C and 183)', () => {
 
     expect(within(screen.getByTestId('t-edge-left')).getByText('‹ 3')).toBeOnTheScreen();
     expect(screen.queryByTestId('t-edge-right')).not.toBeOnTheScreen();
+  });
+});
+
+describe('LoadsTable with a technique (mockup 233 · opção 1)', () => {
+  const part = (loadGrams: number, reps: number | null) => ({
+    plannedLoadGrams: loadGrams,
+    plannedReps: reps,
+    loadGrams,
+    reps,
+    completedAt: reps === null ? null : 1,
+    note: null,
+  });
+  const dropWithPartials: PlateBarItem = item(
+    'd',
+    'work',
+    { loadGrams: 47600, reps: 19 },
+    {
+      technique: {
+        parts: {
+          kind: 'drop_set',
+          pauseSeconds: null,
+          items: [part(47600, 8), part(37600, 6), part(27600, 5)],
+        },
+        extras: [{ kind: 'partials', plannedAmount: null, amount: 2 }],
+        ways: [],
+      },
+    },
+  );
+
+  it('gives a three-part drop set with partials four columns under one dumbbell', () => {
+    expect(columnsOf(dropWithPartials)).toHaveLength(4);
+    expect(columnsOf(item('p', 'work', { loadGrams: 47600, reps: 8 }))).toHaveLength(1);
+  });
+
+  it('writes each part, the extra and the technique beside the name', async () => {
+    await render(
+      <LoadsTable
+        testID="t"
+        items={[item('a', 'warmup', { loadGrams: 13000, reps: 12 }), dropWithPartials]}
+      />,
+    );
+    await layOut(300);
+    const set = column('d');
+    expect(set.getByText('Trab. 1 · drop set')).toBeOnTheScreen();
+    expect(set.getAllByTestId('t-item-d-plate')).toHaveLength(1);
+    for (const text of ['47,6', '37,6', '27,6', '8', '6', '5']) {
+      expect(set.getByText(text)).toBeOnTheScreen();
+    }
+    expect(set.getByText('parc.')).toHaveStyle({ color: colors.workSet });
+    expect(set.getByText('+2')).toHaveStyle({ color: colors.workSet });
+    // five narrow columns in 300 dp: 60 each, the drop set four of them
+    expect(screen.getByTestId('t-item-d')).toHaveStyle({ width: 240 });
+  });
+
+  it('writes a dash for a part not done yet, and "15 s" for an isometric hold', async () => {
+    await render(
+      <LoadsTable
+        testID="t"
+        items={[
+          item(
+            'r',
+            'work',
+            { loadGrams: 60000, reps: 10 },
+            {
+              technique: {
+                parts: {
+                  kind: 'rest_pause',
+                  pauseSeconds: null,
+                  items: [part(60000, 10), part(60000, null)],
+                },
+                extras: [{ kind: 'isometric', plannedAmount: null, amount: 15 }],
+                ways: [],
+              },
+            },
+          ),
+        ]}
+      />,
+    );
+    expect(screen.getByTestId('t-item-r-cell-0-1')).toHaveTextContent('–');
+    expect(screen.getByText('15 s')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 1 · rest-pause')).toBeOnTheScreen();
+  });
+});
+
+describe('LoadsTable: the head follows the scroll (mockup 246 · Tela 2)', () => {
+  const part = (reps: number) => ({
+    plannedLoadGrams: 40000,
+    plannedReps: reps,
+    loadGrams: 40000,
+    reps,
+    completedAt: 1,
+    note: null,
+  });
+  // A drop set of 8 parts with partials and forced reps: 10 columns, 480 dp at 48 each.
+  const wide = item(
+    'b',
+    'work',
+    { loadGrams: 40000, reps: 40 },
+    {
+      technique: {
+        parts: {
+          kind: 'drop_set',
+          pauseSeconds: null,
+          items: Array.from({ length: 8 }, () => part(5)),
+        },
+        extras: [
+          { kind: 'partials', plannedAmount: null, amount: 2 },
+          { kind: 'forced', plannedAmount: null, amount: 2 },
+        ],
+        ways: [],
+      },
+    },
+  );
+  const items = [
+    item('a', 'work', { loadGrams: 40000, reps: 10 }),
+    wide,
+    ...['c', 'd', 'e'].map((key) => item(key, 'work', { loadGrams: 40000, reps: 10 })),
+  ];
+
+  it('centres the head of a wide set in the stretch in view', async () => {
+    await render(<LoadsTable testID="t" items={items} />);
+    await layOut(250);
+    await fireEvent(screen.getByTestId('t-item-b-head-content'), 'layout', {
+      nativeEvent: { layout: { width: 40, height: 40, x: 0, y: 0 } },
+    });
+    await fireEvent.scroll(screen.getByTestId('t-scroll'), {
+      nativeEvent: { contentOffset: { x: 100, y: 0 } },
+    });
+    // The set spans 48..528; in view 100..350, centre 225: 225 - 48 - 20.
+    expect(screen.getByTestId('t-item-b-head')).toHaveStyle({ left: 157 });
+  });
+
+  it('counts at the edges only the sets whose head is out of view', async () => {
+    await render(<LoadsTable testID="t" items={items} />);
+    await layOut(250);
+    await fireEvent.scroll(screen.getByTestId('t-scroll'), {
+      nativeEvent: { contentOffset: { x: 100, y: 0 } },
+    });
+    expect(within(screen.getByTestId('t-edge-left')).getByText('‹ 1')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('t-edge-right')).getByText('3 ›')).toBeOnTheScreen();
   });
 });

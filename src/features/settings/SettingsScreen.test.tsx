@@ -375,3 +375,57 @@ describe('SettingsScreen', () => {
     expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeOnTheScreen();
   });
 });
+
+describe('SettingsScreen › Pausa curta (mockup 237 · opção 2)', () => {
+  const row = () => screen.getByText('Pausa curta');
+
+  it('is a row of TREINO with its hint and no value', async () => {
+    await renderWithProviders(<SettingsScreen />, { db: seededDb() });
+    expect(screen.getByText('rest-pause, myo-reps e cluster')).toBeOnTheScreen();
+    expect(screen.queryByText(/^\d+ s$/)).not.toBeOnTheScreen();
+    expect(row()).toBeOnTheScreen();
+  });
+
+  it('stores the three on "Pronto"', async () => {
+    const db = seededDb();
+    const before = getSettings(db);
+    await renderWithProviders(<SettingsScreen />, { db });
+    await fireEvent.press(row());
+    expect(
+      screen.getByText('O tempo entre as partes de uma série, por técnica.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('entre as mini-séries')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais 5 segundos em Rest-pause' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pronto' }));
+    expect(getSettings(db)).toMatchObject({
+      restPauseSeconds: before.restPauseSeconds + 5,
+      myoRepsSeconds: before.myoRepsSeconds,
+      clusterSeconds: before.clusterSeconds,
+    });
+  });
+
+  it('stops − at 5 s', async () => {
+    const db = seededDb();
+    updateSettings(db, { clusterSeconds: 10 });
+    await renderWithProviders(<SettingsScreen />, { db });
+    await fireEvent.press(row());
+    const minus = screen.getByRole('button', { name: 'Menos 5 segundos em Cluster' });
+    await fireEvent.press(minus);
+    expect(within(screen.getByTestId('pause-row-cluster')).getByText('5 s')).toBeOnTheScreen();
+    expect(minus).toBeDisabled();
+  });
+
+  it('stores nothing when closed by the backdrop', async () => {
+    const db = seededDb();
+    const before = getSettings(db);
+    await renderWithProviders(<SettingsScreen />, { db });
+    await fireEvent.press(row());
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais 5 segundos em Myo-reps' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }));
+    expect(getSettings(db).myoRepsSeconds).toBe(before.myoRepsSeconds);
+    await fireEvent.press(row());
+    expect(
+      within(screen.getByTestId('pause-row-myo_reps')).getByText(`${before.myoRepsSeconds} s`),
+    ).toBeOnTheScreen();
+  });
+});

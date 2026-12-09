@@ -15,6 +15,9 @@ const HEADER = [
   'tipo_carga',
   'repeticoes',
   'tempo_s',
+  'tecnica',
+  'parte',
+  'extra',
 ];
 
 function session(overrides: Partial<ExerciseSession>, sets: SessionSet[]): ExerciseSession {
@@ -57,6 +60,9 @@ describe('csvTable', () => {
         'total',
         '12',
         '',
+        '',
+        '',
+        '',
       ],
       [
         '26/11/2026',
@@ -71,6 +77,9 @@ describe('csvTable', () => {
         'total',
         '10',
         '',
+        '',
+        '',
+        '',
       ],
       [
         '26/11/2026',
@@ -84,6 +93,9 @@ describe('csvTable', () => {
         '75',
         'total',
         '8',
+        '',
+        '',
+        '',
         '',
       ],
     ]);
@@ -166,6 +178,9 @@ describe('csvTable', () => {
       'total',
       '',
       '50',
+      '',
+      '',
+      '',
     ]);
   });
 
@@ -251,5 +266,45 @@ describe('csvFileName', () => {
 
   it('keeps path characters out of the name', () => {
     expect(csvFileName('../Rosca/direta\\', '2026-12-01')).toBe('rosca-direta-2026-12-01.csv');
+  });
+});
+
+describe('csvTable with techniques', () => {
+  const part = (kg: number, reps: number) => ({
+    plannedLoadGrams: null,
+    plannedReps: null,
+    loadGrams: kg * 1000,
+    reps,
+    completedAt: 1,
+    note: null,
+  });
+  const drop: SessionSet = {
+    kind: 'work',
+    measure: 'reps',
+    loadGrams: 47600,
+    reps: 19,
+    seconds: null,
+    completedAt: 2,
+    loadType: 'total',
+    technique: {
+      parts: {
+        kind: 'drop_set',
+        pauseSeconds: null,
+        items: [part(47.6, 8), part(37.6, 6), part(27.6, 5)],
+      },
+      extras: [{ kind: 'partials', plannedAmount: null, amount: 2 }],
+      ways: [],
+    },
+  };
+
+  it('writes a plain set with the three empty and a drop set as one row per part', () => {
+    const table = csvTable([session({}, [repsSet(0, 1, 'work', 70, 10), drop])], 'Supino reto');
+    const tail = (row: string[] | undefined) => row?.slice(6);
+    expect(tail(table[1])).toEqual(['1', 'trabalho', '70', 'total', '10', '', '', '', '']);
+    expect(table.slice(2).map(tail)).toEqual([
+      ['2', 'trabalho', '47,6', 'total', '8', '', 'drop set', '1', ''],
+      ['2', 'trabalho', '37,6', 'total', '6', '', 'drop set', '2', ''],
+      ['2', 'trabalho', '27,6', 'total', '5', '', 'drop set', '3', '2 parciais'],
+    ]);
   });
 });

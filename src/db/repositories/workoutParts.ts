@@ -22,6 +22,9 @@ export type PartValues = { loadGrams: number; reps: number; loadType?: LoadType 
 
 const MAX_REPS = 999;
 
+/** What the screen says when the first part of a set is concluded with 0 repetitions. */
+export const FIRST_PART_NEEDS_REPS = 'A primeira parte precisa de pelo menos 1 repetição.';
+
 function assertValidPart(values: PartValues): void {
   const { loadGrams, reps } = values;
   const validLoad = Number.isInteger(loadGrams) && loadGrams >= 0 && loadGrams <= MAX_LOAD_GRAMS;
@@ -65,6 +68,9 @@ function lastPartAt(technique: Technique | null): number | null {
  * Records a part of a set as done. A running workout stamps it now; an ended one with its end; a
  * paused one refuses. The set itself is done, and the workout clock moves to it, only with its last
  * part. A part already done is left alone (double tap).
+ *
+ * A part with 0 repetitions ends the set there (the user, 09/12/2026: "Parte com 0 reps"): it stays
+ * recorded, the parts after it are dropped and the set is done. The first part refuses 0.
  */
 export function completePart(
   db: Db,
@@ -80,10 +86,14 @@ export function completePart(
     const part = technique.parts.items[partIndex];
     if (!part) throw new Error(`Part index out of range: ${partIndex}`);
     if (part.completedAt !== null || set.completedAt !== null) return;
+    if (values.reps === 0 && partIndex === 0) {
+      throw new ValidationError('values', FIRST_PART_NEEDS_REPS);
+    }
     const exercise = getExerciseRow(tx, set.workoutExerciseId);
     const workout = getWorkoutRow(tx, exercise.workoutId);
     const { completedAt, clock } = stampSetDone(workout, now);
-    const next = completePartAt(technique, partIndex, values, completedAt);
+    const recorded = completePartAt(technique, partIndex, values, completedAt);
+    const next = values.reps === 0 ? dropPendingParts(recorded) : recorded;
     const allDone = doneSummary(next)?.allDone ?? false;
     const loadType =
       values.loadType ?? (lastPartAt(technique) === null ? null : set.loadType) ?? null;
@@ -224,29 +234,6 @@ export function changeSetTechnique(
 ): void {
   const current = parseTechnique(getSetRow(db, setId).technique);
   setSetTechnique(db, setId, change(current), now);
-}
-
-/**
- * "Concluir a série aqui" (proposal 1): the parts not done are dropped and the set is done with the
- * ones that are; the workout clock moves to it as with any set. Refused with no part done.
- */
-export function concludeSetHere(db: Db, setId: string, now: number = Date.now()): void {
-  db.transaction((tx) => {
-    const set = getSetRow(tx, setId);
-    if (set.completedAt !== null) return;
-    const technique = partsOf(set);
-    if (lastPartAt(technique) === null) {
-      throw new ValidationError('set', 'Conclua pelo menos uma parte.');
-    }
-    const exercise = getExerciseRow(tx, set.workoutExerciseId);
-    const workout = getWorkoutRow(tx, exercise.workoutId);
-    const { completedAt, clock } = stampSetDone(workout, now);
-    tx.update(workoutSets)
-      .set({ ...techniqueColumns(dropPendingParts(technique)), completedAt, updatedAt: now })
-      .where(eq(workoutSets.id, setId))
-      .run();
-    saveClock(tx, workout.id, clock, now);
-  });
 }
 
 /**

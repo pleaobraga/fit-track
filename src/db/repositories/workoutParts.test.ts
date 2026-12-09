@@ -11,13 +11,7 @@ import { listWorkSetsBetween } from './analysisQueries';
 import { saveRoutine } from './routines';
 import { workOfWorkouts } from './workoutQueries';
 import { finishWorkout, pauseWorkout } from './workoutLifecycle';
-import {
-  completePart,
-  concludeSetHere,
-  correctPart,
-  separateGroupToday,
-  setSetTechnique,
-} from './workoutParts';
+import { completePart, correctPart, separateGroupToday, setSetTechnique } from './workoutParts';
 import { applyWorkoutEdits, completeSet, getWorkout, replaceWorkoutExercise } from './workouts';
 
 const T0 = new Date(2026, 11, 9, 7, 0).getTime();
@@ -179,15 +173,23 @@ describe('a workout with techniques and groups', () => {
     expect(setOf(db, id, 1, 1).technique?.extras).toHaveLength(1);
   });
 
-  it('concludes a set early with the parts done', () => {
+  it('ends the set at a part concluded with 0 repetitions, keeping that part', () => {
     const db = seededDb();
     const { id, setId } = start(db);
-    expect(() => concludeSetHere(db, setId, T0 + 10_000)).toThrow('Conclua pelo menos uma parte.');
     completePart(db, setId, 0, { loadGrams: 60000, reps: 8 }, T0 + 60_000);
-    concludeSetHere(db, setId, T0 + 90_000);
+    completePart(db, setId, 1, { loadGrams: 47500, reps: 0 }, T0 + 90_000);
     const set = setOf(db, id);
-    expect(set.technique?.parts?.items).toHaveLength(1);
+    expect(set.technique?.parts?.items.map((part) => part.reps)).toEqual([8, 0]);
     expect(set).toMatchObject({ reps: 8, completedAt: T0 + 90_000 });
+    expect(getWorkout(db, id)!.lastSetAt).toBe(T0 + 90_000);
+  });
+
+  it('refuses 0 repetitions on the first part', () => {
+    const db = seededDb();
+    const { setId } = start(db);
+    expect(() => completePart(db, setId, 0, { loadGrams: 60000, reps: 0 }, T0 + 60_000)).toThrow(
+      'A primeira parte precisa de pelo menos 1 repetição.',
+    );
   });
 
   it('ends a workout with a set of one part done of three as a done set of one part', () => {

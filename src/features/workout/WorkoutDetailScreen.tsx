@@ -46,6 +46,7 @@ import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout'
 import { SAVE_SETS_TEXT } from '@/domain/routines/saveSets';
 import { useSaveSets } from './saveSets/useSaveSets';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
+import { GroupedBlocks } from '@/features/groups/GroupedBlocks';
 import { WorkoutTimesSheet } from './WorkoutTimesSheet';
 import { TopBarIconButton } from './WorkoutTopBar';
 
@@ -365,16 +366,21 @@ export default function WorkoutDetailScreen({
                 Toque para corrigir
               </AppText>
             </View>
-            {done.map(({ exercise, position }) => (
-              <WorkoutExerciseBlock
-                key={exercise.id}
-                exercise={exercise}
-                highlighted={false}
-                undoableSkip={false}
-                onPress={() => openExercise(position)}
-                saveSets={saveSetsFoot(exercise.id)}
-              />
-            ))}
+            <GroupedBlocks
+              live={false}
+              entries={done}
+              render={({ exercise, position }, inner) => (
+                <WorkoutExerciseBlock
+                  key={exercise.id}
+                  exercise={exercise}
+                  inner={inner}
+                  highlighted={false}
+                  undoableSkip={false}
+                  onPress={() => openExercise(position)}
+                  saveSets={saveSetsFoot(exercise.id)}
+                />
+              )}
+            />
           </>
         )}
         <NotDoneCard items={notDone} onOpen={openExercise} />

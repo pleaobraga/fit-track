@@ -99,3 +99,21 @@ export function footNext(members: readonly RoundMember[], currentSetId: string):
   }
   return `a seguir: ${name}`;
 }
+
+/**
+ * What a group's frame says after its name in Resumo (mockup 233): "volta 2 de 4", the round of the
+ * first set to do; "2 exercícios" when nothing is left, the next set is a warm-up, or the workout is
+ * over (`live` false, Treino encerrado).
+ */
+export function frameCaption(members: readonly RoundMember[], live: boolean): string {
+  const count = `${members.length} ${members.length === 1 ? 'exercício' : 'exercícios'}`;
+  if (!live) return count;
+  const done = new Set(
+    members.flatMap((member) =>
+      member.sets.filter((set) => set.completedAt !== null).map((set) => set.id),
+    ),
+  );
+  const next = roundOrder(members).find((step) => !done.has(step.setId));
+  if (!next || next.round === null) return count;
+  return `volta ${next.round} de ${roundCount(members)}`;
+}

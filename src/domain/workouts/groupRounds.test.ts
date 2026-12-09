@@ -1,5 +1,6 @@
 import {
   footNext,
+  frameCaption,
   nextStep,
   roundCount,
   roundOf,
@@ -110,5 +111,24 @@ describe('the labels', () => {
     const uneven = [member('A', 0, 3), member('B', 0, 1)];
     expect(footNext(uneven, 'B-t1')).toBe('fim da volta 1 de 3 · a seguir: A');
     expect(footNext(uneven, 'A-t2')).toBeNull();
+  });
+});
+
+describe('frameCaption (mockup 233)', () => {
+  it('says the round of the first set to do in Resumo', () => {
+    const members = [
+      member('A', 1, 4, { done: ['A-a1', 'A-t1'] }),
+      member('B', 0, 4, { done: ['B-t1'] }),
+    ];
+    expect(frameCaption(members, true)).toBe('volta 2 de 4');
+  });
+
+  it('says the count while a warm-up is next, with nothing left, and in Treino encerrado', () => {
+    expect(frameCaption([member('A', 1, 2), member('B', 0, 2)], true)).toBe('2 exercícios');
+    const all = ['A-t1', 'A-t2', 'B-t1', 'B-t2'];
+    expect(
+      frameCaption([member('A', 0, 2, { done: all }), member('B', 0, 2, { done: all })], true),
+    ).toBe('2 exercícios');
+    expect(frameCaption([member('A', 0, 2), member('B', 0, 2)], false)).toBe('2 exercícios');
   });
 });

@@ -44,6 +44,7 @@ import { useWorkoutEditDraft } from './useWorkoutEditDraft';
 import { SAVE_SETS_TEXT } from '@/domain/routines/saveSets';
 import { useSaveSets } from './saveSets/useSaveSets';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
+import { GroupedBlocks } from '@/features/groups/GroupedBlocks';
 import { PausedDim, ResumeWorkoutFoot, TopBarIconButton, WorkoutTopBar } from './WorkoutTopBar';
 
 const SCREEN = 'Resumo do treino';
@@ -349,19 +350,24 @@ export default function WorkoutSummaryScreen({ workout }: { workout: Workout }) 
             <AppText variant="label" color={colors.textMuted} style={styles.listLabel}>
               {`EXERCÍCIOS (${doneCount} DE ${exercises.length} ${doneCount === 1 ? 'FEITO' : 'FEITOS'})`}
             </AppText>
-            {exercises.map((exercise, position) => {
-              const highlighted = position === inProgress;
-              return (
-                <WorkoutExerciseBlock
-                  key={exercise.id}
-                  exercise={exercise}
-                  highlighted={highlighted}
-                  currentSetId={highlighted ? setOfTheTurn(exercise) : null}
-                  onPress={() => press(exercise, position)}
-                  saveSets={saveSetsFoot(exercise.id)}
-                />
-              );
-            })}
+            <GroupedBlocks
+              live
+              entries={exercises.map((exercise, position) => ({ exercise, position }))}
+              render={({ exercise, position }, inner) => {
+                const highlighted = position === inProgress;
+                return (
+                  <WorkoutExerciseBlock
+                    key={exercise.id}
+                    exercise={exercise}
+                    inner={inner}
+                    highlighted={highlighted}
+                    currentSetId={highlighted ? setOfTheTurn(exercise) : null}
+                    onPress={() => press(exercise, position)}
+                    saveSets={saveSetsFoot(exercise.id)}
+                  />
+                );
+              }}
+            />
             <View style={styles.add}>
               <OutlinedAction
                 label="Adicionar exercício"

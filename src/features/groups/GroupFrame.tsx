@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { GROUPS } from '@/domain/techniques/catalog';
 import type { GroupKind } from '@/domain/techniques/types';
@@ -11,10 +11,13 @@ import { Icon } from '@/ui/Icon';
 type Props = {
   kind: GroupKind;
   count: number;
-  /** The header: the group sheet (name, members, separate). */
-  onPress: () => void;
-  /** The grip of the header held: the whole group is dragged. */
-  onLongPressGrip: () => void;
+  /** The header: the group sheet (name, members, separate). Without it the header is only text. */
+  onPress?: () => void;
+  /** The grip of the header held: the whole group is dragged. Without it there is no grip. */
+  onLongPressGrip?: () => void;
+  /** After the name; default "2 exercícios · sem descanso". Resumo says "volta 2 de 4" (mockup 233). */
+  caption?: string;
+  style?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
 
@@ -22,25 +25,37 @@ type Props = {
  * A group of exercises in the routine (mockup 230 · opção 1): an aqua frame around the members'
  * cards, with the grip, the link, the name, "2 exercícios · sem descanso" and a ⌄ on top.
  */
-export function GroupFrame({ kind, count, onPress, onLongPressGrip, children }: Props) {
+export function GroupFrame({
+  kind,
+  count,
+  onPress,
+  onLongPressGrip,
+  caption,
+  style,
+  children,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const name = GROUPS[kind].name;
+  const text = caption ?? `${count} exercícios · sem descanso`;
   return (
-    <View testID="group-frame" style={styles.frame}>
-      <View style={styles.header}>
+    <View testID="group-frame" style={[styles.frame, style]}>
+      <View style={[styles.header, !onLongPressGrip && styles.headerPlain]}>
+        {onLongPressGrip ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Arrastar o ${name}`}
+            onLongPress={onLongPressGrip}
+            delayLongPress={200}
+            style={styles.grip}
+          >
+            <Icon name="grip" size={15} color={colors.warmupLine} />
+          </Pressable>
+        ) : null}
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Arrastar o ${name}`}
-          onLongPress={onLongPressGrip}
-          delayLongPress={200}
-          style={styles.grip}
-        >
-          <Icon name="grip" size={15} color={colors.warmupLine} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${name}, ${count} exercícios`}
+          accessibilityRole={onPress ? 'button' : 'text'}
+          accessibilityLabel={onPress ? `${name}, ${count} exercícios` : `${name}, ${text}`}
+          disabled={!onPress}
           onPress={onPress}
           style={({ pressed }) => [styles.title, pressed && styles.pressed]}
         >
@@ -54,9 +69,9 @@ export function GroupFrame({ kind, count, onPress, onLongPressGrip, children }: 
             style={styles.count}
             numberOfLines={1}
           >
-            {`${count} exercícios · sem descanso`}
+            {text}
           </AppText>
-          <Icon name="chevron-down" size={14} color={colors.warmup} />
+          {onPress ? <Icon name="chevron-down" size={14} color={colors.warmup} /> : null}
         </Pressable>
       </View>
       <View style={styles.members}>{children}</View>
@@ -76,6 +91,7 @@ const createStyles = (colors: ColorPalette) =>
       paddingBottom: 6,
     },
     header: { minHeight: 44, flexDirection: 'row', alignItems: 'center' },
+    headerPlain: { minHeight: 36, paddingLeft: 10 },
     grip: { width: 43, height: 44, alignItems: 'center', justifyContent: 'center' },
     title: {
       flex: 1,

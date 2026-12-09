@@ -15,6 +15,7 @@ import {
 import { formatLoad } from '@/domain/load';
 import { workLoadGrams, type LoadType } from '@/domain/loadType';
 import { formatSetTime, type Measure } from '@/domain/measure';
+import type { Technique } from '@/domain/techniques/types';
 import type { LastValues } from '@/domain/workouts/prefill';
 import type { SetKind } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -42,6 +43,8 @@ export type PlateBarItem = {
   today?: PlateValues | 'now' | null; // 'now' marks the current set: "hoje" header in the kind's colour
   /** A set in parts under way (mockup 234): the current part's load and the repetitions done so far. */
   nowValues?: PlateValues;
+  /** Its technique: the loads table gives each part and each extra a narrow column (mockup 233). */
+  technique?: Technique | null;
   last?: LastValues | 'none'; // 'none': no equivalent set last time, dashes in that column
   removable?: boolean; // a stored set of an exercise with more than one set
 };

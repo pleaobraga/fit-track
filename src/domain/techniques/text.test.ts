@@ -6,6 +6,7 @@ import {
   partsLine,
   techniqueLine,
   techniqueNames,
+  waysCandidates,
   waysText,
 } from './text';
 import type { Technique } from './types';
@@ -153,5 +154,28 @@ describe('partsLeftOut (mockup 243 · Tela 3)', () => {
     expect(partsLeftOut([3, 4, 5])).toBe('sem as 3 últimas partes');
     expect(partsLeftOut([2, 3, 4, 5])).toBe('sem as 4 últimas partes');
     expect(partsLeftOut([])).toBe('');
+  });
+});
+
+describe('waysCandidates (mockup 254 · opção 1)', () => {
+  const ways = [
+    { kind: 'tempo' as const, tempo: [10, 10, 10, 10] as [number, number, number, number] },
+    { kind: 'peak' as const, seconds: 2 },
+    { kind: 'pause' as const, seconds: 1 },
+  ];
+
+  it('gives every way, then each shorter prefix with the number left out', () => {
+    expect(waysCandidates(ways)).toEqual([
+      { text: 'cadência 10-10-10-10 · pico de contração 2 s · pausa na repetição 1 s', more: 0 },
+      { text: 'cadência 10-10-10-10 · pico de contração 2 s', more: 1 },
+      { text: 'cadência 10-10-10-10', more: 2 },
+    ]);
+  });
+
+  it('gives one candidate for one way, and none for none', () => {
+    expect(waysCandidates([{ kind: 'peak', seconds: 2 }])).toEqual([
+      { text: 'pico de contração 2 s', more: 0 },
+    ]);
+    expect(waysCandidates([])).toEqual([]);
   });
 });

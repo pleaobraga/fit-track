@@ -55,6 +55,17 @@ export function waysText(ways: readonly Way[]): string {
 }
 
 /**
+ * The forms of the ways on the technique line, longest first (mockup 254 · opção 1): every way, then
+ * each shorter prefix with how many ways it leaves out ("+N"), down to the first way alone.
+ */
+export function waysCandidates(ways: readonly Way[]): { text: string; more: number }[] {
+  return ways.map((_, index) => {
+    const count = ways.length - index;
+    return { text: waysText(ways.slice(0, count)), more: ways.length - count };
+  });
+}
+
+/**
  * The line under a set of Séries previstas (mockup 228): "rest-pause · 15 s · pico de contração 2 s ·
  * + parciais"; a technique with no pause says its parts: "drop set · 3 partes".
  */

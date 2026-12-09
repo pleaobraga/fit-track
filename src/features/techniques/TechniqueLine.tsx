@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PARTS } from '@/domain/techniques/catalog';
-import { waysText } from '@/domain/techniques/text';
+import { waysCandidates, waysText } from '@/domain/techniques/text';
 import type { Technique } from '@/domain/techniques/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { FitFirst } from '@/ui/FitFirst';
 import { Icon } from '@/ui/Icon';
 
 type Props = {
@@ -16,14 +17,23 @@ type Props = {
   onPressTechnique?: () => void;
   /** The pause chip: opens the pause of this set. */
   onPressPause?: () => void;
+  /** The ways: open the technique sheet on "Execução" (mockup 254 · opção 1). */
+  onPressWays?: () => void;
 };
 
 /**
  * The line of the technique in the set card (mockups 224 and 226): the parts name with a ⌄, the
- * ways as text that is cut with "…", and the short pause at the right ("15 s"), or "sem pausa" for
- * a kind with none. With no parts it is the ways alone. Nothing for a set with neither.
+ * ways, and the short pause at the right ("15 s"), or "sem pausa" for a kind with none. With no
+ * parts it is the ways alone. Nothing for a set with neither. The ways show those that fit whole
+ * and "+N" for the others, and a tap on them opens the sheet on "Execução" (mockup 254 · opção 1).
  */
-export function TechniqueLine({ technique, pauseSeconds, onPressTechnique, onPressPause }: Props) {
+export function TechniqueLine({
+  technique,
+  pauseSeconds,
+  onPressTechnique,
+  onPressPause,
+  onPressWays,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const ways = waysText(technique.ways);
@@ -48,19 +58,31 @@ export function TechniqueLine({ technique, pauseSeconds, onPressTechnique, onPre
       ) : null}
       {ways !== '' ? (
         <Pressable
-          disabled={parts !== null}
-          onPress={onPressTechnique}
-          style={styles.waysBox}
-          accessibilityRole={parts ? undefined : 'button'}
+          accessibilityRole="button"
+          accessibilityLabel={`Execução: ${ways}`}
+          hitSlop={{ top: 10, bottom: 10 }}
+          onPress={onPressWays ?? onPressTechnique}
+          style={({ pressed }) => [styles.waysBox, pressed && styles.pressed]}
         >
-          <AppText
-            variant="caption"
-            color={colors.textSecondary}
-            numberOfLines={1}
-            style={styles.ways}
-          >
-            {ways}
-          </AppText>
+          <FitFirst
+            testID="technique-ways"
+            candidates={waysCandidates(technique.ways)}
+            render={(candidate) => (
+              <AppText
+                variant="caption"
+                color={colors.textSecondary}
+                numberOfLines={1}
+                style={styles.ways}
+              >
+                {candidate.text}
+                {candidate.more > 0 ? (
+                  <AppText variant="caption" color={colors.textMuted}>
+                    {` +${candidate.more}`}
+                  </AppText>
+                ) : null}
+              </AppText>
+            )}
+          />
         </Pressable>
       ) : (
         <View style={styles.spacer} />
@@ -105,7 +127,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     chipText: { fontFamily: fontFamilies.medium, fontSize: 12.5, lineHeight: 16 },
     pressed: { opacity: 0.78 },
-    waysBox: { flex: 1, minWidth: 0 },
+    waysBox: { flex: 1, minWidth: 0, minHeight: 28, flexDirection: 'row', alignItems: 'center' },
     ways: { flexShrink: 1 },
     spacer: { flex: 1 },
   });

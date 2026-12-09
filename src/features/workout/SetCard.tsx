@@ -51,6 +51,8 @@ type Props = {
   onPressAddPart?: () => void;
   /** The screen does not fit: 8 dp between the rows of the card instead of 10 (mockup 248). */
   tight?: boolean;
+  /** The ways on the technique line: the technique sheet on "Execução" (mockup 254). */
+  onPressWays?: () => void;
 };
 
 /**
@@ -74,6 +76,7 @@ export function SetCard({
   onPressPause,
   onPressExtra,
   onPressAddPart,
+  onPressWays,
   tight = false,
 }: Props) {
   const colors = useColors();
@@ -125,6 +128,7 @@ export function SetCard({
               pauseSeconds={logSet.pauseSeconds}
               onPressTechnique={onPressTechnique}
               onPressPause={onPressPause}
+              onPressWays={onPressWays}
             />
             {logSet.parts || logSet.technique.extras.length > 0 ? (
               <PartsStrip

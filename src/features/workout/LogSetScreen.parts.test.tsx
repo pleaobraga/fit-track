@@ -218,3 +218,32 @@ describe('LogSetScreen: the card tightens only when it does not fit (mockup 248 
     expect(screen.getByTestId('set-card')).toHaveStyle({ gap: 10 });
   });
 });
+
+describe('LogSetScreen: the ways open "Execução" (mockup 254 · opção 1)', () => {
+  it('opens the technique sheet on the ways tab from the technique line', async () => {
+    const db = seededDb();
+    const technique = {
+      ...applyParts(null, 'rest_pause', {
+        plannedLoadGrams: 60000,
+        plannedReps: 10,
+        loadGrams: null,
+        reps: null,
+      }),
+      ways: [{ kind: 'peak' as const, seconds: 2 }],
+    };
+    const routineId = saveTestRoutine(db, {
+      variations: [
+        {
+          exercises: [
+            exerciseDraft(db, 'Agachamento livre', [
+              { kind: 'work', loadGrams: 60000, reps: 10, technique },
+            ]),
+          ],
+        },
+      ],
+    });
+    await renderAt(db, startTestWorkout(db, { routineId }));
+    await press('Execução: pico de contração 2 s');
+    expect(screen.getByRole('checkbox', { name: 'Super lenta' })).toBeOnTheScreen();
+  });
+});

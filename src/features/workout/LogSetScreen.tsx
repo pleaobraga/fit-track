@@ -691,6 +691,9 @@ export default function LogSetScreen() {
                   onPressTechnique={() => {
                     if (!justSwitched()) setTechniqueTab('parts');
                   }}
+                  onPressWays={() => {
+                    if (!justSwitched()) setTechniqueTab('ways');
+                  }}
                   onPressExtra={openExtraPad}
                   onPressAddPart={() => {
                     if (!justSwitched()) setAddOpen(true);

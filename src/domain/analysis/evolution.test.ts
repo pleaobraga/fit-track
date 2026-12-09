@@ -521,3 +521,36 @@ describe('a set in parts in the evolution', () => {
     expect(point?.total).toBe(40000 * 8 + 50000 * 5 + 30000 * 3);
   });
 });
+
+describe('setLine of a set in parts', () => {
+  it('writes the first load and the repetitions of each done part', () => {
+    const part = (kg: number, reps: number, done = true) => ({
+      plannedLoadGrams: null,
+      plannedReps: null,
+      loadGrams: kg * 1000,
+      reps,
+      completedAt: done ? 1 : null,
+      note: null,
+    });
+    expect(
+      setLine({
+        kind: 'work',
+        measure: 'reps',
+        loadGrams: 47600,
+        reps: 19,
+        seconds: null,
+        completedAt: 1,
+        loadType: 'total',
+        technique: {
+          parts: {
+            kind: 'drop_set',
+            pauseSeconds: null,
+            items: [part(47.6, 8), part(37.6, 6), part(27.6, 5), part(20, 4, false)],
+          },
+          extras: [],
+          ways: [],
+        },
+      }),
+    ).toBe('47,6 × 8+6+5');
+  });
+});

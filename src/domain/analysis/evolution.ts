@@ -259,6 +259,11 @@ export function spokenTotal(value: number, measure: Measure): string {
 
 /** One set as the list writes it: "70 × 10" by reps, "0:50" or "10 kg × 0:45" by time. */
 export function setLine(set: SessionSet): string {
+  const parts = (set.technique?.parts?.items ?? []).filter((part) => part.completedAt !== null);
+  // A set in parts: its first load and the repetitions of each part, "47,6 × 8+6+5".
+  if (set.measure === 'reps' && parts.length > 0) {
+    return `${formatLoad(set.loadGrams)} × ${parts.map((part) => part.reps ?? 0).join('+')}`;
+  }
   if (set.measure === 'reps') return `${formatLoad(set.loadGrams)} × ${set.reps ?? 0}`;
   const time = formatSetTime(set.seconds ?? 0);
   return set.loadGrams > 0 ? `${formatLoad(set.loadGrams)} kg × ${time}` : time;

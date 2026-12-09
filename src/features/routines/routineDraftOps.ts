@@ -8,6 +8,16 @@ import type {
   SetDraft,
   VariationDraft,
 } from '@/domain/routines/types';
+import {
+  joinExercises,
+  moveGroup,
+  normalizeGroups,
+  separateGroup,
+  setGroupKind,
+  setGroupMembers,
+} from '@/domain/routines/groups';
+import { serializeTechnique } from '@/domain/techniques/codec';
+import type { GroupKind, Technique } from '@/domain/techniques/types';
 
 export type SetKind = SetDraft['kind'];
 
@@ -49,7 +59,12 @@ export function draftKey(draft: RoutineDraft): string {
       name: normalizeVariationName(variation.name, draft.name, index, draft.variations.length),
       exercises: variation.exercises.map((exercise) => ({
         exerciseId: exercise.exerciseId,
-        sets: exercise.sets.map((set) => [set.kind, set.loadGrams, set.reps, set.seconds ?? null]),
+        sets: exercise.sets.map((set) => {
+          const values = [set.kind, set.loadGrams, set.reps, set.seconds ?? null];
+          const technique = serializeTechnique(set.technique);
+          return technique === null ? values : [...values, technique];
+        }),
+        ...(exercise.group ? { group: [exercise.group.key, exercise.group.kind] } : {}),
       })),
     })),
   });
@@ -231,7 +246,7 @@ export function removeExerciseAt(
 ): RoutineDraft {
   return withVariation(draft, variationIndex, (variation) => ({
     ...variation,
-    exercises: variation.exercises.filter((_, i) => i !== exerciseIndex),
+    exercises: normalizeGroups(variation.exercises.filter((_, i) => i !== exerciseIndex)),
   }));
 }
 
@@ -247,7 +262,10 @@ export function moveExerciseAt(
     const moved = variation.exercises[from];
     if (!moved || !inRange(from, length) || !inRange(to, length)) return variation;
     const rest = variation.exercises.filter((_, i) => i !== from);
-    return { ...variation, exercises: [...rest.slice(0, to), moved, ...rest.slice(to)] };
+    return {
+      ...variation,
+      exercises: normalizeGroups([...rest.slice(0, to), moved, ...rest.slice(to)]),
+    };
   });
 }
 
@@ -299,4 +317,78 @@ export function removeSetAt(
     ...exercise,
     sets: exercise.sets.filter((_, i) => i !== setIndex),
   }));
+}
+
+/** Today's technique of a planned set, from the technique sheet; null takes it off. */
+export function setTechniqueAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  exerciseIndex: number,
+  setIndex: number,
+  technique: Technique | null,
+): RoutineDraft {
+  return withExercise(draft, variationIndex, exerciseIndex, (exercise) => ({
+    ...exercise,
+    sets: exercise.sets.map((set, i) => {
+      if (i !== setIndex) return set;
+      if (technique === null) {
+        const { technique: _removed, ...rest } = set;
+        return rest;
+      }
+      return { ...set, technique };
+    }),
+  }));
+}
+
+function withExercises(
+  draft: RoutineDraft,
+  variationIndex: number,
+  change: (exercises: RoutineExerciseDraft[]) => RoutineExerciseDraft[],
+): RoutineDraft {
+  return withVariation(draft, variationIndex, (variation) => {
+    const exercises = change(variation.exercises);
+    return exercises === variation.exercises ? variation : { ...variation, exercises };
+  });
+}
+
+/** "Juntar" (mockup 230): the exercises at `indexes` become a group of `kind`. */
+export function joinExercisesAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  indexes: readonly number[],
+  kind: GroupKind,
+): RoutineDraft {
+  return withExercises(draft, variationIndex, (list) => joinExercises(list, indexes, kind));
+}
+
+export function separateGroupAt(draft: RoutineDraft, variationIndex: number, key: number) {
+  return withExercises(draft, variationIndex, (list) => separateGroup(list, key));
+}
+
+export function setGroupKindAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  key: number,
+  kind: GroupKind,
+): RoutineDraft {
+  return withExercises(draft, variationIndex, (list) => setGroupKind(list, key, kind));
+}
+
+export function setGroupMembersAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  key: number,
+  indexes: readonly number[],
+): RoutineDraft {
+  return withExercises(draft, variationIndex, (list) => setGroupMembers(list, key, indexes));
+}
+
+/** Drags a whole group so it starts at `toIndex`. */
+export function moveGroupAt(
+  draft: RoutineDraft,
+  variationIndex: number,
+  key: number,
+  toIndex: number,
+): RoutineDraft {
+  return withExercises(draft, variationIndex, (list) => moveGroup(list, key, toIndex));
 }

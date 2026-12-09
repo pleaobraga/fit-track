@@ -1,5 +1,6 @@
 import { convertLoad } from '@/domain/loadType';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
+import { serializeTechnique } from '@/domain/techniques/codec';
 import { isDone } from '@/domain/workouts/progress';
 import type { WorkoutExercise } from '@/domain/workouts/types';
 
@@ -52,9 +53,18 @@ export function pairsOf(
 
 function setKey(sets: readonly SetDraft[]): string {
   return JSON.stringify(
-    sets.map((set) => [set.kind, set.loadGrams, set.reps, set.seconds ?? null]),
+    sets.map((set) => [
+      set.kind,
+      set.loadGrams,
+      set.reps,
+      set.seconds ?? null,
+      serializeTechnique(set.technique),
+    ]),
   );
 }
+
+const groupKey = (exercise: RoutineExerciseDraft) =>
+  exercise.group ? `${exercise.group.key}:${exercise.group.kind}` : null;
 
 /**
  * The removed and added exercises as swaps, removals and additions. Recorded: a swap is an added
@@ -223,7 +233,8 @@ export function sameExerciseList(
       return (
         other !== undefined &&
         other.exerciseId === exercise.exerciseId &&
-        setKey(other.sets) === setKey(exercise.sets)
+        setKey(other.sets) === setKey(exercise.sets) &&
+        groupKey(other) === groupKey(exercise)
       );
     })
   );

@@ -15,9 +15,18 @@ import type {
   SetDraft,
   VariationDraft,
 } from '@/domain/routines/types';
+import { normalizeGroups } from '@/domain/routines/groups';
 import { routineGroups, validateRoutine } from '@/domain/routines/validate';
 import { variationMoves } from '@/domain/routines/placeRoutine';
 import { summarizeChanges } from '@/domain/routines/versioning';
+import { serializeTechnique } from '@/domain/techniques/codec';
+import {
+  fitSetTechnique,
+  groupColumns,
+  groupField,
+  plannedSetColumns,
+  techniqueField,
+} from '@/domain/techniques/rows';
 import { cleanName } from '@/domain/text';
 
 import { newId } from '../ids';
@@ -93,6 +102,8 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
             groupName: muscleGroups.name,
             measure: exercises.measure,
             loadType: exercises.loadType,
+            groupKey: routineExercises.groupKey,
+            groupKind: routineExercises.groupKind,
           })
           .from(routineExercises)
           .innerJoin(exercises, eq(routineExercises.exerciseId, exercises.id))
@@ -112,6 +123,7 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
             loadGrams: plannedSets.loadGrams,
             reps: plannedSets.reps,
             seconds: plannedSets.seconds,
+            technique: plannedSets.technique,
           })
           .from(plannedSets)
           .where(inArray(plannedSets.routineExerciseId, exerciseRowIds))
@@ -135,7 +147,9 @@ function readDraft(db: Db, row: RoutineRow): RoutineDraft {
             loadGrams: s.loadGrams,
             reps: s.reps,
             seconds: s.seconds,
+            ...techniqueField(s.technique),
           })),
+        ...groupField(e.groupKey, e.groupKind),
       })),
   }));
 
@@ -164,9 +178,16 @@ function contentKey(draft: RoutineDraft): string {
         : { type: recurrence.type, weekdays: sortedWeekdays(recurrence.weekdays) },
     variations: draft.variations.map((variation) => ({
       name: variation.name ?? null,
+      // A technique and a group join the key only when there is one, so a routine without them
+      // keeps the key it always had and is never given a version just by being opened.
       exercises: variation.exercises.map((exercise) => ({
         exerciseId: exercise.exerciseId,
-        sets: exercise.sets.map((set) => [set.kind, set.loadGrams, set.reps, set.seconds ?? null]),
+        sets: exercise.sets.map((set) => {
+          const technique = serializeTechnique(set.technique);
+          const values = [set.kind, set.loadGrams, set.reps, set.seconds ?? null];
+          return technique === null ? values : [...values, technique];
+        }),
+        ...(exercise.group ? { group: [exercise.group.key, exercise.group.kind] } : {}),
       })),
     })),
   });
@@ -221,8 +242,8 @@ function withMeasure(exercise: RoutineExerciseDraft, measure: Measure): RoutineE
     measure,
     sets: exercise.sets.map((set) =>
       measure === 'time'
-        ? { ...set, reps: null, seconds: set.seconds ?? null }
-        : { ...set, seconds: null },
+        ? fitSetTechnique({ ...set, reps: null, seconds: set.seconds ?? null }, measure)
+        : fitSetTechnique({ ...set, seconds: null }, measure),
     ),
   };
 }
@@ -234,6 +255,13 @@ function withMeasure(exercise: RoutineExerciseDraft, measure: Measure): RoutineE
  * uses only this form for validation, rows, snapshot, comparison and summary (once
  * `fitToMeasures` has put the exercises' measure and load type in it).
  */
+/** A draft exercise outside a group carries no `group` key, as drafts made before groups. */
+function withoutEmptyGroup(exercise: RoutineExerciseDraft): RoutineExerciseDraft {
+  if (exercise.group) return exercise;
+  const { group: _none, ...rest } = exercise;
+  return rest;
+}
+
 function normalizeDraft(draft: RoutineDraft): RoutineDraft {
   const { recurrence } = draft;
   const name = cleanName(draft.name);
@@ -244,6 +272,12 @@ function normalizeDraft(draft: RoutineDraft): RoutineDraft {
     variations: draft.variations.map((variation, index) => ({
       ...variation,
       name: normalizeVariationName(variation.name, name, index, total),
+      exercises: normalizeGroups(
+        variation.exercises.map((exercise): RoutineExerciseDraft => ({
+          ...exercise,
+          sets: exercise.sets.map((set) => fitSetTechnique(set, exercise.measure ?? 'reps')),
+        })),
+      ).map(withoutEmptyGroup),
     })),
     recurrence:
       recurrence.type === 'weekdays'
@@ -287,6 +321,7 @@ function insertChildren(db: Db, routineId: string, draft: RoutineDraft, now: num
           variationId,
           exerciseId: exercise.exerciseId,
           position: exercisePosition,
+          ...groupColumns(exercise.group),
           createdAt: now,
           updatedAt: now,
         })
@@ -298,8 +333,7 @@ function insertChildren(db: Db, routineId: string, draft: RoutineDraft, now: num
             routineExerciseId,
             kind: set.kind,
             position: setPosition,
-            loadGrams: set.loadGrams,
-            reps: set.reps,
+            ...plannedSetColumns(set),
             seconds: set.seconds ?? null,
             createdAt: now,
             updatedAt: now,

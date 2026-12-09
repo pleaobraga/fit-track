@@ -13,6 +13,7 @@ import { validateExerciseList } from '@/domain/routines/validate';
 
 import { workoutExercises, workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { normalizeGroups } from '@/domain/routines/groups';
 import { deletePlaceLists, placeListIds, readPlaceLists, writePlaceList } from './placeRoutineRows';
 import { assertPlaceExists } from './places';
 import { fitToMeasures, getRoutineDraft, listRoutines } from './routines';
@@ -99,9 +100,10 @@ export function savePlaceVariation(
     const [problem] = validateExerciseList(input.exercises, label);
     if (problem) throw new ValidationError(problem.field, problem.message);
 
-    const fitted =
+    const fitted = normalizeGroups(
       fitToMeasures({ ...routine, variations: [{ exercises: [...input.exercises] }] }, tx)
-        .variations[0]?.exercises ?? [];
+        .variations[0]?.exercises ?? [],
+    );
     const key = {
       routineId: input.routineId,
       placeId: input.placeId,

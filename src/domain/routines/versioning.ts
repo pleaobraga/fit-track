@@ -7,6 +7,7 @@ import type {
   VariationDraft,
 } from '@/domain/routines/types';
 import { countSets } from '@/domain/routines/validate';
+import { serializeTechnique } from '@/domain/techniques/codec';
 
 /** Summarizes, in pt-BR sentences, what changed between two versions of a routine. */
 export function summarizeChanges(previous: RoutineDraft | null, next: RoutineDraft): string[] {
@@ -144,7 +145,10 @@ function setCountLine(
 
 function plannedValuesDiffer(a: SetDraft, b: SetDraft): boolean {
   return (
-    a.loadGrams !== b.loadGrams || a.reps !== b.reps || (a.seconds ?? null) !== (b.seconds ?? null)
+    a.loadGrams !== b.loadGrams ||
+    a.reps !== b.reps ||
+    (a.seconds ?? null) !== (b.seconds ?? null) ||
+    serializeTechnique(a.technique) !== serializeTechnique(b.technique)
   );
 }
 
@@ -180,5 +184,21 @@ function orderChanged(before: RoutineExerciseDraft[], after: RoutineExerciseDraf
   const beforeIds = new Set(before.map((e) => e.exerciseId));
   const oldOrder = before.map((e) => e.exerciseId).filter((id) => afterIds.has(id));
   const newOrder = after.map((e) => e.exerciseId).filter((id) => beforeIds.has(id));
-  return oldOrder.some((id, i) => id !== newOrder[i]);
+  if (oldOrder.some((id, i) => id !== newOrder[i])) return true;
+  // A group joined, separated or renamed is told as a new order of the exercises (proposal 7).
+  return groupShape(before, afterIds) !== groupShape(after, beforeIds);
+}
+
+/** Which of the shared exercises sit together in a group, and its name, as one comparable text. */
+function groupShape(exercises: RoutineExerciseDraft[], shared: Set<string>): string {
+  const groups = new Map<number, string[]>();
+  for (const exercise of exercises) {
+    if (!exercise.group || !shared.has(exercise.exerciseId)) continue;
+    const key = exercise.group.key;
+    groups.set(key, [...(groups.get(key) ?? []), `${exercise.group.kind}:${exercise.exerciseId}`]);
+  }
+  return [...groups.values()]
+    .map((members) => members.join(','))
+    .sort()
+    .join('|');
 }

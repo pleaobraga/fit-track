@@ -1,6 +1,12 @@
 import { and, asc, eq, inArray, type SQL } from 'drizzle-orm';
 
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
+import {
+  groupColumns,
+  groupField,
+  plannedSetColumns,
+  techniqueField,
+} from '@/domain/techniques/rows';
 
 import { newId } from '../ids';
 import {
@@ -40,6 +46,8 @@ export function readPlaceLists(
       groupName: muscleGroups.name,
       measure: exercises.measure,
       loadType: exercises.loadType,
+      groupKey: placeRoutineExercises.groupKey,
+      groupKind: placeRoutineExercises.groupKind,
     })
     .from(placeRoutineExercises)
     .innerJoin(exercises, eq(placeRoutineExercises.exerciseId, exercises.id))
@@ -62,6 +70,7 @@ export function readPlaceLists(
             loadGrams: placePlannedSets.loadGrams,
             reps: placePlannedSets.reps,
             seconds: placePlannedSets.seconds,
+            technique: placePlannedSets.technique,
           })
           .from(placePlannedSets)
           .where(
@@ -91,7 +100,9 @@ export function readPlaceLists(
               loadGrams: set.loadGrams,
               reps: set.reps,
               seconds: set.seconds,
+              ...techniqueField(set.technique),
             })),
+          ...groupField(row.groupKey, row.groupKind),
         })),
     );
   }
@@ -175,6 +186,7 @@ export function writePlaceList(
         placeRoutineId,
         exerciseId: exercise.exerciseId,
         position,
+        ...groupColumns(exercise.group),
       })
       .run();
     exercise.sets.forEach((set, setPosition) => {
@@ -186,8 +198,7 @@ export function writePlaceList(
           placeRoutineExerciseId,
           kind: set.kind,
           position: setPosition,
-          loadGrams: set.loadGrams,
-          reps: set.reps,
+          ...plannedSetColumns(set),
           seconds: set.seconds ?? null,
         })
         .run();

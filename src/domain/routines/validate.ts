@@ -5,12 +5,19 @@ import {
 } from '@/domain/routines/recurrence';
 import { MAX_SET_SECONDS, MIN_SET_SECONDS } from '@/domain/measure';
 import type { RoutineDraft, RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
+import { MAX_PAUSE_SECONDS, MIN_PAUSE_SECONDS } from '@/domain/techniques/catalog';
 import { normalizeText } from '@/domain/text';
 
 export type ValidationError = { field: string; message: string };
 
 const MAX_REST_DAYS = 30;
 const VARIATION_NAME_PREFIX = 'variationName:';
+
+function pauseOutOfLimits(set: SetDraft): boolean {
+  const seconds = set.technique?.parts?.pauseSeconds ?? null;
+  if (seconds === null) return false;
+  return !Number.isInteger(seconds) || seconds < MIN_PAUSE_SECONDS || seconds > MAX_PAUSE_SECONDS;
+}
 
 function plannedTimeOutOfLimits(seconds: number | null | undefined): boolean {
   if (seconds === null || seconds === undefined) return false;
@@ -112,6 +119,12 @@ export function validateExerciseList(
       errors.push({
         field: 'variations',
         message: `${exercise.exerciseName}${where} tem um tempo previsto fora do limite.`,
+      });
+    }
+    if (exercise.sets.some(pauseOutOfLimits)) {
+      errors.push({
+        field: 'variations',
+        message: `${exercise.exerciseName}${where} tem uma pausa curta fora do limite.`,
       });
     }
   }

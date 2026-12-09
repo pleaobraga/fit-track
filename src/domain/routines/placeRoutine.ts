@@ -3,6 +3,7 @@ import { normalizeGroups, type ExerciseGroup } from '@/domain/routines/groups';
 import type { GroupKind } from '@/domain/techniques/types';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { serializeTechnique } from '@/domain/techniques/codec';
+import { GROUPS } from '@/domain/techniques/catalog';
 import { isDone } from '@/domain/workouts/progress';
 import type { WorkoutExercise } from '@/domain/workouts/types';
 
@@ -243,6 +244,12 @@ export function changesSentence(changes: ListChanges): string {
   return `Neste treino você ${joinParts(parts)}.`;
 }
 
+/** A group's name inside a sentence: "série gigante", "bi-set". */
+const groupWord = (kind: GroupKind) => GROUPS[kind].name.toLowerCase();
+/** The group names that are feminine words in Portuguese. */
+const feminine = (kind: GroupKind) =>
+  kind === 'giant_set' || kind === 'pre_exhaustion' || kind === 'post_exhaustion';
+
 /** The notice of a place's own list: the bold lead and the rest of the sentence. */
 export function placeNotice(changes: ListChanges): { lead: string; rest: string } {
   if (!hasAnyChange(changes)) {
@@ -259,6 +266,16 @@ export function placeNotice(changes: ListChanges): { lead: string; rest: string 
       const word = count === 1 ? one : many;
       return index === 0 ? `${exerciseNoun(count)} ${word}` : `${count} ${word}`;
     });
+  // What was done with the groups (mockup 249 · Tela 4): "série gigante separada", "bi-set a mais".
+  const separated = changes.separated ?? [];
+  const joined = changes.joined ?? [];
+  if (separated.length === 1)
+    parts.push(
+      `${groupWord(separated[0]!.kind)} ${feminine(separated[0]!.kind) ? 'separada' : 'separado'}`,
+    );
+  else if (separated.length > 1) parts.push(`${separated.length} grupos separados`);
+  if (joined.length === 1) parts.push(`${groupWord(joined[0]!.kind)} a mais`);
+  else if (joined.length > 1) parts.push(`${joined.length} grupos a mais`);
   if (changes.reordered) parts.push('ordem mudada');
   if (changes.setsChanged > 0) parts.push(`séries mudadas em ${exerciseNoun(changes.setsChanged)}`);
   return { lead: 'Diferente do padrão', rest: ` neste local: ${parts.join(', ')}.` };

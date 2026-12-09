@@ -44,6 +44,8 @@ import { ACTION_CHANGE_GUARD_MS, footClock } from '../workout/useFootGuard';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { WorkoutExerciseBlock } from '../workout/WorkoutExerciseBlock';
 import { SetsLine, techniqueMarks } from '@/features/workout/SetsLine';
+import { GroupFrame } from '@/features/groups/GroupFrame';
+import { groupsOf } from '@/domain/routines/groups';
 
 const SCREEN = 'Calendário';
 const SECOND_MS = 1000;
@@ -305,28 +307,63 @@ function PlannedBlock({
         </View>
       </View>
       <View style={styles.exercises}>
-        {exercises.map((exercise, index) => (
-          <View key={`${exercise.exerciseId}-${index}`} style={styles.plannedCard}>
-            <TapExerciseName
-              testID={`planned-exercise-title-${index}`}
-              name={exercise.exerciseName}
-              gap={spacing.md}
-              tag={exercise.groupName}
-              renderName={(slot) => (
-                <AppText variant="heading" {...slot}>
-                  {exercise.exerciseName}
-                </AppText>
-              )}
-            />
-            <View style={styles.sets}>
-              <MiniPlates
-                kinds={exercise.sets.map((set) => set.kind)}
-                marked={techniqueMarks(exercise.sets)}
+        {/* The members of a group inside its frame, as on Conferir o treino (mockup 249). */}
+        {groupsOf(exercises).map((run) => {
+          const cards = exercises
+            .slice(run.start, run.start + run.count)
+            .map((exercise, offset) => (
+              <PlannedExerciseCard
+                key={`${exercise.exerciseId}-${run.start + offset}`}
+                exercise={exercise}
+                index={run.start + offset}
               />
-              <SetsLine sets={exercise.sets} />
-            </View>
-          </View>
-        ))}
+            ));
+          const kind = exercises[run.start]?.group?.kind;
+          if (run.key === null || !kind) return cards;
+          return (
+            <GroupFrame
+              key={`group-${run.start}`}
+              kind={kind}
+              count={run.count}
+              style={styles.plannedFrame}
+            >
+              {cards}
+            </GroupFrame>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** One planned exercise of the day: its name with the group tag, and its sets. */
+function PlannedExerciseCard({
+  exercise,
+  index,
+}: {
+  exercise: RoutineExerciseDraft;
+  index: number;
+}) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.plannedCard}>
+      <TapExerciseName
+        testID={`planned-exercise-title-${index}`}
+        name={exercise.exerciseName}
+        gap={spacing.md}
+        tag={exercise.groupName}
+        renderName={(slot) => (
+          <AppText variant="heading" {...slot}>
+            {exercise.exerciseName}
+          </AppText>
+        )}
+      />
+      <View style={styles.sets}>
+        <MiniPlates
+          kinds={exercise.sets.map((set) => set.kind)}
+          marked={techniqueMarks(exercise.sets)}
+        />
+        <SetsLine sets={exercise.sets} />
       </View>
     </View>
   );
@@ -658,6 +695,8 @@ const createStyles = (colors: ColorPalette) =>
     },
     exercises: { marginTop: spacing.xs },
     nothingDone: { marginTop: spacing.md },
+    // Inside a group the cards sit in the frame (mockup 249).
+    plannedFrame: { marginTop: spacing.sm, marginBottom: 0 },
     plannedCard: {
       marginTop: spacing.sm,
       paddingHorizontal: spacing.md,

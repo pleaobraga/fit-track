@@ -4,7 +4,10 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { resetPlaceVariation } from '@/db/repositories/placeRoutines';
+import { groupsOf } from '@/domain/routines/groups';
 import { listChanges, placeNotice } from '@/domain/routines/placeRoutine';
+import { techniqueNames } from '@/domain/techniques/text';
+import { GroupFrame } from '@/features/groups/GroupFrame';
 import { draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
 import { useAttempt } from '@/errors/useAttempt';
@@ -65,7 +68,9 @@ export default function PlaceRoutineScreen(): ReactElement {
   const exercises = atPlace.draft.variations[variation]?.exercises ?? [];
   const own = atPlace.own[variation] === true;
   const notice = own
-    ? placeNotice(listChanges(routine.variations[variation]?.exercises ?? [], exercises))
+    ? placeNotice(
+        listChanges(routine.variations[variation]?.exercises ?? [], exercises, { groups: true }),
+      )
     : null;
   const shownPlace = placeName ?? '';
 
@@ -134,14 +139,36 @@ export default function PlaceRoutineScreen(): ReactElement {
           {count > 1 ? `EXERCÍCIOS DA VARIAÇÃO ${label.toUpperCase()}` : 'EXERCÍCIOS'}
         </AppText>
         <View testID="place-routine-list" style={styles.list}>
-          {exercises.map((exercise, index) => (
-            <PlaceExerciseRow
-              key={`${exercise.exerciseId}-${index}`}
-              exercise={exercise}
-              index={index}
-              onPress={() => setSettingsOf(exercise)}
-            />
-          ))}
+          {/* A group gets its frame inside the list, with no grip and no ⌄ (mockup 249 · Tela 2). */}
+          {groupsOf(exercises).map((run) => {
+            const rowsOf = (start: number, count: number, first: boolean) =>
+              exercises
+                .slice(start, start + count)
+                .map((exercise, offset) => (
+                  <PlaceExerciseRow
+                    key={`${exercise.exerciseId}-${start + offset}`}
+                    exercise={exercise}
+                    index={start + offset}
+                    divided={!(first && offset === 0)}
+                    onPress={() => setSettingsOf(exercise)}
+                  />
+                ));
+            if (run.key === null) return rowsOf(run.start, run.count, run.start === 0);
+            return (
+              <View
+                key={`group-${run.start}`}
+                style={[styles.frameRoom, run.start > 0 && styles.divided]}
+              >
+                <GroupFrame
+                  kind={exercises[run.start]?.group?.kind ?? 'bi_set'}
+                  count={run.count}
+                  style={styles.frame}
+                >
+                  <View style={styles.frameList}>{rowsOf(run.start, run.count, true)}</View>
+                </GroupFrame>
+              </View>
+            );
+          })}
         </View>
         <View style={styles.change}>
           <OutlinedAction
@@ -191,10 +218,12 @@ export default function PlaceRoutineScreen(): ReactElement {
 function PlaceExerciseRow({
   exercise,
   index,
+  divided,
   onPress,
 }: {
   exercise: RoutineExerciseDraft;
   index: number;
+  divided: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -204,6 +233,7 @@ function PlaceExerciseRow({
     name: exercise.exerciseName,
     group: exercise.groupName,
   });
+  const names = techniqueNames(exercise.sets.map((set) => set.technique ?? null));
   return (
     <Pressable
       accessibilityRole="button"
@@ -211,19 +241,32 @@ function PlaceExerciseRow({
       testID={`place-exercise-${index}`}
       onPress={onPress}
       onLongPress={whole.open}
-      style={({ pressed }) => [styles.row, index > 0 && styles.divided, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, divided && styles.divided, pressed && styles.pressed]}
     >
-      <NameWithTag
-        testID={`place-exercise-title-${index}`}
-        tag={exercise.groupName}
-        onCutChange={whole.onCutChange}
-        style={styles.title}
-        renderName={(slot) => (
-          <AppText variant="body" style={styles.name} {...slot}>
-            {exercise.exerciseName}
+      <View style={styles.title}>
+        <NameWithTag
+          testID={`place-exercise-title-${index}`}
+          tag={exercise.groupName}
+          onCutChange={whole.onCutChange}
+          style={styles.title}
+          renderName={(slot) => (
+            <AppText variant="body" style={styles.name} {...slot}>
+              {exercise.exerciseName}
+            </AppText>
+          )}
+        />
+        {/* The techniques of its sets, in yellow, cut with "…" (mockup 249 · Tela 2). */}
+        {names !== '' ? (
+          <AppText
+            variant="caption"
+            color={colors.workSet}
+            numberOfLines={1}
+            style={styles.techniques}
+          >
+            {names}
           </AppText>
-        )}
-      />
+        ) : null}
+      </View>
       <Icon name="chevron-right" size={17} color={colors.textMuted} />
     </Pressable>
   );
@@ -284,7 +327,17 @@ const createStyles = (colors: ColorPalette) =>
     },
     divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line1 },
     pressed: { backgroundColor: colors.surface2 },
-    title: { flex: 1 },
+    title: { flex: 1, minWidth: 0 },
+    techniques: { marginTop: 2, fontFamily: fontFamilies.medium },
+    frameRoom: { padding: 6 },
+    frame: { marginBottom: 0 },
+    frameList: {
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line1,
+      backgroundColor: colors.surface1,
+      overflow: 'hidden',
+    },
     name: { fontFamily: fontFamilies.semiBold },
     change: { marginTop: spacing.md },
   });

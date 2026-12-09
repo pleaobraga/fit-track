@@ -218,6 +218,42 @@ describe('placeNotice', () => {
     );
   });
 
+  it('says what was done with a group (mockup 249 · Tela 4)', () => {
+    const giant = { kind: 'giant_set' as const, names: ['a', 'b', 'c', 'd'] };
+    const bi = { kind: 'bi_set' as const, names: ['e', 'f'] };
+    expect(placeNotice({ ...changesOf({}), separated: [giant] }).rest).toBe(
+      ' neste local: série gigante separada.',
+    );
+    expect(placeNotice({ ...changesOf({}), joined: [bi] }).rest).toBe(
+      ' neste local: bi-set a mais.',
+    );
+    expect(
+      placeNotice({ ...changesOf({ removed: 1, reordered: true }), separated: [giant, bi] }).rest,
+    ).toBe(' neste local: 1 exercício tirado, 2 grupos separados, ordem mudada.');
+    expect(placeNotice({ ...changesOf({}), joined: [giant, bi] }).rest).toBe(
+      ' neste local: 2 grupos a mais.',
+    );
+    expect(
+      placeNotice({
+        ...changesOf({}),
+        joined: [{ kind: 'pre_exhaustion', names: ['a', 'b'] }],
+        separated: [{ kind: 'circuit', names: ['c', 'd', 'e'] }],
+      }).rest,
+    ).toBe(' neste local: circuito separado, pré-exaustão a mais.');
+  });
+
+  it('does not say "ordem mudada" for a group separated in the same order (audit B4)', () => {
+    const group = { key: 1, kind: 'giant_set' as const };
+    const base: ListItem[] = ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => ({
+      ...item(name),
+      group,
+    }));
+    const current: ListItem[] = ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => item(name));
+    expect(placeNotice(listChanges(base, current, { groups: true })).rest).toBe(
+      ' neste local: série gigante separada.',
+    );
+  });
+
   it('says a list of its own equal to the routine for now', () => {
     expect(placeNotice(changesOf({}))).toEqual({
       lead: 'Ficha própria',

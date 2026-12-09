@@ -3,6 +3,7 @@ import type { SQL } from 'drizzle-orm';
 
 import { setsWork, type WorkCandidate } from '@/domain/analysis/work';
 import { variationLabel } from '@/domain/routines/recurrence';
+import { techniqueField } from '@/domain/techniques/rows';
 import { estimateWorkoutSeconds } from '@/domain/workouts/estimate';
 import type { LastTime, PastSet } from '@/domain/workouts/prefill';
 import {
@@ -308,6 +309,7 @@ function findLastTime(
       plannedLoadGrams: set.plannedLoadGrams,
       plannedReps: set.plannedReps,
       plannedSeconds: set.plannedSeconds,
+      ...techniqueField(set.technique),
     }));
   return { startedAt: found.startedAt, sets };
 }

@@ -1,0 +1,175 @@
+import { act, renderHook } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import { DbProvider } from '@/db/DbProvider';
+import { saveRoutine } from '@/db/repositories/routines';
+import { getWorkout } from '@/db/repositories/workouts';
+import type { Db } from '@/db/types';
+import { applyParts } from '@/domain/techniques/ops';
+import type { Technique } from '@/domain/techniques/types';
+import { ErrorSinkRegistration } from '@/errors/ErrorSinkRegistration';
+import { exerciseDraft, routineDraft, seededDb } from '@/testing/routineFixtures';
+import { startTestWorkout } from '@/testing/workoutFixtures';
+import { ToastProvider } from '@/ui/toast/ToastProvider';
+
+import { useLogSet } from './useLogSet';
+import { cooldownClock, resetWriteCooldownForTests, WRITE_COOLDOWN_MS } from './writeCooldown';
+
+// By default every write finds the cooldown over, so tests may record sets one right after the
+// other; the tests of the cooldown itself take the clock in their own hands.
+let clock: jest.SpyInstance<number, []>;
+beforeEach(() => {
+  resetWriteCooldownForTests();
+  let tick = 0;
+  clock = jest
+    .spyOn(cooldownClock, 'now')
+    .mockImplementation(() => (tick += 2 * WRITE_COOLDOWN_MS));
+});
+afterEach(() => clock.mockRestore());
+
+// Every focus effect that is mounted, so a test can take the screen out of focus and back: the
+// cleanup of an effect is what runs when the screen loses focus.
+const mockFocusEffects = new Set<() => void>();
+const mockBlurCleanups = new Set<() => void>();
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useFocusEffect: (effect: () => void | (() => void)) =>
+      useEffect(() => {
+        mockFocusEffects.add(effect);
+        const cleanup = effect();
+        if (cleanup) mockBlurCleanups.add(cleanup);
+        return () => {
+          mockFocusEffects.delete(effect);
+          if (cleanup) mockBlurCleanups.delete(cleanup);
+          if (cleanup) cleanup();
+        };
+      }, [effect]),
+  };
+});
+
+function wrapperFor(db: Db) {
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <GestureHandlerRootView>
+        <DbProvider db={db}>
+          <ToastProvider>
+            <ErrorSinkRegistration />
+            {children}
+          </ToastProvider>
+        </DbProvider>
+      </GestureHandlerRootView>
+    );
+  };
+}
+
+function restPause(): Technique {
+  const technique = applyParts(null, 'rest_pause', {
+    plannedLoadGrams: 60000,
+    plannedReps: 10,
+    loadGrams: null,
+    reps: null,
+  });
+  return {
+    ...technique,
+    parts: {
+      ...technique.parts!,
+      items: technique.parts!.items.map((part, i) => ({ ...part, plannedReps: [10, 4, 3][i]! })),
+    },
+  };
+}
+
+function startWithRestPause(db: Db): string {
+  const base = routineDraft(db);
+  const routineId = saveRoutine(db, {
+    draft: {
+      ...base,
+      variations: [
+        {
+          name: null,
+          exercises: [
+            exerciseDraft(db, 'Leg press 45°', [
+              { kind: 'work', loadGrams: 60000, reps: 10, technique: restPause() },
+              { kind: 'work', loadGrams: 60000, reps: 10 },
+            ]),
+          ],
+        },
+      ],
+    },
+  }).id;
+  return startTestWorkout(db, { routineId });
+}
+
+async function render(db: Db, workoutId: string) {
+  return renderHook(() => useLogSet(workoutId, 0), { wrapper: wrapperFor(db) });
+}
+
+describe('useLogSet with parts', () => {
+  it('shows the planned first part and the strip of three parts', async () => {
+    const db = seededDb();
+    const hook = await render(db, startWithRestPause(db));
+    const logSet = hook.result.current;
+    expect(logSet.parts?.index).toBe(0);
+    expect(logSet.parts?.chips.map((chip) => [chip.label, chip.state, chip.text])).toEqual([
+      ['1ª parte', 'current', '10'],
+      ['2ª parte', 'pending', '4'],
+      ['3ª parte', 'pending', '3'],
+    ]);
+    expect(logSet).toMatchObject({
+      loadGrams: 60000,
+      reps: 10,
+      canConfirm: true,
+      pauseSeconds: 15,
+    });
+    expect(logSet.parts?.last).toBe(false);
+  });
+
+  it('moves the part on each conclusion and completes the set with the third', async () => {
+    const db = seededDb();
+    const workoutId = startWithRestPause(db);
+    const hook = await render(db, workoutId);
+    await act(async () => hook.result.current.confirm());
+    expect(hook.result.current.parts?.index).toBe(1);
+    expect(hook.result.current.parts?.chips[0]?.state).toBe('done');
+    expect(hook.result.current).toMatchObject({ loadGrams: 60000, reps: 4 });
+    await act(async () => hook.result.current.confirm());
+    expect(hook.result.current.parts).toMatchObject({ index: 2, last: true });
+    await act(async () => hook.result.current.confirm());
+    const set = getWorkout(db, workoutId)!.exercises[0]!.sets[0]!;
+    expect(set).toMatchObject({ reps: 17 });
+    expect(set.completedAt).not.toBeNull();
+    // the plain set of the turn comes next, with no strip
+    expect(hook.result.current.parts).toBeNull();
+    expect(hook.result.current.technique).toBeNull();
+  });
+
+  it('ends the set at a part with 0 repetitions, and not at the first', async () => {
+    const db = seededDb();
+    const workoutId = startWithRestPause(db);
+    const hook = await render(db, workoutId);
+    await act(async () => hook.result.current.setReps(0));
+    expect(hook.result.current.canConfirm).toBe(false);
+    await act(async () => hook.result.current.setReps(9));
+    await act(async () => hook.result.current.confirm());
+    await act(async () => hook.result.current.setReps(0));
+    expect(hook.result.current.canConfirm).toBe(true);
+    await act(async () => hook.result.current.confirm());
+    const set = getWorkout(db, workoutId)!.exercises[0]!.sets[0]!;
+    expect(set.technique?.parts?.items.map((part) => part.reps)).toEqual([9, 0]);
+    expect(set.completedAt).not.toBeNull();
+  });
+
+  it('opens a done part in the correction mode', async () => {
+    const db = seededDb();
+    const workoutId = startWithRestPause(db);
+    const hook = await render(db, workoutId);
+    await act(async () => hook.result.current.confirm());
+    await act(async () => hook.result.current.choosePart(0));
+    expect(hook.result.current).toMatchObject({ mode: 'correct', reps: 10, canConfirm: false });
+    await act(async () => hook.result.current.setReps(11));
+    await act(async () => hook.result.current.confirm());
+    const set = getWorkout(db, workoutId)!.exercises[0]!.sets[0]!;
+    expect(set.technique?.parts?.items[0]?.reps).toBe(11);
+  });
+});

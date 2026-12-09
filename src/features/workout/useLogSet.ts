@@ -5,6 +5,7 @@ import { useDb } from '@/db/DbProvider';
 import { setExerciseLoadType } from '@/db/repositories/exercises';
 import { hasPlaceVariation } from '@/db/repositories/placeRoutines';
 import { getLastTimes } from '@/db/repositories/workoutQueries';
+import { completePart, correctPart, setSetTechnique } from '@/db/repositories/workoutParts';
 import {
   addCompletedSet,
   completeSet,
@@ -13,6 +14,13 @@ import {
   type SetValues,
 } from '@/db/repositories/workouts';
 import { dayColumnLabel, formatDayMonth, todayIsoDate } from '@/domain/dates';
+import { formatLoad } from '@/domain/load';
+import { getSettings, pauseDefaults } from '@/db/repositories/settings';
+import { PARTS } from '@/domain/techniques/catalog';
+import { pauseSecondsOf } from '@/domain/techniques/summary';
+import { partPrefill, type LastParts } from '@/domain/techniques/partPrefill';
+import { ordinalPart } from '@/domain/techniques/text';
+import type { Part, Technique } from '@/domain/techniques/types';
 import type { LoadType } from '@/domain/loadType';
 import {
   clampSetSeconds,
@@ -71,6 +79,23 @@ const STOPWATCH_REDRAW_MS = 250;
  */
 const readClock = (): number => Date.now();
 
+/** One chip of the strip of parts (mockups 224 and 235): done, the one on the card, or still to do. */
+export type PartChip = {
+  label: string; // "1ª parte"
+  state: 'done' | 'current' | 'pending';
+  /** Repetitions in a same-load technique ("9"), load × repetitions otherwise ("33,8 × 9"); "–" for none. */
+  text: string;
+};
+
+/** The set on the card has parts: which one is on it, and the strip. */
+export type LogSetParts = {
+  technique: Technique;
+  index: number;
+  /** Concluding the part on the card concludes the set: it is the only one left to do. */
+  last: boolean;
+  chips: PartChip[];
+};
+
 export type LogSet = {
   workout: Workout | null;
   exercise: WorkoutExercise | null;
@@ -118,6 +143,14 @@ export type LogSet = {
   timeJustMarked(): boolean; // true for a moment after the stopwatch stops: the time ignores taps
   confirm(): void;
   removeSet(setId: string): void; // done or pending; nothing for an unknown set or when !canRemove
+  /** The technique of the set on the card (parts, extras, ways); null for a plain set or a tentative one. */
+  technique: Technique | null;
+  /** The parts of the set on the card, when it has them and is a work set by repetitions. */
+  parts: LogSetParts | null;
+  /** Puts another part of the set on the card: a done one opens in the correction mode. */
+  choosePart(index: number): void;
+  /** The seconds of the short pause of the set on the card (its own, else the settings'); 0 with none. */
+  pauseSeconds: number;
 };
 
 /** What the user changed in the card of one selection and has not saved yet. */
@@ -149,6 +182,8 @@ type View = {
   stopwatchStartedAt: number | null;
   /** Whether the workout was in progress when the stopwatch started (an ended one can be corrected). */
   stopwatchOnRunningWorkout: boolean;
+  /** The part on the card, chosen on the strip; null: the first part still to do. */
+  partIndex: number | null;
 };
 
 const freshView = (scope: string): View => ({
@@ -159,6 +194,7 @@ const freshView = (scope: string): View => ({
   edits: null,
   stopwatchStartedAt: null,
   stopwatchOnRunningWorkout: false,
+  partIndex: null,
 });
 
 function selectionKeyOf(selection: Selection): string {
@@ -210,6 +246,8 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const exercise =
     workout && Number.isInteger(position) ? (workout.exercises[position] ?? null) : null;
   const sets = useMemo(() => exercise?.sets ?? [], [exercise]);
+  // The short pauses of the settings, read once per screen.
+  const pauses = useMemo(() => pauseDefaults(getSettings(db)), [db]);
 
   // The exercise is part of the scope: a swap rewrites the same set rows, and the card of the old
   // exercise (what was adjusted, the measure chosen, the time, the stopwatch) must not carry over.
@@ -224,7 +262,7 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const update = (patch: Partial<View>) =>
     setStored((previous) => ({
       ...(previous.scope === scope ? previous : freshView(scope)),
-      ...('selection' in patch ? { edits: null, stopwatchStartedAt: null } : null),
+      ...('selection' in patch ? { edits: null, stopwatchStartedAt: null, partIndex: null } : null),
       ...patch,
     }));
 
@@ -336,11 +374,35 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const selectionKey = selectionKeyOf(selection);
   const selectedSet =
     selection.type === 'set' ? (sets.find((set) => set.id === selection.setId) ?? null) : null;
-  const mode: LogSet['mode'] = selectedSet !== null && isDone(selectedSet) ? 'correct' : 'record';
   const edits = view.edits?.selectionKey === selectionKey ? view.edits : null;
 
   const storedKind = selectionKind(sets, selection);
   const kind = edits?.kind ?? storedKind;
+
+  // A work set by repetitions with parts is recorded part by part. Turned into a warm-up or a timed
+  // set on the card, it is a plain set again (its technique goes when it is saved).
+  const technique = selectedSet?.technique ?? null;
+  const editedMeasure =
+    edits?.measure ?? selectedSet?.measure ?? exercise?.defaultMeasure ?? 'reps';
+  const partsTechnique =
+    technique?.parts && kind === 'work' && editedMeasure === 'reps' ? technique : null;
+  const partItems: Part[] = partsTechnique?.parts?.items ?? [];
+  const firstPending = partItems.findIndex((item) => item.completedAt === null);
+  const partIndex =
+    partsTechnique === null
+      ? null
+      : Math.min(view.partIndex ?? Math.max(firstPending, 0), partItems.length - 1);
+  const part = partIndex === null ? null : (partItems[partIndex] ?? null);
+  const partDone = part !== null && part.completedAt !== null;
+  const partsLeft = partItems.filter((item) => item.completedAt === null).length;
+  const mode: LogSet['mode'] =
+    part !== null
+      ? partDone
+        ? 'correct'
+        : 'record'
+      : selectedSet !== null && isDone(selectedSet)
+        ? 'correct'
+        : 'record';
   // Switching between warm-up and work updates the currently selected set in place (never jumps
   // to another set), so the plate bar previews the new kind and ordinals immediately.
   const effectiveSets =
@@ -393,14 +455,24 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     plannedAtPlace: lastRead.plannedAtPlace,
   };
   const prefilled = prefillSet(prefillInput);
+  // The equivalent set last time (same kind, same ordinal), for the parts.
+  const lastSet =
+    (last?.sets ?? []).filter((set) => set.kind === kind && set.done)[ordinal - 1] ?? null;
+  const lastParts: LastParts = lastSet
+    ? { technique: lastSet.technique ?? null, loadType: lastSet.loadType }
+    : null;
   const base =
-    mode === 'correct' && selectedSet
-      ? {
-          loadGrams: selectedSet.loadGrams,
-          // A done timed set corrected to repetitions has none stored: it offers the prefilled ones.
-          reps: selectedSet.measure === 'reps' ? selectedSet.reps : prefilled.reps,
-        }
-      : prefilled;
+    partsTechnique !== null && part !== null && partIndex !== null
+      ? partDone
+        ? { loadGrams: part.loadGrams, reps: part.reps }
+        : partPrefill(partsTechnique, partIndex, lastParts, loadType)
+      : mode === 'correct' && selectedSet
+        ? {
+            loadGrams: selectedSet.loadGrams,
+            // A done timed set corrected to repetitions has none stored: it offers the prefilled ones.
+            reps: selectedSet.measure === 'reps' ? selectedSet.reps : prefilled.reps,
+          }
+        : prefilled;
   // A timed set that nothing gives a load to is body weight (0), so a plank can be concluded
   // without touching the load; a load the plan or the last time gives is kept.
   const loadGrams =
@@ -418,6 +490,17 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     markedSeconds: number | null,
   ): boolean => {
     if (load === null || stopwatchRunning) return false;
+    if (part !== null) {
+      // A part may end the set with 0 repetitions; the first one may not (the user, 09/12/2026).
+      const least = partIndex === 0 ? 1 : 0;
+      if (repetitions === null || repetitions < least) return false;
+      if (mode === 'record') return true;
+      return (
+        load !== part.loadGrams ||
+        repetitions !== part.reps ||
+        (selectedSet !== null && loadType !== selectedSet.loadType)
+      );
+    }
     const number = measure === 'time' ? markedSeconds : repetitions;
     const valid =
       number !== null &&
@@ -659,6 +742,21 @@ export function useLogSet(workoutId: string, position: number): LogSet {
     },
     confirm: () => {
       if (!canConfirm || !exercise || loadGrams === null) return;
+      if (part !== null && partIndex !== null && selectedSet !== null && reps !== null) {
+        const setId = selectedSet.id;
+        const values = { loadGrams, reps, loadType };
+        const endsSet = mode === 'record' && (reps === 0 || partsLeft <= 1);
+        run(
+          mode === 'correct' ? 'corrigir parte' : 'concluir parte',
+          () => {
+            if (mode === 'correct') correctPart(db, setId, partIndex, values);
+            else completePart(db, setId, partIndex, values);
+          },
+          // The set stays on the card until its last part; then the set of the turn, as always.
+          endsSet ? { preferKind: kind } : { selection: selectSet(setId), preferKind: kind },
+        );
+        return;
+      }
       let values: SetValues;
       if (measure === 'time') {
         if (seconds === null) return;
@@ -672,7 +770,13 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         () => {
           if (selection.type === 'tentative') {
             addCompletedSet(db, exercise.id, { ...values, index: selection.index });
-          } else if (mode === 'correct') {
+            return;
+          }
+          // A set turned into a warm-up or a timed one on the card loses its technique.
+          if (technique !== null && (kind === 'warmup' || measure === 'time')) {
+            setSetTechnique(db, selection.setId, null);
+          }
+          if (mode === 'correct') {
             correctSet(db, selection.setId, values);
           } else {
             completeSet(db, selection.setId, values);
@@ -685,5 +789,41 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       if (!canRemove || !sets.some((set) => set.id === setId)) return;
       run('remover série', () => removeSet(db, setId));
     },
+    technique: kind === 'work' && editedMeasure === 'reps' ? technique : null,
+    parts:
+      partsTechnique !== null && partIndex !== null
+        ? {
+            technique: partsTechnique,
+            index: partIndex,
+            last: !partDone && partsLeft <= 1,
+            chips: partItems.map((item, index) => {
+              const state =
+                index === partIndex ? 'current' : item.completedAt !== null ? 'done' : 'pending';
+              const values =
+                state === 'current'
+                  ? { loadGrams, reps }
+                  : state === 'done'
+                    ? { loadGrams: item.loadGrams, reps: item.reps }
+                    : { loadGrams: item.plannedLoadGrams, reps: item.plannedReps };
+              return { label: ordinalPart(index), state, text: chipText(partsTechnique, values) };
+            }),
+          }
+        : null,
+    pauseSeconds: partsTechnique?.parts ? pauseSecondsOf(partsTechnique.parts, pauses) : 0,
+    choosePart: (index) => {
+      if (partsTechnique === null || index === partIndex || !partItems[index]) return;
+      update({ partIndex: index, edits: null });
+    },
   };
+}
+
+/** What a chip of the strip says: the repetitions in a same-load technique, else load × repetitions. */
+function chipText(
+  technique: Technique,
+  values: { loadGrams: number | null; reps: number | null },
+): string {
+  const reps = values.reps === null ? '–' : String(values.reps);
+  if (technique.parts && PARTS[technique.parts.kind].sameLoad) return reps;
+  const load = values.loadGrams === null ? '–' : formatLoad(values.loadGrams);
+  return `${load} × ${reps}`;
 }

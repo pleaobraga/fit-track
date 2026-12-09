@@ -11,11 +11,17 @@ export type FootInput = {
   mode: 'record' | 'correct';
   /** `nextPendingPosition(exercises, position)`: null when no other exercise has a set to do. */
   nextTarget: number | null;
+  /**
+   * The set on the card has parts: the ordinal of the part on it, and whether concluding it
+   * concludes the set. Absent or null for a plain set.
+   */
+  part?: { ordinal: number; last: boolean } | null;
 };
 
 export type FootAction =
   | { type: 'pad' }
   | { type: 'conclude' }
+  | { type: 'concludePart'; ordinal: number; last: boolean }
   | { type: 'saveCorrection' }
   | { type: 'startStopwatch' }
   | { type: 'stopStopwatch' }
@@ -35,5 +41,7 @@ export function footAction(input: FootInput): FootAction {
   if (input.timedStep === 'running') return { type: 'stopStopwatch' };
   if (input.timedStep === 'start') return { type: 'startStopwatch' };
   if (input.mode === 'correct') return { type: 'saveCorrection' };
+  if (input.part)
+    return { type: 'concludePart', ordinal: input.part.ordinal, last: input.part.last };
   return { type: 'conclude' };
 }

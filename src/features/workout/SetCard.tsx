@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ordinalPart } from '@/domain/techniques/text';
 import type { ValueDiff } from '@/domain/workouts/lastTimeLine';
 import type { SetKind } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -14,6 +15,10 @@ import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Segmented } from '@/ui/Segmented';
 
+import type { ExtraKind } from '@/domain/techniques/types';
+
+import { PartsStrip } from '../techniques/PartsStrip';
+import { TechniqueLine } from '../techniques/TechniqueLine';
 import { LoadTypeLine } from './LoadTypeLine';
 import type { PadMode } from './numberPadInput';
 import { SetValue } from './SetValue';
@@ -38,6 +43,11 @@ type Props = {
   onPressMeasure: () => void;
   /** Opens the choice of how the load is written: the total weight or each side. */
   onPressLoadType: () => void;
+  /** The technique of the set: its sheet, its pause, an extra's number and the strip's "+". */
+  onPressTechnique?: () => void;
+  onPressPause?: () => void;
+  onPressExtra?: (kind: ExtraKind) => void;
+  onPressAddPart?: () => void;
 };
 
 /**
@@ -52,7 +62,16 @@ type Props = {
  * number, subline and 34 dp hairline footer), matching mockup 71's vertical budget with room to
  * spare above the foot button.
  */
-export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType }: Props) {
+export function SetCard({
+  logSet,
+  onPressValue,
+  onPressMeasure,
+  onPressLoadType,
+  onPressTechnique,
+  onPressPause,
+  onPressExtra,
+  onPressAddPart,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { kind } = logSet;
@@ -68,6 +87,7 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
   const { lastTime } = logSet;
   const diffOf = (field: ValueDiff['field']): ValueDiff | null =>
     lastTime.diffs.find((diff) => diff.field === field) ?? null;
+  const partName = logSet.parts ? ordinalPart(logSet.parts.index) : null;
   const removeSelected = () => {
     if (logSet.selectedSetId !== null) logSet.removeSet(logSet.selectedSetId);
   };
@@ -90,6 +110,26 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
           </View>
         </View>
 
+        {logSet.technique ? (
+          <>
+            <TechniqueLine
+              technique={logSet.technique}
+              pauseSeconds={logSet.pauseSeconds}
+              onPressTechnique={onPressTechnique}
+              onPressPause={onPressPause}
+            />
+            {logSet.parts || logSet.technique.extras.length > 0 ? (
+              <PartsStrip
+                chips={logSet.parts?.chips ?? []}
+                extras={logSet.technique.extras}
+                onPressPart={logSet.choosePart}
+                onPressExtra={onPressExtra}
+                onPressAdd={onPressAddPart}
+              />
+            ) : null}
+          </>
+        ) : null}
+
         {step === 'start' ? (
           <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
         ) : step === 'running' ? (
@@ -101,6 +141,7 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
               value={logSet.loadGrams}
               onPressValue={() => onPressValue('load')}
               diff={diffOf('load')}
+              part={partName}
               under={
                 <LoadTypeLine
                   loadType={logSet.loadType}
@@ -127,6 +168,7 @@ export function SetCard({ logSet, onPressValue, onPressMeasure, onPressLoadType 
                 onPressValue={() => onPressValue('reps')}
                 onPressUnit={onPressMeasure}
                 diff={diffOf('reps')}
+                part={partName}
               />
             )}
           </View>

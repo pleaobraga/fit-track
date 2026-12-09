@@ -57,3 +57,33 @@ describe('footAction', () => {
     expect(footAction({ ...base, ...input })).toEqual(expected);
   });
 });
+
+describe('footAction with parts', () => {
+  const base = {
+    padOpen: false,
+    ended: false,
+    exerciseComplete: false,
+    timedStep: 'fields' as const,
+    mode: 'record' as const,
+    nextTarget: null,
+  };
+
+  it('concludes a part in the middle, and the last one concludes the set', () => {
+    expect(footAction({ ...base, part: { ordinal: 2, last: false } })).toEqual({
+      type: 'concludePart',
+      ordinal: 2,
+      last: false,
+    });
+    expect(footAction({ ...base, part: { ordinal: 3, last: true } })).toEqual({
+      type: 'concludePart',
+      ordinal: 3,
+      last: true,
+    });
+  });
+
+  it('saves a correction of a done part', () => {
+    expect(footAction({ ...base, mode: 'correct', part: { ordinal: 1, last: false } })).toEqual({
+      type: 'saveCorrection',
+    });
+  });
+});

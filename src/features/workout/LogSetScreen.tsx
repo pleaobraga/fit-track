@@ -286,6 +286,7 @@ export default function LogSetScreen() {
     timedStep: logSet.timedStep,
     mode: logSet.mode,
     nextTarget: footTarget,
+    part: logSet.parts ? { ordinal: logSet.parts.index + 1, last: logSet.parts.last } : null,
   });
   // "Próximo" on an exercise with no work set done asks before it leaves, the way the menu's
   // "Pular exercício" does. An ended workout has no skipping, so it never asks.
@@ -305,6 +306,7 @@ export default function LogSetScreen() {
   const pressFoot = () => {
     switch (action.type) {
       case 'conclude':
+      case 'concludePart':
       case 'saveCorrection':
         logSet.confirm();
         break;
@@ -577,7 +579,9 @@ export default function LogSetScreen() {
           action={action}
           color={kindColor(logSet.kind, colors)}
           enabled={
-            action.type === 'conclude' || action.type === 'saveCorrection'
+            action.type === 'conclude' ||
+            action.type === 'concludePart' ||
+            action.type === 'saveCorrection'
               ? logSet.canConfirm
               : true
           }

@@ -22,6 +22,8 @@ type Props = {
   diff?: ValueDiff | null;
   /** The lower band inside the block (the load sum and load-type footer on the load block). */
   under?: ReactNode;
+  /** The part on the card, said after the kicker: "CARGA · 3ª PARTE" (mockup 224). */
+  part?: string | null;
 };
 
 const KICKER: Record<PadMode, string> = {
@@ -61,7 +63,15 @@ const MIN_NUMBER_SCALE = 0.6;
  * time on the right), in the middle the big number, and at the bottom a separated hairline footer
  * for the secondary selector (load type or measure).
  */
-export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, under }: Props) {
+export function SetValue({
+  mode,
+  value,
+  onPressValue,
+  onPressUnit,
+  diff = null,
+  under,
+  part = null,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { title, unit } = WORDS[mode];
@@ -101,7 +111,7 @@ export function SetValue({ mode, value, onPressValue, onPressUnit, diff = null, 
               numberOfLines={1}
               style={styles.kicker}
             >
-              {KICKER[mode]}
+              {part ? `${KICKER[mode]} · ${part.toUpperCase()}` : KICKER[mode]}
             </AppText>
           </View>
           {diff ? (

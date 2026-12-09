@@ -1,5 +1,6 @@
 import { convertLoad, type LoadType } from '@/domain/loadType';
 import type { Measure } from '@/domain/measure';
+import type { Technique } from '@/domain/techniques/types';
 
 import { isDone, setOrdinal } from './progress';
 import type { Slot } from './selection';
@@ -17,6 +18,8 @@ export type PastSet = {
   plannedLoadGrams: number | null;
   plannedReps: number | null;
   plannedSeconds: number | null;
+  /** Its parts, extras and ways; absent for a plain set. */
+  technique?: Technique | null;
 };
 
 /** The exercise as it was in one earlier workout, sets in order. */

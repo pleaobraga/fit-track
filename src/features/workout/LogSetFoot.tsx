@@ -103,8 +103,14 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
     );
   }
 
-  const label = LABELS[action.type];
-  const icon = ICONS[action.type];
+  // A part says its ordinal ("Concluir 2ª parte"); the last part concludes the set (mockup 224).
+  const label =
+    action.type === 'concludePart'
+      ? action.last
+        ? LABELS.conclude
+        : `Concluir ${action.ordinal}ª parte`
+      : LABELS[action.type];
+  const icon = action.type === 'concludePart' ? ICONS.conclude : ICONS[action.type];
   const filled = action.type !== 'finish' && action.type !== 'back';
   const fillColor =
     color === colors.workSet

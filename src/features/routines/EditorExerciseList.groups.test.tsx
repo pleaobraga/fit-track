@@ -11,6 +11,7 @@ import {
   setGroupMembers,
 } from '@/domain/routines/groups';
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
+import { applyParts } from '@/domain/techniques/ops';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 import { reorder } from '@/testing/reorder';
 
@@ -165,5 +166,29 @@ describe('EditorExerciseList with groups', () => {
     // a lone exercise below the group
     await reorder('exercise-list', 1, 2);
     expect(current.map((item) => item.exerciseId)).toEqual(['e3', 'e4', 'e2', 'e1']);
+  });
+
+  it('shows the technique on the exercise card: a dash and its name', async () => {
+    const withDrop = {
+      ...FOUR[0]!,
+      sets: [
+        {
+          kind: 'work' as const,
+          loadGrams: 20000,
+          reps: 10,
+          technique: applyParts(null, 'drop_set', {
+            plannedLoadGrams: 20000,
+            plannedReps: 10,
+            loadGrams: null,
+            reps: null,
+          }),
+        },
+      ],
+    };
+    await renderWithProviders(<Harness initial={[withDrop, FOUR[1]!]} />);
+    expect(screen.getByText(' · drop set')).toBeOnTheScreen();
+    expect(screen.getAllByTestId('mini-plate-mark', { includeHiddenElements: true })).toHaveLength(
+      1,
+    );
   });
 });

@@ -14,6 +14,7 @@ import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 
 import { MiniPlates } from '../workout/MiniPlates';
+import { SetsLine, techniqueMarks } from '../workout/SetsLine';
 
 /** Width of the red area that a swipe to the left uncovers (mockup 45). */
 const REMOVE_AREA_WIDTH = 84;
@@ -128,10 +129,11 @@ export function ExerciseRow({
             </View>
             {sets ? (
               <View style={styles.setsRow}>
-                <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />
-                <AppText variant="caption" color={colors.textMuted}>
-                  {sets}
-                </AppText>
+                <MiniPlates
+                  kinds={exercise.sets.map((set) => set.kind)}
+                  marked={techniqueMarks(exercise.sets)}
+                />
+                <SetsLine sets={exercise.sets} />
               </View>
             ) : null}
           </View>

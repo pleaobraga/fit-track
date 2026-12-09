@@ -8,7 +8,6 @@ import type { Db } from '@/db/types';
 import { formatClockTime } from '@/domain/duration';
 import { describeRecurrence, draftVariationLabels } from '@/domain/routines/recurrence';
 import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
-import { describeSets } from '@/domain/routines/validate';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -24,6 +23,7 @@ import { slopTo48 } from '@/ui/touch';
 import { MiniPlates } from '../workout/MiniPlates';
 import { describeReactivation } from './archivedText';
 import { notifyRoutinesChanged } from './useRoutines';
+import { SetsLine, techniqueMarks } from '@/features/workout/SetsLine';
 
 const SCREEN = 'Ficha arquivada';
 
@@ -64,7 +64,6 @@ function Fact({
 
 /** One exercise in the card of the routine editor (mockup 88): name, group, dumbbells, count. */
 function ExerciseCard({ exercise }: { exercise: RoutineExerciseDraft }) {
-  const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View testID={`exercise-row-${exercise.exerciseId}`} style={styles.exercise}>
@@ -75,10 +74,11 @@ function ExerciseCard({ exercise }: { exercise: RoutineExerciseDraft }) {
         <Tag label={exercise.groupName} />
       </View>
       <View style={styles.sets}>
-        <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />
-        <AppText variant="caption" color={colors.textMuted}>
-          {describeSets(exercise.sets)}
-        </AppText>
+        <MiniPlates
+          kinds={exercise.sets.map((set) => set.kind)}
+          marked={techniqueMarks(exercise.sets)}
+        />
+        <SetsLine sets={exercise.sets} />
       </View>
     </View>
   );

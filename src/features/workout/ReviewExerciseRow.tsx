@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useReorderableDrag } from 'react-native-reorderable-list';
 
-import { describeSets } from '@/domain/routines/validate';
+import type { Technique } from '@/domain/techniques/types';
 import type { SetKind } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
@@ -10,12 +10,13 @@ import { Icon } from '@/ui/Icon';
 import { Tag } from '@/ui/Tag';
 
 import { MiniPlates } from './MiniPlates';
+import { SetsLine, techniqueMarks } from './SetsLine';
 
 type Props = {
   exercise: {
     exerciseName: string;
     groupName: string;
-    sets: { kind: SetKind; done?: boolean }[];
+    sets: { kind: SetKind; done?: boolean; technique?: Technique | null }[];
   };
   /** The workout is launched for a past day: the button does not say "de hoje". */
   launching?: boolean;
@@ -71,6 +72,7 @@ export function ReviewExerciseRow({
         <View style={styles.sets}>
           <MiniPlates
             kinds={exercise.sets.map((set) => set.kind)}
+            marked={techniqueMarks(exercise.sets)}
             done={exercise.sets.map((set) => set.done === true)}
           />
           {skipped ? (
@@ -78,9 +80,7 @@ export function ReviewExerciseRow({
               pulado
             </AppText>
           ) : null}
-          <AppText variant="caption" color={colors.textMuted}>
-            {describeSets(exercise.sets)}
-          </AppText>
+          <SetsLine sets={exercise.sets} />
         </View>
       </View>
       <View style={styles.actions}>

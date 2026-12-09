@@ -17,7 +17,6 @@ import { getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { formatTimeRange } from '@/domain/dates';
 import type { RoutineExerciseDraft } from '@/domain/routines/types';
-import { describeSets } from '@/domain/routines/validate';
 import { NOTHING_DONE_TEXT, splitDone } from '@/domain/workouts/doneOnly';
 import { formatEstimate, formatMinutes } from '@/domain/workouts/estimate';
 import type { Workout } from '@/domain/workouts/types';
@@ -44,6 +43,7 @@ import { NotDoneCard } from '../workout/NotDoneCard';
 import { ACTION_CHANGE_GUARD_MS, footClock } from '../workout/useFootGuard';
 import { notifyWorkoutsChanged } from '../workout/useWorkout';
 import { WorkoutExerciseBlock } from '../workout/WorkoutExerciseBlock';
+import { SetsLine, techniqueMarks } from '@/features/workout/SetsLine';
 
 const SCREEN = 'Calendário';
 const SECOND_MS = 1000;
@@ -319,10 +319,11 @@ function PlannedBlock({
               )}
             />
             <View style={styles.sets}>
-              <MiniPlates kinds={exercise.sets.map((set) => set.kind)} />
-              <AppText variant="caption" color={colors.textMuted}>
-                {describeSets(exercise.sets)}
-              </AppText>
+              <MiniPlates
+                kinds={exercise.sets.map((set) => set.kind)}
+                marked={techniqueMarks(exercise.sets)}
+              />
+              <SetsLine sets={exercise.sets} />
             </View>
           </View>
         ))}

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { describeSets } from '@/domain/routines/validate';
 import { isDone } from '@/domain/workouts/progress';
 import type { WorkoutExercise } from '@/domain/workouts/types';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -15,6 +14,7 @@ import { slopTo48 } from '@/ui/touch';
 import { MiniPlates } from './MiniPlates';
 import { LoadsTable } from './LoadsTable';
 import type { PlateBarItem } from './PlateBar';
+import { SetsLine, techniqueMarks } from './SetsLine';
 
 /** The drawn height of the "Cargas ⌄" button (mockup 186 · option 2). */
 const TOGGLE_HEIGHT = 26;
@@ -149,12 +149,11 @@ export function WorkoutExerciseBlock({
               <View style={styles.summaryLeft}>
                 <MiniPlates
                   kinds={exercise.sets.map((set) => set.kind)}
+                  marked={techniqueMarks(exercise.sets)}
                   done={exercise.sets.map(isDone)}
                   currentIndex={currentIndex >= 0 ? currentIndex : undefined}
                 />
-                <AppText variant="caption" color={colors.textMuted}>
-                  {describeSets(exercise.sets)}
-                </AppText>
+                <SetsLine sets={exercise.sets} />
               </View>
               <Pressable
                 accessibilityRole="button"

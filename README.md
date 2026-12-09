@@ -6,7 +6,7 @@ An Android app for logging weight-training workouts: routines with variations, w
 
 ## Project status
 
-Released as `v1.7.0`; `1.8.0` is built on the branch `feat/tecnicas-avancadas`, not released yet. The five deliveries:
+Released as `v1.7.0`; `1.8.0` (advanced set techniques) is merged into `main`, not tagged yet. The five deliveries:
 
 1. App foundation, exercises and routines (done, released as `v0.1.0`)
 2. Workout logging (done, released as `v0.2.0`)

@@ -24,6 +24,8 @@ type Props = {
   rows: readonly PauseRow[];
   onChange: (key: string, seconds: number) => void;
   onClose: () => void;
+  /** "Pronto", when it does more than close (Configurações saves there; the backdrop discards). */
+  onDone?: () => void;
 };
 
 /**
@@ -31,7 +33,15 @@ type Props = {
  * 2 min, and "Pronto" (mockup 237 · opção 2). The set screen uses it with one row, for the set on the
  * card.
  */
-export function PauseSecondsSheet({ visible, title, subtitle, rows, onChange, onClose }: Props) {
+export function PauseSecondsSheet({
+  visible,
+  title,
+  subtitle,
+  rows,
+  onChange,
+  onClose,
+  onDone,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
@@ -91,7 +101,7 @@ export function PauseSecondsSheet({ visible, title, subtitle, rows, onChange, on
           </View>
         ))}
         <View style={styles.done}>
-          <Button label="Pronto" variant="primary" onPress={onClose} />
+          <Button label="Pronto" variant="primary" onPress={onDone ?? onClose} />
         </View>
       </View>
       <ToastLayer />

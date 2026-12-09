@@ -35,7 +35,9 @@ import { useMachineSettings } from '@/features/places/useMachineSettings';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
+import { ReadWhole } from '@/ui/fullText/ReadWhole';
 import { TapText } from '@/ui/fullText/TapToReadWhole';
+import { useCutFullText } from '@/ui/fullText/useCutFullText';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Icon } from '@/ui/Icon';
 import { LOAD_TYPE_OPTIONS } from '@/ui/loadTypeOptions';
@@ -101,6 +103,9 @@ type Pad = {
   /** The edit screen notes the number of this extra of the strip instead of a field of the card. */
   extra?: ExtraKind;
 };
+
+/** A tag of about 22 dp reaches 48 dp to touch. */
+const TAG_SLOP = { top: 13, bottom: 13 };
 
 /** A number as the pad holds it: "62,5" for a load, whole digits for repetitions, the digits that type the clock for a time (62 s is "102"). */
 function padText(field: PadMode, value: number): string {
@@ -217,6 +222,12 @@ export default function LogSetScreen() {
   // double tap lands on whatever the other screen has under the finger (a key of the pad, the
   // "‹" that sits where "Resumo do treino" is), so for a moment after a swap touches are ignored.
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // The muscle tag beside the group tag, cut: a tap shows it whole (rule of 223, audit B8).
+  const muscleTag = useCutFullText({
+    kind: 'exercise',
+    name: exercise?.exerciseName ?? '',
+    group: exercise?.groupName ?? '',
+  });
   // The set card tightens its gaps when the screen does not fit it (mockup 248 · opção 1): only a
   // set with a technique line or parts strip, or the short pause; decided again for each set.
   const [scrollHeight, setScrollHeight] = useState(0);
@@ -625,9 +636,14 @@ export default function LogSetScreen() {
               </View>
               {group ? (
                 <View testID="exercise-subline" style={[styles.subline, styles.sublineGroup]}>
-                  <View style={styles.muscleTag}>
-                    <Tag label={exercise.groupName} />
-                  </View>
+                  {/* Cut, a tap shows the whole tag (rule of 223, audit B8); 48 dp to touch. */}
+                  <ReadWhole open={muscleTag.open} style={styles.muscleTag} hitSlop={TAG_SLOP}>
+                    <Tag
+                      label={exercise.groupName}
+                      testID="log-set-muscle-tag"
+                      onCutChange={muscleTag.onCutChange}
+                    />
+                  </ReadWhole>
                   <GroupTag
                     label={group.tag}
                     onPress={() => {

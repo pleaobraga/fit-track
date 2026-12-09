@@ -1,5 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
+import { measureLines } from '@/testing/cutText';
+
 import { completeSet, getWorkout } from '@/db/repositories/workouts';
 import type { Db } from '@/db/types';
 import { renderWithProviders } from '@/testing/renderWithProviders';
@@ -133,5 +135,23 @@ describe('LogSetScreen inside a group', () => {
     await renderAt(db, workoutId, 2);
     expect(screen.queryByTestId('group-tag')).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Concluir série' })).toBeOnTheScreen();
+  });
+});
+
+describe('LogSetScreen: a cut muscle tag inside a group (audit B8, rule 223)', () => {
+  it('opens the whole text on a tap when the tag is cut', async () => {
+    const { db, workoutId } = fixture();
+    await renderAt(db, workoutId, 0);
+    await measureLines('log-set-muscle-tag-measure', 2);
+    await fireEvent.press(screen.getByTestId('log-set-muscle-tag'));
+    expect(screen.getByText('EXERCÍCIO')).toBeOnTheScreen();
+  });
+
+  it('does nothing when the tag is whole', async () => {
+    const { db, workoutId } = fixture();
+    await renderAt(db, workoutId, 0);
+    await measureLines('log-set-muscle-tag-measure', 1);
+    await fireEvent.press(screen.getByTestId('log-set-muscle-tag'));
+    expect(screen.queryByText('EXERCÍCIO')).not.toBeOnTheScreen();
   });
 });

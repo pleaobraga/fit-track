@@ -7,6 +7,8 @@ type Props = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** Room to touch around the text; by default 8 dp above and below (a title of one or two lines). */
+  hitSlop?: { top: number; bottom: number };
 };
 
 /** Reaches 48 dp around a title of one or two lines. */
@@ -17,7 +19,7 @@ const HIT_SLOP = { top: 8, bottom: 8 };
  * the whole text (mockup 223). The box is always there, so the title is never drawn anew (and
  * measured again) when it becomes cut.
  */
-export function ReadWhole({ open, children, style, testID }: Props) {
+export function ReadWhole({ open, children, style, testID, hitSlop = HIT_SLOP }: Props) {
   return (
     <Pressable
       testID={testID}
@@ -25,7 +27,7 @@ export function ReadWhole({ open, children, style, testID }: Props) {
       accessible={open !== undefined}
       accessibilityRole={open ? 'button' : undefined}
       accessibilityHint={open ? 'Mostra o texto inteiro' : undefined}
-      hitSlop={HIT_SLOP}
+      hitSlop={hitSlop}
       onPress={open}
       style={style}
     >

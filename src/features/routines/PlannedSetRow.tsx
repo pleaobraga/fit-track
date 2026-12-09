@@ -15,6 +15,7 @@ import { LOAD_TYPE_TITLES } from '@/ui/loadTypeOptions';
 import { slopTo48 } from '@/ui/touch';
 
 import type { SetPatch } from './routineDraftOps';
+import { PartsRepsField } from './PartsRepsField';
 import { SetNumberField } from './SetNumberField';
 
 type Props = {
@@ -33,6 +34,8 @@ type Props = {
   onPressMarker?: () => void;
   /** A set in parts, closed: the repetitions field shows this ("10+4+3") and is not typed in. */
   repsText?: string;
+  /** With `repsText`: the planned total and the number of parts, shown when the sum does not fit. */
+  repsTotal?: { total: number | null; parts: number };
   /** Under the row, inside its line: the technique of the set (mockup 228 · opção 3). */
   children?: ReactNode;
 };
@@ -59,6 +62,7 @@ export function PlannedSetRow({
   onRemove,
   onPressMarker,
   repsText,
+  repsTotal,
   children,
 }: Props) {
   const colors = useColors();
@@ -150,14 +154,11 @@ export function PlannedSetRow({
             cursorAtEnd
           />
         ) : repsText !== undefined ? (
-          <SetNumberField
-            label={`Repetições do ${label}`}
-            value={repsText}
-            onChangeText={() => undefined}
-            keyboardType="number-pad"
-            maxLength={20}
-            color={colors.reps}
-            editable={false}
+          <PartsRepsField
+            label={label}
+            sum={repsText}
+            total={repsTotal?.total ?? null}
+            parts={repsTotal?.parts ?? 0}
           />
         ) : (
           <SetNumberField

@@ -10,6 +10,7 @@ import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { PARTS } from '@/domain/techniques/catalog';
 import { addPart, removeParts, setPartValues } from '@/domain/techniques/ops';
 import { fitSetTechnique } from '@/domain/techniques/rows';
+import { plannedSummary } from '@/domain/techniques/summary';
 import { partsLine } from '@/domain/techniques/text';
 import type { Technique } from '@/domain/techniques/types';
 import { useAttempt } from '@/errors/useAttempt';
@@ -267,6 +268,14 @@ export function PlannedSetsView({
                     : undefined
                 }
                 repsText={technique?.parts && !open ? partsLine(technique, 'planned') : undefined}
+                repsTotal={
+                  technique?.parts
+                    ? {
+                        total: plannedSummary(technique)?.reps ?? null,
+                        parts: technique.parts.items.length,
+                      }
+                    : undefined
+                }
               >
                 {technique ? (
                   <PlannedParts

@@ -8,7 +8,7 @@ import {
   draftVariationLabels,
   VARIATION_NAME_MAX_LENGTH,
 } from '@/domain/routines/recurrence';
-import type { RoutineDraft, RoutineExerciseDraft } from '@/domain/routines/types';
+import type { RoutineDraft } from '@/domain/routines/types';
 import { variationNameIndex } from '@/domain/routines/validate';
 import { reportError } from '@/errors/reportError';
 import { usePickerResult } from '@/features/exercises/pickerResult';
@@ -23,7 +23,7 @@ import { TextField } from '@/ui/TextField';
 import { useToast } from '@/ui/toast/useToast';
 import { TopBar } from '@/ui/TopBar';
 
-import { EditorExerciseList } from './EditorExerciseList';
+import { EditorExerciseList, type ExerciseListRow } from './EditorExerciseList';
 import { EDITOR_SCREEN } from './editorScreen';
 import { useRoutineEditorContext } from './RoutineEditorContext';
 import { RoutineForm } from './RoutineForm';
@@ -47,7 +47,7 @@ export default function RoutineEditorScreen() {
   const [tab, setTab] = useState<EditorTab>('details');
   const [saveError, setSaveError] = useState<SaveError | null>(null);
   const [confirmingExit, setConfirmingExit] = useState(false);
-  const listRef = useRef<FlatList<RoutineExerciseDraft>>(null);
+  const listRef = useRef<FlatList<ExerciseListRow>>(null);
   const picker = usePickerResult((ids) => {
     try {
       editor.addExercises(ids);
@@ -212,6 +212,7 @@ export default function RoutineEditorScreen() {
           onOpen={(index) => router.push(`/routines/${idSegment}/exercise/${index}`)}
           onMove={editor.moveExercise}
           onRemove={editor.removeExercise}
+          groups={editor}
           onAdd={() =>
             picker.open({
               mode: 'multiple',

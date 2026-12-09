@@ -32,6 +32,8 @@ type Props = {
   onWillOpen: (row: SwipeableMethods) => void;
   /** The row closed, or is about to leave the list: the list forgets it was open. */
   onClosed: (row: SwipeableMethods) => void;
+  /** A member inside a group's frame: no gap below and smaller corners (mockup 230). */
+  inner?: boolean;
 };
 
 /**
@@ -46,6 +48,7 @@ export function ExerciseRow({
   onRemove,
   onWillOpen,
   onClosed,
+  inner = false,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
@@ -91,7 +94,10 @@ export function ExerciseRow({
         </Pressable>
       )}
     >
-      <View testID={`exercise-row-${exercise.exerciseId}`} style={styles.row}>
+      <View
+        testID={`exercise-row-${exercise.exerciseId}`}
+        style={[styles.row, inner && styles.rowInner]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Arrastar ${exercise.exerciseName}`}
@@ -149,6 +155,7 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface1,
       paddingRight: spacing.sm,
     },
+    rowInner: { marginBottom: 0, borderRadius: 13 },
     removeArea: {
       width: REMOVE_AREA_WIDTH,
       marginBottom: spacing.sm,

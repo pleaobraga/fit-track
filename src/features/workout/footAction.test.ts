@@ -87,3 +87,20 @@ describe('footAction with parts', () => {
     });
   });
 });
+
+describe('footAction during a short pause', () => {
+  it('skips the pause', () => {
+    expect(
+      footAction({
+        padOpen: false,
+        ended: false,
+        exerciseComplete: false,
+        timedStep: 'fields',
+        mode: 'record',
+        nextTarget: null,
+        part: { ordinal: 2, last: false },
+        pausing: true,
+      }),
+    ).toEqual({ type: 'skipPause' });
+  });
+});

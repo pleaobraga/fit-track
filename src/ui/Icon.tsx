@@ -38,6 +38,7 @@ import {
   Search,
   Settings,
   SkipForward,
+  ChevronsRight,
   SlidersHorizontal,
   Smartphone,
   Timer,
@@ -105,6 +106,8 @@ const icons = {
   // "Encerrar treino": the circled check of the two buttons that end the workout.
   finish: CircleCheckBig,
   skip: SkipForward,
+  /** "Pular a pausa" (mockup 225). */
+  'chevrons-right': ChevronsRight,
   clock: Clock,
   // A rest day: the charging battery chosen in the mockups, never picked per screen.
   rest: BatteryCharging,

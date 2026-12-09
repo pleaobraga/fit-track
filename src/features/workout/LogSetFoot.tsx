@@ -38,6 +38,7 @@ const LABELS = {
   stopStopwatch: 'Parar',
   finish: 'Encerrar treino',
   back: 'Voltar',
+  skipPause: 'Pular a pausa',
 } as const;
 
 const ICONS = {
@@ -47,6 +48,7 @@ const ICONS = {
   stopStopwatch: 'stop',
   finish: 'finish',
   back: 'back',
+  skipPause: 'chevrons-right',
 } as const satisfies Record<string, IconName>;
 
 /**
@@ -62,7 +64,12 @@ const ICONS = {
 export function LogSetFoot({ action, covered = false, onPress, ...rest }: Props) {
   const styles = useThemedStyles(createStyles);
   // The guard starts at the mount, when the action's type changes and when a sheet over the foot closes.
-  const guarded = useFootGuard(action.type, covered);
+  // A new part is a new thing under the finger too: in a drop set, with no pause between parts,
+  // the second tap of a double tap would conclude the next part.
+  const guarded = useFootGuard(
+    action.type === 'concludePart' ? `concludePart-${action.ordinal}` : action.type,
+    covered,
+  );
 
   const press = () => {
     if (guarded()) return;
@@ -111,7 +118,7 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
         : `Concluir ${action.ordinal}ª parte`
       : LABELS[action.type];
   const icon = action.type === 'concludePart' ? ICONS.conclude : ICONS[action.type];
-  const filled = action.type !== 'finish' && action.type !== 'back';
+  const filled = action.type !== 'finish' && action.type !== 'back' && action.type !== 'skipPause';
   const fillColor =
     color === colors.workSet
       ? colors.workSetFill
@@ -132,7 +139,11 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
           : colors.onAccent
     : action.type === 'finish'
       ? colors.accent
-      : colors.text;
+      : action.type === 'skipPause'
+        ? color
+        : colors.text;
+  // "Pular a pausa" is outlined in the kind's colour, its arrows after the words (mockup 225).
+  const iconAfter = action.type === 'skipPause';
   const compact = action.type === 'saveCorrection';
   return (
     <Pressable
@@ -147,11 +158,14 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
         filled && { backgroundColor: fillColor },
         action.type === 'finish' && styles.finish,
         action.type === 'back' && styles.back,
+        action.type === 'skipPause' && [styles.skip, { borderColor: color }],
         pressed && styles.pressed,
         !enabled && styles.disabled,
       ]}
     >
-      <Icon name={icon} size={compact ? 18 : 20} color={textColor} testID={`foot-icon-${icon}`} />
+      {iconAfter ? null : (
+        <Icon name={icon} size={compact ? 18 : 20} color={textColor} testID={`foot-icon-${icon}`} />
+      )}
       <AppText
         variant="heading"
         color={textColor}
@@ -159,6 +173,9 @@ function FootButton({ action, color, enabled, nextName, onPress: press }: Button
       >
         {label}
       </AppText>
+      {iconAfter ? (
+        <Icon name={icon} size={19} color={textColor} testID={`foot-icon-${icon}`} />
+      ) : null}
     </Pressable>
   );
 }
@@ -177,6 +194,7 @@ const createStyles = (colors: ColorPalette) =>
     next: { backgroundColor: colors.accentFill, paddingHorizontal: spacing.lg },
     finish: { borderWidth: 1.5, borderColor: colors.accent },
     back: { borderWidth: 1.5, borderColor: colors.line2 },
+    skip: { borderWidth: 1.5, backgroundColor: colors.background },
     label: { fontFamily: fontFamilies.semiBold, fontSize: 18 },
     labelCompact: { fontSize: 16 },
     nextName: { opacity: 0.75 },

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Vibration } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DbProvider } from '@/db/DbProvider';
@@ -171,5 +172,102 @@ describe('useLogSet with parts', () => {
     await act(async () => hook.result.current.confirm());
     const set = getWorkout(db, workoutId)!.exercises[0]!.sets[0]!;
     expect(set.technique?.parts?.items[0]?.reps).toBe(11);
+  });
+});
+
+function startWithDropSet(db: Db): string {
+  const base = routineDraft(db);
+  const drop = applyParts(null, 'drop_set', {
+    plannedLoadGrams: 60000,
+    plannedReps: 8,
+    loadGrams: null,
+    reps: null,
+  });
+  const routineId = saveRoutine(db, {
+    draft: {
+      ...base,
+      variations: [
+        {
+          name: null,
+          exercises: [
+            exerciseDraft(db, 'Leg press 45°', [
+              { kind: 'work', loadGrams: 60000, reps: 8, technique: drop },
+            ]),
+          ],
+        },
+      ],
+    },
+  }).id;
+  return startTestWorkout(db, { routineId });
+}
+
+describe('the short pause between parts', () => {
+  let vibrate: jest.SpyInstance;
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    vibrate.mockRestore();
+  });
+
+  it('starts after a middle part of a rest-pause and ends at zero with one vibration', async () => {
+    const db = seededDb();
+    const hook = await render(db, startWithRestPause(db));
+    await act(async () => hook.result.current.confirm());
+    expect(hook.result.current.pause).toMatchObject({ next: '2ª parte · 60 kg × 4' });
+    expect(Math.round(hook.result.current.pause!.secondsLeft)).toBe(15);
+    await act(async () => {
+      jest.advanceTimersByTime(15_000);
+    });
+    expect(hook.result.current.pause).toBeNull();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.parts?.index).toBe(1);
+  });
+
+  it('is skipped with no vibration', async () => {
+    const db = seededDb();
+    const hook = await render(db, startWithRestPause(db));
+    await act(async () => hook.result.current.confirm());
+    await act(async () => hook.result.current.skipPause());
+    expect(hook.result.current.pause).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(20_000);
+    });
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('never starts in a drop set', async () => {
+    const db = seededDb();
+    const hook = await render(db, startWithDropSet(db));
+    await act(async () => hook.result.current.confirm());
+    expect(hook.result.current.parts?.index).toBe(1);
+    expect(hook.result.current.pause).toBeNull();
+  });
+
+  it('changes the pause of this set from the pause chip', async () => {
+    const db = seededDb();
+    const workoutId = startWithRestPause(db);
+    const hook = await render(db, workoutId);
+    await act(async () => hook.result.current.setPauseSeconds(30));
+    expect(hook.result.current.pauseSeconds).toBe(30);
+    await act(async () => hook.result.current.confirm());
+    expect(Math.round(hook.result.current.pause!.secondsLeft)).toBe(30);
+    expect(getWorkout(db, workoutId)!.exercises[0]!.sets[0]!.technique?.parts?.pauseSeconds).toBe(
+      30,
+    );
+  });
+
+  it('is not there after a remount', async () => {
+    const db = seededDb();
+    const workoutId = startWithRestPause(db);
+    const first = await render(db, workoutId);
+    await act(async () => first.result.current.confirm());
+    expect(first.result.current.pause).not.toBeNull();
+    first.unmount();
+    const second = await render(db, workoutId);
+    expect(second.result.current.pause).toBeNull();
+    expect(second.result.current.parts?.index).toBe(1);
   });
 });

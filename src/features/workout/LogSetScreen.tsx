@@ -67,6 +67,7 @@ import { kindColor, SetCard } from './SetCard';
 import { WORDS } from './valueFields';
 import { SetCountText } from './SetCountText';
 import { useFinishWorkout } from './useFinishWorkout';
+import { PauseSecondsSheet } from '../techniques/PauseSecondsSheet';
 import { useKeepAwakeWhile } from './useKeepAwakeWhile';
 import { useLogSet } from './useLogSet';
 import { notifyWorkoutsChanged } from './useWorkout';
@@ -138,6 +139,8 @@ export default function LogSetScreen() {
   const position = Number(firstParam(params.position));
   const logSet = useLogSet(workoutId, position);
   useKeepAwakeWhile(logSet.stopwatch.running);
+  // The screen stays on while a short pause counts down between two parts.
+  useKeepAwakeWhile(logSet.pause !== null, 'short-pause');
   const { exercise, workout } = logSet;
   const stepGrams = useMemo(() => getSettings(db).loadStepGrams, [db]);
   const [pad, setPad] = useState<Pad | null>(null);
@@ -147,6 +150,7 @@ export default function LogSetScreen() {
   const [endAsked, setEndAsked] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
   const [loadTypeOpen, setLoadTypeOpen] = useState(false);
+  const [pauseOpen, setPauseOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The machine settings of the exercise at the place of the workout (null: without place), read with the
   // screen so the dot and the menu line are ready before the sheet opens.
@@ -287,6 +291,7 @@ export default function LogSetScreen() {
     mode: logSet.mode,
     nextTarget: footTarget,
     part: logSet.parts ? { ordinal: logSet.parts.index + 1, last: logSet.parts.last } : null,
+    pausing: logSet.pause !== null,
   });
   // "Próximo" on an exercise with no work set done asks before it leaves, the way the menu's
   // "Pular exercício" does. An ended workout has no skipping, so it never asks.
@@ -309,6 +314,9 @@ export default function LogSetScreen() {
       case 'concludePart':
       case 'saveCorrection':
         logSet.confirm();
+        break;
+      case 'skipPause':
+        logSet.skipPause();
         break;
       case 'startStopwatch':
         logSet.startStopwatch();
@@ -401,6 +409,7 @@ export default function LogSetScreen() {
     settingsOpen ||
     measureOpen ||
     loadTypeOpen ||
+    pauseOpen ||
     skipAsked ||
     endAsked ||
     saveSets.sheetOpen;
@@ -565,6 +574,9 @@ export default function LogSetScreen() {
                   onPressLoadType={() => {
                     if (!justSwitched()) setLoadTypeOpen(true);
                   }}
+                  onPressPause={() => {
+                    if (!justSwitched()) setPauseOpen(true);
+                  }}
                 />
               )}
             </View>
@@ -603,6 +615,15 @@ export default function LogSetScreen() {
           onCancel={() => setArmed(null)}
         />
       ) : null}
+
+      <PauseSecondsSheet
+        visible={pauseOpen}
+        title="Pausa curta"
+        subtitle="Só nesta série, hoje."
+        rows={[{ key: 'set', label: 'Entre as partes', seconds: logSet.pauseSeconds }]}
+        onChange={(_key, seconds) => logSet.setPauseSeconds(seconds)}
+        onClose={() => setPauseOpen(false)}
+      />
 
       <OptionSheet
         visible={measureOpen}

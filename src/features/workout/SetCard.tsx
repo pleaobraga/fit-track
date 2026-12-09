@@ -18,6 +18,7 @@ import { Segmented } from '@/ui/Segmented';
 import type { ExtraKind } from '@/domain/techniques/types';
 
 import { PartsStrip } from '../techniques/PartsStrip';
+import { PauseClock } from '../techniques/PauseClock';
 import { TechniqueLine } from '../techniques/TechniqueLine';
 import { LoadTypeLine } from './LoadTypeLine';
 import type { PadMode } from './numberPadInput';
@@ -130,7 +131,9 @@ export function SetCard({
           </>
         ) : null}
 
-        {step === 'start' ? (
+        {logSet.pause ? (
+          <PauseClock secondsLeft={logSet.pause.secondsLeft} next={logSet.pause.next} />
+        ) : step === 'start' ? (
           <StopwatchStart onType={() => onPressValue('seconds')} onPressUnit={onPressMeasure} />
         ) : step === 'running' ? (
           <StopwatchRunning color={color} elapsedSeconds={logSet.stopwatch.elapsedSeconds} />

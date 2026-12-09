@@ -1,11 +1,17 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Vibration } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { setExerciseLoadType } from '@/db/repositories/exercises';
 import { hasPlaceVariation } from '@/db/repositories/placeRoutines';
 import { getLastTimes } from '@/db/repositories/workoutQueries';
-import { completePart, correctPart, setSetTechnique } from '@/db/repositories/workoutParts';
+import {
+  changeSetTechnique,
+  completePart,
+  correctPart,
+  setSetTechnique,
+} from '@/db/repositories/workoutParts';
 import {
   addCompletedSet,
   completeSet,
@@ -18,6 +24,7 @@ import { formatLoad } from '@/domain/load';
 import { getSettings, pauseDefaults } from '@/db/repositories/settings';
 import { PARTS } from '@/domain/techniques/catalog';
 import { pauseSecondsOf } from '@/domain/techniques/summary';
+import { setPauseSeconds as setPauseSecondsOp } from '@/domain/techniques/ops';
 import { partPrefill, type LastParts } from '@/domain/techniques/partPrefill';
 import { ordinalPart } from '@/domain/techniques/text';
 import type { Part, Technique } from '@/domain/techniques/types';
@@ -151,6 +158,12 @@ export type LogSet = {
   choosePart(index: number): void;
   /** The seconds of the short pause of the set on the card (its own, else the settings'); 0 with none. */
   pauseSeconds: number;
+  /** The short pause running after a part: the seconds left and the part that comes next. */
+  pause: { secondsLeft: number; next: string } | null;
+  /** "Pular a pausa": the next part at once, with no vibration. */
+  skipPause(): void;
+  /** Changes the short pause of the set on the card, today. */
+  setPauseSeconds(seconds: number): void;
 };
 
 /** What the user changed in the card of one selection and has not saved yet. */
@@ -184,6 +197,8 @@ type View = {
   stopwatchOnRunningWorkout: boolean;
   /** The part on the card, chosen on the strip; null: the first part still to do. */
   partIndex: number | null;
+  /** When the short pause after a part ends, in ms; null with no pause running. Never stored. */
+  pauseEndsAt: number | null;
 };
 
 const freshView = (scope: string): View => ({
@@ -195,6 +210,7 @@ const freshView = (scope: string): View => ({
   stopwatchStartedAt: null,
   stopwatchOnRunningWorkout: false,
   partIndex: null,
+  pauseEndsAt: null,
 });
 
 function selectionKeyOf(selection: Selection): string {
@@ -262,7 +278,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   const update = (patch: Partial<View>) =>
     setStored((previous) => ({
       ...(previous.scope === scope ? previous : freshView(scope)),
-      ...('selection' in patch ? { edits: null, stopwatchStartedAt: null, partIndex: null } : null),
+      ...('selection' in patch
+        ? { edits: null, stopwatchStartedAt: null, partIndex: null, pauseEndsAt: null }
+        : null),
       ...patch,
     }));
 
@@ -275,16 +293,41 @@ export function useLogSet(workoutId: string, position: number): LogSet {
   if (paused && stored.stopwatchStartedAt !== null) {
     setStored({ ...stored, stopwatchStartedAt: null });
   }
+  // Pausing the workout ends a short pause too.
+  if (workout !== null && workout.pausedAt !== null && stored.pauseEndsAt !== null) {
+    setStored({ ...stored, pauseEndsAt: null });
+  }
+  const pauseEndsAt = workout?.pausedAt != null ? null : view.pauseEndsAt;
+  const pausing = pauseEndsAt !== null;
   const stopwatchStartedAt = paused ? null : view.stopwatchStartedAt;
   const stopwatchRunning = stopwatchStartedAt !== null;
   // The time shown is worked out from the clock on every draw (now minus the start), never counted
   // by draws: these only make the screen draw again, four times a second while it runs.
   const [, redraw] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {
-    if (!stopwatchRunning) return undefined;
+    if (!stopwatchRunning && !pausing) return undefined;
     const timer = setInterval(redraw, STOPWATCH_REDRAW_MS);
     return () => clearInterval(timer);
-  }, [stopwatchRunning]);
+  }, [stopwatchRunning, pausing]);
+  // At zero the card goes back to the numbers of the next part by itself, and the phone vibrates
+  // once (mockup 225). "Pular a pausa" ends it first, with no vibration.
+  useEffect(() => {
+    if (pauseEndsAt === null) return undefined;
+    const timer = setTimeout(
+      () => {
+        // A skip or another set clears this timer first (the cleanup below), so reaching here is
+        // the pause running out.
+        setStored((previous) =>
+          previous.scope !== scope || previous.pauseEndsAt !== pauseEndsAt
+            ? previous
+            : { ...previous, pauseEndsAt: null },
+        );
+        Vibration.vibrate();
+      },
+      Math.max(0, pauseEndsAt - readClock()),
+    );
+    return () => clearTimeout(timer);
+  }, [pauseEndsAt, scope]);
 
   // The comparison is hidden on every exercise, however the screen is reached again: opening
   // another exercise on top of this one and coming back does not bring it back on. Leaving the
@@ -296,8 +339,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
       );
       return () =>
         setStored((previous) =>
-          previous.scope === scope && previous.stopwatchStartedAt !== null
-            ? { ...previous, stopwatchStartedAt: null }
+          previous.scope === scope &&
+          (previous.stopwatchStartedAt !== null || previous.pauseEndsAt !== null)
+            ? { ...previous, stopwatchStartedAt: null, pauseEndsAt: null }
             : previous,
         );
     }, [scope]),
@@ -746,6 +790,12 @@ export function useLogSet(workoutId: string, position: number): LogSet {
         const setId = selectedSet.id;
         const values = { loadGrams, reps, loadType };
         const endsSet = mode === 'record' && (reps === 0 || partsLeft <= 1);
+        // A part that is not the last, in a kind with a pause, starts the short pause (mockup 225).
+        const pauseMs =
+          mode === 'record' && !endsSet && partsTechnique?.parts
+            ? pauseSecondsOf(partsTechnique.parts, pauses) * 1000
+            : 0;
+        const pause = pauseMs > 0 ? { pauseEndsAt: readClock() + pauseMs } : {};
         run(
           mode === 'correct' ? 'corrigir parte' : 'concluir parte',
           () => {
@@ -753,7 +803,9 @@ export function useLogSet(workoutId: string, position: number): LogSet {
             else completePart(db, setId, partIndex, values);
           },
           // The set stays on the card until its last part; then the set of the turn, as always.
-          endsSet ? { preferKind: kind } : { selection: selectSet(setId), preferKind: kind },
+          endsSet
+            ? { preferKind: kind }
+            : { selection: selectSet(setId), preferKind: kind, ...pause },
         );
         return;
       }
@@ -810,11 +862,48 @@ export function useLogSet(workoutId: string, position: number): LogSet {
           }
         : null,
     pauseSeconds: partsTechnique?.parts ? pauseSecondsOf(partsTechnique.parts, pauses) : 0,
+    pause:
+      pauseEndsAt !== null && partsTechnique !== null && partIndex !== null
+        ? {
+            secondsLeft: Math.max(0, (pauseEndsAt - readClock()) / 1000),
+            next: nextPartText(partIndex, loadGrams, reps),
+          }
+        : null,
+    skipPause: () => {
+      if (pauseEndsAt !== null) update({ pauseEndsAt: null });
+    },
+    setPauseSeconds: (seconds) => {
+      if (selectedSet === null || !partsTechnique?.parts) return;
+      const setId = selectedSet.id;
+      if (
+        !attempt('mudar a pausa curta', () =>
+          changeSetTechnique(db, setId, (current) =>
+            current ? setPauseSecondsOp(current, seconds) : current,
+          ),
+        )
+      ) {
+        return;
+      }
+      notifyWorkoutsChanged();
+    },
     choosePart: (index) => {
       if (partsTechnique === null || index === partIndex || !partItems[index]) return;
       update({ partIndex: index, edits: null });
     },
   };
+}
+
+/** "2ª parte · 33,8 kg × 4": the part after the pause, with the numbers it has. */
+function nextPartText(index: number, loadGrams: number | null, reps: number | null): string {
+  const numbers =
+    loadGrams !== null && reps !== null
+      ? `${formatLoad(loadGrams)} kg × ${reps}`
+      : loadGrams !== null
+        ? `${formatLoad(loadGrams)} kg`
+        : reps !== null
+          ? `${reps} ${reps === 1 ? 'rep' : 'reps'}`
+          : null;
+  return numbers === null ? ordinalPart(index) : `${ordinalPart(index)} · ${numbers}`;
 }
 
 /** What a chip of the strip says: the repetitions in a same-load technique, else load × repetitions. */

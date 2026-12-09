@@ -16,12 +16,15 @@ export type FootInput = {
    * concludes the set. Absent or null for a plain set.
    */
   part?: { ordinal: number; last: boolean } | null;
+  /** A short pause runs between two parts: the foot skips it. */
+  pausing?: boolean;
 };
 
 export type FootAction =
   | { type: 'pad' }
   | { type: 'conclude' }
   | { type: 'concludePart'; ordinal: number; last: boolean }
+  | { type: 'skipPause' }
   | { type: 'saveCorrection' }
   | { type: 'startStopwatch' }
   | { type: 'stopStopwatch' }
@@ -32,6 +35,7 @@ export type FootAction =
 /** The one thing the foot of the set screen offers: the next thing to do. The first rule that applies wins. */
 export function footAction(input: FootInput): FootAction {
   if (input.padOpen) return { type: 'pad' };
+  if (input.pausing) return { type: 'skipPause' };
   if (input.exerciseComplete) {
     if (input.nextTarget !== null) return { type: 'nextExercise', position: input.nextTarget };
     // "Encerrar treino" is the exercise complete, no next exercise with a set to do, and the

@@ -3,16 +3,18 @@ import { useEffect } from 'react';
 
 import { reportError } from '@/errors/reportError';
 
-const TAG = 'stopwatch';
 const CONTEXT = { screen: 'Registrar série', action: 'manter a tela acesa' };
 
-/** Keeps the screen on while `active`; lets it go when it turns false and on unmount. */
-export function useKeepAwakeWhile(active: boolean): void {
+/**
+ * Keeps the screen on while `active`; lets it go when it turns false and on unmount. Each user of
+ * it has its own `tag` (the stopwatch, the short pause), so one letting go never frees the other.
+ */
+export function useKeepAwakeWhile(active: boolean, tag = 'stopwatch'): void {
   useEffect(() => {
     if (!active) return undefined;
-    activateKeepAwakeAsync(TAG).catch((error: unknown) => reportError(error, CONTEXT));
+    activateKeepAwakeAsync(tag).catch((error: unknown) => reportError(error, CONTEXT));
     return () => {
-      deactivateKeepAwake(TAG).catch((error: unknown) => reportError(error, CONTEXT));
+      deactivateKeepAwake(tag).catch((error: unknown) => reportError(error, CONTEXT));
     };
-  }, [active]);
+  }, [active, tag]);
 }

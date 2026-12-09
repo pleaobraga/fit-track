@@ -1,5 +1,6 @@
 import type { LoadType } from '@/domain/loadType';
 import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
+import type { Part, PartsKind, Technique } from '@/domain/techniques/types';
 import type { WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 
 import { loadsLine, offerLine, savedLine, setsOffer } from './saveSets';
@@ -219,5 +220,119 @@ describe('the lines of an offer', () => {
       next: '2 aquec. + 4 trab.',
     });
     expect(savedLine(offer)).toBe('agora 2 aquec. + 4 trab.');
+  });
+});
+
+describe('setsOffer with techniques (mockup 238)', () => {
+  const part = (
+    plannedKg: number | null,
+    plannedReps: number | null,
+    done?: [number, number],
+  ): Part => ({
+    plannedLoadGrams: plannedKg === null ? null : plannedKg * 1000,
+    plannedReps,
+    loadGrams: done ? done[0] * 1000 : null,
+    reps: done ? done[1] : null,
+    completedAt: done ? 1 : null,
+    note: null,
+  });
+  const tech = (kind: PartsKind, parts: Part[], extra: Partial<Technique> = {}): Technique => ({
+    parts: { kind, pauseSeconds: null, items: parts },
+    extras: [],
+    ways: [],
+    ...extra,
+  });
+  /** The routine: Trab. 1 plain, Trab. 2 with `planned` (or plain). */
+  const routineWith = (planned: Technique | null) =>
+    entry([
+      plan('work', 60_000, 8),
+      planned ? { ...plan('work', 60_000, 15), technique: planned } : plan('work', 60_000, 8),
+    ]);
+  const today = (technique: Technique | null, loadKg = 60, reps = 8) =>
+    exercise([
+      set('work', { loadGrams: 60_000, reps: 8 }),
+      set('work', { loadGrams: loadKg * 1000, reps, technique }),
+    ]);
+
+  it('offers the sets with a detail when a parts technique came in', () => {
+    const offer = setsOffer(
+      routineWith(null),
+      today(
+        tech('rest_pause', [part(60, 8, [60, 8]), part(60, 4, [60, 4]), part(60, 3, [60, 3])]),
+        60,
+        15,
+      ),
+    );
+    expect(offer?.kind).toBe('sets');
+    expect(offer?.detail).toBe('Trab. 2 com rest-pause');
+    // The done technique becomes a plan: each part's done pair is its planned pair, nothing done.
+    expect(offer?.next[1]?.technique?.parts?.items).toEqual([
+      part(60, 8),
+      part(60, 4),
+      part(60, 3),
+    ]);
+    expect(offer?.next[0]).not.toHaveProperty('technique');
+  });
+
+  it('offers the sets when it went out, changed, or the number of parts differs', () => {
+    const planned = tech('drop_set', [part(60, 8), part(45, 6)]);
+    expect(setsOffer(routineWith(planned), today(null))?.detail).toBe('Trab. 2 sem drop set');
+    expect(
+      setsOffer(
+        routineWith(planned),
+        today(tech('strip_set', [part(60, 8, [60, 8]), part(45, 6, [45, 6])])),
+      )?.detail,
+    ).toBe('Trab. 2 strip set no lugar de drop set');
+    expect(
+      setsOffer(
+        routineWith(planned),
+        today(
+          tech('drop_set', [part(60, 8, [60, 8]), part(45, 6, [45, 6]), part(30, null, [30, 5])]),
+        ),
+      )?.detail,
+    ).toBe('Trab. 2 com 3 partes');
+  });
+
+  it('offers the sets when an extra or a way was put', () => {
+    const extra = { kind: 'partials' as const, plannedAmount: null, amount: 2 };
+    expect(
+      setsOffer(routineWith(null), today({ parts: null, extras: [extra], ways: [] }))?.detail,
+    ).toBe('Trab. 2 com parciais');
+    expect(
+      setsOffer(
+        routineWith(null),
+        today({ parts: null, extras: [], ways: [{ kind: 'peak', seconds: 2 }] }),
+      )?.detail,
+    ).toBe('Trab. 2 com pico de contração');
+  });
+
+  it('offers the loads when only a done part has another load', () => {
+    const planned = tech('drop_set', [part(60, 8), part(45, 6)]);
+    const offer = setsOffer(
+      routineWith(planned),
+      today(tech('drop_set', [part(60, 8, [60, 8]), part(45, 6, [47.5, 6])]), 60, 14),
+    );
+    expect(offer?.kind).toBe('loads');
+    expect(offer?.detail).toBeNull();
+    expect(offer?.next[1]?.technique?.parts?.items.map((item) => item.plannedLoadGrams)).toEqual([
+      60_000, 47_500,
+    ]);
+    // The planned repetitions stay the routine's.
+    expect(offer?.next[1]?.technique?.parts?.items.map((item) => item.plannedReps)).toEqual([8, 6]);
+  });
+
+  it('makes no offer for the repetitions of the parts, the pause or the seconds of a way', () => {
+    const planned = tech('rest_pause', [part(60, 8), part(60, 4)], {
+      ways: [{ kind: 'peak', seconds: 2 }],
+    });
+    const done = tech('rest_pause', [part(60, 8, [60, 10]), part(60, 4, [60, 2])], {
+      ways: [{ kind: 'peak', seconds: 3 }],
+    });
+    expect(
+      setsOffer(
+        routineWith(planned),
+        today({ ...done, parts: { ...done.parts!, pauseSeconds: 25 } }, 60, 12),
+      ),
+    ).toBeNull();
   });
 });

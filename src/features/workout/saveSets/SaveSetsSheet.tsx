@@ -5,6 +5,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import type { ExerciseSetsOffer } from '@/db/repositories/routineSets';
 import { offerLine, SAVE_SETS_TEXT } from '@/domain/routines/saveSets';
 import { describeSets } from '@/domain/routines/validate';
+import { techniqueNames } from '@/domain/techniques/text';
 import type { TitleParts } from '@/domain/workouts/titles';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
@@ -35,11 +36,14 @@ function CompareRow({
   label,
   text,
   suffix,
+  technique,
   divided = false,
 }: {
   label: string;
   text: string;
   suffix?: string;
+  /** " · rest-pause" after the sets, in the work colour (mockup 238). */
+  technique?: string;
   divided?: boolean;
 }) {
   const colors = useColors();
@@ -47,7 +51,7 @@ function CompareRow({
   return (
     <View
       accessible
-      accessibilityLabel={`${label}: ${text}${suffix === undefined ? '' : `, ${suffix}`}`}
+      accessibilityLabel={`${label}: ${text}${technique ? `, ${technique}` : ''}${suffix === undefined ? '' : `, ${suffix}`}`}
       style={[styles.compareRow, divided && styles.compareDivided]}
     >
       <AppText variant="label" color={colors.textMuted} style={styles.compareLabel}>
@@ -55,6 +59,9 @@ function CompareRow({
       </AppText>
       <AppText variant="label" style={styles.compareValue}>
         <SetCounts text={text} variant="label" />
+        {technique ? (
+          <AppText variant="label" color={colors.workSet}>{` · ${technique}`}</AppText>
+        ) : null}
         {suffix === undefined ? null : (
           <AppText variant="label" color={colors.textMuted}>{` · ${suffix}`}</AppText>
         )}
@@ -171,8 +178,17 @@ export function SaveSetsSheet({
           <View style={styles.compare}>
             {line.kind === 'sets' ? (
               <>
-                <CompareRow label="Na ficha" text={line.planned} />
-                <CompareRow label="Hoje" text={line.next} divided />
+                <CompareRow
+                  label="Na ficha"
+                  text={line.planned}
+                  technique={techniqueNames(offer.planned.map((set) => set.technique ?? null))}
+                />
+                <CompareRow
+                  label="Hoje"
+                  text={line.next}
+                  technique={techniqueNames(offer.next.map((set) => set.technique ?? null))}
+                  divided
+                />
               </>
             ) : (
               <CompareRow label="Séries" text={describe(offer)} suffix="iguais à ficha" />

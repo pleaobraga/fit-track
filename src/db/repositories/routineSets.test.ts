@@ -1,4 +1,5 @@
 import type { SetDraft } from '@/domain/routines/types';
+import { applyParts } from '@/domain/techniques/ops';
 import { exerciseDraft, exerciseId, saveTestRoutine, seededDb } from '@/testing/routineFixtures';
 
 import type { Db } from '../types';
@@ -7,6 +8,8 @@ import { createPlace } from './places';
 import { saveWorkoutSets, workoutSetsOffers } from './routineSets';
 import { getRoutineDraft } from './routines';
 import { addCompletedSet, completeSet, getWorkout, startWorkout } from './workouts';
+import { finishWorkout } from './workoutLifecycle';
+import { completePart, setSetTechnique } from './workoutParts';
 
 const LEG_PRESS = 'Leg press 45°';
 const ROW = 'Remada curvada com barra';
@@ -224,5 +227,62 @@ describe('saveWorkoutSets', () => {
     ).toThrow();
     saveWorkoutSets(db, { workoutId: id, workoutExerciseId: squat, target: 'place' });
     expect(plannedSets(db, routineId, placeId, 4)?.[1]?.loadGrams).toBe(90_000);
+  });
+});
+
+describe('saving a technique into the routine (mockup 238)', () => {
+  it("brings the next workout today's parts, pending, with today's loads", () => {
+    const { db, routineId } = setup();
+    const first = start(db, routineId, null, A1);
+    const legPress = getWorkout(db, first)!.exercises[0]!;
+    const [warmup, work1, work2] = legPress.sets;
+    completeSet(db, warmup!.id, { kind: 'warmup', loadGrams: 20_000, reps: 12 });
+    completeSet(db, work1!.id, { kind: 'work', loadGrams: 80_000, reps: 10 });
+    setSetTechnique(
+      db,
+      work2!.id,
+      applyParts(null, 'drop_set', {
+        plannedLoadGrams: 80_000,
+        plannedReps: 10,
+        loadGrams: null,
+        reps: null,
+      }),
+    );
+    completePart(db, work2!.id, 0, { loadGrams: 80_000, reps: 8 });
+    completePart(db, work2!.id, 1, { loadGrams: 60_000, reps: 6 });
+    completePart(db, work2!.id, 2, { loadGrams: 40_000, reps: 5 });
+
+    const offer = workoutSetsOffers(db, first).items.find(
+      (item) => item.workoutExerciseId === legPress.id,
+    );
+    expect(offer?.offer.detail).toBe('Trab. 2 com drop set');
+    saveWorkoutSets(db, { workoutId: first, workoutExerciseId: legPress.id, target: 'routine' });
+    finishWorkout(db, first);
+
+    // The next workout starts from the routine as saved.
+    const saved = getRoutineDraft(db, routineId)!.draft.variations[0]!.exercises;
+    const next = startWorkout(db, {
+      routineId,
+      variationIndex: 0,
+      placeId: null,
+      exercises: saved.map((entry) => ({
+        exerciseId: entry.exerciseId,
+        originalExerciseId: null,
+        sets: entry.sets,
+      })),
+    }).id;
+    const set = getWorkout(db, next)!.exercises[0]!.sets[2]!;
+    expect(set.completedAt).toBeNull();
+    expect(
+      set.technique?.parts?.items.map((part) => [
+        part.plannedLoadGrams,
+        part.plannedReps,
+        part.completedAt,
+      ]),
+    ).toEqual([
+      [80_000, 8, null],
+      [60_000, 6, null],
+      [40_000, 5, null],
+    ]);
   });
 });

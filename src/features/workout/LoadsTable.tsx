@@ -9,7 +9,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { EXTRAS, PARTS } from '@/domain/techniques/catalog';
+import { extraCells, setTitle, subColumns } from '@/domain/techniques/columns';
 import { setLabel } from '@/domain/workouts/progress';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, type ColorPalette } from '@/theme/tokens';
@@ -60,50 +60,35 @@ function cellsOf(item: PlateBarItem): Column {
 }
 
 /**
- * The columns of a set (mockup 233 · opção 1): one for a plain set; with a technique, one per part
- * (its load and repetitions, a dash while not done) and one per extra (its short name over "+2", or
- * "15 s" for the isometric hold). Ways are not in the table.
+ * The columns of a set (mockup 233 · opção 1), after `subColumns`: one for a plain set; with a
+ * technique, one per part (its load and repetitions, a dash while not done) and one per extra.
  */
 export function columnsOf(item: PlateBarItem): Column[] {
   const technique = item.technique ?? null;
-  const parts = technique?.parts?.items ?? [];
-  const extras = technique?.extras ?? [];
-  if (parts.length === 0 && extras.length === 0) return [cellsOf(item)];
+  const subs = subColumns(technique);
+  if (subs.length === 0) return [cellsOf(item)];
   const values = typeof item.today === 'object' && item.today !== null ? item.today : null;
   const loadType = values?.loadType ?? item.nowValues?.loadType;
-  const partColumns: Column[] =
-    parts.length === 0
-      ? [cellsOf(item)]
-      : parts.map((part) => {
-          if (part.completedAt === null) return EMPTY;
-          const load = loadText({ loadType, loadGrams: part.loadGrams, reps: null, seconds: null });
-          return [
-            load === null ? { text: DASH, strong: false } : { text: load, strong: true },
-            part.reps === null
-              ? { text: DASH, strong: false }
-              : { text: String(part.reps), strong: true },
-          ];
-        });
-  const extraColumns: Column[] = extras.map((extra) => [
-    { text: EXTRAS[extra.kind].short, strong: false, extra: true },
-    {
-      text:
-        extra.amount === null
-          ? DASH
-          : extra.kind === 'isometric'
-            ? `${extra.amount} s`
-            : `+${extra.amount}`,
-      strong: false,
-      extra: extra.amount !== null,
-    },
-  ]);
-  return [...partColumns, ...extraColumns];
-}
-
-/** "Trab. 1 · drop set": a set in parts says its technique beside its name. */
-function nameOf(item: PlateBarItem, label: string): string {
-  const kind = item.technique?.parts?.kind;
-  return kind ? `${label} · ${PARTS[kind].word}` : label;
+  const parts = technique?.parts?.items ?? [];
+  return subs.map((sub): Column => {
+    if (sub.kind === 'extra') {
+      const cells = extraCells(sub.extra, sub.extra.amount);
+      return [
+        { text: cells.name, strong: false, extra: true },
+        { text: cells.amount ?? DASH, strong: false, extra: cells.amount !== null },
+      ];
+    }
+    const part = parts[sub.index];
+    if (part === undefined) return cellsOf(item);
+    if (part.completedAt === null) return EMPTY;
+    const load = loadText({ loadType, loadGrams: part.loadGrams, reps: null, seconds: null });
+    return [
+      load === null ? { text: DASH, strong: false } : { text: load, strong: true },
+      part.reps === null
+        ? { text: DASH, strong: false }
+        : { text: String(part.reps), strong: true },
+    ];
+  });
 }
 
 /**
@@ -221,7 +206,7 @@ export function LoadsTable({ items, testID }: Props) {
                     numberOfLines={1}
                     style={[styles.setName, item.current && styles.strong]}
                   >
-                    {nameOf(item, label)}
+                    {setTitle(label, item.technique)}
                   </AppText>
                 </View>
                 {[0, 1].map((row) => (

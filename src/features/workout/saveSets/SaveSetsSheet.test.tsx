@@ -4,6 +4,9 @@ import type { ExerciseSetsOffer } from '@/db/repositories/routineSets';
 import type { SetDraft } from '@/domain/routines/types';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 
+import { colors } from '@/theme/tokens';
+
+import { SaveSetsButton } from './SaveSetsButton';
 import { SaveSetsSheet } from './SaveSetsSheet';
 
 const set = (kind: SetDraft['kind'], loadGrams: number | null, reps: number | null): SetDraft => ({
@@ -19,6 +22,7 @@ const setsItem: ExerciseSetsOffer = {
   canChoosePlace: false,
   offer: {
     kind: 'sets',
+    detail: null,
     loadType: 'total',
     planned: [set('warmup', 40_000, 12), set('work', 60_000, 8), set('work', 60_000, 8)],
     next: [
@@ -38,6 +42,7 @@ const loadsItem: ExerciseSetsOffer = {
   canChoosePlace: false,
   offer: {
     kind: 'loads',
+    detail: null,
     loadType: 'total',
     planned: [set('warmup', 40_000, 12), set('work', 60_000, 8), set('work', 60_000, 8)],
     next: [set('warmup', 40_000, 12), set('work', 67_600, 8), set('work', 67_600, 8)],
@@ -122,5 +127,52 @@ describe('SaveSetsSheet', () => {
     const name = screen.getByText('Aquec. 2');
     expect(name).toHaveProp('numberOfLines', 1);
     expect(name).toHaveProp('adjustsFontSizeToFit', true);
+  });
+});
+
+describe('SaveSetsSheet and its button with a technique (mockup 238)', () => {
+  const part = (kg: number, reps: number) => ({
+    plannedLoadGrams: kg * 1000,
+    plannedReps: reps,
+    loadGrams: null,
+    reps: null,
+    completedAt: null,
+    note: null,
+  });
+  const restPause = {
+    ...set('work', 60_000, 15),
+    technique: {
+      parts: {
+        kind: 'rest_pause' as const,
+        pauseSeconds: null,
+        items: [part(60, 8), part(60, 4), part(60, 3)],
+      },
+      extras: [],
+      ways: [],
+    },
+  };
+  const item: ExerciseSetsOffer = {
+    ...setsItem,
+    offer: {
+      kind: 'sets',
+      detail: 'Trab. 2 com rest-pause',
+      loadType: 'total',
+      planned: [set('work', 60_000, 8), set('work', 60_000, 8)],
+      next: [set('work', 60_000, 8), restPause],
+    },
+  };
+
+  it('says the change on the button, in the work colour', async () => {
+    await renderWithProviders(<SaveSetsButton item={item} saved={null} onPress={jest.fn()} />);
+    expect(screen.getByText('Trab. 2 com rest-pause')).toHaveStyle({ color: colors.workSet });
+  });
+
+  it('ends "Hoje" with the technique and gives the set one column per part', async () => {
+    await show(item);
+    expect(screen.getByLabelText('Hoje: 2 trab., rest-pause')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Na ficha: 2 trab.')).toBeOnTheScreen();
+    expect(screen.getByText('Trab. 2 · rest-pause')).toBeOnTheScreen();
+    for (const reps of ['8', '4', '3']) expect(screen.getAllByText(reps).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('60')).toHaveLength(4);
   });
 });

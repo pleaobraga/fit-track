@@ -27,6 +27,14 @@ type Props = {
 function OfferLineText({ offer }: { offer: SetsOffer }) {
   const colors = useColors();
   const line = offerLine(offer);
+  // A technique that changed says itself: "Trab. 2 com rest-pause" (mockup 238).
+  if (offer.detail) {
+    return (
+      <AppText variant="caption" color={colors.workSet} numberOfLines={1}>
+        {offer.detail}
+      </AppText>
+    );
+  }
   if (line.kind === 'loads') {
     return (
       <AppText variant="caption" color={colors.textMuted}>

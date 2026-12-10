@@ -8,6 +8,7 @@ import { activityRow, insertWorkout } from '../testing/garmin';
 import {
   activitiesWaitingForFile,
   nightsWaitingForHeartRate,
+  relink,
   saveActivityFile,
   saveNightHeartRate,
   upsertActivities,
@@ -25,6 +26,8 @@ import {
   nightOf,
   nightsBetween,
 } from './garminQueries';
+import { setWorkoutTimes } from './pastWorkouts';
+import { deleteWorkout } from './workoutLifecycle';
 
 const H = 3_600_000;
 const D8 = new Date(2026, 11, 8, 18, 0).getTime();
@@ -214,5 +217,43 @@ describe('reading the watch data', () => {
         },
       }),
     ]);
+  });
+});
+
+describe('linking after the workout changes', () => {
+  it('links when a workout ends, and frees the activity for the other workout when it is deleted', () => {
+    const db = createTestDb();
+    insertWorkout(db, { id: 'w1', date: '2026-12-08', startedAt: D8, endedAt: D8 + H });
+    insertWorkout(db, {
+      id: 'w2',
+      date: '2026-12-08',
+      startedAt: D8 + 10 * 60_000,
+      endedAt: D8 + 50 * 60_000,
+    });
+    upsertActivities(db, [activityRow('a1', D8, D8 + H)]);
+    relink(db);
+    expect(activityOfWorkout(db, 'w1')?.id).toBe('a1');
+
+    deleteWorkout(db, 'w1');
+
+    expect(activityOfWorkout(db, 'w2')?.id).toBe('a1');
+  });
+
+  it('links a past workout once its times are set', () => {
+    const db = createTestDb();
+    insertWorkout(db, {
+      id: 'w1',
+      date: '2026-12-08',
+      startedAt: D8,
+      endedAt: D8,
+      timesKnown: false,
+    });
+    upsertActivities(db, [activityRow('a1', D8, D8 + H)]);
+    relink(db);
+    expect(activityOfWorkout(db, 'w1')).toBeNull();
+
+    setWorkoutTimes(db, 'w1', { startedAt: D8 + 60_000, endedAt: D8 + H });
+
+    expect(activityOfWorkout(db, 'w1')?.id).toBe('a1');
   });
 });

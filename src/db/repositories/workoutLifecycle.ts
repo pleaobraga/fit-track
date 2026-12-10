@@ -13,6 +13,7 @@ import {
 
 import { garminActivities, workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { relink } from './garmin';
 import { closeHalfDoneSets } from './workoutParts';
 import { getActiveWorkout, getWorkout } from './workouts';
 
@@ -26,7 +27,7 @@ function getWorkoutRow(tx: Db, id: string): WorkoutRow {
   return row;
 }
 
-/** Sets, exercises and the workout itself, in that order; its watch activity is unlinked. */
+/** Sets, exercises and the workout itself, in that order; its watch activity is unlinked and may go to another workout. */
 function deleteWorkoutRows(tx: Db, id: string): void {
   const exerciseIds = tx
     .select({ id: workoutExercises.id })
@@ -45,6 +46,7 @@ function deleteWorkoutRows(tx: Db, id: string): void {
     .where(eq(garminActivities.workoutId, id))
     .run();
   tx.delete(workouts).where(eq(workouts.id, id)).run();
+  relink(tx);
 }
 
 /** Stops the clock of a running workout. Pausing a paused (or ended) workout does nothing. */
@@ -90,6 +92,7 @@ function finishRow(tx: Db, id: string, alwaysIncomplete: boolean): FinishOutcome
     .set({ ...finishTiming(row), pausedAt: null, status, updatedAt: Date.now() })
     .where(eq(workouts.id, id))
     .run();
+  relink(tx);
   return status;
 }
 
@@ -121,6 +124,7 @@ export function reopenWorkout(db: Db, id: string, now: number = Date.now()): voi
       .set({ ...reopenTiming(row, now), status: 'in_progress', updatedAt: now })
       .where(eq(workouts.id, id))
       .run();
+    relink(tx);
   });
 }
 

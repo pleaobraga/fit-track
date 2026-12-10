@@ -1,8 +1,9 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
+import { pairs } from '@/domain/garmin/link';
 import type { ActivityRow, DayRow, HrvRow, NightRow } from '@/domain/garmin/types';
 
-import { garminActivities, garminDays, garminNights } from '../schema';
+import { garminActivities, garminDays, garminNights, workouts } from '../schema';
 import type { Db } from '../types';
 
 /*
@@ -226,4 +227,41 @@ export function closeNightsWithoutTimes(db: Db, now: number = Date.now()): void 
     .set({ hrState: 'none', updatedAt: now })
     .where(and(eq(garminNights.hrState, 'pending'), isNull(garminNights.startedAt)))
     .run();
+}
+
+/**
+ * Works out the link of every activity again and writes it. Called at the end of a sync, when a
+ * workout ends, is reopened or has its times edited. It makes no request; with no activity
+ * stored it writes nothing.
+ */
+export function relink(db: Db, now: number = Date.now()): void {
+  const activities = db
+    .select({
+      id: garminActivities.id,
+      typeKey: garminActivities.typeKey,
+      startedAt: garminActivities.startedAt,
+      endedAt: garminActivities.endedAt,
+      workoutId: garminActivities.workoutId,
+    })
+    .from(garminActivities)
+    .all();
+  if (activities.length === 0) return;
+  const ended = db
+    .select({
+      id: workouts.id,
+      status: workouts.status,
+      timesKnown: workouts.timesKnown,
+      startedAt: workouts.startedAt,
+      endedAt: workouts.endedAt,
+    })
+    .from(workouts)
+    .where(ne(workouts.status, 'in_progress'))
+    .all();
+  const links = pairs(ended, activities);
+  const changed = new Map(
+    [...links].filter(
+      ([id, workoutId]) => activities.find((a) => a.id === id)?.workoutId !== workoutId,
+    ),
+  );
+  if (changed.size > 0) writeLinks(db, changed, now);
 }

@@ -4,6 +4,7 @@ import { parseIsoDate, todayIsoDate } from '@/domain/dates';
 
 import { workouts } from '../schema';
 import { ValidationError, type Db } from '../types';
+import { relink } from './garmin';
 import { undoAbsence } from './planning';
 import { hasWorkoutOn, insertWorkoutCopy, type StartWorkoutInput } from './workouts';
 
@@ -103,5 +104,6 @@ export function setWorkoutTimes(
       })
       .where(eq(workouts.id, id))
       .run();
+    relink(tx);
   });
 }

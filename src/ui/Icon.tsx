@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   BatteryCharging,
   Calendar,
+  Gauge,
   Check,
   CircleCheckBig,
   CircleStop,
@@ -30,6 +31,7 @@ import {
   Lock,
   MapPin,
   Minus,
+  Moon,
   Palette,
   Pencil,
   Play,
@@ -164,6 +166,8 @@ const icons = {
   activity: Activity,
   key: KeyRound,
   'heart-pulse': HeartPulse,
+  moon: Moon,
+  gauge: Gauge,
   'wifi-off': WifiOff,
 } satisfies Record<string, LucideIcon>;
 

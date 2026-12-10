@@ -76,6 +76,11 @@ export type ColorPalette = {
   /** A notice that something is near its end, not wrong yet (the Garmin key, mockup 270): text and tile. */
   caution: string;
   cautionTile: string;
+  /** The four sleep stages of the Saúde tab (mockup 260). */
+  sleepDeep: string;
+  sleepLight: string;
+  sleepRem: string;
+  sleepAwake: string;
   /**
    * The simulator's combinations A to F, one colour each (mockup 164, D30): the bar and letter,
    * and the tile behind the letter. None is the green or the red of "up" and "down".
@@ -150,6 +155,10 @@ const OCEAN_COLORS: ColorPalette = {
   dangerLine: '#75293E',
   caution: '#F2B824',
   cautionTile: '#2E250B',
+  sleepDeep: '#0284C7',
+  sleepLight: '#38BDF899',
+  sleepRem: '#5EEAD4',
+  sleepAwake: '#F2B824',
   combinations: [
     { color: '#38BDF8', tile: '#0E3145' }, // A blue
     { color: '#5EEAD4', tile: '#0D3033' }, // B turquoise
@@ -210,6 +219,10 @@ const CLASSIC_COLORS: ColorPalette = {
   dangerLine: '#6A3F3A',
   caution: '#F2B824',
   cautionTile: '#3A2E0A',
+  sleepDeep: '#2F6FBF',
+  sleepLight: '#5B9BF099',
+  sleepRem: '#5EEAD4',
+  sleepAwake: '#F2B824',
   combinations: [
     { color: '#F2B824', tile: '#3A2E0A' }, // A yellow
     { color: '#5B9BF0', tile: '#12233B' }, // B blue

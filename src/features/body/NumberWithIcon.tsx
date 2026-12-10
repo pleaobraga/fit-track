@@ -14,10 +14,11 @@ type Props = {
   unit?: string;
   /** Under the number: a difference, a count, a word. */
   note?: ReactNode;
-  /** The big number of a section (28 pt) or of a tile (22 pt), as drawn. */
-  size?: 'large' | 'small';
+  /** The number of a section (28 or 26 pt) or of a tile (22 pt), as drawn. */
+  size?: 'large' | 'medium' | 'small';
   /** Beside the number, after the unit: "hoje", the score's word. */
   after?: string;
+  afterColor?: string;
   testID?: string;
 };
 
@@ -34,11 +35,12 @@ export function NumberWithIcon({
   note,
   size = 'small',
   after,
+  afterColor,
   testID,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const large = size === 'large';
+  const large = size !== 'small';
   return (
     <View testID={testID}>
       <AppText
@@ -52,11 +54,11 @@ export function NumberWithIcon({
       <View style={styles.valueLine} testID={testID ? `${testID}-value` : undefined}>
         <Icon
           name={icon}
-          size={large ? 18 : 15}
+          size={size === 'large' ? 18 : size === 'medium' ? 17 : 15}
           color={iconColor}
           testID={testID ? `${testID}-icon` : undefined}
         />
-        <AppText variant="number" style={large ? styles.large : styles.small}>
+        <AppText variant="number" style={styles[size]}>
           {value}
         </AppText>
         {unit ? (
@@ -65,7 +67,11 @@ export function NumberWithIcon({
           </AppText>
         ) : null}
         {after ? (
-          <AppText variant="caption" color={colors.textSecondary} style={styles.after}>
+          <AppText
+            variant="caption"
+            color={afterColor ?? colors.textSecondary}
+            style={styles.after}
+          >
             {after}
           </AppText>
         ) : null}
@@ -87,6 +93,7 @@ const createStyles = (colors: ColorPalette) =>
     labelLarge: { fontFamily: fontFamilies.medium, fontSize: 12.5, lineHeight: 16 },
     valueLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
     large: { fontSize: 28, lineHeight: 32, color: colors.text },
+    medium: { fontSize: 26, lineHeight: 30, color: colors.text },
     small: { fontSize: 22, lineHeight: 24, color: colors.text },
     unit: { fontFamily: fontFamilies.medium, fontSize: 11.5, lineHeight: 15, marginTop: 4 },
     after: { fontFamily: fontFamilies.semiBold, fontSize: 13, lineHeight: 16, marginTop: 4 },

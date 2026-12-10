@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, gt, gte, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNotNull, lte, ne, sql } from 'drizzle-orm';
 
 import { todayIsoDate } from '@/domain/dates';
+import type { CrossWorkout } from '@/domain/garmin/sleepCross';
 
 import { garminActivities, garminDays, garminNights, workouts } from '../schema';
 import type { Db } from '../types';
@@ -160,4 +161,37 @@ export function lastRecoverySource(db: Db): { endedAt: number; recoveryMinutes: 
   return row && row.recoveryMinutes !== null
     ? { endedAt: row.endedAt, recoveryMinutes: row.recoveryMinutes }
     : null;
+}
+
+/** The days, between two days, that have a workout ended in the app. */
+export function trainedDaysBetween(db: Db, from: string, to: string): Set<string> {
+  const rows = db
+    .selectDistinct({ date: workouts.date })
+    .from(workouts)
+    .where(
+      and(ne(workouts.status, 'in_progress'), gte(workouts.date, from), lte(workouts.date, to)),
+    )
+    .all();
+  return new Set(rows.map((row) => row.date));
+}
+
+/** Every ended workout since the watch data starts, with the score of the night ending its day. */
+export function workoutsWithNightScore(db: Db): (Omit<CrossWorkout, 'work'> & { id: string })[] {
+  return db
+    .select({
+      id: workouts.id,
+      routineId: workouts.routineId,
+      routineName: workouts.routineName,
+      variationIndex: workouts.variationIndex,
+      variationLabel: workouts.variationLabel,
+      variationCount: workouts.variationCount,
+      date: workouts.date,
+      startedAt: workouts.startedAt,
+      nightScore: garminNights.score,
+    })
+    .from(workouts)
+    .leftJoin(garminNights, eq(garminNights.date, workouts.date))
+    .where(and(ne(workouts.status, 'in_progress'), gte(workouts.date, watchDataStart(db))))
+    .orderBy(asc(workouts.startedAt))
+    .all();
 }

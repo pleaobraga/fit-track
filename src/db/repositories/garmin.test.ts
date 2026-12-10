@@ -25,6 +25,8 @@ import {
   firstWorkoutDate,
   lastRecoverySource,
   nightOf,
+  trainedDaysBetween,
+  workoutsWithNightScore,
   nightsBetween,
 } from './garminQueries';
 import { setWorkoutTimes } from './pastWorkouts';
@@ -244,6 +246,37 @@ describe('the last recovery time', () => {
 
     db.run(sql`UPDATE garmin_activities SET recovery_minutes = 600 WHERE id = 'a2'`);
     expect(lastRecoverySource(db)).toEqual({ endedAt: D8 + 25 * H, recoveryMinutes: 600 });
+  });
+});
+
+describe('the workouts beside the nights', () => {
+  it('knows the days with an ended workout and the score of the night before each', () => {
+    const db = createTestDb();
+    insertWorkout(db, {
+      id: 'w1',
+      date: '2026-12-07',
+      startedAt: D8 - 24 * H,
+      endedAt: D8 - 23 * H,
+    });
+    insertWorkout(db, { id: 'w2', date: '2026-12-08', startedAt: D8, endedAt: D8 + H });
+    insertWorkout(db, {
+      id: 'w3',
+      date: '2026-12-09',
+      startedAt: D8 + 24 * H,
+      endedAt: null,
+      status: 'in_progress',
+    });
+    upsertNights(db, [{ ...parseNights(nightsAnswer)[0]!, date: '2026-12-08', score: 84 }]);
+
+    expect([...trainedDaysBetween(db, '2026-12-01', '2026-12-31')].sort()).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+    ]);
+    const list = workoutsWithNightScore(db);
+    expect(list.map((w) => [w.id, w.nightScore])).toEqual([
+      ['w1', null],
+      ['w2', 84],
+    ]);
   });
 });
 

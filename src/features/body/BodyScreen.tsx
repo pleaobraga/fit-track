@@ -14,6 +14,7 @@ import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
 import { RecoverySection } from './RecoverySection';
+import { SleepSection } from './SleepSection';
 import { useBody } from './useBody';
 
 /**
@@ -107,7 +108,10 @@ export default function BodyScreen() {
               : 'Ainda não há dados do relógio. Toque em Atualizar.'}
           </AppText>
         ) : (
-          <RecoverySection recovery={data.recovery} vitals={data.vitals} now={now} />
+          <>
+            <RecoverySection recovery={data.recovery} vitals={data.vitals} now={now} />
+            <SleepSection tonight={data.tonight} bars={data.nightBars} cross={data.cross} />
+          </>
         )}
         {updated === null ? null : (
           <View style={styles.foot}>

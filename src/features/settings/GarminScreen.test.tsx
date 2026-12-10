@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import { sql } from 'drizzle-orm';
 import { Linking } from 'react-native';
@@ -10,7 +10,11 @@ import { activityRow } from '@/db/testing/garmin';
 import { todayIsoDate } from '@/domain/dates';
 import { addDays } from '@/domain/planning/calendar';
 import { readKey, saveKey } from '@/garmin/keyStore';
-import { resetGarminConnectedForTests } from '@/garmin/useGarminState';
+import { isSyncRunning } from '@/garmin/sync';
+import {
+  resetGarminConnectedForTests,
+  setFastGarminClientsForTests,
+} from '@/garmin/useGarminState';
 import { clearSecureStore } from '@/testing/secureStore';
 import { renderWithProviders } from '@/testing/renderWithProviders';
 
@@ -40,6 +44,8 @@ jest.mock('expo/fetch', () => ({ fetch: (...args: unknown[]) => mockFetch(...arg
 function answer(status: number, body = '') {
   return { status, text: async () => body, arrayBuffer: async () => new ArrayBuffer(0) };
 }
+
+beforeAll(() => setFastGarminClientsForTests());
 
 beforeEach(() => {
   clearSecureStore();
@@ -140,9 +146,10 @@ describe('connecting to Garmin', () => {
     expect(
       screen.getByText(/O app só busca quando você toca em Atualizar e, uma vez por dia/),
     ).toBeOnTheScreen();
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    // The first sync uses the access that checked the key: one token request in all.
+    await waitFor(() => expect(getGarminState(db).lastReason).toBe('ok'));
+    await waitFor(() => expect(isSyncRunning()).toBe(false));
+    expect(mockFetch.mock.calls.filter(([url]) => String(url).endsWith('/token'))).toHaveLength(1);
   });
 
   it('saves nothing when Garmin refuses the key, and says so', async () => {

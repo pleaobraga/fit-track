@@ -85,6 +85,9 @@ export function syncFailureText(
     return since === null ? 'Sem internet agora.' : `Sem internet agora. Os dados são de ${since}.`;
   }
   if (reason === 'limited') return 'A Garmin pediu um tempo. Tente de novo mais tarde.';
+  if (reason === 'unexpected') {
+    return 'A Garmin respondeu algo que o app não entendeu. Tente de novo mais tarde.';
+  }
   if (reason === 'refused' && refusedToo) {
     return 'A Garmin não aceitou a chave. Troque em Configurações › Garmin.';
   }

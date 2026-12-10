@@ -72,6 +72,8 @@ export type SyncOptions = {
   now?: () => number;
   /** False once the sync was cancelled: no request starts and no answer is used after that. */
   alive?: () => boolean;
+  /** An access already open (the one that checked a new key): no token is asked again. */
+  session?: GarminSession;
 };
 
 /**
@@ -221,7 +223,9 @@ export async function sync(
   const start = first ?? today;
   let reason: SyncReason = 'ok';
   try {
-    const opened = await client.openSession(key);
+    const opened: Result<GarminSession> = options.session
+      ? { ok: true, value: options.session }
+      : await client.openSession(key);
     if (!alive()) throw new Cancelled();
     const session = guarded(value(opened), alive);
     const zonesDue =
@@ -286,7 +290,12 @@ export function isSyncRunning(): boolean {
  */
 export function requestSync(
   db: Db,
-  deps: { readKey: () => Promise<string | null>; client: Opener; now?: () => number },
+  deps: {
+    readKey: () => Promise<string | null>;
+    client: Opener;
+    now?: () => number;
+    session?: GarminSession;
+  },
 ): Promise<SyncReason | null> {
   if (running) return running;
   generation += 1;
@@ -295,7 +304,7 @@ export function requestSync(
   const job = (async (): Promise<SyncReason | null> => {
     const key = await deps.readKey();
     if (key === null || !alive()) return null;
-    return sync(db, key, deps.client, { now: deps.now, alive });
+    return sync(db, key, deps.client, { now: deps.now, alive, session: deps.session });
   })();
   const tracked: Promise<SyncReason | null> = job.finally(() => {
     // A cancelled sync ends after a newer one may have started: it leaves that one alone.

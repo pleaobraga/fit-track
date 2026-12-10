@@ -46,6 +46,9 @@ const defaultWait = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
+/** An answer that came whole but is not what was asked for (not JSON). */
+class Unreadable extends Error {}
+
 function reasonOf(status: number): Failure {
   if (status === 401 || status === 403) return 'refused';
   if (status === 429) return 'limited';
@@ -103,8 +106,12 @@ export function createGarminClient(options: ClientOptions = {}) {
         return { ok: false, reason };
       }
       return { ok: true, value: await read(response) };
-    } catch {
-      // A network error, a timeout, or a body that could not be read: all mean "try later".
+    } catch (error) {
+      if (error instanceof Unreadable) {
+        options.onUnexpected?.(new Error(`Garmin ${method} ${pathForLog(path)} could not be read`));
+        return { ok: false, reason: 'unexpected' };
+      }
+      // A network error, a timeout, or a body cut off on the way: all mean "try later".
       return { ok: false, reason: 'offline' };
     } finally {
       clearTimeout(timer);
@@ -126,7 +133,12 @@ export function createGarminClient(options: ClientOptions = {}) {
         async getJson(path, params) {
           const result = await request('GET', path, urlOf(path, params), bearer, async (r) => {
             const body = await r.text();
-            return body.trim() === '' ? null : (JSON.parse(body) as unknown);
+            if (body.trim() === '') return null;
+            try {
+              return JSON.parse(body) as unknown;
+            } catch {
+              throw new Unreadable();
+            }
           });
           return result;
         },

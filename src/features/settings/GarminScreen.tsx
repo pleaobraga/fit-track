@@ -14,10 +14,9 @@ import {
   workoutsWithWatchText,
 } from '@/domain/garmin/text';
 import type { KeyValidity } from '@/domain/garmin/types';
-import { createGarminClient } from '@/garmin/client';
 import { deleteKey, saveKey } from '@/garmin/keyStore';
 import { cancelSync } from '@/garmin/sync';
-import { setGarminConnected, useGarminState } from '@/garmin/useGarminState';
+import { appGarminClient, setGarminConnected, useGarminState } from '@/garmin/useGarminState';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
@@ -54,7 +53,8 @@ export default function GarminScreen() {
   );
 
   const connect = async (key: string, validity: KeyValidity): Promise<ConnectOutcome> => {
-    const result = await createGarminClient().openSession(key);
+    // Checked with the app's client; the access it gives runs the first sync (one token request).
+    const result = await appGarminClient().openSession(key);
     if (!result.ok) {
       if (result.reason === 'refused' || result.reason === 'offline') return result.reason;
       return 'other';
@@ -71,7 +71,7 @@ export default function GarminScreen() {
     setGarminConnected(true);
     // A sync of the old key, if one runs, gives way to one with the new key.
     cancelSync();
-    void garmin.syncNow();
+    void garmin.syncNow({ session: result.value });
     return 'ok';
   };
 

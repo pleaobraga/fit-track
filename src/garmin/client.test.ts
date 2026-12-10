@@ -139,6 +139,23 @@ describe('the Garmin client', () => {
     expect(message).not.toContain(KEY);
   });
 
+  it('takes an answer it cannot read as unexpected, and tells of it without the body', async () => {
+    const { session: s, onUnexpected } = await session({
+      '/usersummary-service/v2/dailysummaries': () => ({
+        status: 200,
+        body: '<html>secret</html>',
+      }),
+    });
+    expect(await s.getJson('/usersummary-service/v2/dailysummaries')).toEqual({
+      ok: false,
+      reason: 'unexpected',
+    });
+    expect(onUnexpected).toHaveBeenCalledTimes(1);
+    const message = String((onUnexpected.mock.calls[0] as [Error])[0].message);
+    expect(message).toBe('Garmin GET /usersummary-service/v2/dailysummaries could not be read');
+    expect(message).not.toContain('secret');
+  });
+
   it('does not tell of a refusal, a limit or no internet', async () => {
     const { session: s, onUnexpected } = await session({
       '/a': () => ({ status: 401 }),

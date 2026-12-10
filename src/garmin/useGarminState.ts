@@ -5,7 +5,7 @@ import { getGarminState, type GarminState } from '@/db/repositories/garminState'
 import type { SyncReason } from '@/domain/garmin/types';
 import { reportError } from '@/errors/reportError';
 
-import { createGarminClient } from './client';
+import { createGarminClient, type GarminSession } from './client';
 import { notifyGarminChanged, useReloadOnGarminChanged } from './garminEvents';
 import { readKey } from './keyStore';
 import { isSyncRunning, requestSync } from './sync';
@@ -29,6 +29,11 @@ function clientFor(quiet: boolean) {
     onUnexpected: (error) => reportError(error, { screen: 'garmin', action: 'sync' }),
   });
   return loudClient;
+}
+
+/** The app's client, the one a tap uses: a new key is checked with it, so the gap holds. */
+export function appGarminClient(): ReturnType<typeof createGarminClient> {
+  return clientFor(false);
 }
 
 /** For tests: clients without the gap between requests. */
@@ -89,7 +94,7 @@ export type GarminView = GarminState & {
    * Starts a sync, or joins the one running. With no key it does nothing. `quiet` is the try of
    * the day: an unexpected answer is not reported.
    */
-  syncNow: (options?: { quiet?: boolean }) => Promise<SyncReason | null>;
+  syncNow: (options?: { quiet?: boolean; session?: GarminSession }) => Promise<SyncReason | null>;
 };
 
 export function useGarminState(): GarminView {
@@ -105,8 +110,12 @@ export function useGarminState(): GarminView {
   useReloadOnGarminChanged(reload);
 
   const syncNow = useCallback(
-    (options?: { quiet?: boolean }) =>
-      requestSync(db, { readKey, client: clientFor(options?.quiet === true) }),
+    (options?: { quiet?: boolean; session?: GarminSession }) =>
+      requestSync(db, {
+        readKey,
+        client: clientFor(options?.quiet === true),
+        session: options?.session,
+      }),
     [db],
   );
 

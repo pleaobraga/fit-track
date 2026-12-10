@@ -319,4 +319,23 @@ describe('requesting a sync', () => {
     expect(isSyncRunning()).toBe(false);
     expect(old.requests).toHaveLength(2);
   });
+
+  it('uses the access it is given, and asks for none', async () => {
+    const db = seeded();
+    const opened = fakeGarmin();
+    const result = await opened.client.openSession();
+    const session = result.ok ? result.value : null;
+    const { client, requests } = fakeGarmin();
+    expect(
+      await requestSync(db, {
+        readKey: async () => 'k',
+        client,
+        now: () => NOW,
+        session: session!,
+      }),
+    ).toBe('ok');
+    expect(client.openSession).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(0);
+    expect(opened.requests.filter((r) => r.path === 'token')).toHaveLength(1);
+  });
 });

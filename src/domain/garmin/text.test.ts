@@ -4,6 +4,7 @@ import {
   keyNotice,
   keyNoticeText,
   longDate,
+  syncFailureText,
   updatedText,
   workoutsWithWatchText,
 } from './text';
@@ -53,5 +54,19 @@ describe('the workouts with the watch', () => {
   it('counts them', () => {
     expect(workoutsWithWatchText(5)).toBe('5 nos últimos 7 dias');
     expect(workoutsWithWatchText(0)).toBe('nenhum nos últimos 7 dias');
+  });
+});
+
+describe('the toast of a sync that did not go through', () => {
+  it('says why, and nothing when it worked', () => {
+    expect(syncFailureText('offline', 'hoje, 08:31')).toBe(
+      'Sem internet agora. Os dados são de hoje, 08:31.',
+    );
+    expect(syncFailureText('unexpected', null)).toBe(
+      'A Garmin respondeu algo que o app não entendeu. Tente de novo mais tarde.',
+    );
+    expect(syncFailureText('refused', null, false)).toBeNull();
+    expect(syncFailureText('ok', null)).toBeNull();
+    expect(syncFailureText(null, null)).toBeNull();
   });
 });

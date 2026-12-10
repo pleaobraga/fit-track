@@ -37,3 +37,15 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# Generated documentation images (mockup renders, emulator captures, audit sheets) stay on the
+# machine that made them: they weighed 84 of the repository's 94 MB. The HTML of each mockup is
+# versioned; render its PNG again with .superpowers/tools/render-mockup.sh.
+docs/superpowers/**/*.png
+docs/superpowers/**/*.jpg
+docs/superpowers/**/*.jpeg
+docs/superpowers/**/*.webp
+docs/superpowers/**/*.gif
+# The two the repository itself shows or builds from.
+!docs/superpowers/specs/telas/10-treino-estilo-final.png
+!docs/superpowers/specs/telas/icone/icone-512.png

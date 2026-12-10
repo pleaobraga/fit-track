@@ -13,6 +13,7 @@ import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
+import { RecoverySection } from './RecoverySection';
 import { useBody } from './useBody';
 
 /**
@@ -105,7 +106,9 @@ export default function BodyScreen() {
               ? 'Buscando os dados do relógio…'
               : 'Ainda não há dados do relógio. Toque em Atualizar.'}
           </AppText>
-        ) : null}
+        ) : (
+          <RecoverySection recovery={data.recovery} vitals={data.vitals} now={now} />
+        )}
         {updated === null ? null : (
           <View style={styles.foot}>
             <Icon name="watch" size={13} color={colors.textMuted} />

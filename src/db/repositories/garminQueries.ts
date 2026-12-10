@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNotNull, lte, sql } from 'drizzle-orm';
 
 import { todayIsoDate } from '@/domain/dates';
 
@@ -143,4 +143,21 @@ export function workoutsWithWatchSince(db: Db, fromMs: number): number {
     .where(and(isNotNull(garminActivities.workoutId), gte(garminActivities.startedAt, fromMs)))
     .get();
   return row?.n ?? 0;
+}
+
+/** The last workout with the watch whose file gave a recovery time. */
+export function lastRecoverySource(db: Db): { endedAt: number; recoveryMinutes: number } | null {
+  const row = db
+    .select({
+      endedAt: garminActivities.endedAt,
+      recoveryMinutes: garminActivities.recoveryMinutes,
+    })
+    .from(garminActivities)
+    .where(and(isNotNull(garminActivities.workoutId), gt(garminActivities.recoveryMinutes, 0)))
+    .orderBy(desc(garminActivities.endedAt))
+    .limit(1)
+    .get();
+  return row && row.recoveryMinutes !== null
+    ? { endedAt: row.endedAt, recoveryMinutes: row.recoveryMinutes }
+    : null;
 }

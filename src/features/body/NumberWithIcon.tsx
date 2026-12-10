@@ -41,7 +41,12 @@ export function NumberWithIcon({
   const large = size === 'large';
   return (
     <View testID={testID}>
-      <AppText variant="caption" color={colors.textMuted} style={styles.label} numberOfLines={1}>
+      <AppText
+        variant="caption"
+        color={colors.textMuted}
+        style={large ? styles.labelLarge : styles.label}
+        numberOfLines={1}
+      >
         {label}
       </AppText>
       <View style={styles.valueLine} testID={testID ? `${testID}-value` : undefined}>
@@ -78,11 +83,12 @@ export function NumberWithIcon({
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    label: { fontSize: 12, lineHeight: 16 },
-    valueLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
+    label: { fontFamily: fontFamilies.medium, fontSize: 11.5, lineHeight: 15 },
+    labelLarge: { fontFamily: fontFamilies.medium, fontSize: 12.5, lineHeight: 16 },
+    valueLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
     large: { fontSize: 28, lineHeight: 32, color: colors.text },
-    small: { fontSize: 22, lineHeight: 26, color: colors.text },
-    unit: { fontSize: 12, lineHeight: 16, marginTop: 4 },
+    small: { fontSize: 22, lineHeight: 24, color: colors.text },
+    unit: { fontFamily: fontFamilies.medium, fontSize: 11.5, lineHeight: 15, marginTop: 4 },
     after: { fontFamily: fontFamilies.semiBold, fontSize: 13, lineHeight: 16, marginTop: 4 },
     note: { fontSize: 11.5, lineHeight: 15, marginTop: 3 },
   });

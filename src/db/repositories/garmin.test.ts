@@ -23,6 +23,7 @@ import {
   activityOfWorkout,
   daysBetween,
   firstWorkoutDate,
+  lastRecoverySource,
   nightOf,
   nightsBetween,
 } from './garminQueries';
@@ -217,6 +218,32 @@ describe('reading the watch data', () => {
         },
       }),
     ]);
+  });
+});
+
+describe('the last recovery time', () => {
+  it('comes from the last linked activity whose file gave one', () => {
+    const db = createTestDb();
+    expect(lastRecoverySource(db)).toBeNull();
+    insertWorkout(db, { id: 'w1', date: '2026-12-08', startedAt: D8, endedAt: D8 + H });
+    insertWorkout(db, {
+      id: 'w2',
+      date: '2026-12-09',
+      startedAt: D8 + 24 * H,
+      endedAt: D8 + 25 * H,
+    });
+    upsertActivities(db, [
+      activityRow('a1', D8, D8 + H),
+      activityRow('a2', D8 + 24 * H, D8 + 25 * H),
+      // Only on the watch: never counted.
+      activityRow('a3', D8 + 30 * H, D8 + 31 * H),
+    ]);
+    relink(db);
+    db.run(sql`UPDATE garmin_activities SET recovery_minutes = 1380 WHERE id IN ('a1', 'a3')`);
+    expect(lastRecoverySource(db)).toEqual({ endedAt: D8 + H, recoveryMinutes: 1380 });
+
+    db.run(sql`UPDATE garmin_activities SET recovery_minutes = 600 WHERE id = 'a2'`);
+    expect(lastRecoverySource(db)).toEqual({ endedAt: D8 + 25 * H, recoveryMinutes: 600 });
   });
 });
 

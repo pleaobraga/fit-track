@@ -137,6 +137,7 @@ const icons = {
   clock: Clock,
   // A rest day: the charging battery chosen in the mockups, never picked per screen.
   rest: BatteryCharging,
+  battery: BatteryCharging,
   // The place of a workout (the pin of the place mockups).
   'map-pin': MapPin,
   // "Ajustes do aparelho" in the exercise menu.

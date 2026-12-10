@@ -65,11 +65,11 @@ function setUp(hoursAgo: number, activity: Partial<ReturnType<typeof activityRow
 describe('WatchRow', () => {
   it('shows the heart rate and calories, and opens the analysis on Do relógio', async () => {
     await saveKey('invented-key');
-    const { db, workout } = setUp(30, { averageHr: 111, calories: 452 });
+    const { db, workout } = setUp(30, { averageHr: 111, calories: 2345 });
     await renderWithProviders(<WatchRow workout={workout} />, { db });
     await waitFor(() => expect(screen.getByTestId('watch-row')).toBeOnTheScreen());
     expect(screen.getByText('111')).toBeOnTheScreen();
-    expect(screen.getByText('452')).toBeOnTheScreen();
+    expect(screen.getByText('2.345')).toBeOnTheScreen();
     expect(screen.queryByText('h')).toBeNull();
     await fireEvent.press(screen.getByTestId('watch-row'));
     expect(mockPush).toHaveBeenCalledWith('/analysis/workout/w1?at=watch');

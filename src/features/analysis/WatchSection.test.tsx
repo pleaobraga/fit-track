@@ -49,7 +49,7 @@ function workoutWithWatch(db: Db, withActivity = true): string {
     upsertActivities(db, [
       {
         ...activityRow('act-1', workout.startedAt, workout.endedAt ?? workout.startedAt),
-        calories: 452,
+        calories: 2345,
         averageHr: 111,
         maxHr: 158,
         zone1Seconds: 360,
@@ -71,7 +71,7 @@ describe('Do relógio in Análise do treino', () => {
     mockParams = { id: workoutWithWatch(db) };
     await renderWithProviders(<WorkoutAnalysisScreen />, { db });
     await waitFor(() => expect(screen.getByText('Do relógio')).toBeOnTheScreen());
-    expect(screen.getByText('452')).toBeOnTheScreen();
+    expect(screen.getByText('2.345')).toBeOnTheScreen();
     expect(screen.getByText('111')).toBeOnTheScreen();
     expect(screen.getByText('máx. 158')).toBeOnTheScreen();
     expect(screen.getByText('22′')).toBeOnTheScreen();

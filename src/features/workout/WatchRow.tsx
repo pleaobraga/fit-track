@@ -5,7 +5,7 @@ import { useDb } from '@/db/DbProvider';
 import { activityOfWorkout, type GarminActivity } from '@/db/repositories/garminQueries';
 import { waitingForWatch, type LinkWorkout } from '@/domain/garmin/link';
 import { RECOVERY_CHECKED } from '@/domain/garmin/recovery';
-import { syncFailureText, updatedText } from '@/domain/garmin/text';
+import { groupThousands, syncFailureText, updatedText } from '@/domain/garmin/text';
 import { useGarminState } from '@/garmin/useGarminState';
 import { useWorkoutActivity } from '@/garmin/useWorkoutActivity';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -111,7 +111,7 @@ function WatchRowBody({
     cells.push({
       icon: 'flame',
       color: colors.caution,
-      value: String(activity.calories),
+      value: groupThousands(activity.calories),
       unit: 'kcal',
     });
   }

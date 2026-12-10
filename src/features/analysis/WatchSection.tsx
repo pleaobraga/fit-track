@@ -2,6 +2,7 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { GarminActivity } from '@/db/repositories/garminQueries';
 import { leftText, RECOVERY_CHECKED } from '@/domain/garmin/recovery';
+import { groupThousands } from '@/domain/garmin/text';
 import { zoneMinutes } from '@/domain/garmin/workoutNumbers';
 import { useGarminConnected } from '@/garmin/useGarminState';
 import { useWorkoutActivity } from '@/garmin/useWorkoutActivity';
@@ -58,7 +59,7 @@ function WatchSectionBody({
               label="Calorias"
               icon="flame"
               iconColor={colors.caution}
-              value={String(activity.calories)}
+              value={groupThousands(activity.calories)}
               unit="kcal"
               size="medium"
             />

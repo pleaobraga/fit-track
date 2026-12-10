@@ -17,7 +17,7 @@ function activity(index: number, routine: 'a' | 'b' | null): WatchActivity {
     startedAt,
     endedAt: startedAt + 61 * 60_000,
     durationSeconds: 61 * 60,
-    calories: 400 + index,
+    calories: 2300 + index,
     averageHr: 100 + index,
     maxHr: 158,
     zone1Seconds: 360,
@@ -51,7 +51,7 @@ describe('WorkoutsSection', () => {
     expect(screen.getByText('BATIMENTO E CALORIAS DOS TREINOS')).toBeOnTheScreen();
     expect(screen.getAllByText('Ficha B')).toHaveLength(2);
     expect(screen.getByText('ter, 08/12 · 61 min')).toBeOnTheScreen();
-    expect(screen.getByText('408')).toBeOnTheScreen();
+    expect(screen.getByText('2.308')).toBeOnTheScreen();
     expect(screen.getByText('108')).toBeOnTheScreen();
     expect(screen.getByText('máx. 158')).toBeOnTheScreen();
     expect(screen.getByText('6′')).toBeOnTheScreen();
@@ -94,7 +94,7 @@ describe('WorkoutsSection', () => {
     expect(screen.getByTestId('no-watch')).toBeOnTheScreen();
     expect(screen.getByText('Só no relógio')).toBeOnTheScreen();
     expect(screen.getByText('Musculação · dom, 06/12')).toBeOnTheScreen();
-    expect(screen.getByText('406')).toBeOnTheScreen();
+    expect(screen.getByText('2.306')).toBeOnTheScreen();
   });
 
   it('hides with no workout with the watch at all', async () => {

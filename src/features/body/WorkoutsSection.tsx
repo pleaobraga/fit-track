@@ -14,6 +14,7 @@ import {
   type LinkedActivity,
   type WatchActivity,
 } from '@/domain/garmin/workoutNumbers';
+import { groupThousands } from '@/domain/garmin/text';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -77,7 +78,7 @@ export function WorkoutsSection({ activities, last, noWatch, onlyOnWatch }: Prop
               label="Calorias"
               icon="flame"
               iconColor={colors.caution}
-              value={String(last.calories)}
+              value={groupThousands(last.calories)}
               unit="kcal"
               size="medium"
             />
@@ -147,7 +148,7 @@ export function WorkoutsSection({ activities, last, noWatch, onlyOnWatch }: Prop
                 <View style={styles.onlyCalories}>
                   <Icon name="flame" size={13} color={colors.caution} />
                   <AppText variant="body" style={styles.onlyNumber}>
-                    {String(activity.calories)}
+                    {groupThousands(activity.calories)}
                   </AppText>
                 </View>
               )}

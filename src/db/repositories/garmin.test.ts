@@ -114,6 +114,25 @@ describe('storing the watch data', () => {
     expect(nightOf(db, '2026-12-08')?.hrState).toBe('none');
   });
 
+  it('asks again for a file or a night marked none while it is in the recent days', () => {
+    const db = createTestDb();
+    upsertActivities(db, [activityRow('a1', D8, D8 + H)]);
+    saveActivityFile(db, 'a1', {
+      hrStartedAt: null,
+      hrSamples: '',
+      setMarks: [],
+      recoveryMinutes: null,
+    });
+    upsertNights(db, parseNights(nightsAnswer));
+    saveNightHeartRate(db, '2026-12-08', null);
+    expect(activitiesWaitingForFile(db, 0, D8 - H).map((row) => row.id)).toEqual(['a1']);
+    expect(activitiesWaitingForFile(db, 0, D8 + 2 * H)).toEqual([]);
+    expect(nightsWaitingForHeartRate(db, '2026-12-01', '2026-12-08').map((n) => n.date)).toEqual([
+      '2026-12-08',
+    ]);
+    expect(nightsWaitingForHeartRate(db, '2026-12-01', '2026-12-09')).toEqual([]);
+  });
+
   it('lists what still misses a file or a heart rate, newest first, strength only', () => {
     const db = createTestDb();
     upsertActivities(db, [

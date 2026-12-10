@@ -4,6 +4,7 @@ import { activityOfWorkout, daysBetween, nightOf } from '@/db/repositories/garmi
 import { getGarminState } from '@/db/repositories/garminState';
 import { createTestDb } from '@/db/testing/createTestDb';
 import { insertWorkout } from '@/db/testing/garmin';
+import * as garminRepository from '@/db/repositories/garmin';
 import type { Db } from '@/db/types';
 import { FIT_EPOCH_SECONDS } from '@/domain/garmin/fit';
 import { FitWriter, UINT32, UINT8 } from '@/domain/garmin/testing/fitWriter';
@@ -41,6 +42,8 @@ function fakeGarmin(
     failAt?: { index: number; reason: Failure };
     /** The n-th request answers only once `until` resolves. */
     holdAt?: { index: number; until: Promise<void> };
+    /** The activity file comes empty. */
+    noFile?: boolean;
   } = {},
 ) {
   const requests: Request[] = [];
@@ -124,6 +127,7 @@ function fakeGarmin(
       requests.push({ path });
       const failure = fail<Uint8Array | null>();
       if (failure) return failure;
+      if (options.noFile) return { ok: true, value: null };
       return { ok: true, value: zipSync({ 'a.fit': heartRateFit(WORKOUT_START + 60_000) }) };
     },
   };
@@ -337,5 +341,31 @@ describe('requesting a sync', () => {
     expect(client.openSession).not.toHaveBeenCalled();
     expect(requests).toHaveLength(0);
     expect(opened.requests.filter((r) => r.path === 'token')).toHaveLength(1);
+  });
+
+  it('ends as unexpected, and tells, when something of the app breaks in the middle', async () => {
+    const db = seeded();
+    const broken = new Error('disk full');
+    const spy = jest.spyOn(garminRepository, 'upsertDays').mockImplementation(() => {
+      throw broken;
+    });
+    const onError = jest.fn();
+    const { client } = fakeGarmin();
+    expect(
+      await requestSync(db, { readKey: async () => 'k', client, now: () => NOW, onError }),
+    ).toBe('unexpected');
+    spy.mockRestore();
+    expect(onError).toHaveBeenCalledWith(broken);
+    expect(getGarminState(db)).toMatchObject({ lastReason: 'unexpected', lastOkAt: null });
+  });
+
+  it('asks again for a recent workout file that came empty', async () => {
+    const db = seeded();
+    await sync(db, 'k', fakeGarmin({ noFile: true }).client, { now: () => NOW });
+    expect(activityOfWorkout(db, 'w')?.fileState).toBe('none');
+    const second = fakeGarmin();
+    await sync(db, 'k', second.client, { now: () => NOW + 60_000 });
+    expect(second.requests.some((r) => r.path.startsWith('/download-service'))).toBe(true);
+    expect(activityOfWorkout(db, 'w')?.fileState).toBe('done');
   });
 });

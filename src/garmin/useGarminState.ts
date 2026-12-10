@@ -115,6 +115,11 @@ export function useGarminState(): GarminView {
         readKey,
         client: clientFor(options?.quiet === true),
         session: options?.session,
+        // The try of the day stays quiet; a tap's sync tells the error log.
+        onError:
+          options?.quiet === true
+            ? undefined
+            : (error) => reportError(error, { screen: 'garmin', action: 'sync' }),
       }),
     [db],
   );

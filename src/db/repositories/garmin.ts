@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
 import { pairs } from '@/domain/garmin/link';
 import type { ActivityRow, DayRow, HrvRow, NightRow } from '@/domain/garmin/types';
@@ -184,26 +184,45 @@ export function writeLinks(
   });
 }
 
-/** Activities whose file is still to be read, newest first (strength only). */
-export function activitiesWaitingForFile(db: Db, fromMs: number): { id: string }[] {
+/**
+ * Activities whose file is still to be read, newest first (strength only). One whose file came
+ * empty is asked again while it started after `againFromMs` (the watch may send it late).
+ */
+export function activitiesWaitingForFile(
+  db: Db,
+  fromMs: number,
+  againFromMs: number = Number.MAX_SAFE_INTEGER,
+): { id: string }[] {
   return db
     .select({ id: garminActivities.id })
     .from(garminActivities)
     .where(
       and(
-        eq(garminActivities.fileState, 'pending'),
         eq(garminActivities.typeKey, 'strength_training'),
-        sql`${garminActivities.startedAt} >= ${fromMs}`,
+        or(
+          and(
+            eq(garminActivities.fileState, 'pending'),
+            sql`${garminActivities.startedAt} >= ${fromMs}`,
+          ),
+          and(
+            eq(garminActivities.fileState, 'none'),
+            sql`${garminActivities.startedAt} >= ${againFromMs}`,
+          ),
+        ),
       ),
     )
     .orderBy(sql`${garminActivities.startedAt} desc`)
     .all();
 }
 
-/** Nights whose heart rate is still to be fetched, newest first. */
+/**
+ * Nights whose heart rate is still to be fetched, newest first. One that came with none is asked
+ * again from `againFromDate` on.
+ */
 export function nightsWaitingForHeartRate(
   db: Db,
   fromDate: string,
+  againFromDate = '9999-12-31',
 ): { date: string; startedAt: number; endedAt: number }[] {
   return db
     .select({
@@ -212,7 +231,12 @@ export function nightsWaitingForHeartRate(
       endedAt: garminNights.endedAt,
     })
     .from(garminNights)
-    .where(and(eq(garminNights.hrState, 'pending'), sql`${garminNights.date} >= ${fromDate}`))
+    .where(
+      or(
+        and(eq(garminNights.hrState, 'pending'), sql`${garminNights.date} >= ${fromDate}`),
+        and(eq(garminNights.hrState, 'none'), sql`${garminNights.date} >= ${againFromDate}`),
+      ),
+    )
     .orderBy(sql`${garminNights.date} desc`)
     .all()
     .filter(

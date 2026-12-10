@@ -37,7 +37,8 @@ import {
   parseNights,
   parseZones,
 } from '@/domain/garmin/parse';
-import { rangesToFetch, windows, type DayRange } from '@/domain/garmin/syncPlan';
+import { AGAIN_DAYS, rangesToFetch, windows, type DayRange } from '@/domain/garmin/syncPlan';
+import { addDays } from '@/domain/planning/calendar';
 import type { Reading, SyncReason } from '@/domain/garmin/types';
 
 import type { Failure, GarminSession, Result } from './client';
@@ -74,6 +75,8 @@ export type SyncOptions = {
   alive?: () => boolean;
   /** An access already open (the one that checked a new key): no token is asked again. */
   session?: GarminSession;
+  /** Told of an error that is not Garmin's (the database, a bug); the sync ends as unexpected. */
+  onError?: (error: unknown) => void;
 };
 
 /**
@@ -147,8 +150,13 @@ async function fetchSummaries(db: Db, session: GarminSession, range: DayRange): 
   }
 }
 
-async function fetchFiles(db: Db, session: GarminSession, fromMs: number): Promise<void> {
-  for (const { id } of activitiesWaitingForFile(db, fromMs)) {
+async function fetchFiles(
+  db: Db,
+  session: GarminSession,
+  fromMs: number,
+  againFromMs: number,
+): Promise<void> {
+  for (const { id } of activitiesWaitingForFile(db, fromMs, againFromMs)) {
     const zip = value(await session.getBytes(`/download-service/files/activity/${id}`));
     const fit = zip === null ? null : unzipActivity(zip);
     if (fit === null) {
@@ -171,6 +179,7 @@ async function fetchNightHeartRates(
   db: Db,
   session: GarminSession,
   fromDate: string,
+  againFromDate: string,
 ): Promise<void> {
   closeNightsWithoutTimes(db);
   const byDate = new Map<string, Reading[]>();
@@ -183,7 +192,7 @@ async function fetchNightHeartRates(
     byDate.set(date, readings);
     return readings;
   };
-  for (const night of nightsWaitingForHeartRate(db, fromDate)) {
+  for (const night of nightsWaitingForHeartRate(db, fromDate, againFromDate)) {
     const days = [
       ...new Set([todayIsoDate(new Date(night.startedAt)), todayIsoDate(new Date(night.endedAt))]),
     ];
@@ -249,12 +258,19 @@ export async function sync(
       updateGarminState(db, { storedFrom: start });
     relink(db);
     notifyGarminChanged();
-    await fetchFiles(db, session, dayStartMs(start));
-    await fetchNightHeartRates(db, session, start);
+    // What came empty is asked again while it is recent: the watch may send it late.
+    const again = addDays(today, -AGAIN_DAYS);
+    await fetchFiles(db, session, dayStartMs(start), dayStartMs(again));
+    await fetchNightHeartRates(db, session, start, again);
   } catch (error) {
     if (error instanceof Cancelled) return null;
-    if (!(error instanceof Stop)) throw error;
-    reason = error.reason;
+    if (error instanceof Stop) {
+      reason = error.reason;
+    } else {
+      // Something of the app broke (the database): the sync ends, recorded, and is told.
+      options.onError?.(error);
+      reason = 'unexpected';
+    }
   }
   updateGarminState(
     db,
@@ -295,6 +311,7 @@ export function requestSync(
     client: Opener;
     now?: () => number;
     session?: GarminSession;
+    onError?: (error: unknown) => void;
   },
 ): Promise<SyncReason | null> {
   if (running) return running;
@@ -304,7 +321,12 @@ export function requestSync(
   const job = (async (): Promise<SyncReason | null> => {
     const key = await deps.readKey();
     if (key === null || !alive()) return null;
-    return sync(db, key, deps.client, { now: deps.now, alive, session: deps.session });
+    return sync(db, key, deps.client, {
+      now: deps.now,
+      alive,
+      session: deps.session,
+      onError: deps.onError,
+    });
   })();
   const tracked: Promise<SyncReason | null> = job.finally(() => {
     // A cancelled sync ends after a newer one may have started: it leaves that one alone.

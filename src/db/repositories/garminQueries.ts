@@ -68,7 +68,9 @@ export function nightOf(db: Db, date: string): GarminNight | null {
 export type ActivityWithWorkout = GarminActivity & {
   workout: {
     id: string;
+    routineId: string;
     routineName: string;
+    variationIndex: number;
     variationLabel: string;
     variationCount: number;
     date: string;
@@ -84,7 +86,9 @@ export function activitiesBetween(db: Db, from: string, to: string): ActivityWit
     .select({
       activity: garminActivities,
       workoutId: workouts.id,
+      routineId: workouts.routineId,
       routineName: workouts.routineName,
+      variationIndex: workouts.variationIndex,
       variationLabel: workouts.variationLabel,
       variationCount: workouts.variationCount,
       date: workouts.date,
@@ -104,6 +108,8 @@ export function activitiesBetween(db: Db, from: string, to: string): ActivityWit
     ...row.activity,
     workout:
       row.workoutId === null ||
+      row.routineId === null ||
+      row.variationIndex === null ||
       row.routineName === null ||
       row.variationLabel === null ||
       row.variationCount === null ||
@@ -111,7 +117,9 @@ export function activitiesBetween(db: Db, from: string, to: string): ActivityWit
         ? null
         : {
             id: row.workoutId,
+            routineId: row.routineId,
             routineName: row.routineName,
+            variationIndex: row.variationIndex,
             variationLabel: row.variationLabel,
             variationCount: row.variationCount,
             date: row.date,
@@ -194,4 +202,39 @@ export function workoutsWithNightScore(db: Db): (Omit<CrossWorkout, 'work'> & { 
     .where(and(ne(workouts.status, 'in_progress'), gte(workouts.date, watchDataStart(db))))
     .orderBy(asc(workouts.startedAt))
     .all();
+}
+
+/** The last workout ended in the app, with what its title and the watch link need. */
+export function latestEndedWorkout(db: Db): {
+  id: string;
+  status: 'in_progress' | 'completed' | 'incomplete';
+  timesKnown: boolean;
+  startedAt: number;
+  endedAt: number | null;
+  date: string;
+  routineName: string;
+  variationIndex: number;
+  variationLabel: string;
+  variationCount: number;
+} | null {
+  return (
+    db
+      .select({
+        id: workouts.id,
+        status: workouts.status,
+        timesKnown: workouts.timesKnown,
+        startedAt: workouts.startedAt,
+        endedAt: workouts.endedAt,
+        date: workouts.date,
+        routineName: workouts.routineName,
+        variationIndex: workouts.variationIndex,
+        variationLabel: workouts.variationLabel,
+        variationCount: workouts.variationCount,
+      })
+      .from(workouts)
+      .where(ne(workouts.status, 'in_progress'))
+      .orderBy(desc(workouts.date), desc(workouts.startedAt))
+      .limit(1)
+      .get() ?? null
+  );
 }

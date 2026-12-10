@@ -213,7 +213,9 @@ describe('reading the watch data', () => {
         id: 'a1',
         workout: {
           id: 'w1',
+          routineId: 'routine-g',
           routineName: 'Ficha B',
+          variationIndex: 0,
           variationLabel: 'B2',
           variationCount: 2,
           date: '2026-12-08',

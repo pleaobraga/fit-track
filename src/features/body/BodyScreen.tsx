@@ -15,6 +15,7 @@ import { useToast } from '@/ui/toast/useToast';
 
 import { RecoverySection } from './RecoverySection';
 import { SleepSection } from './SleepSection';
+import { WorkoutsSection } from './WorkoutsSection';
 import { useBody } from './useBody';
 
 /**
@@ -111,6 +112,12 @@ export default function BodyScreen() {
           <>
             <RecoverySection recovery={data.recovery} vitals={data.vitals} now={now} />
             <SleepSection tonight={data.tonight} bars={data.nightBars} cross={data.cross} />
+            <WorkoutsSection
+              activities={data.activities}
+              last={data.lastWorkout}
+              noWatch={data.noWatch}
+              onlyOnWatch={data.onlyOnWatch}
+            />
           </>
         )}
         {updated === null ? null : (

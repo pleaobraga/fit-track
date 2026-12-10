@@ -79,8 +79,7 @@ export function GarminConnect({ onConnect }: Props) {
               Traga os dados do relógio
             </AppText>
             <AppText variant="body" color={colors.textMuted} style={[shared.sub, styles.introText]}>
-              Batimento, calorias, zonas e tempo de recuperação de cada treino, da sua conta do
-              Garmin Connect.
+              Sono, recuperação, batimento e calorias dos treinos, da sua conta do Garmin Connect.
             </AppText>
           </View>
         </View>

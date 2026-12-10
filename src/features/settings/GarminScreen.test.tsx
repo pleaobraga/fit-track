@@ -94,6 +94,11 @@ describe('connecting to Garmin', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderWithProviders(<GarminScreen />);
     await waitFor(() => expect(screen.getByText('Traga os dados do relógio')).toBeOnTheScreen());
+    expect(
+      screen.getByText(
+        'Sono, recuperação, batimento e calorias dos treinos, da sua conta do Garmin Connect.',
+      ),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('Abrir o Garmin Connect'));
     expect(open).toHaveBeenCalledWith(GARMIN_KEY_PAGE);
   });
@@ -257,7 +262,11 @@ describe('the connected screen', () => {
     await waitFor(() => expect(screen.getByText('Ligado ao Garmin')).toBeOnTheScreen());
 
     await fireEvent.press(screen.getByText('Desligar do Garmin'));
-    expect(screen.getByText('Os dados já trazidos continuam no app.')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'As telas do relógio somem do app. Os dados já trazidos ficam guardados e voltam quando você ligar de novo.',
+      ),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('Desligar'));
 
     await waitFor(() => expect(screen.getByText('2 · Cole a chave aqui')).toBeOnTheScreen());

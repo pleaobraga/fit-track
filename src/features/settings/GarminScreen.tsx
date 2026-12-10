@@ -110,7 +110,7 @@ export default function GarminScreen() {
       <ConfirmDialog
         visible={confirmingOff}
         title="Desligar do Garmin?"
-        message="Os dados já trazidos continuam no app."
+        message="As telas do relógio somem do app. Os dados já trazidos ficam guardados e voltam quando você ligar de novo."
         confirmLabel="Desligar"
         cancelLabel="Cancelar"
         danger

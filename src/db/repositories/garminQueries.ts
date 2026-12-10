@@ -134,3 +134,13 @@ export function hasAnyGarminData(db: Db): boolean {
     .get();
   return (row?.n ?? 0) > 0;
 }
+
+/** How many app workouts have a watch activity among those started since `fromMs`. */
+export function workoutsWithWatchSince(db: Db, fromMs: number): number {
+  const row = db
+    .select({ n: sql<number>`count(*)` })
+    .from(garminActivities)
+    .where(and(isNotNull(garminActivities.workoutId), gte(garminActivities.startedAt, fromMs)))
+    .get();
+  return row?.n ?? 0;
+}

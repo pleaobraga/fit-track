@@ -73,6 +73,9 @@ export type ColorPalette = {
   onAccentPillLine: string;
   dangerSurface: string;
   dangerLine: string;
+  /** A notice that something is near its end, not wrong yet (the Garmin key, mockup 270): text and tile. */
+  caution: string;
+  cautionTile: string;
   /**
    * The simulator's combinations A to F, one colour each (mockup 164, D30): the bar and letter,
    * and the tile behind the letter. None is the green or the red of "up" and "down".
@@ -145,6 +148,8 @@ const OCEAN_COLORS: ColorPalette = {
   onAccentPillLine: 'rgba(255, 255, 255, 0.22)',
   dangerSurface: '#28131B',
   dangerLine: '#75293E',
+  caution: '#F2B824',
+  cautionTile: '#2E250B',
   combinations: [
     { color: '#38BDF8', tile: '#0E3145' }, // A blue
     { color: '#5EEAD4', tile: '#0D3033' }, // B turquoise
@@ -203,6 +208,8 @@ const CLASSIC_COLORS: ColorPalette = {
   onAccentPillLine: 'rgba(0, 0, 0, 0.18)',
   dangerSurface: '#1F1413',
   dangerLine: '#6A3F3A',
+  caution: '#F2B824',
+  cautionTile: '#3A2E0A',
   combinations: [
     { color: '#F2B824', tile: '#3A2E0A' }, // A yellow
     { color: '#5B9BF0', tile: '#12233B' }, // B blue

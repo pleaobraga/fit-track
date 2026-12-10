@@ -53,6 +53,17 @@ import {
   Upload,
   X,
   Zap,
+  Activity,
+  CircleCheck,
+  CircleX,
+  ClipboardPaste,
+  ExternalLink,
+  HeartPulse,
+  KeyRound,
+  RefreshCw,
+  ShieldCheck,
+  Watch,
+  WifiOff,
   type LucideIcon,
 } from 'lucide-react-native';
 
@@ -141,6 +152,18 @@ const icons = {
   smartphone: Smartphone,
   'file-text': FileText,
   lock: Lock,
+  // The watch data (mockups 257–270).
+  watch: Watch,
+  'external-link': ExternalLink,
+  'clipboard-paste': ClipboardPaste,
+  'shield-check': ShieldCheck,
+  'circle-check': CircleCheck,
+  'circle-x': CircleX,
+  refresh: RefreshCw,
+  activity: Activity,
+  key: KeyRound,
+  'heart-pulse': HeartPulse,
+  'wifi-off': WifiOff,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons | 'pause' | 'weightlifter';

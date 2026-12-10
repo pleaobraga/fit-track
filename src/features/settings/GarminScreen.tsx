@@ -1,0 +1,125 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { BackHandler } from 'react-native';
+
+import { useDb } from '@/db/DbProvider';
+import { workoutsWithWatchSince } from '@/db/repositories/garminQueries';
+import { clearGarminState, updateGarminState } from '@/db/repositories/garminState';
+import { todayIsoDate } from '@/domain/dates';
+import {
+  keyEndDate,
+  keyWarningDays,
+  updatedText,
+  workoutsWithWatchText,
+} from '@/domain/garmin/text';
+import type { KeyValidity } from '@/domain/garmin/types';
+import { createGarminClient } from '@/garmin/client';
+import { deleteKey, saveKey } from '@/garmin/keyStore';
+import { setGarminConnected, useGarminState } from '@/garmin/useGarminState';
+import { ConfirmDialog } from '@/ui/ConfirmDialog';
+import { Screen } from '@/ui/Screen';
+import { TopBar } from '@/ui/TopBar';
+import { useToast } from '@/ui/toast/useToast';
+import { useNow } from '@/features/workout/useNow';
+
+import { GarminConnect, type ConnectOutcome } from './GarminConnect';
+import { GarminConnected } from './GarminConnected';
+
+const WEEK_MS = 7 * 24 * 3_600_000;
+
+/** Configurações › Garmin: connect, or see the connection (mockups 257, 268 Tela 6 and 270). */
+export default function GarminScreen() {
+  const db = useDb();
+  const router = useRouter();
+  const toast = useToast();
+  const garmin = useGarminState();
+  const [changingKey, setChangingKey] = useState(false);
+  const [confirmingOff, setConfirmingOff] = useState(false);
+  const now = useNow(60_000);
+
+  // While a new key is being pasted, back returns to the connected screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (!changingKey) return undefined;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        setChangingKey(false);
+        return true;
+      });
+      return () => subscription.remove();
+    }, [changingKey]),
+  );
+
+  const connect = async (key: string, validity: KeyValidity): Promise<ConnectOutcome> => {
+    const result = await createGarminClient().openSession(key);
+    if (!result.ok) {
+      if (result.reason === 'refused' || result.reason === 'offline') return result.reason;
+      return 'other';
+    }
+    if (!(await saveKey(key))) return 'refused';
+    const at = Date.now();
+    updateGarminState(db, {
+      connectedAt: at,
+      validityDays: validity,
+      keyEndsOn: keyEndDate(todayIsoDate(new Date(at)), validity),
+      lastReason: null,
+    });
+    setChangingKey(false);
+    setGarminConnected(true);
+    void garmin.syncNow();
+    return 'ok';
+  };
+
+  const update = async () => {
+    const reason = await garmin.syncNow();
+    const since = garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, Date.now());
+    if (reason === 'offline') {
+      toast.warn({
+        message:
+          since === null ? 'Sem internet agora.' : `Sem internet agora. Os dados são de ${since}.`,
+      });
+    } else if (reason === 'limited') {
+      // (proposta) Garmin asked the app to wait.
+      toast.warn({ message: 'A Garmin pediu um tempo. Tente de novo mais tarde.' });
+    }
+  };
+
+  const disconnect = async () => {
+    setConfirmingOff(false);
+    await deleteKey();
+    clearGarminState(db);
+    setGarminConnected(false);
+  };
+
+  const showConnect = garmin.connected === false || changingKey;
+
+  return (
+    <Screen>
+      <TopBar title="Garmin" onBack={() => (changingKey ? setChangingKey(false) : router.back())} />
+      {garmin.connected === null ? null : showConnect ? (
+        <GarminConnect onConnect={connect} />
+      ) : (
+        <GarminConnected
+          refused={garmin.lastReason === 'refused'}
+          warningDays={keyWarningDays(garmin.keyEndsOn, todayIsoDate(new Date(now)))}
+          keyEndsOn={garmin.keyEndsOn}
+          updated={garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, now)}
+          workoutsWithWatch={workoutsWithWatchText(workoutsWithWatchSince(db, now - WEEK_MS))}
+          running={garmin.running}
+          onUpdate={() => void update()}
+          onChangeKey={() => setChangingKey(true)}
+          onDisconnect={() => setConfirmingOff(true)}
+        />
+      )}
+      <ConfirmDialog
+        visible={confirmingOff}
+        title="Desligar do Garmin?"
+        message="Os dados já trazidos continuam no app."
+        confirmLabel="Desligar"
+        cancelLabel="Cancelar"
+        danger
+        onConfirm={() => void disconnect()}
+        onCancel={() => setConfirmingOff(false)}
+      />
+    </Screen>
+  );
+}

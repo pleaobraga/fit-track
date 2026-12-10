@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 
@@ -13,7 +14,9 @@ import {
 import type { PauseDefaults } from '@/domain/techniques/types';
 import { ShortPauseSheet } from './ShortPauseSheet';
 import { formatClockTime } from '@/domain/duration';
+import { todayIsoDate } from '@/domain/dates';
 import { formatLoadStep } from '@/domain/load';
+import { keyWarningDays, keyWarningText, updatedText } from '@/domain/garmin/text';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -25,6 +28,8 @@ import {
   type PadMode,
 } from '@/features/workout/numberPadInput';
 import { ValueEditScreen } from '@/features/workout/ValueEditScreen';
+import { useNow } from '@/features/workout/useNow';
+import { useGarminState } from '@/garmin/useGarminState';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import {
   fontFamilies,
@@ -148,6 +153,8 @@ export default function SettingsScreen() {
     toast.show({ message: 'Configuração salva' });
   };
   const [typing, setTyping] = useState<Typing | null>(null);
+  const router = useRouter();
+  const garmin = useGarminState();
 
   const choose = (definition: ChoiceDefinition, value: number) => {
     setEditing(null);
@@ -272,6 +279,25 @@ export default function SettingsScreen() {
         />
       </View>
 
+      <SectionTitle>Relógio</SectionTitle>
+      <View style={styles.card}>
+        <SettingRow
+          label="Garmin"
+          hint="dados do relógio"
+          icon="watch"
+          iconColor={colors.accent}
+          iconBg={colors.accentTile}
+          last
+          onPress={() => router.push('/settings/garmin')}
+          right={
+            <>
+              <GarminStatus garmin={garmin} />
+              <Icon name="chevron-right" size={17} color={colors.textMuted} />
+            </>
+          }
+        />
+      </View>
+
       <SectionTitle>Sobre</SectionTitle>
       <View style={styles.card}>
         <SettingRow
@@ -386,6 +412,37 @@ function otherValueAction(definition: ChoiceDefinition, value: number, onPress: 
   };
 }
 
+/**
+ * What the Garmin row says at the right (mockups 257 and 270): "desligado", the time of the
+ * last update, or a notice about the key.
+ */
+function GarminStatus({ garmin }: { garmin: ReturnType<typeof useGarminState> }) {
+  const now = useNow(60_000);
+  const colors = useTheme().colors;
+  const styles = useThemedStyles(createStyles);
+  if (garmin.connected !== true) {
+    return (
+      <AppText variant="body" color={colors.textMuted} style={styles.garminStatus}>
+        desligado
+      </AppText>
+    );
+  }
+  const warning = keyWarningDays(garmin.keyEndsOn, todayIsoDate(new Date(now)));
+  const [text, color] =
+    garmin.lastReason === 'refused'
+      ? ['chave vencida', colors.danger]
+      : warning !== null
+        ? [keyWarningText(warning), colors.caution]
+        : garmin.lastOkAt !== null
+          ? [updatedText(garmin.lastOkAt, now), colors.textMuted]
+          : ['ligado', colors.textMuted];
+  return (
+    <AppText variant="body" color={color} numberOfLines={1} style={styles.garminStatus}>
+      {text}
+    </AppText>
+  );
+}
+
 function SectionTitle({ children }: { children: string }) {
   const colors = useTheme().colors;
   const styles = useThemedStyles(createStyles);
@@ -417,6 +474,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     value: { fontSize: 18, lineHeight: 22 },
     themeValue: { fontSize: 16, lineHeight: 22 },
+    garminStatus: { fontFamily: fontFamilies.medium, fontSize: 14, flexShrink: 1 },
     swatches: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 2 },
     swatch: { width: 10, height: 10, borderRadius: 5 },
     copyPill: {

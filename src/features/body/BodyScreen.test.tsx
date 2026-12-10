@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { getGarminState, updateGarminState } from '@/db/repositories/garminState';
 import { createTestDb } from '@/db/testing/createTestDb';
 import { todayIsoDate } from '@/domain/dates';
+import { addDays } from '@/domain/planning/calendar';
 import { saveKey } from '@/garmin/keyStore';
 import { isSyncRunning } from '@/garmin/sync';
 import {
@@ -15,12 +16,13 @@ import { renderWithProviders } from '@/testing/renderWithProviders';
 
 import BodyScreen from './BodyScreen';
 
+const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
-    useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+    useRouter: () => ({ push: mockPush, back: jest.fn() }),
     Redirect: ({ href }: { href: string }) => <RNText>{`redirect ${href}`}</RNText>,
   };
 });
@@ -47,6 +49,7 @@ beforeEach(() => {
   clearSecureStore();
   resetGarminConnectedForTests();
   mockFetch.mockReset();
+  mockPush.mockReset();
 });
 
 afterEach(async () => {
@@ -139,5 +142,49 @@ describe('the Saúde tab', () => {
     expect(screen.getByText('Buscando os dados do relógio…')).toBeOnTheScreen();
     await act(async () => release(null));
     await waitFor(() => expect(screen.getByText('Atualizar')).toBeOnTheScreen());
+  });
+
+  it('shows no notice about the key when there is nothing to say', async () => {
+    await saveKey('invented-key');
+    const db = createTestDb();
+    updateGarminState(db, { lastTryAt: Date.now(), keyEndsOn: addDays(todayIsoDate(), 30) });
+    await renderWithProviders(<BodyScreen />, { db });
+    await waitFor(() => expect(screen.getByText('Saúde')).toBeOnTheScreen());
+    expect(screen.queryByTestId('key-notice')).toBeNull();
+  });
+
+  it('says at the top when the key was refused, and opens the change of key', async () => {
+    await saveKey('invented-key');
+    const db = createTestDb();
+    updateGarminState(db, {
+      lastTryAt: Date.now(),
+      lastReason: 'refused',
+      keyEndsOn: addDays(todayIsoDate(), 3),
+    });
+    await renderWithProviders(<BodyScreen />, { db });
+    await waitFor(() =>
+      expect(screen.getByText('A Garmin não aceitou a chave.')).toBeOnTheScreen(),
+    );
+    expect(screen.getByText('Trocar a chave')).toBeOnTheScreen();
+    expect(screen.queryByText('A chave vence em 3 dias.')).toBeNull();
+    await fireEvent.press(screen.getByTestId('key-notice'));
+    expect(mockPush).toHaveBeenCalledWith('/settings/garmin?trocar=1');
+  });
+
+  it('says at the top when the key is in its last week, and when it is past', async () => {
+    await saveKey('invented-key');
+    const db = createTestDb();
+    updateGarminState(db, { lastTryAt: Date.now(), keyEndsOn: addDays(todayIsoDate(), 3) });
+    const first = await renderWithProviders(<BodyScreen />, { db });
+    await waitFor(() => expect(screen.getByText('A chave vence em 3 dias.')).toBeOnTheScreen());
+    await first.unmount();
+
+    const ended = addDays(todayIsoDate(), -2);
+    const [, month, day] = ended.split('-');
+    updateGarminState(db, { keyEndsOn: ended });
+    await renderWithProviders(<BodyScreen />, { db });
+    await waitFor(() =>
+      expect(screen.getByText(`A chave venceu em ${day}/${month}.`)).toBeOnTheScreen(),
+    );
   });
 });

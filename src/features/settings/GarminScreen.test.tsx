@@ -22,10 +22,12 @@ const KEY = 'invented-0123456789-abcdefghijklmnop-wxyz';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     useRouter: () => ({ push: mockPush, back: mockBack }),
+    useLocalSearchParams: () => mockParams,
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
@@ -45,6 +47,7 @@ beforeEach(() => {
   mockPush.mockReset();
   mockBack.mockReset();
   mockFetch.mockReset();
+  mockParams = {};
   jest.mocked(Clipboard.getStringAsync).mockResolvedValue(`  ${KEY}\n`);
 });
 
@@ -231,6 +234,18 @@ describe('the connected screen', () => {
     expect(screen.queryByText('Atualizar')).toBeNull();
     await fireEvent.press(screen.getByText('Trocar a chave'));
     expect(screen.getByText('2 · Cole a chave aqui')).toBeOnTheScreen();
+  });
+
+  it('opens on the change of key when the Saúde notice sent it, and back returns', async () => {
+    await saveKey(KEY);
+    const db = createTestDb();
+    updateGarminState(db, { connectedAt: 1, lastReason: 'refused' });
+    mockParams = { trocar: '1' };
+    await renderWithProviders(<GarminScreen />, { db });
+    await waitFor(() => expect(screen.getByText('2 · Cole a chave aqui')).toBeOnTheScreen());
+    await fireEvent.press(screen.getByLabelText('Voltar'));
+    await waitFor(() => expect(screen.getByText('A Garmin não aceitou a chave')).toBeOnTheScreen());
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it('asks before disconnecting, then deletes the key and the state and keeps the rows', async () => {

@@ -4,7 +4,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { HistoryMetric } from '@/domain/garmin/history';
 import { dailyTryDue } from '@/domain/garmin/syncPlan';
-import { syncFailureText, updatedText } from '@/domain/garmin/text';
+import { todayIsoDate } from '@/domain/dates';
+import { keyNotice, syncFailureText, updatedText } from '@/domain/garmin/text';
 import { useNow } from '@/features/workout/useNow';
 import { useGarminState } from '@/garmin/useGarminState';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -15,6 +16,7 @@ import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
 import { CaloriesSection } from './CaloriesSection';
+import { KeyNotice } from './KeyNotice';
 import { RecoverySection } from './RecoverySection';
 import { SleepSection } from './SleepSection';
 import { WorkoutsSection } from './WorkoutsSection';
@@ -94,6 +96,11 @@ export default function BodyScreen() {
         </Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <KeyNotice
+          refused={garmin.lastReason === 'refused'}
+          notice={keyNotice(garmin.keyEndsOn, todayIsoDate(new Date(now)))}
+          onPress={() => router.push('/settings/garmin?trocar=1')}
+        />
         {data.empty ? (
           <AppText variant="body" color={colors.textMuted} style={styles.waiting}>
             {garmin.running

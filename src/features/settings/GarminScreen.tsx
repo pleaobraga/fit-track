@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler } from 'react-native';
 
@@ -34,7 +34,9 @@ export default function GarminScreen() {
   const router = useRouter();
   const toast = useToast();
   const garmin = useGarminState();
-  const [changingKey, setChangingKey] = useState(false);
+  // The Saúde notice opens this screen straight on the change of key (mockup 271).
+  const params = useLocalSearchParams<{ trocar?: string }>();
+  const [changingKey, setChangingKey] = useState(params.trocar === '1');
   const [confirmingOff, setConfirmingOff] = useState(false);
   const now = useNow(60_000);
 

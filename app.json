@@ -32,7 +32,8 @@
       "expo-font",
       "expo-sqlite",
       "@react-native-community/datetimepicker",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      ["expo-secure-store", { "configureAndroidBackup": false }]
     ]
   }
 }

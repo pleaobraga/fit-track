@@ -61,6 +61,43 @@ class Stop extends Error {
   }
 }
 
+/** Thrown when the sync was cancelled ("Desligar do Garmin", a new key) while a request was out. */
+class Cancelled extends Error {
+  constructor() {
+    super('cancelled');
+  }
+}
+
+export type SyncOptions = {
+  now?: () => number;
+  /** False once the sync was cancelled: no request starts and no answer is used after that. */
+  alive?: () => boolean;
+};
+
+/**
+ * The session with a check around every request: once the sync is cancelled none starts, and the
+ * answer of one already out is thrown away before anything could store it.
+ */
+function guarded(session: GarminSession, alive: () => boolean): GarminSession {
+  const check = () => {
+    if (!alive()) throw new Cancelled();
+  };
+  return {
+    async getJson(path, params) {
+      check();
+      const result = await session.getJson(path, params);
+      check();
+      return result;
+    },
+    async getBytes(path) {
+      check();
+      const result = await session.getBytes(path);
+      check();
+      return result;
+    },
+  };
+}
+
 function value<T>(result: Result<T>): T {
   if (!result.ok) throw new Stop(result.reason);
   return result.value;
@@ -166,13 +203,16 @@ async function fetchNightHeartRates(
   }
 }
 
-/** Runs one sync with the key; gives why it ended. */
+/** Runs one sync with the key; gives why it ended, or null when it was cancelled. */
 export async function sync(
   db: Db,
   key: string,
   client: Opener,
-  now: () => number = Date.now,
-): Promise<SyncReason> {
+  options: SyncOptions = {},
+): Promise<SyncReason | null> {
+  const now = options.now ?? Date.now;
+  const alive = options.alive ?? (() => true);
+  if (!alive()) return null;
   const startedAt = now();
   updateGarminState(db, { lastTryAt: startedAt });
   const state = getGarminState(db);
@@ -181,7 +221,9 @@ export async function sync(
   const start = first ?? today;
   let reason: SyncReason = 'ok';
   try {
-    const session = value(await client.openSession(key));
+    const opened = await client.openSession(key);
+    if (!alive()) throw new Cancelled();
+    const session = guarded(value(opened), alive);
     const zonesDue =
       state.zones === null ||
       state.lastOkAt === null ||
@@ -206,6 +248,7 @@ export async function sync(
     await fetchFiles(db, session, dayStartMs(start));
     await fetchNightHeartRates(db, session, start);
   } catch (error) {
+    if (error instanceof Cancelled) return null;
     if (!(error instanceof Stop)) throw error;
     reason = error.reason;
   }
@@ -218,6 +261,19 @@ export async function sync(
 }
 
 let running: Promise<SyncReason | null> | null = null;
+/** Counts the syncs started and cancelled; a sync is alive while the count is still its own. */
+let generation = 0;
+
+/**
+ * Stops the running sync ("Desligar do Garmin", a new key): no request starts after this and
+ * nothing more is stored; its promise gives null. A sync requested afterwards starts fresh.
+ */
+export function cancelSync(): void {
+  generation += 1;
+  if (running === null) return;
+  running = null;
+  notifyGarminChanged();
+}
 
 /** Whether a sync is running now. */
 export function isSyncRunning(): boolean {
@@ -233,13 +289,17 @@ export function requestSync(
   deps: { readKey: () => Promise<string | null>; client: Opener; now?: () => number },
 ): Promise<SyncReason | null> {
   if (running) return running;
+  generation += 1;
+  const mine = generation;
+  const alive = () => generation === mine;
   const job = (async (): Promise<SyncReason | null> => {
     const key = await deps.readKey();
-    if (key === null) return null;
-    return sync(db, key, deps.client, deps.now);
+    if (key === null || !alive()) return null;
+    return sync(db, key, deps.client, { now: deps.now, alive });
   })();
-  const tracked = job.finally(() => {
-    running = null;
+  const tracked: Promise<SyncReason | null> = job.finally(() => {
+    // A cancelled sync ends after a newer one may have started: it leaves that one alone.
+    if (running === tracked) running = null;
     notifyGarminChanged();
   });
   running = tracked;

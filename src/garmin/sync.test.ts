@@ -9,7 +9,7 @@ import { FIT_EPOCH_SECONDS } from '@/domain/garmin/fit';
 import { FitWriter, UINT32, UINT8 } from '@/domain/garmin/testing/fitWriter';
 
 import type { Failure, GarminSession, Result } from './client';
-import { requestSync, sync } from './sync';
+import { cancelSync, isSyncRunning, requestSync, sync } from './sync';
 
 const H = 3_600_000;
 /** 10/12/2026 09:00 local: "now" in these tests. */
@@ -36,7 +36,13 @@ function heartRateFit(from: number): Uint8Array {
  * answers one strength activity on 09/12 18:00; a file answers a ZIP with two heart-rate records.
  * `failAt` makes the n-th request (counting the token one) answer that failure.
  */
-function fakeGarmin(options: { failAt?: { index: number; reason: Failure } } = {}) {
+function fakeGarmin(
+  options: {
+    failAt?: { index: number; reason: Failure };
+    /** The n-th request answers only once `until` resolves. */
+    holdAt?: { index: number; until: Promise<void> };
+  } = {},
+) {
   const requests: Request[] = [];
   let index = 0;
   const fail = <T>(): Result<T> | null => {
@@ -45,10 +51,14 @@ function fakeGarmin(options: { failAt?: { index: number; reason: Failure } } = {
       ? { ok: false, reason: options.failAt.reason }
       : null;
   };
+  const hold = async () => {
+    if (options.holdAt && options.holdAt.index === index) await options.holdAt.until;
+  };
   const session: GarminSession = {
     async getJson(path, params) {
       requests.push({ path, params });
       const failure = fail<unknown>();
+      await hold();
       if (failure) return failure;
       const from = String(params?.startDate ?? path.split('/').at(-2));
       if (path.startsWith('/activitylist-service')) {
@@ -150,7 +160,7 @@ describe('a sync', () => {
   it('asks from the first workout on the first sync, and nothing earlier', async () => {
     const db = seeded('2026-11-30');
     const { client, requests } = fakeGarmin();
-    expect(await sync(db, 'k', client, () => NOW)).toBe('ok');
+    expect(await sync(db, 'k', client, { now: () => NOW })).toBe('ok');
     expect(summaryDates(requests)).toEqual([['2026-11-30', '2026-12-10']]);
     expect(requests.every((r) => String(r.params?.startDate ?? '9999') >= '2026-11-30')).toBe(true);
   });
@@ -158,7 +168,7 @@ describe('a sync', () => {
   it('asks in three windows when the first workout is 70 days back', async () => {
     const db = seeded('2026-10-01');
     const { client, requests } = fakeGarmin();
-    await sync(db, 'k', client, () => NOW);
+    await sync(db, 'k', client, { now: () => NOW });
     expect(summaryDates(requests)).toEqual([
       ['2026-10-01', '2026-10-31'],
       ['2026-11-01', '2026-12-01'],
@@ -169,7 +179,7 @@ describe('a sync', () => {
   it('stores the summaries, links the workout, reads its file and the night heart rate', async () => {
     const db = seeded();
     const { client } = fakeGarmin();
-    await sync(db, 'k', client, () => NOW);
+    await sync(db, 'k', client, { now: () => NOW });
     expect(daysBetween(db, '2026-12-10', '2026-12-10')[0]?.caloriesTotal).toBe(2000);
     expect(activityOfWorkout(db, 'w')).toMatchObject({
       id: '21000000001',
@@ -187,9 +197,9 @@ describe('a sync', () => {
 
   it('asks only the last 3 days and no file it has, right after a sync that worked', async () => {
     const db = seeded();
-    await sync(db, 'k', fakeGarmin().client, () => NOW);
+    await sync(db, 'k', fakeGarmin().client, { now: () => NOW });
     const second = fakeGarmin();
-    await sync(db, 'k', second.client, () => NOW + 60_000);
+    await sync(db, 'k', second.client, { now: () => NOW + 60_000 });
     expect(summaryDates(second.requests)).toEqual([['2026-12-07', '2026-12-10']]);
     expect(second.requests.some((r) => r.path.startsWith('/download-service'))).toBe(false);
     expect(second.requests.some((r) => r.path.startsWith('/biometric-service'))).toBe(false);
@@ -199,20 +209,20 @@ describe('a sync', () => {
   it('keeps what came before a refusal, and asks only for what is missing next time', async () => {
     const db = seeded();
     const first = fakeGarmin({ failAt: { index: 5, reason: 'refused' } });
-    expect(await sync(db, 'k', first.client, () => NOW)).toBe('refused');
+    expect(await sync(db, 'k', first.client, { now: () => NOW })).toBe('refused');
     expect(first.requests).toHaveLength(5);
     expect(daysBetween(db, '2026-12-10', '2026-12-10')).toHaveLength(1);
     expect(getGarminState(db)).toMatchObject({ lastReason: 'refused', lastOkAt: null });
 
     const second = fakeGarmin();
-    expect(await sync(db, 'k', second.client, () => NOW + 60_000)).toBe('ok');
+    expect(await sync(db, 'k', second.client, { now: () => NOW + 60_000 })).toBe('ok');
     expect(activityOfWorkout(db, 'w')?.fileState).toBe('done');
   });
 
   it('stops the file stage at a refusal, newest first', async () => {
     const db = seeded();
     const { client, requests } = fakeGarmin({ failAt: { index: 8, reason: 'limited' } });
-    expect(await sync(db, 'k', client, () => NOW)).toBe('limited');
+    expect(await sync(db, 'k', client, { now: () => NOW })).toBe('limited');
     expect(requests.at(-1)?.path).toBe('/download-service/files/activity/21000000001');
     expect(activityOfWorkout(db, 'w')?.fileState).toBe('pending');
   });
@@ -220,7 +230,7 @@ describe('a sync', () => {
   it('marks the key refused when the access is refused', async () => {
     const db = seeded();
     const { client, requests } = fakeGarmin({ failAt: { index: 1, reason: 'refused' } });
-    expect(await sync(db, 'k', client, () => NOW)).toBe('refused');
+    expect(await sync(db, 'k', client, { now: () => NOW })).toBe('refused');
     expect(requests).toEqual([{ path: 'token' }]);
     expect(getGarminState(db).lastReason).toBe('refused');
   });
@@ -258,5 +268,55 @@ describe('requesting a sync', () => {
     await requestSync(db, { readKey: async () => 'k', client, now: () => NOW });
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(client.openSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops at a cancel: no request after it, nothing stored, and it gives null', async () => {
+    const db = seeded();
+    let release = () => undefined as void;
+    const until = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { client, requests } = fakeGarmin({ holdAt: { index: 2, until } });
+    const job = requestSync(db, { readKey: async () => 'k', client, now: () => NOW });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(requests).toHaveLength(2);
+
+    cancelSync();
+    expect(isSyncRunning()).toBe(false);
+    release();
+
+    expect(await job).toBeNull();
+    expect(requests).toHaveLength(2);
+    expect(getGarminState(db)).toMatchObject({ lastReason: null, lastOkAt: null, zones: null });
+  });
+
+  it('lets a sync started after a cancel run, whatever the old one does', async () => {
+    const db = seeded();
+    let releaseOld = () => undefined as void;
+    const old = fakeGarmin({
+      holdAt: {
+        index: 2,
+        until: new Promise<void>((resolve) => {
+          releaseOld = resolve;
+        }),
+      },
+    });
+    const first = requestSync(db, { readKey: async () => 'k', client: old.client, now: () => NOW });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    cancelSync();
+
+    const fresh = fakeGarmin();
+    const second = requestSync(db, {
+      readKey: async () => 'k',
+      client: fresh.client,
+      now: () => NOW,
+    });
+    expect(second).not.toBe(first);
+    releaseOld();
+    expect(await first).toBeNull();
+    expect(isSyncRunning()).toBe(true);
+    expect(await second).toBe('ok');
+    expect(isSyncRunning()).toBe(false);
+    expect(old.requests).toHaveLength(2);
   });
 });

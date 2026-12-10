@@ -16,6 +16,7 @@ import {
 import type { KeyValidity } from '@/domain/garmin/types';
 import { createGarminClient } from '@/garmin/client';
 import { deleteKey, saveKey } from '@/garmin/keyStore';
+import { cancelSync } from '@/garmin/sync';
 import { setGarminConnected, useGarminState } from '@/garmin/useGarminState';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Screen } from '@/ui/Screen';
@@ -68,6 +69,8 @@ export default function GarminScreen() {
     });
     setChangingKey(false);
     setGarminConnected(true);
+    // A sync of the old key, if one runs, gives way to one with the new key.
+    cancelSync();
     void garmin.syncNow();
     return 'ok';
   };
@@ -82,6 +85,7 @@ export default function GarminScreen() {
 
   const disconnect = async () => {
     setConfirmingOff(false);
+    cancelSync();
     await deleteKey();
     clearGarminState(db);
     setGarminConnected(false);

@@ -1,7 +1,8 @@
-import { Redirect, useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import type { HistoryMetric } from '@/domain/garmin/history';
 import { dailyTryDue } from '@/domain/garmin/syncPlan';
 import { syncFailureText, updatedText } from '@/domain/garmin/text';
 import { useNow } from '@/features/workout/useNow';
@@ -30,6 +31,8 @@ export default function BodyScreen() {
   const garmin = useGarminState();
   const data = useBody();
   const now = useNow(60_000);
+  const router = useRouter();
+  const openHistory = (metric: HistoryMetric) => router.push(`/body/history/${metric}`);
   const { connected, running, lastTryAt, syncNow } = garmin;
   // Runs again when these change, but a try sets `lastTryAt` to today, so there is one a day.
   useFocusEffect(
@@ -99,15 +102,25 @@ export default function BodyScreen() {
           </AppText>
         ) : (
           <>
-            <RecoverySection recovery={data.recovery} vitals={data.vitals} now={now} />
-            <SleepSection tonight={data.tonight} bars={data.nightBars} cross={data.cross} />
+            <RecoverySection
+              recovery={data.recovery}
+              vitals={data.vitals}
+              now={now}
+              onOpen={openHistory}
+            />
+            <SleepSection
+              tonight={data.tonight}
+              bars={data.nightBars}
+              cross={data.cross}
+              onOpen={openHistory}
+            />
             <WorkoutsSection
               activities={data.activities}
               last={data.lastWorkout}
               noWatch={data.noWatch}
               onlyOnWatch={data.onlyOnWatch}
             />
-            <CaloriesSection week={data.calories} />
+            <CaloriesSection week={data.calories} onOpen={openHistory} />
           </>
         )}
         {updated === null ? null : (

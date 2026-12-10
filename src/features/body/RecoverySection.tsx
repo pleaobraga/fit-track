@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   afterWorkoutText,
@@ -17,6 +17,8 @@ import { AppText } from '@/ui/AppText';
 import { DiffTriangle } from '@/ui/DiffTriangle';
 import { Icon, type IconName } from '@/ui/Icon';
 
+import type { HistoryMetric } from '@/domain/garmin/history';
+
 import { BodyCard, BodySection } from './BodySection';
 import { Ring } from './charts/Ring';
 import { Sparkline } from './charts/Sparkline';
@@ -26,6 +28,8 @@ type Props = {
   recovery: Recovery;
   vitals: Vitals | null;
   now: number;
+  /** Opens the history of a number. */
+  onOpen?: (metric: HistoryMetric) => void;
   /** Whether the recovery time shows; off until it is checked against the watch. */
   showRecovery?: boolean;
 };
@@ -34,7 +38,13 @@ type Props = {
  * "Recuperação de hoje" (mockup 259 Tela 3 and Tela 5): the ring of what is left and the hour
  * it ends, then Body Battery, HRV and the resting heart rate with their last 7 days.
  */
-export function RecoverySection({ recovery, vitals, now, showRecovery = RECOVERY_CHECKED }: Props) {
+export function RecoverySection({
+  recovery,
+  vitals,
+  now,
+  showRecovery = RECOVERY_CHECKED,
+  onOpen,
+}: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   if (vitals === null && (!showRecovery || recovery.state === 'none')) return null;
@@ -50,7 +60,15 @@ export function RecoverySection({ recovery, vitals, now, showRecovery = RECOVERY
         </View>
       ) : null}
       <BodyCard testID="recovery-card">
-        {showRecovery ? <RecoveryTop recovery={recovery} now={now} /> : null}
+        {showRecovery ? (
+          <Pressable
+            testID="recovery-top"
+            disabled={onOpen === undefined}
+            onPress={() => onOpen?.('recovery')}
+          >
+            <RecoveryTop recovery={recovery} now={now} />
+          </Pressable>
+        ) : null}
         {vitals ? (
           <View style={[styles.tiles, showRecovery && styles.tilesBelow]}>
             <Tile
@@ -58,14 +76,23 @@ export function RecoverySection({ recovery, vitals, now, showRecovery = RECOVERY
               icon="battery"
               color={colors.warmup}
               vital={vitals.bodyBattery}
+              onPress={onOpen ? () => onOpen('body-battery') : undefined}
             />
-            <Tile label="HRV" icon="activity" color={colors.accent} vital={vitals.hrv} unit="ms" />
+            <Tile
+              label="HRV"
+              icon="activity"
+              color={colors.accent}
+              vital={vitals.hrv}
+              unit="ms"
+              onPress={onOpen ? () => onOpen('hrv') : undefined}
+            />
             <Tile
               label="Repouso"
               icon="heart-pulse"
               color={colors.danger}
               vital={vitals.restingHr}
               unit="bpm"
+              onPress={onOpen ? () => onOpen('resting') : undefined}
             />
           </View>
         ) : null}
@@ -148,17 +175,25 @@ function Tile({
   color,
   vital,
   unit,
+  onPress,
 }: {
   label: string;
   icon: IconName;
   color: string;
   vital: Vital | null;
   unit?: string;
+  onPress?: () => void;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.tile} testID={`vital-${label}`}>
+    <Pressable
+      style={styles.tile}
+      testID={`vital-${label}`}
+      disabled={onPress === undefined}
+      onPress={onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+    >
       <NumberWithIcon
         label={label}
         icon={icon}
@@ -188,7 +223,7 @@ function Tile({
           )
         }
       />
-    </View>
+    </Pressable>
   );
 }
 

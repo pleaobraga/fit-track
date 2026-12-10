@@ -20,6 +20,8 @@ import { fontFamilies, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 
+import type { HistoryMetric } from '@/domain/garmin/history';
+
 import { BodyCard, BodySection } from './BodySection';
 import { NightBars, scoreColor } from './charts/NightBars';
 import { stageColor, StageStrip } from './charts/StageStrip';
@@ -37,13 +39,15 @@ type Props = {
   tonight: SleepNight | null;
   bars: NightBar[];
   cross: SleepCross | null;
+  /** Opens the history of the sleep. */
+  onOpen?: (metric: HistoryMetric) => void;
 };
 
 /**
  * "Sono das últimas noites" (mockup 260 Tela 2 and Tela 4): this night with its stages, the
  * seven last nights, and how the work went after good and weak nights.
  */
-export function SleepSection({ tonight, bars, cross }: Props) {
+export function SleepSection({ tonight, bars, cross, onOpen }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   if (tonight === null && bars.every((bar) => bar.hours === null)) return null;
@@ -52,7 +56,7 @@ export function SleepSection({ tonight, bars, cross }: Props) {
 
   return (
     <BodySection title="Sono das últimas noites">
-      <BodyCard testID="sleep-card">
+      <BodyCard testID="sleep-card" onPress={onOpen ? () => onOpen('sleep') : undefined}>
         {tonight === null || tonight.sleepSeconds === null ? (
           <View style={styles.noSleep}>
             <Icon name="moon" size={16} color={colors.textMuted} />

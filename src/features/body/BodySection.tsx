@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, type ColorPalette } from '@/theme/tokens';
@@ -28,18 +28,40 @@ export function BodySection({
 }
 
 /** The card a section draws its numbers in. */
-export function BodyCard({ children, testID }: { children: ReactNode; testID?: string }) {
+export function BodyCard({
+  children,
+  testID,
+  onPress,
+}: {
+  children: ReactNode;
+  testID?: string;
+  /** A tap on the card opens its history. */
+  onPress?: () => void;
+}) {
   const styles = useThemedStyles(createStyles);
+  if (onPress === undefined) {
+    return (
+      <View style={styles.card} testID={testID}>
+        {children}
+      </View>
+    );
+  }
   return (
-    <View style={styles.card} testID={testID}>
+    <Pressable
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
       {children}
-    </View>
+    </Pressable>
   );
 }
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     first: { marginTop: 4 },
+    pressed: { opacity: 0.8 },
     section: { marginTop: 16 },
     title: {
       fontFamily: fontFamilies.semiBold,

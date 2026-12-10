@@ -15,6 +15,8 @@ import { fontFamilies, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
 
+import type { HistoryMetric } from '@/domain/garmin/history';
+
 import { BodyCard, BodySection } from './BodySection';
 import { NumberWithIcon } from './NumberWithIcon';
 
@@ -22,7 +24,13 @@ import { NumberWithIcon } from './NumberWithIcon';
  * "Calorias do dia e da semana" (mockup 262 Tela 3 and Tela 4): the average of the ended days,
  * the days with and without a workout, then one row per day from today backwards.
  */
-export function CaloriesSection({ week }: { week: WeekCalories }) {
+export function CaloriesSection({
+  week,
+  onOpen,
+}: {
+  week: WeekCalories;
+  onOpen?: (metric: HistoryMetric) => void;
+}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   if (week.rows.every((row) => row.total === null)) return null;
@@ -31,7 +39,7 @@ export function CaloriesSection({ week }: { week: WeekCalories }) {
 
   return (
     <BodySection title="Calorias do dia e da semana">
-      <BodyCard testID="calories-card">
+      <BodyCard testID="calories-card" onPress={onOpen ? () => onOpen('calories') : undefined}>
         {week.average === null ? null : (
           <NumberWithIcon
             testID="calories-average"

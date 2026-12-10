@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import type { Recovery } from '@/domain/garmin/recovery';
 import type { Vitals } from '@/domain/garmin/vitals';
@@ -41,6 +41,17 @@ describe('RecoverySection', () => {
     expect(screen.getByText('15:30')).toBeOnTheScreen();
     expect(screen.getByText('hoje')).toBeOnTheScreen();
     expect(screen.getByText('23 h depois do treino de ontem, segundo o relógio')).toBeOnTheScreen();
+  });
+
+  it('opens the history of each tile', async () => {
+    const onOpen = jest.fn();
+    await renderWithProviders(
+      <RecoverySection recovery={recovering} vitals={vitals} now={NOW} onOpen={onOpen} />,
+    );
+    await fireEvent.press(screen.getByTestId('vital-Body Battery'));
+    await fireEvent.press(screen.getByTestId('vital-HRV'));
+    await fireEvent.press(screen.getByTestId('vital-Repouso'));
+    expect(onOpen.mock.calls).toEqual([['body-battery'], ['hrv'], ['resting']]);
   });
 
   it('shows no recovery number until it is checked, and keeps the three tiles', async () => {

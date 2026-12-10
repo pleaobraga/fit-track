@@ -9,6 +9,8 @@ import { Icon, type IconName } from '@/ui/Icon';
 type Props = {
   label: string;
   hint?: string;
+  /** The hint's colour; muted by default. */
+  hintColor?: string;
   /** Optional leading icon tile inside the grouped settings card (mockup 95 Option 1). */
   icon?: IconName;
   iconColor?: string;
@@ -25,6 +27,7 @@ type Props = {
 export function SettingRow({
   label,
   hint,
+  hintColor,
   icon,
   iconColor,
   iconBg,
@@ -49,7 +52,7 @@ export function SettingRow({
       <View style={styles.text}>
         <AppText variant="heading">{label}</AppText>
         {hint ? (
-          <AppText variant="caption" color={colors.textMuted}>
+          <AppText variant="caption" color={hintColor ?? colors.textMuted} numberOfLines={1}>
             {hint}
           </AppText>
         ) : null}

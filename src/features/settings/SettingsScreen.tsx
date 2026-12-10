@@ -16,7 +16,7 @@ import { ShortPauseSheet } from './ShortPauseSheet';
 import { formatClockTime } from '@/domain/duration';
 import { todayIsoDate } from '@/domain/dates';
 import { formatLoadStep } from '@/domain/load';
-import { keyNotice, keyNoticeText, updatedText } from '@/domain/garmin/text';
+import { keyNotice, updatedText } from '@/domain/garmin/text';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -47,6 +47,7 @@ import { Screen } from '@/ui/Screen';
 import { ToastLayer } from '@/ui/toast/ToastProvider';
 import { useToast } from '@/ui/toast/useToast';
 
+import { garminRow } from './garminRow';
 import {
   DEFAULT_REST_OPTIONS,
   isListed,
@@ -281,21 +282,7 @@ export default function SettingsScreen() {
 
       <SectionTitle>Relógio</SectionTitle>
       <View style={styles.card}>
-        <SettingRow
-          label="Garmin"
-          hint="dados do relógio"
-          icon="watch"
-          iconColor={colors.accent}
-          iconBg={colors.accentTile}
-          last
-          onPress={() => router.push('/settings/garmin')}
-          right={
-            <>
-              <GarminStatus garmin={garmin} />
-              <Icon name="chevron-right" size={17} color={colors.textMuted} />
-            </>
-          }
-        />
+        <GarminSettingRow garmin={garmin} onPress={() => router.push('/settings/garmin')} />
       </View>
 
       <SectionTitle>Sobre</SectionTitle>
@@ -412,34 +399,50 @@ function otherValueAction(definition: ChoiceDefinition, value: number, onPress: 
   };
 }
 
-/**
- * What the Garmin row says at the right (mockups 257 and 270): "desligado", the time of the
- * last update, or a notice about the key.
- */
-function GarminStatus({ garmin }: { garmin: ReturnType<typeof useGarminState> }) {
+/** The Garmin row (mockups 257, 270 and 275 · opção 1). */
+function GarminSettingRow({
+  garmin,
+  onPress,
+}: {
+  garmin: ReturnType<typeof useGarminState>;
+  onPress: () => void;
+}) {
   const now = useNow(60_000);
   const colors = useTheme().colors;
   const styles = useThemedStyles(createStyles);
-  if (garmin.connected !== true) {
-    return (
-      <AppText variant="body" color={colors.textMuted} style={styles.garminStatus}>
-        desligado
-      </AppText>
-    );
-  }
-  const warning = keyNotice(garmin.keyEndsOn, todayIsoDate(new Date(now)));
-  const [text, color] =
-    garmin.lastReason === 'refused'
-      ? ['chave vencida', colors.danger]
-      : warning !== null
-        ? [keyNoticeText(warning), colors.caution]
-        : garmin.lastOkAt !== null
-          ? [updatedText(garmin.lastOkAt, now), colors.textMuted]
-          : ['ligado', colors.textMuted];
+  const row = garminRow({
+    connected: garmin.connected === true,
+    refused: garmin.lastReason === 'refused',
+    notice: keyNotice(garmin.keyEndsOn, todayIsoDate(new Date(now))),
+    updated: garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, now),
+  });
+  const tone = { muted: colors.textMuted, caution: colors.caution, danger: colors.danger };
   return (
-    <AppText variant="body" color={color} numberOfLines={1} style={styles.garminStatus}>
-      {text}
-    </AppText>
+    <SettingRow
+      label="Garmin"
+      hint={row.hint}
+      hintColor={tone[row.tone]}
+      icon="watch"
+      iconColor={colors.accent}
+      iconBg={colors.accentTile}
+      last
+      onPress={onPress}
+      right={
+        <>
+          {row.right === null ? null : (
+            <AppText
+              variant="body"
+              color={colors.textMuted}
+              numberOfLines={1}
+              style={styles.garminStatus}
+            >
+              {row.right}
+            </AppText>
+          )}
+          <Icon name="chevron-right" size={17} color={colors.textMuted} />
+        </>
+      }
+    />
   );
 }
 

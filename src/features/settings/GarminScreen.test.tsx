@@ -68,17 +68,21 @@ describe('the Garmin row of Configurações', () => {
     expect(mockPush).toHaveBeenCalledWith('/settings/garmin');
   });
 
-  it('says chave vencida after a refusal, and the days left in the last week', async () => {
+  it('puts a refused key and the last week under the name, in place of the hint', async () => {
     await saveKey(KEY);
     const db = createTestDb();
-    updateGarminState(db, { lastReason: 'refused' });
+    updateGarminState(db, { lastReason: 'refused', lastOkAt: Date.now() });
     const first = await renderWithProviders(<SettingsScreen />, { db });
-    await waitFor(() => expect(screen.getByText('chave vencida')).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByText('a Garmin não aceitou a chave')).toBeOnTheScreen());
+    expect(screen.queryByText('dados do relógio')).toBeNull();
+    expect(screen.queryByText(/^hoje, /)).toBeNull();
     await first.unmount();
 
     updateGarminState(db, { lastReason: 'ok', keyEndsOn: addDays(todayIsoDate(), 6) });
     await renderWithProviders(<SettingsScreen />, { db });
     await waitFor(() => expect(screen.getByText('a chave vence em 6 dias')).toBeOnTheScreen());
+    expect(screen.queryByText('dados do relógio')).toBeNull();
+    expect(screen.queryByText(/^hoje, /)).toBeNull();
   });
 });
 

@@ -13,6 +13,7 @@ import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { useToast } from '@/ui/toast/useToast';
 
+import { CaloriesSection } from './CaloriesSection';
 import { RecoverySection } from './RecoverySection';
 import { SleepSection } from './SleepSection';
 import { WorkoutsSection } from './WorkoutsSection';
@@ -118,6 +119,7 @@ export default function BodyScreen() {
               noWatch={data.noWatch}
               onlyOnWatch={data.onlyOnWatch}
             />
+            <CaloriesSection week={data.calories} />
           </>
         )}
         {updated === null ? null : (

@@ -14,6 +14,7 @@ import {
 import { workOfWorkouts } from '@/db/repositories/workoutQueries';
 import type { Db } from '@/db/types';
 import { todayIsoDate } from '@/domain/dates';
+import { weekCalories, type WeekCalories } from '@/domain/garmin/calories';
 import { recoveryOf, type Recovery } from '@/domain/garmin/recovery';
 import { sevenNights, type NightBar } from '@/domain/garmin/sleep';
 import { sleepCross, type SleepCross } from '@/domain/garmin/sleepCross';
@@ -45,6 +46,7 @@ export type BodyData = {
   lastWorkout: LinkedActivity | null;
   noWatch: string | null;
   onlyOnWatch: WatchActivity[];
+  calories: WeekCalories;
 };
 
 /** The notice of the last ended workout when the watch has no activity for it and none is coming. */
@@ -73,6 +75,7 @@ export function getBodyData(db: Db, now: number): BodyData {
   const nights = nightsBetween(db, from, today);
   // Every strength activity since the watch data starts, newest first.
   const activities = activitiesBetween(db, '0000-01-01', today);
+  const trained = trainedDaysBetween(db, from, today);
   return {
     today,
     days,
@@ -81,11 +84,12 @@ export function getBodyData(db: Db, now: number): BodyData {
     recovery: recoveryOf(lastRecoverySource(db), now),
     vitals: vitalsOf(days, today),
     tonight: nights.find((night) => night.date === today) ?? null,
-    nightBars: sevenNights(nights, trainedDaysBetween(db, from, today), today),
+    nightBars: sevenNights(nights, trained, today),
     cross: crossOf(db),
     activities,
     lastWorkout: lastWithWatch(activities),
     noWatch: noWatchOf(db, now),
     onlyOnWatch: onlyOnWatch(activities, dayStartMs(from)),
+    calories: weekCalories(days, trained, today),
   };
 }

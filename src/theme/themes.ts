@@ -87,6 +87,8 @@ export type ColorPalette = {
   zone3: string;
   zone4: string;
   zone5: string;
+  /** The resting part of a day's calories (mockup 262). */
+  restingCalories: string;
   /**
    * The simulator's combinations A to F, one colour each (mockup 164, D30): the bar and letter,
    * and the tile behind the letter. None is the green or the red of "up" and "down".
@@ -170,6 +172,7 @@ const OCEAN_COLORS: ColorPalette = {
   zone3: '#5EEAD4',
   zone4: '#F2B824',
   zone5: '#FB7185',
+  restingCalories: '#3A5566',
   combinations: [
     { color: '#38BDF8', tile: '#0E3145' }, // A blue
     { color: '#5EEAD4', tile: '#0D3033' }, // B turquoise
@@ -239,6 +242,7 @@ const CLASSIC_COLORS: ColorPalette = {
   zone3: '#5EEAD4',
   zone4: '#F2B824',
   zone5: '#F08A7B',
+  restingCalories: '#3A3D42',
   combinations: [
     { color: '#F2B824', tile: '#3A2E0A' }, // A yellow
     { color: '#5B9BF0', tile: '#12233B' }, // B blue

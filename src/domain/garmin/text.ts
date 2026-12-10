@@ -61,3 +61,8 @@ export function updatedText(at: number, now: number): string {
 export function workoutsWithWatchText(count: number): string {
   return count === 0 ? 'nenhum nos últimos 7 dias' : `${count} nos últimos 7 dias`;
 }
+
+/** "2.680": a whole number with the dot every three digits. */
+export function groupThousands(value: number): string {
+  return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}

@@ -48,6 +48,7 @@ import {
   Unlink,
   SlidersHorizontal,
   Smartphone,
+  Sofa,
   Timer,
   Trash2,
   TriangleAlert,
@@ -168,6 +169,7 @@ const icons = {
   'heart-pulse': HeartPulse,
   moon: Moon,
   gauge: Gauge,
+  sofa: Sofa,
   'wifi-off': WifiOff,
 } satisfies Record<string, LucideIcon>;
 

@@ -2,7 +2,7 @@
 
 An Android app for logging weight-training workouts: routines with variations, warm-up and work sets, and the load and reps of every set. Everything is stored on the device itself: no account, no cloud, no internet connection. The app's interface is in Brazilian Portuguese.
 
-![Logging a set, with the plate bar](docs/superpowers/specs/telas/10-treino-estilo-final.png)
+![Logging a set, with the plate bar](docs/readme/logging-a-set.png)
 
 ## Project status
 
@@ -87,11 +87,7 @@ The script expects an Android virtual device created beforehand with `avdmanager
 
 ## Design
 
-The design documents are written in Portuguese.
-
-- [Design document](docs/superpowers/specs/2026-11-30-fit-track-design.md): the app's behaviour rules.
-- [Screens](docs/superpowers/specs/telas/README.md): the design of every screen and of the icon.
-- [Implementation plans](docs/superpowers/plans/): one per delivery.
+The design documents, the mockups of every screen and the implementation plans are kept in a separate, private repository. `AGENTS.md` says how the two fit together.
 
 ## License
 

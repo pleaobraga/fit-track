@@ -1,11 +1,11 @@
-// Converts the icon SVG sources (docs/superpowers/specs/telas/icone/) into 1024 px PNGs in assets/.
+// Converts the icon SVG sources (assets/icon-src/) into 1024 px PNGs in assets/.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const sourceDir = path.join(root, 'docs/superpowers/specs/telas/icone');
+const sourceDir = path.join(root, 'assets/icon-src');
 const targetDir = path.join(root, 'assets');
 const size = 1024;
 

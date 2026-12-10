@@ -35,15 +35,15 @@ export default function BodyScreen() {
   const now = useNow(60_000);
   const router = useRouter();
   const openHistory = (metric: HistoryMetric) => router.push(`/body/history/${metric}`);
-  const { connected, running, lastTryAt, syncNow } = garmin;
+  const { connected, running, lastTryAt, lastReason, syncNow } = garmin;
   // Runs again when these change, but a try sets `lastTryAt` to today, so there is one a day.
   useFocusEffect(
     useCallback(() => {
       if (connected !== true || running) return;
-      if (!dailyTryDue({ lastTryAt, now: Date.now() })) return;
+      if (!dailyTryDue({ lastTryAt, now: Date.now(), refused: lastReason === 'refused' })) return;
       // The try of the day: silent when it fails (mockup 268 Tela 3 C).
       void syncNow({ quiet: true });
-    }, [connected, running, lastTryAt, syncNow]),
+    }, [connected, running, lastTryAt, lastReason, syncNow]),
   );
 
   if (garmin.connected === false) return <Redirect href="/settings/garmin" />;

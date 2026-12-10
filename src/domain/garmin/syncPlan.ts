@@ -52,8 +52,16 @@ export function rangesToFetch(input: {
   return ranges.filter((range) => range.from <= range.to);
 }
 
-/** True when no sync, worked or not, was tried on today's calendar day. */
-export function dailyTryDue(input: { lastTryAt: number | null; now: number }): boolean {
+/**
+ * True when no sync, worked or not, was tried on today's calendar day. Never while the key is
+ * refused: the try could only fail (mockup 271); "Atualizar" still asks.
+ */
+export function dailyTryDue(input: {
+  lastTryAt: number | null;
+  now: number;
+  refused: boolean;
+}): boolean {
+  if (input.refused) return false;
   if (input.lastTryAt === null) return true;
   return todayIsoDate(new Date(input.lastTryAt)) !== todayIsoDate(new Date(input.now));
 }

@@ -93,6 +93,19 @@ describe('the Saúde tab', () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it('makes no try with a refused key, and "Atualizar" still asks', async () => {
+    await saveKey('invented-key');
+    garminAnswers();
+    const db = createTestDb();
+    updateGarminState(db, { lastTryAt: Date.now() - 2 * 86_400_000, lastReason: 'refused' });
+    await renderWithProviders(<BodyScreen />, { db });
+    await settle();
+    expect(mockFetch).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('body-update'));
+    await waitFor(() => expect(tokenRequests()).toHaveLength(1));
+  });
+
   it('says when the data is from, at the top and at the end', async () => {
     await saveKey('invented-key');
     const db = createTestDb();

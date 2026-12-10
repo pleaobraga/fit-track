@@ -88,8 +88,13 @@ describe('the try of the day', () => {
   const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 0).getTime();
 
   it('is due with no try yet, not again the same day, and again after midnight', () => {
-    expect(dailyTryDue({ lastTryAt: null, now: at(10, 8) })).toBe(true);
-    expect(dailyTryDue({ lastTryAt: at(10, 8), now: at(10, 22) })).toBe(false);
-    expect(dailyTryDue({ lastTryAt: at(10, 23), now: at(11, 0) })).toBe(true);
+    expect(dailyTryDue({ lastTryAt: null, now: at(10, 8), refused: false })).toBe(true);
+    expect(dailyTryDue({ lastTryAt: at(10, 8), now: at(10, 22), refused: false })).toBe(false);
+    expect(dailyTryDue({ lastTryAt: at(10, 23), now: at(11, 0), refused: false })).toBe(true);
+  });
+
+  it('makes no try while the key is refused: it could only fail', () => {
+    expect(dailyTryDue({ lastTryAt: null, now: at(10, 8), refused: true })).toBe(false);
+    expect(dailyTryDue({ lastTryAt: at(9, 8), now: at(10, 8), refused: true })).toBe(false);
   });
 });

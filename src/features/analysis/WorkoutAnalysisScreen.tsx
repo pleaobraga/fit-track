@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import type { WorkoutAnalysis } from '@/db/repositories/analysisQueries';
 import { durationNote } from '@/domain/analysis/durationNote';
@@ -22,6 +22,7 @@ import { PlaceLine } from '../places/PlaceLine';
 import { ChangesSection } from './ChangesSection';
 import { FactTile } from './FactTile';
 import { useWorkoutAnalysis } from './useWorkoutAnalysis';
+import { WatchSection } from './WatchSection';
 import { WorkBarRow } from './WorkBarRow';
 
 const SECOND_MS = 1000;
@@ -61,13 +62,18 @@ function Analysis({
   analysis,
   onOpenSets,
   onNavigate,
+  openOnWatch,
 }: {
   analysis: WorkoutAnalysis;
   onOpenSets: () => void;
   onNavigate: (path: string) => void;
+  /** Opened from the watch row of Treino concluído: scroll to "Do relógio". */
+  openOnWatch: boolean;
 }) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const scrolledToWatch = useRef(false);
   const { workout, work, previousWork, firstWhere, byExercise, byGroup, hasTimedSets } = analysis;
   const changes = analysis.previous === null ? null : workoutChanges(workout, analysis.previous);
   const place = placeKey(workout.placeId);
@@ -93,6 +99,7 @@ function Analysis({
 
   return (
     <ScrollView
+      ref={scroll}
       style={styles.fill}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
@@ -175,6 +182,16 @@ function Analysis({
         </Pressable>
       </View>
 
+      {/* The watch's numbers for this workout, when it has an activity (mockup 263 Tela 3). */}
+      <WatchSection
+        workoutId={workout.id}
+        onLayout={(event) => {
+          if (!openOnWatch || scrolledToWatch.current) return;
+          scrolledToWatch.current = true;
+          scroll.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
+        }}
+      />
+
       {/* What changed since the previous time comes first (mockup 195, option 2). */}
       <ChangesSection
         changes={changes}
@@ -231,7 +248,7 @@ function Analysis({
  */
 export default function WorkoutAnalysisScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; at?: string | string[] }>();
   const read = useWorkoutAnalysis(firstParam(params.id));
 
   const missing = read.status === 'missing';
@@ -258,6 +275,7 @@ export default function WorkoutAnalysisScreen() {
         analysis={read.analysis}
         onOpenSets={() => router.push(`/workout/${workout.id}`)}
         onNavigate={(path) => router.push(path as Href)}
+        openOnWatch={firstParam(params.at) === 'watch'}
       />
     </Screen>
   );

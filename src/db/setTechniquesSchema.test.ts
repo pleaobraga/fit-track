@@ -95,7 +95,12 @@ describe('migration 9: technique and group columns', () => {
       for (const [table, names] of Object.entries(NEW_COLUMNS)) {
         for (const name of names) expect(columns(db, table)).toContain(name);
       }
-      expect(rowCounts(db)).toEqual(before);
+      expect(rowCounts(db)).toEqual({
+        ...before,
+        garmin_activities: 0,
+        garmin_days: 0,
+        garmin_nights: 0,
+      });
       for (const table of Object.keys(before)) {
         expect(allRows(db, table)).toEqual(withNullColumns(oldRows[table] ?? [], table));
       }

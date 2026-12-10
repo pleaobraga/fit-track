@@ -30,7 +30,9 @@ export function TabBarButton(props: BottomTabBarButtonProps) {
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    tab: { paddingTop: 10 },
+    // The navigator pads each tab 5 dp on every side; with seven tabs of 51 dp the label needs the
+    // whole width ("Calendário" takes about 47 dp at 10 pt), so the sides are not padded.
+    tab: { paddingTop: 10, paddingHorizontal: 0 },
     indicator: {
       position: 'absolute',
       top: 0,

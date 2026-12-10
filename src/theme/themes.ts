@@ -73,6 +73,22 @@ export type ColorPalette = {
   onAccentPillLine: string;
   dangerSurface: string;
   dangerLine: string;
+  /** A notice that something is near its end, not wrong yet (the Garmin key, mockup 270): text and tile. */
+  caution: string;
+  cautionTile: string;
+  /** The four sleep stages of the Saúde tab (mockup 260). */
+  sleepDeep: string;
+  sleepLight: string;
+  sleepRem: string;
+  sleepAwake: string;
+  /** The five heart-rate zones, Z1 to Z5 (mockup 261). */
+  zone1: string;
+  zone2: string;
+  zone3: string;
+  zone4: string;
+  zone5: string;
+  /** The resting part of a day's calories (mockup 262). */
+  restingCalories: string;
   /**
    * The simulator's combinations A to F, one colour each (mockup 164, D30): the bar and letter,
    * and the tile behind the letter. None is the green or the red of "up" and "down".
@@ -145,6 +161,18 @@ const OCEAN_COLORS: ColorPalette = {
   onAccentPillLine: 'rgba(255, 255, 255, 0.22)',
   dangerSurface: '#28131B',
   dangerLine: '#75293E',
+  caution: '#F2B824',
+  cautionTile: '#2E250B',
+  sleepDeep: '#0284C7',
+  sleepLight: '#38BDF899',
+  sleepRem: '#5EEAD4',
+  sleepAwake: '#F2B824',
+  zone1: '#7EA5BA',
+  zone2: '#38BDF8',
+  zone3: '#5EEAD4',
+  zone4: '#F2B824',
+  zone5: '#FB7185',
+  restingCalories: '#3A5566',
   combinations: [
     { color: '#38BDF8', tile: '#0E3145' }, // A blue
     { color: '#5EEAD4', tile: '#0D3033' }, // B turquoise
@@ -203,6 +231,18 @@ const CLASSIC_COLORS: ColorPalette = {
   onAccentPillLine: 'rgba(0, 0, 0, 0.18)',
   dangerSurface: '#1F1413',
   dangerLine: '#6A3F3A',
+  caution: '#F2B824',
+  cautionTile: '#3A2E0A',
+  sleepDeep: '#2F6FBF',
+  sleepLight: '#5B9BF099',
+  sleepRem: '#5EEAD4',
+  sleepAwake: '#F2B824',
+  zone1: '#8C9096',
+  zone2: '#5B9BF0',
+  zone3: '#5EEAD4',
+  zone4: '#F2B824',
+  zone5: '#F08A7B',
+  restingCalories: '#3A3D42',
   combinations: [
     { color: '#F2B824', tile: '#3A2E0A' }, // A yellow
     { color: '#5B9BF0', tile: '#12233B' }, // B blue

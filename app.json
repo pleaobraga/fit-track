@@ -3,7 +3,7 @@
     "name": "Fit Track",
     "slug": "fit-track",
     "scheme": "fittrack",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#07131A",
@@ -11,7 +11,7 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "io.github.pleaobraga.fittrack",
-      "versionCode": 17,
+      "versionCode": 18,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
@@ -32,7 +32,8 @@
       "expo-font",
       "expo-sqlite",
       "@react-native-community/datetimepicker",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      ["expo-secure-store", { "configureAndroidBackup": false }]
     ]
   }
 }

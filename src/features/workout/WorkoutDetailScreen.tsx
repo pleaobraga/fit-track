@@ -43,6 +43,7 @@ import { positionInProgress } from './exerciseOrder';
 import { NotDoneCard } from './NotDoneCard';
 import { useFootGuard } from './useFootGuard';
 import { notifyWorkoutsChanged, useReloadOnWorkoutsChanged } from './useWorkout';
+import { WatchRow } from './WatchRow';
 import { SAVE_SETS_TEXT } from '@/domain/routines/saveSets';
 import { useSaveSets } from './saveSets/useSaveSets';
 import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
@@ -331,6 +332,9 @@ export default function WorkoutDetailScreen({
                 </>
               ) : null}
             </View>
+
+            {/* The watch's numbers, or the wait for them (mockups 263 Tela 4, 268 Tela 5). */}
+            <WatchRow workout={workout} />
           </View>
 
           <Pressable

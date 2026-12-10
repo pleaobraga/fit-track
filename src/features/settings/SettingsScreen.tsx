@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 
@@ -13,7 +14,9 @@ import {
 import type { PauseDefaults } from '@/domain/techniques/types';
 import { ShortPauseSheet } from './ShortPauseSheet';
 import { formatClockTime } from '@/domain/duration';
+import { todayIsoDate } from '@/domain/dates';
 import { formatLoadStep } from '@/domain/load';
+import { keyNotice, updatedText } from '@/domain/garmin/text';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -25,6 +28,8 @@ import {
   type PadMode,
 } from '@/features/workout/numberPadInput';
 import { ValueEditScreen } from '@/features/workout/ValueEditScreen';
+import { useNow } from '@/features/workout/useNow';
+import { useGarminState } from '@/garmin/useGarminState';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import {
   fontFamilies,
@@ -42,6 +47,7 @@ import { Screen } from '@/ui/Screen';
 import { ToastLayer } from '@/ui/toast/ToastProvider';
 import { useToast } from '@/ui/toast/useToast';
 
+import { garminRow } from './garminRow';
 import {
   DEFAULT_REST_OPTIONS,
   isListed,
@@ -148,6 +154,8 @@ export default function SettingsScreen() {
     toast.show({ message: 'Configuração salva' });
   };
   const [typing, setTyping] = useState<Typing | null>(null);
+  const router = useRouter();
+  const garmin = useGarminState();
 
   const choose = (definition: ChoiceDefinition, value: number) => {
     setEditing(null);
@@ -272,6 +280,11 @@ export default function SettingsScreen() {
         />
       </View>
 
+      <SectionTitle>Relógio</SectionTitle>
+      <View style={styles.card}>
+        <GarminSettingRow garmin={garmin} onPress={() => router.push('/settings/garmin')} />
+      </View>
+
       <SectionTitle>Sobre</SectionTitle>
       <View style={styles.card}>
         <SettingRow
@@ -386,6 +399,53 @@ function otherValueAction(definition: ChoiceDefinition, value: number, onPress: 
   };
 }
 
+/** The Garmin row (mockups 257, 270 and 275 · opção 1). */
+function GarminSettingRow({
+  garmin,
+  onPress,
+}: {
+  garmin: ReturnType<typeof useGarminState>;
+  onPress: () => void;
+}) {
+  const now = useNow(60_000);
+  const colors = useTheme().colors;
+  const styles = useThemedStyles(createStyles);
+  const row = garminRow({
+    connected: garmin.connected === true,
+    refused: garmin.lastReason === 'refused',
+    notice: keyNotice(garmin.keyEndsOn, todayIsoDate(new Date(now))),
+    updated: garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, now),
+  });
+  const tone = { muted: colors.textMuted, caution: colors.caution, danger: colors.danger };
+  return (
+    <SettingRow
+      label="Garmin"
+      hint={row.hint}
+      hintColor={tone[row.tone]}
+      icon="watch"
+      iconColor={colors.accent}
+      iconBg={colors.accentTile}
+      last
+      onPress={onPress}
+      right={
+        <>
+          {row.right === null ? null : (
+            <AppText
+              variant="body"
+              color={colors.textMuted}
+              numberOfLines={1}
+              style={styles.garminStatus}
+            >
+              {row.right}
+            </AppText>
+          )}
+          <Icon name="chevron-right" size={17} color={colors.textMuted} />
+        </>
+      }
+    />
+  );
+}
+
 function SectionTitle({ children }: { children: string }) {
   const colors = useTheme().colors;
   const styles = useThemedStyles(createStyles);
@@ -417,6 +477,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     value: { fontSize: 18, lineHeight: 22 },
     themeValue: { fontSize: 16, lineHeight: 22 },
+    garminStatus: { fontFamily: fontFamilies.medium, fontSize: 14, flexShrink: 1 },
     swatches: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 2 },
     swatch: { width: 10, height: 10, borderRadius: 5 },
     copyPill: {

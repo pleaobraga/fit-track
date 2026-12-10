@@ -93,6 +93,9 @@ describe('timed sets columns', () => {
         place_routines: 0,
         place_routine_exercises: 0,
         place_planned_sets: 0,
+        garmin_activities: 0,
+        garmin_days: 0,
+        garmin_nights: 0,
       });
       expect(db.all(sql`PRAGMA foreign_key_check`)).toEqual([]);
 

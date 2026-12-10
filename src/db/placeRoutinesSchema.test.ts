@@ -105,6 +105,9 @@ describe("a place's own routine list tables", () => {
         place_routines: 0,
         place_routine_exercises: 0,
         place_planned_sets: 0,
+        garmin_activities: 0,
+        garmin_days: 0,
+        garmin_nights: 0,
       });
       for (const table of KEPT_TABLES) {
         expect(allRows(db, table)).toEqual(withLaterColumns(oldRows[table] ?? [], table));

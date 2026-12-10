@@ -12,16 +12,20 @@ export function diffColor(direction: 'up' | 'down', palette: ColorPalette): stri
   return direction === 'up' ? palette.up : palette.danger;
 }
 
-/** A filled triangle drawn with borders: no font glyph, so it looks the same on every phone. */
-export function DiffTriangle({ direction }: { direction: 'up' | 'down' }) {
-  const color = diffColor(direction, useColors());
+/**
+ * A filled triangle drawn with borders: no font glyph, so it looks the same on every phone.
+ * `color` replaces the colour of up and down where neither is better (the watch's numbers).
+ */
+export function DiffTriangle({ direction, color }: { direction: 'up' | 'down'; color?: string }) {
+  const palette = useColors();
+  const fill = color ?? diffColor(direction, palette);
   return (
     <View
       testID={`diff-${direction}`}
       style={
         direction === 'up'
-          ? { ...styles.triangle, ...styles.pointsUp, borderBottomColor: color }
-          : { ...styles.triangle, ...styles.pointsDown, borderTopColor: color }
+          ? { ...styles.triangle, ...styles.pointsUp, borderBottomColor: fill }
+          : { ...styles.triangle, ...styles.pointsDown, borderTopColor: fill }
       }
     />
   );

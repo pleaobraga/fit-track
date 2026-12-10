@@ -426,3 +426,127 @@ export const placePlannedSets = sqliteTable(
     check('place_planned_sets_kind_check', sql`${table.kind} in ('warmup', 'work')`),
   ],
 );
+
+/*
+ * The watch data (Garmin), migration 10. Only new tables: a phone with no key keeps them empty
+ * and every other table is untouched. Times are epoch milliseconds, days local yyyy-mm-dd, and
+ * every number Garmin may leave out is nullable.
+ */
+
+/** One activity of the watch. Its id is Garmin's activity id. */
+export const garminActivities = sqliteTable(
+  'garmin_activities',
+  {
+    ...entityColumns,
+    typeKey: text('type_key'),
+    startedAt: integer('started_at').notNull(),
+    endedAt: integer('ended_at').notNull(),
+    durationSeconds: integer('duration_seconds'),
+    calories: integer('calories'),
+    bmrCalories: integer('bmr_calories'),
+    averageHr: integer('average_hr'),
+    maxHr: integer('max_hr'),
+    zone1Seconds: integer('zone1_seconds'),
+    zone2Seconds: integer('zone2_seconds'),
+    zone3Seconds: integer('zone3_seconds'),
+    zone4Seconds: integer('zone4_seconds'),
+    zone5Seconds: integer('zone5_seconds'),
+    /** Training effects times 10, as integers (3.4 is 34). */
+    aerobicEffect10: integer('aerobic_effect_10'),
+    anaerobicEffect10: integer('anaerobic_effect_10'),
+    trainingLoad: integer('training_load'),
+    bodyBatteryChange: integer('body_battery_change'),
+    /** From the workout file; null when the file has no such field. */
+    recoveryMinutes: integer('recovery_minutes'),
+    /**
+     * The app workout this activity was done in, worked out by time. No `ON DELETE` action (see
+     * `exercises`): deleting a workout clears it in `deleteWorkout`.
+     */
+    workoutId: text('workout_id').references(() => workouts.id),
+    /** Whether the workout file was read: pending, done, or none (no heart rate in it). */
+    fileState: text('file_state', { enum: ['pending', 'done', 'none'] })
+      .notNull()
+      .default('pending'),
+    /** When the first heart-rate sample was taken. */
+    hrStartedAt: integer('hr_started_at'),
+    /** One sample a second, two hexadecimal digits each, `00` for none. */
+    hrSamples: text('hr_samples'),
+    /** The start and end of each set marked on the watch, in order, as JSON `[[start, end], …]`. */
+    setMarks: text('set_marks'),
+  },
+  (table) => [
+    index('garmin_activities_started_at_idx').on(table.startedAt),
+    uniqueIndex('garmin_activities_workout_id_unique').on(table.workoutId),
+    check(
+      'garmin_activities_file_state_check',
+      sql`${table.fileState} in ('pending', 'done', 'none')`,
+    ),
+  ],
+);
+
+/** One day of the watch: calories, heart rate, Body Battery and the HRV of the night before. */
+export const garminDays = sqliteTable('garmin_days', {
+  date: text('date').primaryKey(),
+  ...timestampColumns,
+  caloriesTotal: integer('calories_total'),
+  caloriesActive: integer('calories_active'),
+  caloriesResting: integer('calories_resting'),
+  steps: integer('steps'),
+  restingHr: integer('resting_hr'),
+  minHr: integer('min_hr'),
+  maxHr: integer('max_hr'),
+  bodyBatteryHigh: integer('body_battery_high'),
+  bodyBatteryLow: integer('body_battery_low'),
+  bodyBatteryLatest: integer('body_battery_latest'),
+  bodyBatteryCharged: integer('body_battery_charged'),
+  bodyBatteryDrained: integer('body_battery_drained'),
+  /** The time of the day's last Body Battery reading. */
+  lastReadingAt: integer('last_reading_at'),
+  hrvLastNight: integer('hrv_last_night'),
+  hrvWeeklyAvg: integer('hrv_weekly_avg'),
+  hrvBalancedLow: integer('hrv_balanced_low'),
+  hrvBalancedUpper: integer('hrv_balanced_upper'),
+  hrvStatus: text('hrv_status'),
+});
+
+/** One night of sleep, kept under the day it ends. */
+export const garminNights = sqliteTable(
+  'garmin_nights',
+  {
+    date: text('date').primaryKey(),
+    ...timestampColumns,
+    startedAt: integer('started_at'),
+    endedAt: integer('ended_at'),
+    sleepSeconds: integer('sleep_seconds'),
+    deepSeconds: integer('deep_seconds'),
+    lightSeconds: integer('light_seconds'),
+    remSeconds: integer('rem_seconds'),
+    awakeSeconds: integer('awake_seconds'),
+    score: integer('score'),
+    scoreKey: text('score_key'),
+    /** Garmin's ideal share of each stage, in per cent. */
+    deepIdealLow: integer('deep_ideal_low'),
+    deepIdealHigh: integer('deep_ideal_high'),
+    lightIdealLow: integer('light_ideal_low'),
+    lightIdealHigh: integer('light_ideal_high'),
+    remIdealLow: integer('rem_ideal_low'),
+    remIdealHigh: integer('rem_ideal_high'),
+    avgHr: integer('avg_hr'),
+    awakeCount: integer('awake_count'),
+    respirationAvg: integer('respiration_avg'),
+    respirationLow: integer('respiration_low'),
+    respirationHigh: integer('respiration_high'),
+    sleepNeedMinutes: integer('sleep_need_minutes'),
+    bodyBatteryStart: integer('body_battery_start'),
+    bodyBatteryEnd: integer('body_battery_end'),
+    hrStartedAt: integer('hr_started_at'),
+    /** One sample every 2 minutes, two hexadecimal digits each, `00` for none. */
+    hrSamples: text('hr_samples'),
+    hrState: text('hr_state', { enum: ['pending', 'done', 'none'] })
+      .notNull()
+      .default('pending'),
+  },
+  (table) => [
+    check('garmin_nights_hr_state_check', sql`${table.hrState} in ('pending', 'done', 'none')`),
+  ],
+);

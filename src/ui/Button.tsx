@@ -6,7 +6,8 @@ import { radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 
-type Variant = 'primary' | 'tonal' | 'outline' | 'ghost' | 'danger';
+/** `dangerText`: red words with no edge, for a quiet destructive foot (mockup 257 Tela 5). */
+type Variant = 'primary' | 'tonal' | 'outline' | 'ghost' | 'danger' | 'dangerText';
 
 type Props = {
   label: string;
@@ -27,6 +28,7 @@ function textColorFor(variant: Variant, colors: ColorPalette): string {
     case 'ghost':
       return colors.textSecondary;
     case 'danger':
+    case 'dangerText':
       return colors.danger;
   }
 }
@@ -73,6 +75,7 @@ const createStyles = (colors: ColorPalette) =>
     outline: { borderWidth: 1, borderColor: colors.line2 },
     ghost: {},
     danger: { borderWidth: 1, borderColor: colors.danger },
+    dangerText: {},
     content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     pressed: { opacity: 0.8 },
     disabled: { opacity: 0.4 },

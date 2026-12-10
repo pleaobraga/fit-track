@@ -121,8 +121,8 @@ export function peakOf(samples: Samples, band: { start: number; end: number }): 
 
 /**
  * The line drawn `width` dp wide between two moments: at most one point per dp, the average of
- * the readings that fall in it, and a new segment after a gap of more than 30 s (or two steps)
- * with no reading.
+ * the readings that fall in it, and a new segment after a gap of more than 30 s with no reading
+ * (or more than two readings, or two points, when those are longer).
  */
 export function thinLine(
   samples: Samples,
@@ -144,8 +144,9 @@ export function thinLine(
   const points = [...buckets.entries()]
     .sort(([a], [b]) => a - b)
     .map(([, bucket]) => ({ at: bucket.at, value: bucket.sum / bucket.count }));
-  // Night readings come every 2 minutes: a gap is longer than two steps too.
-  const gap = Math.max(LINE_GAP_MS, 2 * stepMs);
+  // A gap is longer than 30 s, than two readings (a night's come every 2 minutes) and than two
+  // points of the thinned line (a long workout puts more than 30 s in each dp).
+  const gap = Math.max(LINE_GAP_MS, 2 * stepMs, (2 * span) / Math.max(width, 1));
   const segments: { at: number; value: number }[][] = [];
   for (const point of points) {
     const segment = segments[segments.length - 1];

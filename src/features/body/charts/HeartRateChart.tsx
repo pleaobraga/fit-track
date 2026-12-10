@@ -14,13 +14,28 @@ export type ChartMark = { at: number; text: string; color: string };
 
 const GRID = [100, 130, 160];
 
-/** The beats a chart spans: at least 85 to 170, more when the readings go past. */
-export function heartRange(samples: Samples): [number, number] {
+/**
+ * The beats a chart spans. A workout spans at least 85 to 170, more when the readings go past;
+ * a night (`fit`) spans its own readings with 5 beats of room, so its line is not flat.
+ */
+export function heartRange(samples: Samples, fit = false): [number, number] {
   const readings = samples.values.filter((value): value is number => value !== null);
   if (readings.length === 0) return [85, 170];
   const low = readings.reduce((a, b) => (b < a ? b : a));
   const high = readings.reduce((a, b) => (b > a ? b : a));
+  if (fit) return [low - 5, high + 5];
   return [Math.min(85, low - 5), Math.max(170, high + 5)];
+}
+
+/** The grid of a chart: 100, 130 and 160 for a workout; every 10 beats inside a night's span. */
+export function gridLines(range: [number, number], fit = false): number[] {
+  if (!fit) return GRID;
+  const [low, high] = range;
+  const step = high - low > 50 ? 20 : 10;
+  const lines: number[] = [];
+  for (let beats = Math.ceil((low + 1) / step) * step; beats < high; beats += step)
+    lines.push(beats);
+  return lines;
 }
 
 /**
@@ -39,6 +54,7 @@ export function HeartRateChart({
   peaks = [],
   labels = [],
   middleAt,
+  fit = false,
   testID,
 }: {
   samples: Samples;
@@ -52,12 +68,15 @@ export function HeartRateChart({
   labels?: ChartMark[];
   /** The middle time under the chart; the middle of the span by default. */
   middleAt?: number;
+  /** Spans the readings alone (a night), instead of the workout's 85 to 170. */
+  fit?: boolean;
   testID?: string;
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
-  const [low, high] = heartRange(samples);
+  const [low, high] = heartRange(samples, fit);
+  const lines = gridLines([low, high], fit);
   const span = Math.max(to - from, 1);
   const x = (at: number) => ((at - from) / span) * width;
   const y = (beats: number) => height - 6 - ((beats - low) / (high - low)) * (height - 12);
@@ -81,32 +100,36 @@ export function HeartRateChart({
               />
             ))}
             {grid
-              ? GRID.filter((beats) => beats > low && beats < high).map((beats) => (
-                  <Line
-                    key={beats}
-                    x1={0}
-                    x2={width}
-                    y1={y(beats)}
-                    y2={y(beats)}
-                    stroke={colors.line1}
-                    strokeDasharray="3 3"
-                  />
-                ))
+              ? lines
+                  .filter((beats) => beats > low && beats < high)
+                  .map((beats) => (
+                    <Line
+                      key={beats}
+                      x1={0}
+                      x2={width}
+                      y1={y(beats)}
+                      y2={y(beats)}
+                      stroke={colors.line1}
+                      strokeDasharray="3 3"
+                    />
+                  ))
               : null}
             {grid
-              ? GRID.filter((beats) => beats > low && beats < high).map((beats) => (
-                  <SvgText
-                    key={`t${beats}`}
-                    x={width - 2}
-                    y={y(beats) - 3}
-                    fill={colors.textMuted}
-                    fontSize={9}
-                    textAnchor="end"
-                    fontFamily={fontFamilies.regular}
-                  >
-                    {String(beats)}
-                  </SvgText>
-                ))
+              ? lines
+                  .filter((beats) => beats > low && beats < high)
+                  .map((beats) => (
+                    <SvgText
+                      key={`t${beats}`}
+                      x={width - 2}
+                      y={y(beats) - 3}
+                      fill={colors.textMuted}
+                      fontSize={9}
+                      textAnchor="end"
+                      fontFamily={fontFamilies.regular}
+                    >
+                      {String(beats)}
+                    </SvgText>
+                  ))
               : null}
             {segments.map((segment, index) =>
               segment.length > 1 ? (

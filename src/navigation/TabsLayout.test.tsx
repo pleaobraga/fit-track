@@ -68,6 +68,8 @@ describe('TabsLayout', () => {
       'Saúde',
       'Config.',
     ]);
+    // Seven tabs of 51 dp: the label gets the whole width, with no side padding.
+    for (const tab of getTabs()) expect(tab).toHaveStyle({ paddingHorizontal: 0 });
   });
 
   it('moves to another tab when it is pressed', async () => {

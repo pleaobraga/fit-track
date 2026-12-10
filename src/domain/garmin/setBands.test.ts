@@ -141,6 +141,12 @@ describe('peaks and the line', () => {
     expect(peakOf(samples, { start: T0 + 500 * S, end: T0 + 600 * S })).toBeNull();
   });
 
+  it('keeps a long workout one line when each dp holds more than 30 s', () => {
+    const long = Array.from({ length: 9600 }, (_, i): [number, number] => [T0 + i * S, 100]);
+    const samples2h = decodeSamples(encodeSamples(long, T0, 1), T0, 1);
+    expect(thinLine(samples2h, T0, T0 + 9600 * S, 290)).toHaveLength(1);
+  });
+
   it('breaks the line after more than 30 s with no reading', () => {
     const gappy = decodeSamples(
       encodeSamples(

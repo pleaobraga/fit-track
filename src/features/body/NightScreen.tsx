@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import { formatTime } from '@/domain/dates';
@@ -69,6 +69,7 @@ function useNight(date: string | undefined): NightData | null {
 export default function NightScreen() {
   const router = useRouter();
   const { date } = useLocalSearchParams<{ date?: string }>();
+  const styles = useThemedStyles(createStyles);
   const data = useNight(date);
 
   // An unknown night goes back, once, as a missing exercise does.
@@ -83,9 +84,15 @@ export default function NightScreen() {
 
   if (data === null || date === undefined) return null;
   return (
-    <Screen scroll>
+    <Screen>
       <TopBar title={nightTitle(date)} onBack={() => router.back()} />
-      <NightBody data={data} />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <NightBody data={data} />
+      </ScrollView>
     </Screen>
   );
 }
@@ -215,7 +222,7 @@ function SleepCard({ data }: { data: NightData }) {
                   <View
                     style={[styles.swatch, { backgroundColor: stageColor(part.stage, colors) }]}
                   />
-                  <AppText variant="body" style={styles.stageName}>
+                  <AppText variant="body" style={styles.stageName} numberOfLines={1}>
                     {STAGE_NAMES[part.stage]}
                   </AppText>
                   <AppText variant="body" style={styles.stageTime}>
@@ -292,6 +299,7 @@ function HeartSection({ night, samples }: { night: NightData['night']; samples: 
               grid
               times
               middleAt={lowestAt}
+              fit
             />
           </View>
         ) : null}
@@ -408,7 +416,9 @@ function Block({
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: 4 },
+    scroll: { flex: 1 },
+    scrollContent: { paddingBottom: spacing.xl },
+    body: { gap: 4 },
     top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
     times: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
     time: { fontSize: 10.5, lineHeight: 14 },

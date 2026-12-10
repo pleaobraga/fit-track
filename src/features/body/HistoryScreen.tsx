@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDb } from '@/db/DbProvider';
 import {
@@ -72,6 +72,7 @@ function useHistory(metric: HistoryMetric | null, period: PeriodKey): HistoryDat
 export default function HistoryScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ metric?: string }>();
+  const styles = useThemedStyles(createStyles);
   const metric =
     params.metric !== undefined && isHistoryMetric(params.metric) ? params.metric : null;
   const [period, setPeriod] = useState<PeriodKey>('30');
@@ -88,9 +89,15 @@ export default function HistoryScreen() {
 
   if (metric === null || data === null) return null;
   return (
-    <Screen scroll>
+    <Screen>
       <TopBar title={LOOKS[metric].title} onBack={() => router.back()} />
-      <HistoryBody metric={metric} data={data} period={period} onPeriod={setPeriod} />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <HistoryBody metric={metric} data={data} period={period} onPeriod={setPeriod} />
+      </ScrollView>
     </Screen>
   );
 }
@@ -261,8 +268,9 @@ function Row({ row, first, onPress }: { row: HistoryRow; first: boolean; onPress
           <Icon name="dumbbell" size={12} color={colors.textMuted} />
         ) : null}
       </View>
+      <View style={styles.rowSpace} />
       <View style={styles.rowValue}>
-        <AppText variant="number" style={styles.rowNumber}>
+        <AppText variant="number" style={styles.rowNumber} numberOfLines={1}>
           {row.value}
         </AppText>
         {row.unit === '' ? null : (
@@ -301,7 +309,9 @@ function Row({ row, first, onPress }: { row: HistoryRow; first: boolean; onPress
 
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
-    body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: 12 },
+    scroll: { flex: 1 },
+    scrollContent: { paddingBottom: spacing.xl },
+    body: { gap: 12 },
     card: {
       borderRadius: 16,
       borderWidth: 1,
@@ -331,15 +341,12 @@ const createStyles = (colors: ColorPalette) =>
     },
     rowLine: { borderTopWidth: 1, borderTopColor: colors.line1 },
     pressed: { backgroundColor: colors.surface2 },
-    rowDay: { width: 92, fontSize: 13.5, lineHeight: 18 },
+    // The number and the note keep their own width; the empty room sits between the day and
+    // the number, so a long note never squeezes the number.
+    rowDay: { width: 80, fontSize: 13.5, lineHeight: 18 },
     rowTrained: { width: 14, alignItems: 'center' },
-    rowValue: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'baseline',
-      justifyContent: 'flex-end',
-      gap: 3,
-    },
+    rowSpace: { flex: 1 },
+    rowValue: { flexDirection: 'row', alignItems: 'baseline', gap: 3, flexShrink: 0 },
     rowNumber: {
       fontSize: 16,
       lineHeight: 20,
@@ -347,5 +354,5 @@ const createStyles = (colors: ColorPalette) =>
       color: colors.text,
     },
     rowUnit: { fontSize: 11, lineHeight: 15 },
-    rowNote: { width: 74, textAlign: 'right', fontSize: 11.5, lineHeight: 15 },
+    rowNote: { minWidth: 56, maxWidth: 92, textAlign: 'right', fontSize: 11.5, lineHeight: 15 },
   });

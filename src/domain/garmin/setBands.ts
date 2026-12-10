@@ -18,6 +18,8 @@ export type DoneSet = {
   /** "A1", "A2" for warm-ups, "T1", "T2" for work sets, counted within the exercise. */
   label: string;
   completedAt: number;
+  /** The exercise's group today (a bi-set done in rounds), or null. */
+  groupKey: number | null;
 };
 
 export type SetBand = DoneSet & { start: number; end: number };
@@ -47,13 +49,18 @@ export function doneSetsOf(workout: Pick<Workout, 'exercises'>): DoneSet[] {
         kind: set.kind,
         label,
         completedAt: set.completedAt,
+        groupKey: exercise.group?.key ?? null,
       });
     }
   });
   return sets.sort((a, b) => a.completedAt - b.completedAt);
 }
 
-/** The window of each set from the app's times alone. */
+/**
+ * The window of each set from the app's times alone. A set starts one rest after the set before
+ * (at least 10 s before its end), and never before that set ended. Inside a round of a group the
+ * next exercise has no rest: it starts where the exercise before it in the round ended.
+ */
 function appWindows(
   sets: DoneSet[],
   workoutStart: number,
@@ -62,11 +69,13 @@ function appWindows(
   return sets.map((set, index) => {
     const end = set.completedAt;
     if (index === 0) return [workoutStart, end];
-    const before = sets[index - 1]!.completedAt;
-    const start = Math.max(
-      workoutStart,
-      Math.min(before + restSeconds * 1000, end - SHORTEST_SET_MS),
-    );
+    const previous = sets[index - 1]!;
+    const sameRound =
+      set.groupKey !== null &&
+      previous.groupKey === set.groupKey &&
+      previous.exerciseIndex < set.exerciseIndex;
+    const afterRest = Math.min(previous.completedAt + restSeconds * 1000, end - SHORTEST_SET_MS);
+    const start = Math.max(workoutStart, previous.completedAt, sameRound ? 0 : afterRest);
     return [start, end];
   });
 }

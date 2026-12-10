@@ -7,13 +7,20 @@ const T0 = new Date(2026, 11, 8, 10, 0).getTime();
 const S = 1000;
 const workout = { startedAt: T0, restSeconds: 90 };
 
-function set(exercise: string, index: number, label: string, at: number): DoneSet {
+function set(
+  exercise: string,
+  index: number,
+  label: string,
+  at: number,
+  groupKey: number | null = null,
+): DoneSet {
   return {
     exerciseId: exercise,
     exerciseIndex: index,
     kind: label.startsWith('A') ? 'warmup' : 'work',
     label,
     completedAt: T0 + at * S,
+    groupKey,
   };
 }
 
@@ -33,7 +40,7 @@ describe('doneSetsOf', () => {
           ['work', 100],
           ['work', null],
         ]),
-        exercise('b', [['work', 50]]),
+        { ...exercise('b', [['work', 50]]), group: { key: 1, kind: 'biset' } },
       ],
     } as unknown as Pick<Workout, 'exercises'>;
     expect(doneSetsOf(w).map((s) => `${s.exerciseId}:${s.label}`)).toEqual([
@@ -41,6 +48,7 @@ describe('doneSetsOf', () => {
       'b:T1',
       'a:T1',
     ]);
+    expect(doneSetsOf(w).map((s) => s.groupKey)).toEqual([null, 1, null]);
   });
 });
 
@@ -93,9 +101,31 @@ describe('setBands', () => {
     expect(bands[2]!.start).toBe(marks[2]![0]);
   });
 
-  it('keeps a set concluded 5 s after the one before at least 10 s long', () => {
-    const bands = setBands([set('ex1', 0, 'T1', 60), set('ex1', 0, 'T2', 65)], [], workout);
-    expect((bands[1]!.start - T0) / S).toBe(55);
+  it('never starts a set before the end of the one before', () => {
+    const bands = setBands([set('ex1', 0, 'T1', 60), set('ex1', 0, 'T2', 66)], [], workout);
+    expect((bands[1]!.start - T0) / S).toBe(60);
+    expect((bands[1]!.end - T0) / S).toBe(66);
+  });
+
+  it('keeps a set at least 10 s long when the one before ended long enough ago', () => {
+    const bands = setBands([set('ex1', 0, 'T1', 60), set('ex1', 0, 'T2', 120)], [], workout);
+    expect((bands[1]!.start - T0) / S).toBe(110);
+  });
+
+  it('starts the next exercise of a round at the end of the one before it, with no rest', () => {
+    const sets = [
+      set('a', 0, 'T1', 60, 1),
+      set('b', 1, 'T1', 100, 1),
+      set('a', 0, 'T2', 250, 1),
+      set('b', 1, 'T2', 290, 1),
+    ];
+    const bands = setBands(sets, [], workout);
+    expect(bands.map((b) => [(b.start - T0) / S, (b.end - T0) / S])).toEqual([
+      [0, 60],
+      [60, 100],
+      [190, 250],
+      [250, 290],
+    ]);
   });
 
   it('leaves out a pause: a set starts one rest after the one before, never at the pause', () => {

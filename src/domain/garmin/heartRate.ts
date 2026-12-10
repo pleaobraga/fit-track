@@ -9,6 +9,9 @@ import type { Reading } from './types';
 const MAX_BEATS = 254;
 
 /** Samples one step apart from `startedAt`; a step with no reading is null. */
+/** Night heart rate is stored one reading per 2 minutes. */
+export const NIGHT_STEP_SECONDS = 120;
+
 export type Samples = { startedAt: number; stepSeconds: number; values: (number | null)[] };
 
 /** The readings laid on steps from `startedAt`; several in one step keep the last. */

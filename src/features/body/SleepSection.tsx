@@ -27,7 +27,7 @@ import { NightBars, scoreColor } from './charts/NightBars';
 import { stageColor, StageStrip } from './charts/StageStrip';
 import { NumberWithIcon } from './NumberWithIcon';
 
-const STAGE_NAMES: Record<Stage, string> = {
+export const STAGE_NAMES: Record<Stage, string> = {
   deep: 'Profundo',
   light: 'Leve',
   rem: 'REM',

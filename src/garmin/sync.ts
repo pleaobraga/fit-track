@@ -25,7 +25,7 @@ import {
   unzipActivity,
   WANTED_MESSAGES,
 } from '@/domain/garmin/fit';
-import { encodeSamples } from '@/domain/garmin/heartRate';
+import { encodeSamples, NIGHT_STEP_SECONDS } from '@/domain/garmin/heartRate';
 import {
   batteryAcross,
   lastReadingAt,
@@ -52,7 +52,6 @@ import { notifyGarminChanged } from './garminEvents';
  */
 
 export const ACTIVITY_PAGE = 99;
-const NIGHT_STEP_SECONDS = 120;
 
 type Opener = { openSession(key: string): Promise<Result<GarminSession>> };
 

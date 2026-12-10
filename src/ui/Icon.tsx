@@ -67,6 +67,9 @@ import {
   RefreshCw,
   ShieldCheck,
   Watch,
+  Wind,
+  Eye,
+  BedDouble,
   WifiOff,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -159,6 +162,9 @@ const icons = {
   lock: Lock,
   // The watch data (mockups 257–270).
   watch: Watch,
+  wind: Wind,
+  eye: Eye,
+  bed: BedDouble,
   'external-link': ExternalLink,
   'clipboard-paste': ClipboardPaste,
   'shield-check': ShieldCheck,

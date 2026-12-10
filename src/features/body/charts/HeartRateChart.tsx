@@ -38,6 +38,7 @@ export function HeartRateChart({
   times = false,
   peaks = [],
   labels = [],
+  middleAt,
   testID,
 }: {
   samples: Samples;
@@ -49,6 +50,8 @@ export function HeartRateChart({
   times?: boolean;
   peaks?: ChartMark[];
   labels?: ChartMark[];
+  /** The middle time under the chart; the middle of the span by default. */
+  middleAt?: number;
   testID?: string;
 }) {
   const colors = useColors();
@@ -151,7 +154,7 @@ export function HeartRateChart({
       ) : null}
       {times ? (
         <View style={styles.times}>
-          {[from, from + span / 2, to].map((at) => (
+          {[from, middleAt ?? from + span / 2, to].map((at) => (
             <AppText key={at} variant="caption" color={colors.textMuted} style={styles.time}>
               {formatTime(at)}
             </AppText>

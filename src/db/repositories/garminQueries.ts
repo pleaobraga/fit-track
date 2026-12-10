@@ -183,6 +183,47 @@ export function trainedDaysBetween(db: Db, from: string, to: string): Set<string
   return new Set(rows.map((row) => row.date));
 }
 
+/** The stored night ending on a day; null with none. */
+export function nightOn(db: Db, date: string): GarminNight | null {
+  return db.select().from(garminNights).where(eq(garminNights.date, date)).get() ?? null;
+}
+
+/** The stored day summary of a day; null with none. */
+export function dayOn(db: Db, date: string): GarminDay | null {
+  return db.select().from(garminDays).where(eq(garminDays.date, date)).get() ?? null;
+}
+
+/** The first ended workout of a day, for the night's link to it; null with none. */
+export function firstWorkoutOn(
+  db: Db,
+  date: string,
+): {
+  id: string;
+  routineName: string;
+  variationIndex: number;
+  variationLabel: string;
+  variationCount: number;
+  startedAt: number;
+  timesKnown: boolean;
+} | null {
+  return (
+    db
+      .select({
+        id: workouts.id,
+        routineName: workouts.routineName,
+        variationIndex: workouts.variationIndex,
+        variationLabel: workouts.variationLabel,
+        variationCount: workouts.variationCount,
+        startedAt: workouts.startedAt,
+        timesKnown: workouts.timesKnown,
+      })
+      .from(workouts)
+      .where(and(eq(workouts.date, date), ne(workouts.status, 'in_progress')))
+      .orderBy(asc(workouts.startedAt))
+      .get() ?? null
+  );
+}
+
 /** Every ended workout since the watch data starts, with the score of the night ending its day. */
 export function workoutsWithNightScore(db: Db): (Omit<CrossWorkout, 'work'> & { id: string })[] {
   return db

@@ -29,7 +29,6 @@ jest.mock('expo-router', () => {
 });
 
 const TODAY = '2026-12-10';
-const HOUR = 3_600_000;
 
 function at(date: string, hour: number): number {
   const [y, m, d] = date.split('-').map(Number);

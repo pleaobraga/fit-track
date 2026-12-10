@@ -14,6 +14,14 @@ export type ChartMark = { at: number; text: string; color: string };
 
 const GRID = [100, 130, 160];
 
+/** The column at the right of the plot that holds the grid numbers (mockup 273 · opção 1). */
+export const GRID_GUTTER = 28;
+
+/** The width the line, the bands and the grid lines take: the chart's less the numbers' column. */
+export function plotWidth(width: number, grid: boolean): number {
+  return grid ? Math.max(width - GRID_GUTTER, 0) : width;
+}
+
 /**
  * The beats a chart spans. A workout spans at least 85 to 170, more when the readings go past;
  * a night (`fit`) spans its own readings with 5 beats of room, so its line is not flat.
@@ -78,9 +86,10 @@ export function HeartRateChart({
   const [low, high] = heartRange(samples, fit);
   const lines = gridLines([low, high], fit);
   const span = Math.max(to - from, 1);
-  const x = (at: number) => ((at - from) / span) * width;
+  const plot = plotWidth(width, grid);
+  const x = (at: number) => ((at - from) / span) * plot;
   const y = (beats: number) => height - 6 - ((beats - low) / (high - low)) * (height - 12);
-  const segments = width > 0 ? thinLine(samples, from, to, Math.round(width)) : [];
+  const segments = plot > 0 ? thinLine(samples, from, to, Math.round(plot)) : [];
 
   return (
     <View testID={testID}>
@@ -106,7 +115,7 @@ export function HeartRateChart({
                     <Line
                       key={beats}
                       x1={0}
-                      x2={width}
+                      x2={plot}
                       y1={y(beats)}
                       y2={y(beats)}
                       stroke={colors.line1}
@@ -121,7 +130,7 @@ export function HeartRateChart({
                     <SvgText
                       key={`t${beats}`}
                       x={width - 2}
-                      y={y(beats) - 3}
+                      y={y(beats) + 3}
                       fill={colors.textMuted}
                       fontSize={9}
                       textAnchor="end"
@@ -176,7 +185,7 @@ export function HeartRateChart({
         </View>
       ) : null}
       {times ? (
-        <View style={styles.times}>
+        <View style={[styles.times, grid && styles.timesBesideGrid]}>
           {[from, middleAt ?? from + span / 2, to].map((at) => (
             <AppText key={at} variant="caption" color={colors.textMuted} style={styles.time}>
               {formatTime(at)}
@@ -199,5 +208,6 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   times: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },
+  timesBesideGrid: { paddingRight: GRID_GUTTER },
   time: { fontSize: 10.5, lineHeight: 14 },
 });

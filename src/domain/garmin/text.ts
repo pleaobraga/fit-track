@@ -1,7 +1,7 @@
 import { formatTime, todayIsoDate } from '@/domain/dates';
 import { addDays } from '@/domain/planning/calendar';
 
-import type { KeyValidity } from './types';
+import type { KeyValidity, SyncReason } from './types';
 
 /*
  * The words the Garmin screens say, worked out from the state. Visible text is Brazilian
@@ -65,4 +65,24 @@ export function workoutsWithWatchText(count: number): string {
 /** "2.680": a whole number with the dot every three digits. */
 export function groupThousands(value: number): string {
   return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/**
+ * The toast of a sync he started that did not go through, or null. `since` is the time of the
+ * data on the phone ("hoje, 08:31"). A refused key is said by the screen of the key itself,
+ * so `refusedToo` is off there.
+ */
+export function syncFailureText(
+  reason: SyncReason | null,
+  since: string | null,
+  refusedToo = true,
+): string | null {
+  if (reason === 'offline') {
+    return since === null ? 'Sem internet agora.' : `Sem internet agora. Os dados são de ${since}.`;
+  }
+  if (reason === 'limited') return 'A Garmin pediu um tempo. Tente de novo mais tarde.';
+  if (reason === 'refused' && refusedToo) {
+    return 'A Garmin não aceitou a chave. Troque em Configurações › Garmin.';
+  }
+  return null;
 }

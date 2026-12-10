@@ -9,6 +9,7 @@ import { todayIsoDate } from '@/domain/dates';
 import {
   keyEndDate,
   keyWarningDays,
+  syncFailureText,
   updatedText,
   workoutsWithWatchText,
 } from '@/domain/garmin/text';
@@ -72,15 +73,9 @@ export default function GarminScreen() {
   const update = async () => {
     const reason = await garmin.syncNow();
     const since = garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, Date.now());
-    if (reason === 'offline') {
-      toast.warn({
-        message:
-          since === null ? 'Sem internet agora.' : `Sem internet agora. Os dados são de ${since}.`,
-      });
-    } else if (reason === 'limited') {
-      // (proposta) Garmin asked the app to wait.
-      toast.warn({ message: 'A Garmin pediu um tempo. Tente de novo mais tarde.' });
-    }
+    // A refused key turns this screen into its notice; no toast is needed.
+    const message = syncFailureText(reason, since, false);
+    if (message !== null) toast.warn({ message });
   };
 
   const disconnect = async () => {

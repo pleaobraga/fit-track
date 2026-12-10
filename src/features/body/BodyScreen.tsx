@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { dailyTryDue } from '@/domain/garmin/syncPlan';
-import { updatedText } from '@/domain/garmin/text';
+import { syncFailureText, updatedText } from '@/domain/garmin/text';
 import { useNow } from '@/features/workout/useNow';
 import { useGarminState } from '@/garmin/useGarminState';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
@@ -46,20 +46,8 @@ export default function BodyScreen() {
   const updated = garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, now);
 
   const update = async () => {
-    const reason = await garmin.syncNow();
-    if (reason === 'offline') {
-      toast.warn({
-        message:
-          updated === null
-            ? 'Sem internet agora.'
-            : `Sem internet agora. Os dados são de ${updated}.`,
-      });
-    } else if (reason === 'refused') {
-      // (proposta) The twin of the offline toast for a refused key.
-      toast.warn({ message: 'A Garmin não aceitou a chave. Troque em Configurações › Garmin.' });
-    } else if (reason === 'limited') {
-      toast.warn({ message: 'A Garmin pediu um tempo. Tente de novo mais tarde.' });
-    }
+    const message = syncFailureText(await garmin.syncNow(), updated);
+    if (message !== null) toast.warn({ message });
   };
 
   return (

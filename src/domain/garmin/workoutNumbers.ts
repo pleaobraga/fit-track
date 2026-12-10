@@ -31,7 +31,12 @@ function linked(activity: WatchActivity): activity is LinkedActivity {
 }
 
 /** The minutes in each of the five zones, rounded; null when the watch sent none. */
-export function zoneMinutes(activity: WatchActivity): number[] | null {
+export function zoneMinutes(
+  activity: Pick<
+    WatchActivity,
+    'zone1Seconds' | 'zone2Seconds' | 'zone3Seconds' | 'zone4Seconds' | 'zone5Seconds'
+  >,
+): number[] | null {
   const seconds = [
     activity.zone1Seconds,
     activity.zone2Seconds,

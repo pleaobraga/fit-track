@@ -57,10 +57,45 @@ describe('weekCalories', () => {
     expect(week.rows.find((row) => row.date === '2026-12-06')?.total).toBeNull();
     expect(week.average?.days).toBe(5);
     expect(week.resting).toBeNull();
-    expect(noDataText('2026-12-06', TODAY)).toBe(
+    const sunday = week.rows.find((row) => row.date === '2026-12-06')!;
+    expect(sunday.pending).toBe(false);
+    expect(noDataText(sunday, TODAY)).toBe(
       'Sem dados no domingo, 06/12: o relógio não foi usado. As médias contam só os dias com dados.',
     );
-    expect(noDataText('2026-12-08', TODAY).startsWith('Sem dados na terça, 08/12')).toBe(true);
+  });
+
+  it('says "ainda" for days with nothing newer than them, today included', () => {
+    const week = weekCalories(
+      days.filter((d) => d.date < '2026-12-08'),
+      trained,
+      TODAY,
+    );
+    const row = (date: string) => week.rows.find((r) => r.date === date)!;
+    expect(row(TODAY).pending).toBe(true);
+    expect(row('2026-12-09').pending).toBe(true);
+    expect(row('2026-12-08').pending).toBe(true);
+    expect(row('2026-12-07').pending).toBe(false);
+    expect(noDataText(row(TODAY), TODAY)).toBe('Sem dados hoje ainda.');
+    expect(noDataText(row('2026-12-09'), TODAY)).toBe('Sem dados na quarta, 09/12 ainda.');
+    const saturday = weekCalories([], new Set(), '2026-12-07').rows.find(
+      (r) => r.date === '2026-12-05',
+    )!;
+    expect(noDataText(saturday, '2026-12-07')).toBe('Sem dados no sábado, 05/12 ainda.');
+  });
+
+  it('stops saying "ainda" for a day once a newer day has data', () => {
+    const week = weekCalories(
+      days.filter((d) => d.date !== '2026-12-09'),
+      trained,
+      TODAY,
+    );
+    const wednesday = week.rows.find((r) => r.date === '2026-12-09')!;
+    expect(wednesday.pending).toBe(false);
+    expect(
+      noDataText(wednesday, TODAY).endsWith(
+        'o relógio não foi usado. As médias contam só os dias com dados.',
+      ),
+    ).toBe(true);
   });
 
   it('has no rest-day average when every day had a workout', () => {

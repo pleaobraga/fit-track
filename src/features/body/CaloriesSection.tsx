@@ -134,7 +134,7 @@ function Row({
       </AppText>
       {row.total === null ? (
         <AppText variant="caption" color={colors.textSecondary} style={styles.noData}>
-          {noDataText(row.date, today)}
+          {noDataText(row, today)}
         </AppText>
       ) : (
         <>

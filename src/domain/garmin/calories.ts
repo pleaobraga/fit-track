@@ -17,6 +17,8 @@ export type CaloriesRow = {
   resting: number;
   trained: boolean;
   isToday: boolean;
+  /** No data, and none on any newer day, today included: the watch may still send it. */
+  pending: boolean;
 };
 
 export type Average = { value: number; days: number };
@@ -57,8 +59,15 @@ export function weekCalories(
       resting: day?.caloriesResting ?? 0,
       trained: trainedDays.has(date),
       isToday: date === today,
+      pending: false,
     };
   });
+  // Rows run from today back: a day is pending while every row before it in the list is empty.
+  let newerHasData = false;
+  for (const row of rows) {
+    row.pending = row.total === null && !newerHasData;
+    if (row.total !== null) newerHasData = true;
+  }
   const ended = rows.filter((row) => !row.isToday);
   return {
     rows,
@@ -78,12 +87,17 @@ export function daysCount(days: number): string {
   return `${days} ${days === 1 ? 'dia' : 'dias'}`;
 }
 
-/** The row of a day the watch sent nothing for. */
-export function noDataText(date: string, today: string): string {
-  if (date === today) return 'Sem dados hoje ainda.';
-  const name = weekdayName(parseIsoDate(date));
+/**
+ * The row of a day the watch sent nothing for. A pending day may still come (mockup 272 ·
+ * opção 1); an older one was a day without the watch.
+ */
+export function noDataText(row: Pick<CaloriesRow, 'date' | 'pending'>, today: string): string {
+  if (row.date === today) return 'Sem dados hoje ainda.';
+  const name = weekdayName(parseIsoDate(row.date));
   const article = name === 'sábado' || name === 'domingo' ? 'no' : 'na';
-  return `Sem dados ${article} ${name}, ${formatIsoDayMonth(date)}: o relógio não foi usado. As médias contam só os dias com dados.`;
+  const day = `Sem dados ${article} ${name}, ${formatIsoDayMonth(row.date)}`;
+  if (row.pending) return `${day} ainda.`;
+  return `${day}: o relógio não foi usado. As médias contam só os dias com dados.`;
 }
 
 export const NO_COMPARISON =

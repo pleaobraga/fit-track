@@ -16,7 +16,7 @@ import { ShortPauseSheet } from './ShortPauseSheet';
 import { formatClockTime } from '@/domain/duration';
 import { todayIsoDate } from '@/domain/dates';
 import { formatLoadStep } from '@/domain/load';
-import { keyWarningDays, keyWarningText, updatedText } from '@/domain/garmin/text';
+import { keyNotice, keyNoticeText, updatedText } from '@/domain/garmin/text';
 import { formatErrorLog, listErrors } from '@/errors/errorLog';
 import { reportError } from '@/errors/reportError';
 import { useAttempt } from '@/errors/useAttempt';
@@ -427,12 +427,12 @@ function GarminStatus({ garmin }: { garmin: ReturnType<typeof useGarminState> })
       </AppText>
     );
   }
-  const warning = keyWarningDays(garmin.keyEndsOn, todayIsoDate(new Date(now)));
+  const warning = keyNotice(garmin.keyEndsOn, todayIsoDate(new Date(now)));
   const [text, color] =
     garmin.lastReason === 'refused'
       ? ['chave vencida', colors.danger]
       : warning !== null
-        ? [keyWarningText(warning), colors.caution]
+        ? [keyNoticeText(warning), colors.caution]
         : garmin.lastOkAt !== null
           ? [updatedText(garmin.lastOkAt, now), colors.textMuted]
           : ['ligado', colors.textMuted];

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { keyWarningText, longDate } from '@/domain/garmin/text';
+import { keyNoticeText, longDate, type KeyNotice } from '@/domain/garmin/text';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
@@ -14,8 +14,8 @@ import { createGarminStyles } from './garminStyles';
 type Props = {
   /** The key was refused at the last try: it expired or was deleted (mockup 270 Tela 5). */
   refused: boolean;
-  /** Days left when the key is in its last week, else null (270 Tela 3 B). */
-  warningDays: number | null;
+  /** The key's last week or its end past (270 Tela 3 B, 271 Tela 2), else null. */
+  notice: KeyNotice | null;
   keyEndsOn: string | null;
   /** "hoje, 08:31"; null before the first sync worked. */
   updated: string | null;
@@ -29,7 +29,7 @@ type Props = {
 /** The connected screen (mockup 257 Tela 5, the sentence of 268 Tela 6, the notices of 270). */
 export function GarminConnected({
   refused,
-  warningDays,
+  notice,
   keyEndsOn,
   updated,
   workoutsWithWatch,
@@ -41,7 +41,7 @@ export function GarminConnected({
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const shared = useThemedStyles(createGarminStyles);
-  const warning = warningDays !== null && !refused;
+  const warning = notice !== null && !refused ? notice : null;
 
   return (
     <>
@@ -60,12 +60,12 @@ export function GarminConnected({
               <Button label="Trocar a chave" icon="key" variant="primary" onPress={onChangeKey} />
             </View>
           </>
-        ) : warning ? (
+        ) : warning !== null ? (
           <StatusCard
             icon="alert"
             color={colors.caution}
             tile={colors.cautionTile}
-            title={capitalize(keyWarningText(warningDays))}
+            title={capitalize(keyNoticeText(warning))}
             sub="Crie outra no Garmin Connect e troque aqui."
             subColor={colors.textSecondary}
           />
@@ -127,9 +127,11 @@ export function GarminConnected({
               tile={colors.cautionTile}
               title="Trocar a chave"
               sub={
-                warning && keyEndsOn !== null
-                  ? `a atual vale até ${longDate(keyEndsOn)}`
-                  : 'quando ela vencer ou for apagada'
+                warning?.kind === 'expired'
+                  ? `a atual venceu em ${longDate(warning.on)}`
+                  : warning !== null && keyEndsOn !== null
+                    ? `a atual vale até ${longDate(keyEndsOn)}`
+                    : 'quando ela vencer ou for apagada'
               }
               divided
               last

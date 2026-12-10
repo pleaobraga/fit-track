@@ -1,4 +1,4 @@
-import { formatTime, todayIsoDate } from '@/domain/dates';
+import { formatIsoDayMonth, formatTime, todayIsoDate } from '@/domain/dates';
 import { addDays } from '@/domain/planning/calendar';
 
 import type { KeyValidity, SyncReason } from './types';
@@ -25,19 +25,23 @@ export function daysUntil(day: string, today: string): number {
   return Math.round((a - b) / 86_400_000);
 }
 
-/** Days left when the key is in its last week (0 on its last day or past it); null otherwise. */
-export function keyWarningDays(keyEndsOn: string | null, today: string): number | null {
+/** What there is to say about the key's end date: its last week, or that it is past. */
+export type KeyNotice = { kind: 'soon'; days: number } | { kind: 'expired'; on: string };
+
+/** The key's last week (0 on its last day), the day it ended once past, or null. */
+export function keyNotice(keyEndsOn: string | null, today: string): KeyNotice | null {
   if (keyEndsOn === null) return null;
   const left = daysUntil(keyEndsOn, today);
-  if (left > KEY_WARNING_DAYS) return null;
-  return Math.max(0, left);
+  if (left < 0) return { kind: 'expired', on: keyEndsOn };
+  return left > KEY_WARNING_DAYS ? null : { kind: 'soon', days: left };
 }
 
-/** "a chave vence em 6 dias", "a chave vence amanhã", "a chave vence hoje". */
-export function keyWarningText(daysLeft: number): string {
-  if (daysLeft <= 0) return 'a chave vence hoje';
-  if (daysLeft === 1) return 'a chave vence amanhã';
-  return `a chave vence em ${daysLeft} dias`;
+/** "a chave vence em 6 dias", "… amanhã", "… hoje", "a chave venceu em 08/12" (mockup 271). */
+export function keyNoticeText(notice: KeyNotice): string {
+  if (notice.kind === 'expired') return `a chave venceu em ${formatIsoDayMonth(notice.on)}`;
+  if (notice.days <= 0) return 'a chave vence hoje';
+  if (notice.days === 1) return 'a chave vence amanhã';
+  return `a chave vence em ${notice.days} dias`;
 }
 
 /** dd/mm/aaaa of a yyyy-mm-dd day. */

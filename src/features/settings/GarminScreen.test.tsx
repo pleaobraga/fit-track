@@ -201,6 +201,20 @@ describe('the connected screen', () => {
     expect(screen.getByText('Crie outra no Garmin Connect e troque aqui.')).toBeOnTheScreen();
   });
 
+  it('says the key ended once its date is past', async () => {
+    await saveKey(KEY);
+    const db = createTestDb();
+    const ended = addDays(todayIsoDate(), -2);
+    const [year, month, day] = ended.split('-');
+    updateGarminState(db, { connectedAt: 1, keyEndsOn: ended });
+    await renderWithProviders(<GarminScreen />, { db });
+    await waitFor(() =>
+      expect(screen.getByText(`A chave venceu em ${day}/${month}`)).toBeOnTheScreen(),
+    );
+    expect(screen.getByText(`a atual venceu em ${day}/${month}/${year}`)).toBeOnTheScreen();
+    expect(screen.queryByText('A chave vence hoje')).toBeNull();
+  });
+
   it('shows the notice of a refused key with "Trocar a chave" and no "Atualizar"', async () => {
     await saveKey(KEY);
     const db = createTestDb();

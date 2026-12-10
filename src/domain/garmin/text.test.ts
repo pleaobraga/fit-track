@@ -1,8 +1,8 @@
 import {
   daysUntil,
   keyEndDate,
-  keyWarningDays,
-  keyWarningText,
+  keyNotice,
+  keyNoticeText,
   longDate,
   updatedText,
   workoutsWithWatchText,
@@ -16,18 +16,19 @@ describe('the key validity', () => {
     expect(keyEndDate('2026-12-10', 365)).toBe('2027-12-10');
   });
 
-  it('warns at 7 days and not at 8', () => {
-    expect(keyWarningDays('2026-12-18', '2026-12-10')).toBeNull();
-    expect(keyWarningDays('2026-12-17', '2026-12-10')).toBe(7);
-    expect(keyWarningDays('2026-12-10', '2026-12-10')).toBe(0);
-    expect(keyWarningDays('2026-12-01', '2026-12-10')).toBe(0);
-    expect(keyWarningDays(null, '2026-12-10')).toBeNull();
+  it('warns at 7 days and not at 8, and says when the date is past', () => {
+    expect(keyNotice('2026-12-18', '2026-12-10')).toBeNull();
+    expect(keyNotice('2026-12-17', '2026-12-10')).toEqual({ kind: 'soon', days: 7 });
+    expect(keyNotice('2026-12-10', '2026-12-10')).toEqual({ kind: 'soon', days: 0 });
+    expect(keyNotice('2026-12-08', '2026-12-10')).toEqual({ kind: 'expired', on: '2026-12-08' });
+    expect(keyNotice(null, '2026-12-10')).toBeNull();
   });
 
-  it('says the days left', () => {
-    expect(keyWarningText(6)).toBe('a chave vence em 6 dias');
-    expect(keyWarningText(1)).toBe('a chave vence amanhã');
-    expect(keyWarningText(0)).toBe('a chave vence hoje');
+  it('says the days left, or the day the key ended', () => {
+    expect(keyNoticeText({ kind: 'soon', days: 6 })).toBe('a chave vence em 6 dias');
+    expect(keyNoticeText({ kind: 'soon', days: 1 })).toBe('a chave vence amanhã');
+    expect(keyNoticeText({ kind: 'soon', days: 0 })).toBe('a chave vence hoje');
+    expect(keyNoticeText({ kind: 'expired', on: '2026-12-08' })).toBe('a chave venceu em 08/12');
   });
 
   it('counts days across a month', () => {

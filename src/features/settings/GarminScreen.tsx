@@ -8,7 +8,7 @@ import { clearGarminState, updateGarminState } from '@/db/repositories/garminSta
 import { todayIsoDate } from '@/domain/dates';
 import {
   keyEndDate,
-  keyWarningDays,
+  keyNotice,
   syncFailureText,
   updatedText,
   workoutsWithWatchText,
@@ -95,7 +95,7 @@ export default function GarminScreen() {
       ) : (
         <GarminConnected
           refused={garmin.lastReason === 'refused'}
-          warningDays={keyWarningDays(garmin.keyEndsOn, todayIsoDate(new Date(now)))}
+          notice={keyNotice(garmin.keyEndsOn, todayIsoDate(new Date(now)))}
           keyEndsOn={garmin.keyEndsOn}
           updated={garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, now)}
           workoutsWithWatch={workoutsWithWatchText(workoutsWithWatchSince(db, now - WEEK_MS))}

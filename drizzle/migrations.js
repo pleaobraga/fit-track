@@ -9,6 +9,7 @@ import m0005 from './20261202195218_load_type/migration.sql';
 import m0006 from './20261202224406_places/migration.sql';
 import m0007 from './20261208110112_place_routines/migration.sql';
 import m0008 from './20261209101514_set_techniques/migration.sql';
+import m0009 from './20261210160419_garmin/migration.sql';
 
   export default {
     migrations: {
@@ -20,7 +21,8 @@ import m0008 from './20261209101514_set_techniques/migration.sql';
 "20261202195218_load_type": m0005,
 "20261202224406_places": m0006,
 "20261208110112_place_routines": m0007,
-"20261209101514_set_techniques": m0008
+"20261209101514_set_techniques": m0008,
+"20261210160419_garmin": m0009
 }
   }
   

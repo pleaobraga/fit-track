@@ -11,7 +11,7 @@ import {
   resumeTiming,
 } from '@/domain/workouts/timing';
 
-import { workoutExercises, workouts, workoutSets } from '../schema';
+import { garminActivities, workoutExercises, workouts, workoutSets } from '../schema';
 import { ValidationError, type Db } from '../types';
 import { closeHalfDoneSets } from './workoutParts';
 import { getActiveWorkout, getWorkout } from './workouts';
@@ -26,7 +26,7 @@ function getWorkoutRow(tx: Db, id: string): WorkoutRow {
   return row;
 }
 
-/** Sets, exercises and the workout itself, in that order. */
+/** Sets, exercises and the workout itself, in that order; its watch activity is unlinked. */
 function deleteWorkoutRows(tx: Db, id: string): void {
   const exerciseIds = tx
     .select({ id: workoutExercises.id })
@@ -38,6 +38,12 @@ function deleteWorkoutRows(tx: Db, id: string): void {
     tx.delete(workoutSets).where(inArray(workoutSets.workoutExerciseId, exerciseIds)).run();
   }
   tx.delete(workoutExercises).where(eq(workoutExercises.workoutId, id)).run();
+  // The watch activity stays, unlinked: it may belong to another workout once the links are
+  // worked out again.
+  tx.update(garminActivities)
+    .set({ workoutId: null })
+    .where(eq(garminActivities.workoutId, id))
+    .run();
   tx.delete(workouts).where(eq(workouts.id, id)).run();
 }
 

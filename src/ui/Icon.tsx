@@ -50,6 +50,7 @@ import {
   Smartphone,
   Sofa,
   Timer,
+  TrendingUp,
   Trash2,
   TriangleAlert,
   Undo2,
@@ -170,6 +171,7 @@ const icons = {
   moon: Moon,
   gauge: Gauge,
   sofa: Sofa,
+  'trending-up': TrendingUp,
   'wifi-off': WifiOff,
 } satisfies Record<string, LucideIcon>;
 

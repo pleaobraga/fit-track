@@ -12,6 +12,7 @@ import { Icon } from '@/ui/Icon';
 
 import { ZoneBars } from '../body/charts/ZoneBars';
 import { NumberWithIcon } from '../body/NumberWithIcon';
+import { WorkoutHeartRateCard } from './WorkoutHeartRateCard';
 
 type Props = {
   workoutId: string;
@@ -96,6 +97,7 @@ function WatchSectionBody({
           </View>
         )}
       </View>
+      <WorkoutHeartRateCard activity={activity} />
     </View>
   );
 }

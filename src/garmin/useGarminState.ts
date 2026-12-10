@@ -10,19 +10,32 @@ import { notifyGarminChanged, useReloadOnGarminChanged } from './garminEvents';
 import { readKey } from './keyStore';
 import { isSyncRunning, requestSync } from './sync';
 
+type ClientOptions = NonNullable<Parameters<typeof createGarminClient>[0]>;
+
+/** Options every client gets; tests take the one-second gap out here. */
+let baseOptions: ClientOptions = {};
+
 /** One client for the app, so the gap between requests holds across syncs. */
 let loudClient: ReturnType<typeof createGarminClient> | null = null;
 let quietClient: ReturnType<typeof createGarminClient> | null = null;
 
 function clientFor(quiet: boolean) {
   if (quiet) {
-    quietClient ??= createGarminClient();
+    quietClient ??= createGarminClient(baseOptions);
     return quietClient;
   }
   loudClient ??= createGarminClient({
+    ...baseOptions,
     onUnexpected: (error) => reportError(error, { screen: 'garmin', action: 'sync' }),
   });
   return loudClient;
+}
+
+/** For tests: clients without the gap between requests. */
+export function setFastGarminClientsForTests(): void {
+  baseOptions = { wait: async () => undefined };
+  loudClient = null;
+  quietClient = null;
 }
 
 /** Whether a key is stored; null while the keystore is being read. */
@@ -32,6 +45,40 @@ let knownConnected: boolean | null = null;
 export function setGarminConnected(connected: boolean): void {
   knownConnected = connected;
   notifyGarminChanged();
+}
+
+/** Reads the keystore once for the whole app. */
+function useKnownConnected(): boolean | null {
+  const [connected, setConnected] = useState<boolean | null>(knownConnected);
+  useReloadOnGarminChanged(
+    useCallback(() => {
+      if (knownConnected !== null) setConnected(knownConnected);
+    }, []),
+  );
+  useEffect(() => {
+    if (knownConnected !== null) return undefined;
+    let alive = true;
+    void readKey()
+      .then((key) => {
+        knownConnected = key !== null;
+        if (alive) setConnected(knownConnected);
+      })
+      .catch(() => {
+        if (alive) setConnected(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return connected;
+}
+
+/**
+ * Whether a Garmin key is stored, for places outside the database provider (the tab bar).
+ * Null while the keystore is being read.
+ */
+export function useGarminConnected(): boolean | null {
+  return useKnownConnected();
 }
 
 export type GarminView = GarminState & {
@@ -48,31 +95,14 @@ export type GarminView = GarminState & {
 export function useGarminState(): GarminView {
   const db = useDb();
   const [state, setState] = useState<GarminState>(() => getGarminState(db));
-  const [connected, setConnected] = useState<boolean | null>(knownConnected);
+  const connected = useKnownConnected();
   const [running, setRunning] = useState(isSyncRunning());
 
   const reload = useCallback(() => {
     setState(getGarminState(db));
     setRunning(isSyncRunning());
-    if (knownConnected !== null) setConnected(knownConnected);
   }, [db]);
   useReloadOnGarminChanged(reload);
-
-  useEffect(() => {
-    if (knownConnected !== null) return;
-    let alive = true;
-    void readKey()
-      .then((key) => {
-        knownConnected = key !== null;
-        if (alive) setConnected(knownConnected);
-      })
-      .catch(() => {
-        if (alive) setConnected(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const syncNow = useCallback(
     (options?: { quiet?: boolean }) =>

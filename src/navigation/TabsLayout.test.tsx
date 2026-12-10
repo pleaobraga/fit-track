@@ -1,7 +1,16 @@
-import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
+import { saveKey } from '@/garmin/keyStore';
+import { resetGarminConnectedForTests } from '@/garmin/useGarminState';
+import { clearSecureStore } from '@/testing/secureStore';
+
 import TabsLayout from './TabsLayout';
+
+beforeEach(() => {
+  clearSecureStore();
+  resetGarminConnectedForTests();
+});
 
 function page(name: string) {
   function Page() {
@@ -18,6 +27,7 @@ const renderTabs = () =>
     '(tabs)/routines': page('fichas'),
     '(tabs)/exercises': page('exercicios'),
     '(tabs)/analysis': page('analises'),
+    '(tabs)/body': page('saude'),
     '(tabs)/settings': page('ajustes'),
   });
 
@@ -25,8 +35,9 @@ const renderTabs = () =>
 const getTabs = () => screen.getAllByRole('button');
 
 describe('TabsLayout', () => {
-  it('shows the six tabs in order, with Treinos first and Config. last', async () => {
+  it('shows exactly the six tabs of before, in order, with no Garmin key', async () => {
     await renderTabs();
+    await waitFor(() => expect(screen.getByText('conteúdo hoje')).toBeOnTheScreen());
 
     const tabs = getTabs();
     expect(tabs.map((tab) => within(tab).getByText(/.+/).props.children)).toEqual([
@@ -41,6 +52,22 @@ describe('TabsLayout', () => {
     // Only the tab in use carries the accent bar.
     expect(within(tabs[0]!).getByTestId('tab-indicator')).toBeOnTheScreen();
     expect(screen.getAllByTestId('tab-indicator')).toHaveLength(1);
+  });
+
+  it('shows the Saúde tab, before Config., only while a Garmin key is stored', async () => {
+    await saveKey('invented-key');
+    await renderTabs();
+
+    await waitFor(() => expect(getTabs()).toHaveLength(7));
+    expect(getTabs().map((tab) => within(tab).getByText(/.+/).props.children)).toEqual([
+      'Treinos',
+      'Calendário',
+      'Fichas',
+      'Exerc.',
+      'Análises',
+      'Saúde',
+      'Config.',
+    ]);
   });
 
   it('moves to another tab when it is pressed', async () => {

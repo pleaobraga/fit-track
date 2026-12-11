@@ -20,7 +20,7 @@ It also does scheduling and a calendar, places (gyms) with machine settings, and
 All data is stored on the phone in SQLite, through Drizzle.
 There is a single user, who uses the app every day on a Samsung S23 and also installs each version on a second phone.
 
-The current release is `v1.9.1` (versionCode 19). See "Project status" in `README.md` for what each release added.
+The current release is `v1.9.2` (versionCode 20). See "Project status" in `README.md` for what each release added.
 
 ## Before you touch code
 

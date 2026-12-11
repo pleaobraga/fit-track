@@ -73,6 +73,7 @@ export function createGarminClient(options: ClientOptions = {}) {
   const now = options.now ?? Date.now;
   const wait = options.wait ?? defaultWait;
   let lastStartAt = -Infinity;
+  const ANY_TYPE = '*/*';
 
   async function request<T>(
     method: 'GET' | 'POST',
@@ -80,6 +81,7 @@ export function createGarminClient(options: ClientOptions = {}) {
     url: string,
     authorization: string,
     read: (response: Awaited<ReturnType<FetchLike>>) => Promise<T>,
+    accept = 'application/json',
   ): Promise<Result<T | null>> {
     const gap = lastStartAt + REQUEST_GAP_MS - now();
     if (gap > 0) await wait(gap);
@@ -90,7 +92,7 @@ export function createGarminClient(options: ClientOptions = {}) {
       const response = await doFetch(url, {
         method,
         headers: {
-          Accept: method === 'POST' ? '*/*' : 'application/json',
+          Accept: accept,
           Authorization: authorization,
         },
         signal: controller.signal,
@@ -120,8 +122,13 @@ export function createGarminClient(options: ClientOptions = {}) {
 
   /** Asks for an access with the key. The key is in this request's header and nowhere else. */
   async function openSession(key: string): Promise<Result<GarminSession>> {
-    const token = await request('POST', TOKEN_PATH, urlOf(TOKEN_PATH), `ApiKey ${key}`, (r) =>
-      r.text(),
+    const token = await request(
+      'POST',
+      TOKEN_PATH,
+      urlOf(TOKEN_PATH),
+      `ApiKey ${key}`,
+      (r) => r.text(),
+      ANY_TYPE,
     );
     if (!token.ok) return token;
     const access = (token.value ?? '').trim().replace(/^"|"$/g, '');
@@ -143,10 +150,18 @@ export function createGarminClient(options: ClientOptions = {}) {
           return result;
         },
         async getBytes(path) {
-          return request('GET', path, urlOf(path), bearer, async (r) => {
-            const bytes = new Uint8Array(await r.arrayBuffer());
-            return bytes.length === 0 ? null : bytes;
-          });
+          // A file asked as JSON is refused with 406: it is asked as any type.
+          return request(
+            'GET',
+            path,
+            urlOf(path),
+            bearer,
+            async (r) => {
+              const bytes = new Uint8Array(await r.arrayBuffer());
+              return bytes.length === 0 ? null : bytes;
+            },
+            ANY_TYPE,
+          );
         },
       },
     };

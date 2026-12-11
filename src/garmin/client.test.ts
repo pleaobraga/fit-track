@@ -115,9 +115,12 @@ describe('the Garmin client', () => {
     expect(await s.getBytes('/c')).toEqual({ ok: true, value: null });
   });
 
-  it('downloads bytes', async () => {
-    const { session: s } = await session({ '/f': () => ({ status: 200, bytes: [80, 75, 3, 4] }) });
+  it('downloads bytes, accepting any type (a file asked as JSON answers 406)', async () => {
+    const { calls, session: s } = await session({
+      '/f': () => ({ status: 200, bytes: [80, 75, 3, 4] }),
+    });
     expect(await s.getBytes('/f')).toEqual({ ok: true, value: new Uint8Array([80, 75, 3, 4]) });
+    expect(calls[1]?.headers).toEqual({ Accept: '*/*', Authorization: `Bearer ${ACCESS}` });
   });
 
   it('keeps two requests a second apart', async () => {

@@ -6,21 +6,15 @@ import { useDb } from '@/db/DbProvider';
 import { workoutsWithWatchSince } from '@/db/repositories/garminQueries';
 import { clearGarminState, updateGarminState } from '@/db/repositories/garminState';
 import { todayIsoDate } from '@/domain/dates';
-import {
-  keyEndDate,
-  keyNotice,
-  syncFailureText,
-  updatedText,
-  workoutsWithWatchText,
-} from '@/domain/garmin/text';
+import { keyEndDate, keyNotice, updatedText, workoutsWithWatchText } from '@/domain/garmin/text';
 import type { KeyValidity } from '@/domain/garmin/types';
 import { deleteKey, saveKey } from '@/garmin/keyStore';
 import { cancelSync } from '@/garmin/sync';
 import { appGarminClient, setGarminConnected, useGarminState } from '@/garmin/useGarminState';
+import { useSyncFeedback } from '@/garmin/useSyncFeedback';
 import { ConfirmDialog } from '@/ui/ConfirmDialog';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
-import { useToast } from '@/ui/toast/useToast';
 import { useNow } from '@/features/workout/useNow';
 
 import { GarminConnect, type ConnectOutcome } from './GarminConnect';
@@ -32,7 +26,7 @@ const WEEK_MS = 7 * 24 * 3_600_000;
 export default function GarminScreen() {
   const db = useDb();
   const router = useRouter();
-  const toast = useToast();
+  const tellSync = useSyncFeedback();
   const garmin = useGarminState();
   // The Saúde notice opens this screen straight on the change of key (mockup 271).
   const params = useLocalSearchParams<{ trocar?: string }>();
@@ -71,16 +65,18 @@ export default function GarminScreen() {
     setGarminConnected(true);
     // A sync of the old key, if one runs, gives way to one with the new key.
     cancelSync();
-    void garmin.syncNow({ session: result.value });
+    // The first sync tells only an error (the screen already shows it searching).
+    void garmin.syncNow({ session: result.value }).then((reason) => {
+      if (reason !== 'ok') tellSync(reason, { since: null, refusedToo: false });
+    });
     return 'ok';
   };
 
   const update = async () => {
     const reason = await garmin.syncNow();
     const since = garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, Date.now());
-    // A refused key turns this screen into its notice; no toast is needed.
-    const message = syncFailureText(reason, since, false);
-    if (message !== null) toast.warn({ message });
+    // A refused key turns this screen into its notice; no toast is needed for it.
+    tellSync(reason, { since, refusedToo: false });
   };
 
   const disconnect = async () => {

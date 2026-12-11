@@ -39,7 +39,7 @@ const ACTION_HIT_SLOP = { top: 5, bottom: 5 };
 type ToastState =
   | ({ id: number; kind: 'confirmation' } & ToastInput)
   | ({ id: number; kind: 'warning' } & WarningInput)
-  | { id: number; kind: 'error'; entry: ErrorEntry };
+  | { id: number; kind: 'error'; entry: ErrorEntry; message?: string };
 
 /**
  * What a `ToastLayer` needs from the provider: the toast to draw, whether this layer is the topmost
@@ -119,10 +119,10 @@ export function ToastProvider({ children }: Props) {
   );
 
   const showError = useCallback(
-    (entry: ErrorEntry) => {
+    (entry: ErrorEntry, message?: string) => {
       clearTimer();
       nextId.current += 1;
-      setToast({ id: nextId.current, kind: 'error', entry });
+      setToast({ id: nextId.current, kind: 'error', entry, message });
     },
     [clearTimer],
   );
@@ -216,7 +216,7 @@ function ToastBody({ toast, onDismiss }: { toast: ToastState; onDismiss: () => v
     case 'warning':
       return <WarningToast message={toast.message} onDismiss={onDismiss} />;
     case 'error':
-      return <ErrorToast entry={toast.entry} onDismiss={onDismiss} />;
+      return <ErrorToast entry={toast.entry} message={toast.message} onDismiss={onDismiss} />;
   }
 }
 
@@ -302,7 +302,15 @@ function WarningToast({ message, onDismiss }: { message: string; onDismiss: () =
   );
 }
 
-function ErrorToast({ entry, onDismiss }: { entry: ErrorEntry; onDismiss: () => void }) {
+function ErrorToast({
+  entry,
+  message = 'Aconteceu um erro',
+  onDismiss,
+}: {
+  entry: ErrorEntry;
+  message?: string;
+  onDismiss: () => void;
+}) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { copied, copy } = useCopyLog(entry);
@@ -310,7 +318,7 @@ function ErrorToast({ entry, onDismiss }: { entry: ErrorEntry; onDismiss: () => 
     <ToastFrame kind="error" style={styles.error} liveRegion="assertive" onDismiss={onDismiss}>
       <Icon name="alert" size={17} color={colors.danger} />
       <View style={styles.message}>
-        <AppText variant="body">Aconteceu um erro</AppText>
+        <AppText variant="body">{message}</AppText>
       </View>
       <Pressable
         accessibilityRole="button"

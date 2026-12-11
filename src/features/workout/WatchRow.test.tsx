@@ -116,4 +116,22 @@ describe('WatchRow', () => {
     expect(mockFetch.mock.calls.filter(([url]) => String(url).endsWith('/token'))).toHaveLength(1);
     expect(screen.getByText('Esperando os dados do relógio')).toBeOnTheScreen();
   });
+
+  it('shows the red toast with "Copiar log" when "Buscar" gets an unexpected answer', async () => {
+    await saveKey('invented-key');
+    const { db, workout } = setUp(1, null);
+    updateGarminState(db, { connectedAt: 1 });
+    mockFetch.mockImplementation(async (url: string) =>
+      url.endsWith('/token') ? answer(200, 'a.b.c') : answer(500),
+    );
+    await renderWithProviders(<WatchRow workout={workout} />, { db });
+    await waitFor(() =>
+      expect(screen.getByText('Esperando os dados do relógio')).toBeOnTheScreen(),
+    );
+
+    await fireEvent.press(screen.getByTestId('watch-row-fetch'));
+
+    await waitFor(() => expect(screen.getByText('Não deu para atualizar.')).toBeOnTheScreen());
+    expect(screen.getByText('Copiar log')).toBeOnTheScreen();
+  });
 });

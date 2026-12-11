@@ -5,15 +5,15 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { HistoryMetric } from '@/domain/garmin/history';
 import { dailyTryDue } from '@/domain/garmin/syncPlan';
 import { todayIsoDate } from '@/domain/dates';
-import { keyNotice, syncFailureText, updatedText } from '@/domain/garmin/text';
+import { keyNotice, updatedText } from '@/domain/garmin/text';
 import { useNow } from '@/features/workout/useNow';
 import { useGarminState } from '@/garmin/useGarminState';
+import { useSyncFeedback } from '@/garmin/useSyncFeedback';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, radius, spacing, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
-import { useToast } from '@/ui/toast/useToast';
 
 import { CaloriesSection } from './CaloriesSection';
 import { KeyNotice } from './KeyNotice';
@@ -29,7 +29,7 @@ import { useBody } from './useBody';
 export default function BodyScreen() {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
-  const toast = useToast();
+  const tellSync = useSyncFeedback();
   const garmin = useGarminState();
   const data = useBody();
   const now = useNow(60_000);
@@ -51,8 +51,7 @@ export default function BodyScreen() {
   const updated = garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, now);
 
   const update = async () => {
-    const message = syncFailureText(await garmin.syncNow(), updated);
-    if (message !== null) toast.warn({ message });
+    tellSync(await garmin.syncNow(), { since: updated });
   };
 
   return (

@@ -152,6 +152,19 @@ describe('connecting to Garmin', () => {
     expect(mockFetch.mock.calls.filter(([url]) => String(url).endsWith('/token'))).toHaveLength(1);
   });
 
+  it('shows the red toast with "Copiar log" when the first sync gets an unexpected answer', async () => {
+    mockFetch.mockImplementation(async (url: string) =>
+      url.endsWith('/token') ? answer(200, 'a.b.c') : answer(406),
+    );
+    await renderWithProviders(<GarminScreen />);
+    await waitFor(() => expect(screen.getByText('2 · Cole a chave aqui')).toBeOnTheScreen());
+    await pasteAndChoose();
+    await fireEvent.press(screen.getByTestId('garmin-connect'));
+    await waitFor(() => expect(screen.getByText('Não deu para atualizar.')).toBeOnTheScreen());
+    expect(screen.getByText('Copiar log')).toBeOnTheScreen();
+    expect(screen.queryByText('Dados do relógio atualizados.')).toBeNull();
+  });
+
   it('saves nothing when Garmin refuses the key, and says so', async () => {
     mockFetch.mockResolvedValue(answer(401));
     const { db } = await renderWithProviders(<GarminScreen />);
@@ -204,6 +217,23 @@ describe('the connected screen', () => {
     expect(screen.getByText('1 nos últimos 7 dias')).toBeOnTheScreen();
     expect(screen.getByText('ainda não buscou')).toBeOnTheScreen();
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('confirms on "Atualizar" when the sync worked', async () => {
+    await saveKey(KEY);
+    const db = createTestDb();
+    updateGarminState(db, { connectedAt: Date.now(), keyEndsOn: addDays(todayIsoDate(), 300) });
+    mockFetch.mockImplementation(async (url: string) =>
+      url.endsWith('/token') ? answer(200, 'a.b.c') : answer(200, '[]'),
+    );
+    await renderWithProviders(<GarminScreen />, { db });
+    await waitFor(() => expect(screen.getByText('Ligado ao Garmin')).toBeOnTheScreen());
+
+    await fireEvent.press(screen.getByText('Atualizar'));
+
+    await waitFor(() =>
+      expect(screen.getByText('Dados do relógio atualizados.')).toBeOnTheScreen(),
+    );
   });
 
   it('warns in the last week of the key, and not before', async () => {

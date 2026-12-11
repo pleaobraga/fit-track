@@ -1,20 +1,60 @@
 # fit-track
 
-An Android app for logging weight-training workouts: routines with variations, warm-up and work sets, and the load and reps of every set. Everything is stored on the device itself: no account, no cloud, no internet connection. The app's interface is in Brazilian Portuguese.
+An Android app for logging weight-training workouts: routines with variations, warm-up and work sets, and the load and reps (or the time) of every set. Everything is stored on the phone itself, with no account and no cloud. The only time the app goes online is the optional, read-only link with a Garmin watch. The interface is in Brazilian Portuguese.
 
-![Logging a set, with the plate bar](docs/readme/logging-a-set.png)
+![The workouts tab, the set screen, the week analysis and the health tab](docs/readme/screens.png)
 
-## Project status
+## What it does
 
-Released as `v1.9.2`. The five deliveries:
+- **Routines** ("Fichas"): exercises with planned warm-up and work sets, loads and reps or times, variations of a routine (A1, A2…) and a weekly schedule.
+- **Workouts** ("Treinos"): today's routine, ready to start. Each exercise has a set screen with the dumbbells of every set and the last time's loads beside today's. There is one big button for the next step, a number pad for loads and reps, a stopwatch for timed sets and a rest clock. Exercises can be swapped, skipped or added during the workout.
+- **Load types**: "peso total" or "cada lado" (the weight of one side, counted twice in the work).
+- **Advanced techniques**: a set in parts (drop set, rest-pause, myo-reps, cluster, strip set, mechanical drop set, série 21), done part by part with a short pause counted down between parts. Extras at the end of a set (partials, forced, cheated and negative reps, an isometric hold). Ways of doing each rep (cadence, peak contraction, slow negative, pause, super slow).
+- **Groups**: exercises joined as a bi-set, superset, tri-set, giant set, circuit or pre/post-exhaustion, done round by round.
+- **Places** ("Locais"): the gyms, with the machine settings of each exercise at each place, a routine changed for one place only, and the last time at the same place.
+- **Calendar** ("Calendário"): what was planned and what was done, day by day, with days off and missed days.
+- **Analyses** ("Análises"):
+  - the history of workouts and the analysis of one workout, compared with the last time of the same variation at the same place;
+  - the evolution of an exercise, of a muscle group and of a routine;
+  - the work of the week by muscle group;
+  - a work simulator;
+  - CSV export through the share panel.
+- **Saving back into the routine**: today's sets or loads saved into the routine (or into the routine at one place) when they differ.
+- **Garmin** (optional): a read-only link with a Garmin Connect account through a personal API key. With a key stored, a "Saúde" tab shows recovery (Body Battery, HRV, resting heart rate), the sleep of the last nights with its stages, the last workout and the calories of the day and the week. Each workout gets the calories, heart rate, time in each zone and the heart rate of each exercise, crossed with the sets by their order. Without a key, none of this shows and no request is made.
+- **Themes**: "Oceano" (default) and "Clássico", switched live in "Configurações".
+- **Errors**: an error shows a red toast with "Copiar log", and "Configurações › Registro de erros" keeps the last ones, ready to copy.
 
-1. App foundation, exercises and routines (done, released as `v0.1.0`)
-2. Workout logging (done, released as `v0.2.0`)
-3. Scheduling and calendar (done, released as `v0.3.0`)
-4. Changes to the workout screens: custom variation names, editing the exercises of a workout in progress, sets measured by time with a stopwatch, toasts (done, released as `v0.4.0`)
-5. Analysis: the history of workouts with their work, the analysis of one workout, the evolution of an exercise in charts and in numbers (with its position in the workout), CSV export through the share panel and a work simulator. With it, a round of usage adjustments: the rest between sets as a clock time, routine variations behind a switch, a 10 kg load step, a question before skipping an exercise that was not done, the calendar day with only what was done, and the screen kept on while the stopwatch of a timed set runs (done, released as `v1.0.0`)
+## How it is built
 
-After 1.0.0, parts 1 and 3 of a new round of adjustments: the set screen with one big button at the bottom that does the next thing, two small arrows at the top to move between exercises, a set removed by holding its dumbbell, one menu with the actions of the exercise, and eight small changes to routines, settings and analyses; and a "Semana" section in the analyses with the work of the week by muscle group, compared with the week before (done, released as `v1.1.0`); then part 2: the load type of an exercise, "peso total" or "cada lado", where the weight of one side is written down and the work counts both sides (done, released as `v1.2.0`); then part 4: the place of a workout, with the last time and the machine settings of each exercise at each place and the evolution of an exercise by place, plus the load type chosen in the title of the planned load column and an exercise taken out of a routine by swiping (done, released as `v1.3.0`); then a round of adjustments: set times shown as a clock, the numeric keyboard for bench height and backrest, the place in the calendar week, the dumbbell table and the analyses always in total load, and a new set screen where load and reps sit side by side, each number opens its own edit screen with step buttons and the number pad, and the previous and next exercise are in the exercise menu (done, released as `v1.3.1`); then a visual polish: the set card redesigned as two symmetrical tactile blocks with a recessed warm-up/work toggle and separated footer selectors, plus live theme switching in Settings with the new Ocean theme as default and Classic preserved (done, released as `v1.3.2`); then a redesign of the whole app: every screen rebuilt on shared components (tactile cards, recessed controls, tinted filter chips, the dumbbells of each set on every exercise card), a six-tab bottom bar, a new app icon, a single loads table under the dumbbells, set-kind colours, and a full round of adjustments after testing it on the emulator (done, released as `v1.4.0`); then a new part of the analyses: the analysis of a workout opens with what changed since the last time of the same variation at the same place, by muscle group and by exercise, each with the reason (sets, load, reps, time), and the duration says how far it was from the estimate; each group opens the analysis of the group (its work per workout split by exercise, and its exercises with their last time), each exercise opens its evolution, and a new screen shows the evolution of the routine, its work per workout split by muscle group over 1, 3 or 6 months or all time (done, released as `v1.5.0`); then part 5: the places outside a workout, a "Locais" screen from the routines tab, each place with its routines, a routine changed for one place only (its own list, swipe to take off, its planned sets and loads) with "Voltar ao padrão", the default machine settings on the routine's exercise screen with "✓ Salvar" saving at once, the machine settings of an exercise by place in its registration, and at the end of a workout at a place the offer to save its list for that place; in the same version, today's sets or loads of an exercise saved into the routine (or only into the routine at the place), offered at the end of the exercise and at the foot of its loads in the workout summary, only when the routine would change (done, released as `v1.6.0`); then an audit of extreme cases across the whole app (long names, many items, big numbers) and its fixes: a group tag beside a name when it fits and below it otherwise, lists in sheets that scroll with their buttons fixed, names and titles in two or three lines, a cut text opening a sheet with the whole of it, a number never apart from its unit, typing limits on names, and six behaviour fixes (only real swaps offered at a place, a typed time shown as stored, a workout with no set asking before it is discarded, estimates from an hour as "1 h 15 min") (done, released as `v1.7.0`); then the advanced set techniques: a set in parts (drop set, rest-pause, myo-reps, cluster, strip set, mechanical drop set, série 21) concluded part by part with a short pause counted down between parts, extras at the end of a set (partials, forced, cheated and negative repetitions, an isometric hold) and ways of doing each repetition (cadence, peak contraction, slow negative, pause, super slow), planned in the routine or turned on during a workout; exercises joined in groups (bi-set, superset, tri-set, giant set, circuit, pre- and post-exhaustion) done round by round; parts and groups on every exercise card, loads table, analysis, export and the save-to-routine offers, and a default short pause per technique in the settings (done, released as `v1.8.0`); then the Garmin integration: a read-only link with a Garmin Connect account through a personal key kept in the phone's keystore, fetched only on a tap and once a day; a "Saúde" tab, shown only while a key is stored, with recovery (Body Battery, HRV, resting heart rate), sleep of the last nights, the last workout and the calories of the day and the week, each number with its history and the whole night on its own screen; and on each workout the calories, heart rate, time in each zone and the heart rate of each exercise, crossed with the sets by their order (done, released as `v1.9.0`); then a fix: the file of a workout is asked from Garmin as any type, since Garmin refuses it when asked as JSON (done, released as `v1.9.1`); then the notices of a tapped sync: a short toast when the watch data were updated, and the red error toast with "Copiar log" when the sync broke, instead of a blue notice (done, released as `v1.9.2`)
+- [Expo](https://expo.dev) and React Native, in TypeScript, with expo-router for the screens.
+- SQLite through [Drizzle](https://orm.drizzle.team), with versioned migrations in `drizzle/`.
+- Jest and React Native Testing Library. The pure rules in `src/domain/` are heavily unit-tested.
+- Garmin: a small HTTP client (`src/garmin/`) that only reads, makes at most one request a second, and runs only on a tap or once a day. The key is kept in the Android keystore through `expo-secure-store`. The workout's FIT file is unzipped with `fflate` and read by the app's own FIT reader (`src/domain/garmin/`).
+
+`AGENTS.md` describes the layout of the code in detail.
+
+## Releases
+
+| Version  | What it added                                                                                                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v0.1.0` | App foundation, exercises and routines                                                                                                                                                                         |
+| `v0.2.0` | Workout logging                                                                                                                                                                                                |
+| `v0.3.0` | Scheduling and calendar                                                                                                                                                                                        |
+| `v0.4.0` | Custom variation names, editing a workout in progress, timed sets with a stopwatch, toasts                                                                                                                     |
+| `v1.0.0` | Analyses (history, one workout, evolution of an exercise), CSV export, a work simulator and a round of usage adjustments                                                                                       |
+| `v1.1.0` | The set screen with one big button, one menu for the exercise's actions, and the work of the week by muscle group                                                                                              |
+| `v1.2.0` | Load types: "peso total" or "cada lado"                                                                                                                                                                        |
+| `v1.3.0` | Places, with the last time and the machine settings of each exercise at each place                                                                                                                             |
+| `v1.3.1` | A new set screen (load and reps side by side, each with its own edit screen), set times as a clock                                                                                                             |
+| `v1.3.2` | The set card as two tactile blocks, and live themes with "Oceano" as the default                                                                                                                               |
+| `v1.4.0` | A redesign of the whole app on shared components, a six-tab bar and a new icon                                                                                                                                 |
+| `v1.5.0` | The analysis of a workout compared with the last time, the analysis of a muscle group and the evolution of a routine                                                                                           |
+| `v1.6.0` | The places screen, a routine changed for one place, and today's sets or loads saved into the routine                                                                                                          |
+| `v1.7.0` | Fixes from an audit of extreme cases (long names, many items, big numbers)                                                                                                                                     |
+| `v1.8.0` | Advanced set techniques and exercise groups                                                                                                                                                                    |
+| `v1.9.0` | The Garmin integration and the "Saúde" tab                                                                                                                                                                     |
+| `v1.9.1` | A workout's file asked from Garmin as any type, since Garmin refuses it when asked as JSON                                                                                                                     |
+| `v1.9.2` | The notices of a tapped Garmin sync: a toast when the watch data were updated, and the red error toast with "Copiar log" when it broke                                                                         |
 
 ## Requirements
 
@@ -39,6 +79,8 @@ pnpm lint
 pnpm typecheck
 pnpm test
 ```
+
+The pre-commit hook (husky) runs all four, and a commit goes through only when they are clean.
 
 ### Database migrations
 
@@ -79,11 +121,12 @@ bash scripts/install-apk.sh <ip:port>
 
 ```bash
 bash scripts/emulator.sh            # starts the "fit-track-s23" virtual device
+bash scripts/emulator-s23-screen.sh # gives the app the room it has on a Galaxy S23: 360 x 699 dp
 FITTRACK_ALLOW_DEBUG_SIGNING=1 FITTRACK_ARCHS=x86_64 bash scripts/build-apk.sh
 adb -s emulator-5554 install -r dist/fit-track-*.apk
 ```
 
-The script expects an Android virtual device created beforehand with `avdmanager` and a user in the `kvm` group.
+The first script expects an Android virtual device created beforehand with `avdmanager` and a user in the `kvm` group. Layouts are made to fit 360 × 699 dp, so check them with the second one. With the emulator running, the tests can hit their time limit: shut it down (`adb -s emulator-5554 emu kill`) before `pnpm test`.
 
 ## Design
 

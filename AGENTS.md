@@ -47,6 +47,7 @@ The current release is `v1.9.2` (versionCode 20). See "Project status" in `READM
 
   Commits use the GitHub noreply address that is set in the repository's local git config.
 
+- **Keep `README.md` current.** Every change that adds or changes a feature, a command, a requirement or a release updates the README in the same branch: "What it does", the "Releases" table and the screenshot in `docs/readme/` (captured on the emulator with invented data only).
 - **Never use `--no-verify`.** The pre-commit hook runs `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test`, and all four must be clean.
 - **Shut the emulator down before running the tests and before every commit** (the hook runs the full suite): with it on, tests hit the 5 s timeout. `adb -s emulator-5554 emu kill`; start it again afterwards with `bash scripts/emulator.sh` and `bash scripts/emulator-s23-screen.sh`. Do the emulator checks first, then shut it down, test and commit.
 - **Nothing sits over the Android navigation buttons.** Every sheet or dialog anchored to the bottom adds the bottom inset (`SafeAreaInsetsContext`) to its own bottom padding, as `OptionSheet` and `ConfirmDialog` do. Check on the emulator with 3-button navigation turned on, which is what the user uses.

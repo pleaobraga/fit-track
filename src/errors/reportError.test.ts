@@ -2,7 +2,7 @@ import { createTestDb } from '@/db/testing/createTestDb';
 import type { Db } from '@/db/types';
 
 import { listErrors, type ErrorEntry } from './errorLog';
-import { registerErrorSink, reportError } from './reportError';
+import { logError, registerErrorSink, reportError } from './reportError';
 
 const context = { screen: 'Editar ficha', action: 'salvar' };
 
@@ -98,5 +98,24 @@ describe('reportError', () => {
     reportError(new Error('falhou'), context);
     expect(second).toHaveBeenCalledTimes(1);
     unregisterSecond();
+  });
+});
+
+describe('logError', () => {
+  it('records the error and gives its entry, with no toast', () => {
+    const db = createTestDb();
+    const showError = jest.fn();
+    const unregister = registerErrorSink({ db, showError });
+
+    const entry = logError(new Error('falhou'), context);
+
+    const [recorded] = listErrors(db);
+    expect(entry).toEqual(recorded);
+    expect(showError).not.toHaveBeenCalled();
+    unregister();
+  });
+
+  it('still gives an entry when nothing is registered', () => {
+    expect(logError(new Error('falhou'), context)).toMatchObject({ message: 'falhou' });
   });
 });

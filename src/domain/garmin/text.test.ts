@@ -5,6 +5,7 @@ import {
   keyNoticeText,
   longDate,
   syncFailureText,
+  syncFeedback,
   updatedText,
   workoutsWithWatchText,
 } from './text';
@@ -62,11 +63,43 @@ describe('the toast of a sync that did not go through', () => {
     expect(syncFailureText('offline', 'hoje, 08:31')).toBe(
       'Sem internet agora. Os dados são de hoje, 08:31.',
     );
-    expect(syncFailureText('unexpected', null)).toBe(
-      'A Garmin respondeu algo que o app não entendeu. Tente de novo mais tarde.',
-    );
+    // An unexpected answer is the red toast of syncFeedback, not a notice.
+    expect(syncFailureText('unexpected', null)).toBeNull();
     expect(syncFailureText('refused', null, false)).toBeNull();
     expect(syncFailureText('ok', null)).toBeNull();
     expect(syncFailureText(null, null)).toBeNull();
+  });
+});
+
+describe('what a tap that asked Garmin says (mockup 276, option 1)', () => {
+  it('confirms a sync that worked', () => {
+    expect(syncFeedback('ok', null)).toEqual({
+      kind: 'ok',
+      message: 'Dados do relógio atualizados.',
+    });
+  });
+
+  it('turns an unexpected answer into the red toast with the log', () => {
+    expect(syncFeedback('unexpected', 'hoje, 08:31')).toEqual({
+      kind: 'error',
+      message: 'Não deu para atualizar.',
+    });
+  });
+
+  it('keeps no internet, the pause of Garmin and a refused key in the blue notice', () => {
+    expect(syncFeedback('offline', 'hoje, 08:31')).toEqual({
+      kind: 'notice',
+      message: 'Sem internet agora. Os dados são de hoje, 08:31.',
+    });
+    expect(syncFeedback('limited', null)).toEqual({
+      kind: 'notice',
+      message: 'A Garmin pediu um tempo. Tente de novo mais tarde.',
+    });
+    expect(syncFeedback('refused', null)?.kind).toBe('notice');
+    expect(syncFeedback('refused', null, false)).toBeNull();
+  });
+
+  it('says nothing for a sync that was stopped', () => {
+    expect(syncFeedback(null, null)).toBeNull();
   });
 });

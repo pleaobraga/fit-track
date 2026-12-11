@@ -14,8 +14,11 @@ export type ToastApi = {
   show: (input: ToastInput) => void;
   /** Shows the aviso toast (blue, no button). It goes away by itself after 6 seconds. */
   warn: (input: WarningInput) => void;
-  /** Shows the error toast. It stays until dismissed. Screens use `reportError` instead. */
-  showError: (entry: ErrorEntry) => void;
+  /**
+   * Shows the error toast with "Copiar log" for `entry`. It stays until dismissed. `message`
+   * takes the place of "Aconteceu um erro". Screens use `reportError` unless they say their own.
+   */
+  showError: (entry: ErrorEntry, message?: string) => void;
 };
 
 export const ToastContext = createContext<ToastApi | null>(null);

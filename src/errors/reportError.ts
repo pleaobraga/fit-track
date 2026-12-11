@@ -25,19 +25,29 @@ export function registerErrorSink(sink: ErrorSink): () => void {
  * Never throws. Always also logs to the console, so it shows up in `adb logcat` while developing.
  */
 export function reportError(error: unknown, context: ErrorContext): void {
-  console.error(error);
   const sink = currentSink;
+  const entry = logError(error, context);
   if (sink === null) return;
   try {
-    let entry: ErrorEntry;
-    try {
-      entry = recordError(sink.db, error, context);
-    } catch (writeFailure) {
-      console.error(writeFailure);
-      entry = createErrorEntry(error, context);
-    }
     sink.showError(entry);
   } catch (failure) {
     console.error(failure);
   }
+}
+
+/**
+ * Records an error in the local log with no toast, for a screen that shows its own toast with
+ * the entry. Never throws; with no database registered (or a failed write) the entry stays in memory.
+ */
+export function logError(error: unknown, context: ErrorContext): ErrorEntry {
+  console.error(error);
+  const sink = currentSink;
+  if (sink !== null) {
+    try {
+      return recordError(sink.db, error, context);
+    } catch (writeFailure) {
+      console.error(writeFailure);
+    }
+  }
+  return createErrorEntry(error, context);
 }

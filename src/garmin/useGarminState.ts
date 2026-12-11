@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useDb } from '@/db/DbProvider';
 import { getGarminState, type GarminState } from '@/db/repositories/garminState';
 import type { SyncReason } from '@/domain/garmin/types';
-import { reportError } from '@/errors/reportError';
+import type { ErrorEntry } from '@/errors/errorLog';
+import { logError } from '@/errors/reportError';
 
 import { createGarminClient, type GarminSession } from './client';
 import { notifyGarminChanged, useReloadOnGarminChanged } from './garminEvents';
@@ -19,6 +20,25 @@ let baseOptions: ClientOptions = {};
 let loudClient: ReturnType<typeof createGarminClient> | null = null;
 let quietClient: ReturnType<typeof createGarminClient> | null = null;
 
+const SYNC_CONTEXT = { screen: 'garmin', action: 'sync' };
+
+/** The error of the last sync a tap started, in the log; the screen shows it with "Copiar log". */
+let lastSyncError: ErrorEntry | null = null;
+
+function recordSyncError(error: unknown) {
+  lastSyncError = logError(error, SYNC_CONTEXT);
+}
+
+/**
+ * The logged error of the tap's sync that ended as unexpected, taken once. When the tap joined a
+ * sync of the day (which logs nothing), an entry is logged now so "Copiar log" has something.
+ */
+export function takeSyncError(): ErrorEntry {
+  const entry = lastSyncError ?? logError(new Error('Garmin sync ended unexpected'), SYNC_CONTEXT);
+  lastSyncError = null;
+  return entry;
+}
+
 function clientFor(quiet: boolean) {
   if (quiet) {
     quietClient ??= createGarminClient(baseOptions);
@@ -26,7 +46,7 @@ function clientFor(quiet: boolean) {
   }
   loudClient ??= createGarminClient({
     ...baseOptions,
-    onUnexpected: (error) => reportError(error, { screen: 'garmin', action: 'sync' }),
+    onUnexpected: recordSyncError,
   });
   return loudClient;
 }
@@ -110,17 +130,18 @@ export function useGarminState(): GarminView {
   useReloadOnGarminChanged(reload);
 
   const syncNow = useCallback(
-    (options?: { quiet?: boolean; session?: GarminSession }) =>
-      requestSync(db, {
+    (options?: { quiet?: boolean; session?: GarminSession }) => {
+      const quiet = options?.quiet === true;
+      if (!quiet) lastSyncError = null;
+      return requestSync(db, {
         readKey,
-        client: clientFor(options?.quiet === true),
+        client: clientFor(quiet),
         session: options?.session,
-        // The try of the day stays quiet; a tap's sync tells the error log.
-        onError:
-          options?.quiet === true
-            ? undefined
-            : (error) => reportError(error, { screen: 'garmin', action: 'sync' }),
-      }),
+        // The try of the day stays quiet; a tap's sync writes the error log, and its screen
+        // shows the entry (useSyncFeedback).
+        onError: quiet ? undefined : recordSyncError,
+      });
+    },
     [db],
   );
 

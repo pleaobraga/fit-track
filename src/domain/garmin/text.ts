@@ -72,7 +72,8 @@ export function groupThousands(value: number): string {
 }
 
 /**
- * The toast of a sync he started that did not go through, or null. `since` is the time of the
+ * The blue notice of a sync he started that did not go through for a reason outside the app
+ * (no internet, the pause of Garmin, a refused key), or null. `since` is the time of the
  * data on the phone ("hoje, 08:31"). A refused key is said by the screen of the key itself,
  * so `refusedToo` is off there.
  */
@@ -85,11 +86,30 @@ export function syncFailureText(
     return since === null ? 'Sem internet agora.' : `Sem internet agora. Os dados são de ${since}.`;
   }
   if (reason === 'limited') return 'A Garmin pediu um tempo. Tente de novo mais tarde.';
-  if (reason === 'unexpected') {
-    return 'A Garmin respondeu algo que o app não entendeu. Tente de novo mais tarde.';
-  }
   if (reason === 'refused' && refusedToo) {
     return 'A Garmin não aceitou a chave. Troque em Configurações › Garmin.';
   }
   return null;
+}
+
+export const SYNC_OK_TEXT = 'Dados do relógio atualizados.';
+export const SYNC_ERROR_TEXT = 'Não deu para atualizar.';
+
+/**
+ * What a tap that asked Garmin says (mockup 276, option 1): a confirmation when it worked, the red
+ * toast with the log for an answer the app does not understand or a failure of the app, and the
+ * blue notice for no internet, the pause of Garmin and a refused key. Nothing for a stopped sync.
+ */
+export type SyncFeedback = { kind: 'ok' | 'notice' | 'error'; message: string };
+
+export function syncFeedback(
+  reason: SyncReason | null,
+  since: string | null,
+  refusedToo = true,
+): SyncFeedback | null {
+  if (reason === null) return null;
+  if (reason === 'ok') return { kind: 'ok', message: SYNC_OK_TEXT };
+  if (reason === 'unexpected') return { kind: 'error', message: SYNC_ERROR_TEXT };
+  const message = syncFailureText(reason, since, refusedToo);
+  return message === null ? null : { kind: 'notice', message };
 }

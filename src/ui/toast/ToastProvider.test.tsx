@@ -59,6 +59,11 @@ function Triggers({ onUndo = () => {} }: { onUndo?: () => void }) {
         onPress={() => toast.warn({ message: 'Nada mudou' })}
       />
       <Button label="mostrar erro" variant="tonal" onPress={() => toast.showError(entry)} />
+      <Button
+        label="mostrar erro com frase"
+        variant="tonal"
+        onPress={() => toast.showError(entry, 'Não deu para atualizar.')}
+      />
     </>
   );
 }
@@ -305,6 +310,14 @@ describe('error toast', () => {
     await swipe(-140);
     await advance(200);
     expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+  });
+
+  it('shows the error toast with a sentence of its own, still with "Copiar log"', async () => {
+    await renderToasts();
+    await fireEvent.press(screen.getByText('mostrar erro com frase'));
+    expect(screen.getByText('Não deu para atualizar.')).toBeOnTheScreen();
+    expect(screen.queryByText('Aconteceu um erro')).not.toBeOnTheScreen();
+    expect(screen.getByText('Copiar log')).toBeOnTheScreen();
   });
 
   it('is tinted red, like the aviso is tinted blue', async () => {

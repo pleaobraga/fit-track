@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm';
 import { getGarminState, updateGarminState } from '@/db/repositories/garminState';
 import { createTestDb } from '@/db/testing/createTestDb';
 import { todayIsoDate } from '@/domain/dates';
+import { listErrors } from '@/errors/errorLog';
 import { addDays } from '@/domain/planning/calendar';
 import { saveKey } from '@/garmin/keyStore';
 import { isSyncRunning } from '@/garmin/sync';
@@ -133,6 +134,40 @@ describe('the Saúde tab', () => {
 
     await waitFor(() => expect(screen.getByText('Sem internet agora.')).toBeOnTheScreen());
     expect(tokenRequests()).toHaveLength(1);
+  });
+
+  it('confirms on "Atualizar" when the sync worked', async () => {
+    await saveKey('invented-key');
+    const db = createTestDb();
+    updateGarminState(db, { lastTryAt: Date.now() });
+    garminAnswers();
+    await renderWithProviders(<BodyScreen />, { db });
+    await waitFor(() => expect(screen.getByText('Atualizar')).toBeOnTheScreen());
+
+    await fireEvent.press(screen.getByTestId('body-update'));
+
+    await waitFor(() =>
+      expect(screen.getByText('Dados do relógio atualizados.')).toBeOnTheScreen(),
+    );
+  });
+
+  it('shows the red toast with "Copiar log" for an unexpected answer, and only that one', async () => {
+    await saveKey('invented-key');
+    const db = createTestDb();
+    updateGarminState(db, { lastTryAt: Date.now() });
+    mockFetch.mockImplementation(async (url: string) =>
+      url.endsWith('/token') ? answer(200, 'a.b.c') : answer(406),
+    );
+    await renderWithProviders(<BodyScreen />, { db });
+    await waitFor(() => expect(screen.getByText('Atualizar')).toBeOnTheScreen());
+
+    await fireEvent.press(screen.getByTestId('body-update'));
+
+    await waitFor(() => expect(screen.getByText('Não deu para atualizar.')).toBeOnTheScreen());
+    expect(screen.getByText('Copiar log')).toBeOnTheScreen();
+    expect(screen.queryByText('Aconteceu um erro')).toBeNull();
+    expect(listErrors(db)).toHaveLength(1);
+    expect(listErrors(db)[0]?.message).toContain('answered 406');
   });
 
   it('dims "Atualizar" and says "Buscando…" while a sync runs', async () => {

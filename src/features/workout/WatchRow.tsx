@@ -5,14 +5,14 @@ import { useDb } from '@/db/DbProvider';
 import { activityOfWorkout, type GarminActivity } from '@/db/repositories/garminQueries';
 import { waitingForWatch, type LinkWorkout } from '@/domain/garmin/link';
 import { RECOVERY_CHECKED } from '@/domain/garmin/recovery';
-import { groupThousands, syncFailureText, updatedText } from '@/domain/garmin/text';
+import { groupThousands, updatedText } from '@/domain/garmin/text';
 import { useGarminState } from '@/garmin/useGarminState';
 import { useWorkoutActivity } from '@/garmin/useWorkoutActivity';
+import { useSyncFeedback } from '@/garmin/useSyncFeedback';
 import { useColors, useThemedStyles } from '@/theme/ThemeProvider';
 import { fontFamilies, type ColorPalette } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Icon, type IconName } from '@/ui/Icon';
-import { useToast } from '@/ui/toast/useToast';
 
 import { useNow } from './useNow';
 
@@ -41,7 +41,7 @@ function WatchRowBody({
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
-  const toast = useToast();
+  const tellSync = useSyncFeedback();
   const db = useDb();
   const garmin = useGarminState();
   if (garmin.connected !== true) return null;
@@ -50,15 +50,9 @@ function WatchRowBody({
     const fetchNow = async () => {
       const reason = await garmin.syncNow();
       const since = garmin.lastOkAt === null ? null : updatedText(garmin.lastOkAt, Date.now());
-      const failed = syncFailureText(reason, since);
-      if (failed !== null) {
-        toast.warn({ message: failed });
-        return;
-      }
       // The row reads again on the sync's notice; still nothing means the watch has not sent it.
-      if (reason === 'ok' && activityOfWorkout(db, workout.id) === null) {
-        toast.show({ message: NOT_SENT_YET });
-      }
+      const notSent = reason === 'ok' && activityOfWorkout(db, workout.id) === null;
+      tellSync(reason, { since, okMessage: notSent ? NOT_SENT_YET : undefined });
     };
     return (
       <View style={styles.row} testID="watch-row-waiting">

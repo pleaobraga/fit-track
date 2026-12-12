@@ -16,6 +16,11 @@ export const ANSWER_POLL_MS = 700;
 export const ROOM_REFRESH_MS = 9.5 * 60 * 1000;
 /** How long the channel has to open, and the phone to say hello, once the answer arrived. */
 export const LINK_TIMEOUT_MS = 20 * 1000;
+/**
+ * After "saved" the phone closes the link; the site closes it only if the phone has not, so the
+ * message is never cut on its way.
+ */
+export const CLOSE_AFTER_DONE_MS = 5 * 1000;
 
 /** Why a try failed. Each one is a line of "Copiar log". */
 export type FailReason =
@@ -306,7 +311,7 @@ export class Receiver {
       this.note('guardado');
       this.set({ step: 'done', userId });
       this.clearTimers();
-      this.peer?.close();
+      this.later(CLOSE_AFTER_DONE_MS, () => this.peer?.close());
     } catch (error) {
       const reason = error instanceof CopyRefused ? error.reason : 'other';
       this.send({ t: 'failed', reason });

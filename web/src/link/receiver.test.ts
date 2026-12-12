@@ -4,6 +4,7 @@ import { MAX_COPY_BYTES, type Hello } from '@/domain/computer/protocol';
 
 import {
   ANSWER_POLL_MS,
+  CLOSE_AFTER_DONE_MS,
   CopyRefused,
   LINK_TIMEOUT_MS,
   ROOM_REFRESH_MS,
@@ -132,6 +133,8 @@ describe('Receiver', () => {
     expect(s.keep).toHaveBeenCalledWith(new Uint8Array([1, 2, 3, 4, 5, 6]), HELLO, undefined);
     expect(s.receiver.current).toEqual({ step: 'done', userId: 'id-s23-0001' });
     expect(s.peer().sent).toEqual([{ t: 'go' }, { t: 'saved' }]);
+    expect(s.peer().closed).toBe(false);
+    await advance(CLOSE_AFTER_DONE_MS);
     expect(s.peer().closed).toBe(true);
     expect(s.steps()).toEqual([
       'waiting',

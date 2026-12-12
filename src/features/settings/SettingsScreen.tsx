@@ -29,6 +29,7 @@ import {
 } from '@/features/workout/numberPadInput';
 import { ValueEditScreen } from '@/features/workout/ValueEditScreen';
 import { useNow } from '@/features/workout/useNow';
+import { ComputerSettingRow } from '@/features/computer/ComputerSettingRow';
 import { useGarminState } from '@/garmin/useGarminState';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 import {
@@ -285,6 +286,11 @@ export default function SettingsScreen() {
         <GarminSettingRow garmin={garmin} onPress={() => router.push('/settings/garmin')} />
       </View>
 
+      <SectionTitle>Computador</SectionTitle>
+      <View style={styles.card}>
+        <ComputerSettingRow onPress={() => router.push('/ligar')} />
+      </View>
+
       <SectionTitle>Sobre</SectionTitle>
       <View style={styles.card}>
         <SettingRow
@@ -320,8 +326,8 @@ export default function SettingsScreen() {
       <View style={styles.notice}>
         <Icon name="lock" size={16} color={colors.accent} />
         <AppText variant="label" color={colors.textSecondary} style={styles.noticeText}>
-          Seus dados ficam só neste aparelho. Ainda não há backup: se o celular for perdido ou
-          restaurado, o histórico vai junto.
+          Seus dados ficam só aqui e no computador que você ligar. Sem backup: se o celular for
+          perdido, o histórico vai junto.
         </AppText>
       </View>
 

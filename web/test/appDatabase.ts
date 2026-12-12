@@ -4,6 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 import initSqlJs, { type Database } from 'sql.js';
 
 import { migrateWithForeignKeysOff } from '@/db/migrate';
+import { settings } from '@/db/schema';
 import { seedDatabase } from '@/db/seed';
 import type { Db } from '@/db/types';
 
@@ -29,4 +30,20 @@ export function createAppDatabase(): { client: Database; db: Db } {
   });
   seedDatabase(db);
   return { client, db };
+}
+
+/** Marks whose data the database holds, as the app does before sending a copy. */
+export function markIdentity(db: Db, identity: string): void {
+  const now = Date.UTC(2026, 11, 1);
+  db.insert(settings)
+    .values({ key: 'dataIdentity', value: identity, createdAt: now, updatedAt: now })
+    .onConflictDoUpdate({ target: settings.key, set: { value: identity, updatedAt: now } })
+    .run();
+}
+
+/** The bytes of a new app database whose data has this identity (none when null). */
+export function phoneCopy(identity: string | null): Uint8Array {
+  const { client, db } = createAppDatabase();
+  if (identity !== null) markIdentity(db, identity);
+  return client.export();
 }

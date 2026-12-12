@@ -7,9 +7,9 @@
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
-    "test": "jest",
+    "test": "jest && pnpm --filter fit-track-web test",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter fit-track-web typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "icons": "node scripts/build-icons.mjs",
@@ -22,6 +22,10 @@
       "^@/(.*)$": "<rootDir>/src/$1",
       "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
     },
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/web/"
+    ],
     "setupFiles": [
       "<rootDir>/jest.setup.ts"
     ],

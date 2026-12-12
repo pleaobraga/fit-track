@@ -1,12 +1,24 @@
 name: CI
 
+# Every push and pull request runs the whole check: the app (format, lint, types, Jest) and the
+# site in web/ (Vitest, the stories in Chromium, Playwright). A push to main that passes publishes
+# the site and its Worker to Cloudflare; this is the only way it is published.
+
 on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
@@ -17,7 +29,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
 
       - name: Install dependencies
@@ -32,5 +44,72 @@ jobs:
       - name: Type check
         run: pnpm typecheck
 
-      - name: Test
+      - name: Test (Jest and the site's Vitest)
         run: pnpm test
+
+      - name: Install Chromium for the site's browser tests
+        run: pnpm --filter fit-track-web exec playwright install --with-deps chromium
+
+      - name: Site stories in Chromium
+        run: pnpm --filter fit-track-web test:stories
+
+      - name: Site end-to-end
+        run: pnpm --filter fit-track-web test:e2e
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One publish at a time, never cancelled halfway.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Stop clearly without the Cloudflare secrets
+        run: |
+          missing=""
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::missing secret:$missing (environment 'production'). Nothing was published."
+            exit 1
+          fi
+
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the site
+        run: pnpm --filter fit-track-web build
+
+      - name: Publish the site and the Worker
+        run: pnpm exec wrangler deploy
+
+      - name: Check the published site
+        run: |
+          site=https://fit-track.pleaobraga.com
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS "$site/api/health" | grep -q '"ok":true'; then break; fi
+            [ "$attempt" = 10 ] && { echo "::error::$site/api/health did not answer"; exit 1; }
+            sleep 6
+          done
+          curl -fsS "$site/" | grep -q 'manifest' || { echo "::error::the first page did not open"; exit 1; }
+          version=$(curl -fsS "$site/version.json")
+          echo "Published: $version"
+          echo "$version" | grep -q "${GITHUB_SHA::7}" || { echo "::error::the site is not this commit"; exit 1; }

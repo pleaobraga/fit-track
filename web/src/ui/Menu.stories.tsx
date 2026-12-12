@@ -14,9 +14,23 @@ const trigger = (
   </button>
 );
 
-const meta = { component: Menu, args: { trigger, align: 'start', children: null } } satisfies Meta<
-  typeof Menu
->;
+const meta = {
+  component: Menu,
+  args: { trigger, align: 'start', children: null },
+  // While the menu is open, Radix hides the rest of the page from screen readers and keeps the
+  // focus inside the menu; axe still counts the hidden page's buttons as focusable. (These rules
+  // replace the preview's, so its colour-contrast exception is repeated.)
+  parameters: {
+    a11y: {
+      config: {
+        rules: [
+          { id: 'aria-hidden-focus', enabled: false },
+          { id: 'color-contrast', enabled: false },
+        ],
+      },
+    },
+  },
+} satisfies Meta<typeof Menu>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

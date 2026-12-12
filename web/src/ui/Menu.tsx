@@ -77,3 +77,12 @@ export function MenuItem({
 export function MenuSeparator() {
   return <DropdownMenu.Separator className="mx-1 my-1.5 h-px bg-line-1" />;
 }
+
+/** A line of small text at the end of a menu, not something to choose (the site's version). */
+export function MenuNote({ children }: { children: string }) {
+  return (
+    <DropdownMenu.Label className="px-3 pt-2 pb-1.5 text-[12px] text-text-faint">
+      {children}
+    </DropdownMenu.Label>
+  );
+}

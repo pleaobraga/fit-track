@@ -18,5 +18,13 @@
       "@web/*": ["./src/*"]
     }
   },
-  "include": ["src", "test", "e2e", ".storybook", "vite.config.ts", "playwright.config.ts"]
+  "include": [
+    "src",
+    "test",
+    "e2e",
+    "scripts",
+    ".storybook",
+    "vite.config.ts",
+    "playwright.config.ts"
+  ]
 }

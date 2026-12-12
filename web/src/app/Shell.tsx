@@ -17,7 +17,8 @@ import { AppIcon } from '../ui/AppIcon';
 import { Button } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { Dialog } from '../ui/Dialog';
-import { Menu, MenuItem, MenuSeparator } from '../ui/Menu';
+import { Menu, MenuItem, MenuNote, MenuSeparator } from '../ui/Menu';
+import { SITE_VERSION, versionText } from '../version';
 import { useData } from './DataProvider';
 import { receivedText } from './format';
 import { UpdateDialog } from './UpdateDialog';
@@ -132,6 +133,7 @@ function DataCluster({
           danger
           onSelect={onRemove}
         />
+        <MenuNote>{versionText(SITE_VERSION)}</MenuNote>
       </Menu>
     </div>
   );

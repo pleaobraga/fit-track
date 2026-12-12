@@ -47,3 +47,5 @@ docs/superpowers/
 # Playwright
 web/test-results/
 web/playwright-report/
+web/.e2e/
+web/storybook-static/

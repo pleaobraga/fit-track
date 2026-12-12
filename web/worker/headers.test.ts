@@ -8,8 +8,12 @@ const header = (name: string) =>
   new RegExp(`^\\s+${name}: (.+)$`, 'm').exec(file)?.[1]?.trim() ?? '';
 
 describe("the site's headers", () => {
+  it('never let a cache keep version.json', () => {
+    expect(file).toMatch(/^\/version\.json\n\s+Cache-Control: no-store$/m);
+  });
+
   it('apply to every page', () => {
-    expect(file.startsWith('/*\n')).toBe(true);
+    expect(file).toMatch(/^\/\*$/m);
   });
 
   it('allow only the site itself: no other script, no frame, no form, no plugin', () => {
@@ -22,6 +26,7 @@ describe("the site's headers", () => {
     expect(csp).toContain("base-uri 'none'");
     expect(csp).toContain("form-action 'none'");
     expect(csp).not.toContain('unsafe-inline');
+    expect(csp).toMatch(/style-src 'self' 'sha256-[A-Za-z0-9+/]+=';/);
     expect(csp).not.toMatch(/(^|\s)'unsafe-eval'/);
     expect(csp).not.toMatch(/https?:/);
   });

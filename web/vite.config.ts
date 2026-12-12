@@ -1,17 +1,53 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
+import type { Plugin } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+
+import { appVersion, currentCommit } from './scripts/appVersion';
+import { previewHeaders } from './scripts/headers';
+import { pwaOptions } from './src/pwa';
+
+/**
+ * `__APP_VERSION__` and `/version.json`: the version made at every build (scripts/appVersion.ts),
+ * "dev" under the dev server, Vitest and Storybook.
+ */
+function siteVersion(): Plugin {
+  let version = 'dev';
+  return {
+    name: 'site-version',
+    config: (_, { command }) => {
+      version = command === 'build' ? appVersion(new Date(), currentCommit()) : 'dev';
+      return { define: { __APP_VERSION__: JSON.stringify(version) } };
+    },
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: `${JSON.stringify({ version })}\n`,
+      });
+    },
+  };
+}
 
 /**
  * The site reads the app's database with the app's own code: `@/` is the app's `src/`, as in the
  * app, and `@web/` is the site's own `src/`.
  */
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), siteVersion(), VitePWA(pwaOptions)],
+  // The local preview sends the site's own headers (public/_headers), so the end-to-end tests run
+  // under its real policy.
+  preview: {
+    headers: previewHeaders(
+      readFileSync(fileURLToPath(new URL('./public/_headers', import.meta.url)), 'utf8'),
+    ),
+  },
   // `pnpm dev` only: /api goes to `wrangler dev`, as from the site's own origin (the Worker refuses others).
   server: {
     proxy: {
@@ -37,7 +73,12 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
-          include: ['src/**/*.test.ts', 'test/**/*.test.ts', 'worker/**/*.test.ts'],
+          include: [
+            'src/**/*.test.ts',
+            'test/**/*.test.ts',
+            'worker/**/*.test.ts',
+            'scripts/**/*.test.ts',
+          ],
         },
       },
       {

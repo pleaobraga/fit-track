@@ -2,7 +2,18 @@ const { defineConfig, globalIgnores } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = defineConfig([
-  globalIgnores(['dist/*', '.expo/*', 'coverage/*', 'node_modules/*']),
+  globalIgnores([
+    'dist/*',
+    '.expo/*',
+    'coverage/*',
+    'node_modules/*',
+    // The site's builds and test output.
+    'web/dist/*',
+    'web/.e2e/*',
+    'web/test-results/*',
+    'web/playwright-report/*',
+    'web/storybook-static/*',
+  ]),
   expoConfig,
   {
     files: ['**/*.ts', '**/*.tsx'],

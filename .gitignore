@@ -43,3 +43,7 @@ docs/superpowers/
 
 # wrangler dev
 .wrangler/
+
+# Playwright
+web/test-results/
+web/playwright-report/

@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+/* The app's fonts, from the same packages the app bundles. */
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../../node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf');
+}
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 500;
+  font-display: swap;
+  src: url('../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf');
+}
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../../../node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf');
+}
+
+/* The colours are the app's palette (src/theme.ts writes the --c-* variables). */
+@theme inline {
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-condensed: 'Barlow Condensed', 'Barlow', sans-serif;
+  --color-bg: var(--c-background);
+  --color-surface-0: var(--c-surface0);
+  --color-surface-1: var(--c-surface1);
+  --color-surface-2: var(--c-surface2);
+  --color-surface-3: var(--c-surface3);
+  --color-line-1: var(--c-line1);
+  --color-line-2: var(--c-line2);
+  --color-line-3: var(--c-line3);
+  --color-text: var(--c-text);
+  --color-text-secondary: var(--c-text-secondary);
+  --color-text-muted: var(--c-text-muted);
+  --color-text-faint: var(--c-text-faint);
+  --color-accent: var(--c-accent);
+  --color-accent-fill: var(--c-accent-fill);
+  --color-on-accent: var(--c-on-accent);
+  --color-accent-dim: var(--c-accent-dim);
+  --color-accent-surface: var(--c-accent-surface);
+  --color-accent-tile: var(--c-accent-tile);
+  --color-warmup-set: var(--c-warmup-set);
+  --color-warmup-set-tile: var(--c-warmup-set-tile);
+  --color-work-set: var(--c-work-set);
+  --color-work-set-tile: var(--c-work-set-tile);
+  --color-info: var(--c-info);
+  --color-info-surface: var(--c-info-surface);
+  --color-info-line: var(--c-info-line);
+  --color-danger: var(--c-danger);
+  --color-danger-strong: var(--c-danger-strong);
+  --color-on-danger-strong: var(--c-on-danger-strong);
+  --color-danger-surface: var(--c-danger-surface);
+  --color-danger-line: var(--c-danger-line);
+  --color-up: var(--c-up);
+  --color-up-surface: var(--c-up-surface);
+  --color-caution: var(--c-caution);
+  --color-caution-tile: var(--c-caution-tile);
+  --radius-tag: 8px;
+  --radius-input: 12px;
+  --radius-button: 14px;
+  --radius-card: 18px;
+  --radius-sheet: 22px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--c-background);
+    color: var(--c-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* No visible scroll bar anywhere (the app's rule). */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  button {
+    cursor: pointer;
+  }
+}

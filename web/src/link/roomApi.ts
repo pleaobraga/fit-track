@@ -8,8 +8,11 @@ function isDescription(value: unknown): value is Description {
   return type === 'answer' && typeof sdp === 'string';
 }
 
+/** What roomApi needs of `fetch`. */
+export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
+
 /** The meeting point of this site (same origin: the Worker under /api/). */
-export function roomApi(base = '', fetcher: typeof fetch = (...args) => fetch(...args)): RoomApi {
+export function roomApi(base = '', fetcher: Fetcher = (url, init) => fetch(url, init)): RoomApi {
   return {
     async open() {
       const response = await fetcher(`${base}/api/room`, { method: 'POST' });

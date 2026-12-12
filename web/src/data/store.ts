@@ -89,8 +89,13 @@ export class Store extends Dexie {
   async renameUser(id: string, name: string): Promise<void> {
     const trimmed = name.trim();
     if (trimmed === '') throw new Error('A name cannot be empty');
-    const updated = await this.users.update(id, { name: trimmed });
-    if (updated === 0) throw new Error(`No such user: ${id}`);
+    // The row is written again whole: `update` deep-clones it with Dexie's own copy, which turns
+    // the bytes into a plain object where the typed arrays come from another realm (jsdom).
+    await this.transaction('rw', this.users, async () => {
+      const row = await this.users.get(id);
+      if (!row) throw new Error(`No such user: ${id}`);
+      await this.users.put({ ...row, name: trimmed });
+    });
   }
 
   /** Wipes one user's copy from this computer. The others stay. */

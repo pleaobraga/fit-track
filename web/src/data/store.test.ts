@@ -83,10 +83,12 @@ describe('Store', () => {
     await expect(store.chooseUser('nobody')).rejects.toThrow();
   });
 
-  it('renames only on this computer and refuses an empty name', async () => {
-    await store.saveCopy(opened('id-s23'), S23, 1000);
+  it('renames only on this computer, keeps the copy, and refuses an empty name', async () => {
+    const copy = opened('id-s23');
+    await store.saveCopy(copy, S23, 1000);
     await store.renameUser('id-s23', '  Galaxy S23 da Ana ');
     expect((await store.currentUser())?.name).toBe('Galaxy S23 da Ana');
+    expect((await store.getUser('id-s23'))?.bytes).toEqual(copy.bytes);
     await expect(store.renameUser('id-s23', '   ')).rejects.toThrow();
     await expect(store.renameUser('nobody', 'x')).rejects.toThrow();
   });

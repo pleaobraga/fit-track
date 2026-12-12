@@ -29,6 +29,7 @@ An Android app for logging weight-training workouts: routines with variations, w
 - [Expo](https://expo.dev) and React Native, in TypeScript, with expo-router for the screens.
 - SQLite through [Drizzle](https://orm.drizzle.team), with versioned migrations in `drizzle/`.
 - Jest and React Native Testing Library. The pure rules in `src/domain/` are heavily unit-tested.
+- The site (`web/`): Vite, React, Tailwind CSS, Radix UI, Dexie and sql.js; Vitest, Testing Library, Storybook and Playwright; a Cloudflare Worker with a Durable Object for the handshake rooms.
 - Garmin: a small HTTP client (`src/garmin/`) that only reads, makes at most one request a second, and runs only on a tap or once a day. The key is kept in the Android keystore through `expo-secure-store`. The workout's FIT file is unzipped with `fflate` and read by the app's own FIT reader (`src/domain/garmin/`).
 
 `AGENTS.md` describes the layout of the code in detail.
@@ -80,7 +81,19 @@ pnpm typecheck
 pnpm test
 ```
 
-The pre-commit hook (husky) runs all four, and a commit goes through only when they are clean.
+The pre-commit hook (husky) runs all four, and a commit goes through only when they are clean. `pnpm typecheck` and `pnpm test` also cover the site in `web/` (Vitest, in Node and jsdom).
+
+### The site in `web/` (in progress)
+
+A read-only site that shows a phone's data on a computer: the phone sends a copy of its database straight to the browser over WebRTC after reading a QR code, and the browser keeps it in IndexedDB. It reads the copy with the app's own code (`src/domain/`, `src/db/`) through sql.js. A small Cloudflare Worker (`web/worker/`, `wrangler.jsonc`) only passes the WebRTC handshake between the two; no workout data goes through it. Not published yet.
+
+```bash
+pnpm --filter fit-track-web dev            # the site, on Vite
+npx wrangler dev --port 8799               # the Worker, locally (the dev server sends /api to it)
+pnpm --filter fit-track-web test:stories   # every Storybook story in Chromium, with an accessibility check
+pnpm --filter fit-track-web test:e2e       # Playwright, with an invented phone copy
+pnpm --filter fit-track-web storybook      # browse the components
+```
 
 ### Database migrations
 

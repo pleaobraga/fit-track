@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { roomApi } from './roomApi';
+import { roomApi, type Fetcher } from './roomApi';
 
 const ID = 'a'.repeat(32);
 const KEY = 'b'.repeat(32);
 
 function fetcher(...responses: Response[]) {
-  return vi.fn<typeof fetch>(async () => responses.shift() ?? new Response(null, { status: 500 }));
+  return vi.fn<Fetcher>(async () => responses.shift() ?? new Response(null, { status: 500 }));
 }
 
 describe('roomApi', () => {

@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/sql-js';
 import { migrate } from 'drizzle-orm/sql-js/migrator';
-import { fileURLToPath, URL } from 'node:url';
+import { join } from 'node:path';
 import initSqlJs, { type Database } from 'sql.js';
 
 import { migrateWithForeignKeysOff } from '@/db/migrate';
@@ -8,7 +8,8 @@ import { settings } from '@/db/schema';
 import { seedDatabase } from '@/db/seed';
 import type { Db } from '@/db/types';
 
-const MIGRATIONS = fileURLToPath(new URL('../../drizzle', import.meta.url));
+// `import.meta.dirname`, not `import.meta.url`: under jsdom the url is not a file one.
+const MIGRATIONS = join(import.meta.dirname, '../../drizzle');
 
 /** sql.js, loaded once for every test. */
 export const sqlJs = await initSqlJs();

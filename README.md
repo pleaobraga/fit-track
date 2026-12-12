@@ -85,13 +85,13 @@ The pre-commit hook (husky) runs all four, and a commit goes through only when t
 
 ### The site in `web/` (in progress)
 
-A read-only site that shows a phone's data on a computer: the phone sends a copy of its database straight to the browser over WebRTC after reading a QR code, and the browser keeps it in IndexedDB. It reads the copy with the app's own code (`src/domain/`, `src/db/`) through sql.js. A small Cloudflare Worker (`web/worker/`, `wrangler.jsonc`) only passes the WebRTC handshake between the two; no workout data goes through it. Not published yet.
+A read-only site that shows a phone's data on a computer: the phone sends a copy of its database straight to the browser over WebRTC after reading a QR code, and the browser keeps it in IndexedDB. It reads the copy with the app's own code (`src/domain/`, `src/db/`) through sql.js. A small Cloudflare Worker (`web/worker/`, `wrangler.jsonc`) only passes the WebRTC handshake between the two; no workout data goes through it. The site installs as an app on the computer and opens with no internet, showing the copies it keeps; its version (build time and commit) is in the "•••" menu and in `/version.json`. Not published yet.
 
 ```bash
 pnpm --filter fit-track-web dev            # the site, on Vite
 npx wrangler dev --port 8799               # the Worker, locally (the dev server sends /api to it)
 pnpm --filter fit-track-web test:stories   # every Storybook story in Chromium, with an accessibility check
-pnpm --filter fit-track-web test:e2e       # Playwright, with an invented phone copy
+pnpm --filter fit-track-web test:e2e       # Playwright, with an invented phone copy (dev server and the real build)
 pnpm --filter fit-track-web storybook      # browse the components
 ```
 

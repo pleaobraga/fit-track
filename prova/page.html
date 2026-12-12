@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>fit-track · prova do WebRTC</title>
+    <style>
+      body {
+        background: #07131a;
+        color: #e6f1f5;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        margin: 32px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+      }
+      .code {
+        font:
+          700 56px/1 ui-monospace,
+          monospace;
+        letter-spacing: 8px;
+        color: #38bdf8;
+        margin: 16px 0;
+      }
+      .box {
+        background: #10232e;
+        border: 1px solid #1d3a4a;
+        border-radius: 12px;
+        padding: 16px;
+        margin: 12px 0;
+        max-width: 900px;
+      }
+      .ok {
+        color: #5eead4;
+      }
+      .bad {
+        color: #f87171;
+      }
+      .dim {
+        color: #8aa4b0;
+      }
+      pre {
+        white-space: pre-wrap;
+        margin: 0;
+        font-size: 13px;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      td {
+        padding: 2px 16px 2px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>fit-track · prova do WebRTC</h1>
+    <div class="dim">Aponte a câmera do celular (ou "Ler QR code" no app de prova) para o QR.</div>
+    <div
+      id="qr"
+      style="
+        background: #fff;
+        display: inline-block;
+        padding: 12px;
+        border-radius: 12px;
+        margin: 16px 0;
+      "
+    ></div>
+    <div class="dim">sala <span id="code">······</span></div>
+    <div class="box"><b>Estado:</b> <span id="state">preparando</span></div>
+    <div class="box" id="result" hidden></div>
+    <div class="box"><pre id="log"></pre></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script>
+      const ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
+      const started = performance.now();
+      const $ = (id) => document.getElementById(id);
+      const t = () => ((performance.now() - started) / 1000).toFixed(2) + ' s';
+      const log = (...a) => {
+        $('log').textContent += `[${t()}] ${a.join(' ')}\n`;
+      };
+      const state = (s, cls = '') => {
+        $('state').textContent = s;
+        $('state').className = cls;
+        log('estado:', s);
+      };
+      const code = Array.from(
+        crypto.getRandomValues(new Uint8Array(6)),
+        (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32],
+      ).join('');
+      $('code').textContent = code;
+      const link = `fittrackprova://prova?r=${code}&m=${encodeURIComponent(location.origin)}`;
+      const qr = qrcode(0, 'M');
+      qr.addData(link);
+      qr.make();
+      $('qr').innerHTML = qr.createSvgTag(6, 0);
+      window.prova = { code, link, done: false, result: null };
+
+      const pc = new RTCPeerConnection({ iceServers: ICE });
+      const channel = pc.createDataChannel('dados', { ordered: true });
+      channel.binaryType = 'arraybuffer';
+      pc.onicecandidate = (e) =>
+        e.candidate &&
+        log('candidato local:', e.candidate.candidate.split(' ').slice(4, 8).join(' '));
+      pc.oniceconnectionstatechange = () => log('ICE:', pc.iceConnectionState);
+
+      async function waitGathering() {
+        if (pc.iceGatheringState === 'complete') return;
+        await new Promise((resolve) => {
+          const timer = setTimeout(resolve, 3000);
+          pc.addEventListener('icegatheringstatechange', () => {
+            if (pc.iceGatheringState === 'complete') {
+              clearTimeout(timer);
+              resolve();
+            }
+          });
+        });
+      }
+
+      async function selectedPair() {
+        const stats = await pc.getStats();
+        let pair;
+        stats.forEach((s) => {
+          if (s.type === 'candidate-pair' && s.state === 'succeeded' && (s.nominated || s.selected))
+            pair = s;
+        });
+        if (!pair) return 'desconhecido';
+        const l = stats.get(pair.localCandidateId),
+          r = stats.get(pair.remoteCandidateId);
+        return `local ${l.candidateType} ${l.protocol} ↔ remoto ${r.candidateType} ${r.protocol}, ida e volta ${(pair.currentRoundTripTime * 1000).toFixed(0)} ms`;
+      }
+
+      // Transfers: a JSON header, binary chunks, then {"end":true}.
+      let current = null;
+      const received = [];
+      channel.onopen = async () => {
+        state('canal aberto, esperando os dados', 'ok');
+        log('caminho:', await selectedPair());
+      };
+      channel.onclose = () => log('canal fechado');
+      channel.onmessage = async (e) => {
+        if (typeof e.data === 'string') {
+          const msg = JSON.parse(e.data);
+          if (msg.start) {
+            current = { ...msg, parts: [], bytes: 0, t0: performance.now() };
+            log('recebendo', msg.kind, fmt(msg.size));
+            return;
+          }
+          if (msg.end) {
+            const ms = performance.now() - current.t0;
+            const buf = new Uint8Array(current.bytes);
+            let at = 0;
+            for (const p of current.parts) {
+              buf.set(new Uint8Array(p), at);
+              at += p.byteLength;
+            }
+            received.push({
+              kind: current.kind,
+              size: current.bytes,
+              expected: current.size,
+              ms,
+              buf,
+              sent: msg.ms,
+            });
+            log(
+              `${current.kind}: ${fmt(current.bytes)} em ${(ms / 1000).toFixed(2)} s (${fmt((current.bytes / ms) * 1000)}/s)`,
+            );
+            current = null;
+            if (received.length === 2) await finish();
+            return;
+          }
+          if (msg.error) {
+            state('erro no app: ' + msg.error, 'bad');
+            return;
+          }
+        } else if (current) {
+          current.parts.push(e.data);
+          current.bytes += e.data.byteLength;
+        }
+      };
+
+      const fmt = (n) =>
+        n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : (n / 1024).toFixed(0) + ' KB';
+
+      async function saveInIndexedDb(bytes) {
+        const db = await new Promise((ok, ko) => {
+          const r = indexedDB.open('fit-track-prova', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('banco');
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => ko(r.error);
+        });
+        const put = (store) =>
+          new Promise((ok, ko) => {
+            const tx = db.transaction('banco', 'readwrite');
+            tx.objectStore('banco').put(store, 'atual');
+            tx.oncomplete = ok;
+            tx.onerror = () => ko(tx.error);
+          });
+        const get = () =>
+          new Promise((ok, ko) => {
+            const r = db.transaction('banco').objectStore('banco').get('atual');
+            r.onsuccess = () => ok(r.result);
+            r.onerror = () => ko(r.error);
+          });
+        await put({ bytes, at: Date.now() });
+        const back = await get();
+        return back.bytes.byteLength;
+      }
+
+      async function finish() {
+        const dbFile = received.find((r) => r.kind === 'banco');
+        const blob = received.find((r) => r.kind === 'teste');
+        const SQL = await initSqlJs({
+          locateFile: (f) => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/${f}`,
+        });
+        const db = new SQL.Database(dbFile.buf);
+        const tables = db
+          .exec(
+            "select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like '__drizzle%' order by name",
+          )[0]
+          .values.map((v) => v[0]);
+        const counts = tables.map((name) => [
+          name,
+          db.exec(`select count(*) from "${name}"`)[0].values[0][0],
+        ]);
+        const check = db.exec('pragma integrity_check')[0].values[0][0];
+        const stored = await saveInIndexedDb(dbFile.buf);
+        const path = await selectedPair();
+        const result = {
+          caminho: path,
+          banco: {
+            tamanho: dbFile.size,
+            esperado: dbFile.expected,
+            segundos: +(dbFile.ms / 1000).toFixed(2),
+            integridade: check,
+            noIndexedDb: stored,
+          },
+          teste: {
+            tamanho: blob.size,
+            esperado: blob.expected,
+            segundos: +(blob.ms / 1000).toFixed(2),
+            porSegundo: fmt((blob.size / blob.ms) * 1000),
+          },
+          desdeAbrirAPagina: t(),
+          tabelas: Object.fromEntries(counts),
+        };
+        window.prova.result = result;
+        window.prova.done = true;
+        $('result').hidden = false;
+        $('result').innerHTML =
+          `<b class="ok">Deu certo.</b><br>Caminho: ${path}<br>Banco: ${fmt(dbFile.size)} em ${result.banco.segundos} s, integridade <b>${check}</b>, guardado no IndexedDB (${fmt(stored)})<br>Teste: ${fmt(blob.size)} em ${result.teste.segundos} s (${result.teste.porSegundo}/s)<br><br><table>${counts.map(([n, c]) => `<tr><td>${n}</td><td>${c}</td></tr>`).join('')}</table>`;
+        state('pronto', 'ok');
+        log('resultado:', JSON.stringify(result));
+        fetch(`/room/${code}/log`, {
+          method: 'POST',
+          body: 'PAGINA ' + navigator.userAgent.slice(0, 120) + ' ' + JSON.stringify(result),
+        });
+      }
+
+      (async () => {
+        await pc.setLocalDescription(await pc.createOffer());
+        await waitGathering();
+        const offer = JSON.stringify(pc.localDescription);
+        log('oferta com', offer.length, 'caracteres');
+        await fetch(`/room/${code}/offer`, { method: 'POST', body: offer });
+        state('esperando o celular');
+        for (;;) {
+          const r = await fetch(`/room/${code}/answer`);
+          if (r.ok) {
+            await pc.setRemoteDescription(JSON.parse(await r.text()));
+            state('resposta recebida, ligando');
+            break;
+          }
+          await new Promise((ok) => setTimeout(ok, 700));
+        }
+      })().catch((e) => state('erro: ' + e.message, 'bad'));
+    </script>
+  </body>
+</html>

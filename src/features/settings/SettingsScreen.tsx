@@ -280,6 +280,20 @@ export default function SettingsScreen() {
         />
       </View>
 
+      <SectionTitle>Prova</SectionTitle>
+      <View style={styles.card}>
+        <SettingRow
+          label="Prova: ligar ao computador"
+          hint="WebRTC, só nesta versão de teste"
+          icon="smartphone"
+          iconColor={colors.accent}
+          iconBg={colors.surface0}
+          last
+          onPress={() => router.push('/prova')}
+          right={<Icon name="chevron-right" size={18} color={colors.textMuted} />}
+        />
+      </View>
+
       <SectionTitle>Relógio</SectionTitle>
       <View style={styles.card}>
         <GarminSettingRow garmin={garmin} onPress={() => router.push('/settings/garmin')} />

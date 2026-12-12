@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Fit Track",
+    "name": "Fit Track prova",
     "slug": "fit-track",
-    "scheme": "fittrack",
+    "scheme": "fittrackprova",
     "version": "1.9.2",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
@@ -10,14 +10,18 @@
     "platforms": ["android"],
     "icon": "./assets/icon.png",
     "android": {
-      "package": "io.github.pleaobraga.fittrack",
+      "package": "io.github.pleaobraga.fittrack.prova",
       "versionCode": 20,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",
         "backgroundColor": "#07131A"
-      }
+      },
+      "permissions": [
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACCESS_WIFI_STATE"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -33,7 +37,20 @@
       "expo-sqlite",
       "@react-native-community/datetimepicker",
       "./plugins/withReleaseSigning",
-      ["expo-secure-store", { "configureAndroidBackup": false }]
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
+      "./prova/withCleartext",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Para ler o QR code do computador.",
+          "recordAudioAndroid": false
+        }
+      ]
     ]
   }
 }

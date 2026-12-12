@@ -16,7 +16,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}', 'worker/**/*.test.ts'],
     environment: 'node',
     // The app's ids come from expo-crypto, a native module; in the site's tests, from Node.
     alias: { 'expo-crypto': fileURLToPath(new URL('./test/expoCrypto.ts', import.meta.url)) },

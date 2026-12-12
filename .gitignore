@@ -40,3 +40,6 @@ yarn-error.*
 
 # The design documents, mockups and plans live in a separate private repository, cloned here.
 docs/superpowers/
+
+# wrangler dev
+.wrangler/

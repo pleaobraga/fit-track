@@ -11,6 +11,11 @@ module.exports = defineConfig([
     },
   },
   {
+    // The Worker's runtime modules exist only inside Cloudflare's runtime.
+    files: ['web/worker/**/*.ts'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^cloudflare:'] }] },
+  },
+  {
     // Plain JavaScript tests (config plugins) run under Jest too.
     files: ['**/*.test.js'],
     languageOptions: {

@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fit-track",
+  "main": "web/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  // One address only, the custom domain.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "fit-track.pleaobraga.com", "custom_domain": true }],
+  "assets": {
+    "directory": "./web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  // The meeting rooms of the site and the phone: an offer and an answer, for ten minutes.
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Per address: rooms opened, and reads and writes of rooms (the site asks for the answer once
+  // a second while it waits).
+  "ratelimits": [
+    { "name": "OPEN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "PART_LIMIT", "namespace_id": "1002", "simple": { "limit": 240, "period": 60 } },
+  ],
+}

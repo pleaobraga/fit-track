@@ -3,4 +3,6 @@ packages:
   - 'web'
 allowBuilds:
   '@parcel/watcher': false
+  esbuild: true
+  workerd: true
 nodeLinker: hoisted

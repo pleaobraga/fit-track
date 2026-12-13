@@ -19,8 +19,8 @@ const STEPS = [
 export function TopBar() {
   return (
     <header className="flex h-16 flex-none items-center gap-3 border-b border-line-1 px-8">
-      <AppIcon size={28} />
-      <span className="font-condensed text-[22px]">fit-track</span>
+      <AppIcon size={36} />
+      <span className="font-condensed text-[24px]">Fit-Track</span>
     </header>
   );
 }

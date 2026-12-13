@@ -11,8 +11,8 @@ export const pwaOptions: Partial<VitePWAOptions> = {
   injectRegister: 'script',
   devOptions: { enabled: false },
   manifest: {
-    name: 'fit-track no computador',
-    short_name: 'fit-track',
+    name: 'Fit-Track',
+    short_name: 'Fit-Track',
     lang: 'pt-BR',
     start_url: '/',
     scope: '/',

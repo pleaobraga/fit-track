@@ -183,8 +183,8 @@ export function Shell({
     <div className="flex h-full">
       <aside className="flex w-[232px] flex-none flex-col border-r border-line-1 px-5 py-6">
         <div className="mb-7 flex items-center gap-3 px-1">
-          <AppIcon size={36} />
-          <span className="font-condensed text-[26px]">fit-track</span>
+          <AppIcon size={44} />
+          <span className="font-condensed text-[26px]">Fit-Track</span>
         </div>
         <nav className="flex flex-col gap-2">
           <NavItem to="/" icon={<House size={20} />} label="Início" />

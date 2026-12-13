@@ -19,6 +19,7 @@ import type { RoutineExerciseDraft, SetDraft } from '@/domain/routines/types';
 import { useData } from '../app/DataProvider';
 import { Shell } from '../app/Shell';
 import { routinesCatalog, type RoutineCard } from '../data/catalog';
+import { SIDE_LIST, SidePane } from '../ui/SidePane';
 import { Card } from '../ui/Card';
 import { cn } from '../ui/cn';
 import { Segmented } from '../ui/Segmented';
@@ -168,45 +169,47 @@ export function RoutinesCatalogPage() {
   return (
     <Shell title="Fichas">
       <div className="grid grid-cols-[260px_1fr] items-start gap-5 xl:grid-cols-[300px_1fr]">
-        <Card className="divide-y divide-line-1 overflow-hidden">
-          {routines.length === 0 ? (
-            <Empty icon={<ClipboardList size={18} />}>Nenhuma ficha ainda.</Empty>
-          ) : (
-            routines.map((routine) => {
-              const on = routine.id === chosen?.id;
-              return (
-                <Link
-                  key={routine.id}
-                  to={`/fichas/${routine.id}`}
-                  aria-current={on ? 'page' : undefined}
-                  className={cn(
-                    'relative flex items-center gap-3 px-4 py-3 hover:bg-surface-2',
-                    on &&
-                      'bg-surface-2 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent',
-                    routine.archivedAt !== null && 'opacity-60',
-                  )}
-                >
-                  <span className="flex size-9 flex-none items-center justify-center rounded-[10px] bg-surface-0">
-                    {routine.archivedAt !== null ? (
-                      <Archive size={17} className="text-text-muted" />
-                    ) : (
-                      <ClipboardList size={17} className="text-accent" />
+        <SidePane>
+          <Card className={`divide-y divide-line-1 ${SIDE_LIST}`}>
+            {routines.length === 0 ? (
+              <Empty icon={<ClipboardList size={18} />}>Nenhuma ficha ainda.</Empty>
+            ) : (
+              routines.map((routine) => {
+                const on = routine.id === chosen?.id;
+                return (
+                  <Link
+                    key={routine.id}
+                    to={`/fichas/${routine.id}`}
+                    aria-current={on ? 'page' : undefined}
+                    className={cn(
+                      'relative flex items-center gap-3 px-4 py-3 hover:bg-surface-2',
+                      on &&
+                        'bg-surface-2 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent',
+                      routine.archivedAt !== null && 'opacity-60',
                     )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-medium">{routine.name}</span>
-                    <span className="block truncate text-[12.5px] text-text-muted">
-                      {routine.variationLabels.length > 1
-                        ? `${routine.variationLabels.length} variações · `
-                        : ''}
-                      {routine.recurrenceText}
+                  >
+                    <span className="flex size-9 flex-none items-center justify-center rounded-[10px] bg-surface-0">
+                      {routine.archivedAt !== null ? (
+                        <Archive size={17} className="text-text-muted" />
+                      ) : (
+                        <ClipboardList size={17} className="text-accent" />
+                      )}
                     </span>
-                  </span>
-                </Link>
-              );
-            })
-          )}
-        </Card>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium">{routine.name}</span>
+                      <span className="block truncate text-[12.5px] text-text-muted">
+                        {routine.variationLabels.length > 1
+                          ? `${routine.variationLabels.length} variações · `
+                          : ''}
+                        {routine.recurrenceText}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })
+            )}
+          </Card>
+        </SidePane>
         {chosen ? <RoutineDetail key={chosen.id} routine={chosen} /> : null}
       </div>
     </Shell>

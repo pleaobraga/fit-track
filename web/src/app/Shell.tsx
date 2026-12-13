@@ -210,7 +210,7 @@ export function Shell({
         </nav>
       </aside>
       <main className="relative flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1180px] px-6 py-8 xl:px-10">
+        <div className="mx-auto max-w-[2200px] px-6 py-8 xl:px-10">
           <div className="mb-6 flex items-center justify-between gap-6">
             <h1 className="font-condensed text-[44px] leading-none">{title}</h1>
             <DataCluster

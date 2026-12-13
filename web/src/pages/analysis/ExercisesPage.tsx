@@ -31,6 +31,7 @@ import { shortWeekday } from '@/domain/planning/calendar';
 import { useData } from '../../app/DataProvider';
 import { usePeriod } from '../../app/usePeriod';
 import { exercisesView, exerciseView, loadDiff, type ExerciseInPeriod } from '../../data/analysis';
+import { SIDE_LIST, SidePane } from '../../ui/SidePane';
 import { Card } from '../../ui/Card';
 import { BarChart, LineChart, workTick } from '../../ui/charts';
 import { cn } from '../../ui/cn';
@@ -51,8 +52,8 @@ function ExerciseList({
   const [query, setQuery] = useState('');
   const shown = items.filter((item) => normalizeText(item.name).includes(normalizeText(query)));
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <label className="flex h-11 items-center gap-2 rounded-[12px] border border-line-1 bg-surface-0 px-3 text-text-muted focus-within:border-accent">
+    <SidePane>
+      <label className="flex h-11 flex-none items-center gap-2 rounded-[12px] border border-line-1 bg-surface-0 px-3 text-text-muted focus-within:border-accent">
         <Search size={17} />
         <input
           value={query}
@@ -62,7 +63,7 @@ function ExerciseList({
           className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-text outline-none placeholder:text-text-faint"
         />
       </label>
-      <Card className="divide-y divide-line-1 overflow-hidden">
+      <Card className={`divide-y divide-line-1 ${SIDE_LIST}`}>
         {shown.length === 0 ? (
           <Empty icon={<CalendarX2 size={18} />}>
             {items.length === 0
@@ -110,7 +111,7 @@ function ExerciseList({
           })
         )}
       </Card>
-    </div>
+    </SidePane>
   );
 }
 

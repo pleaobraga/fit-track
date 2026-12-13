@@ -24,6 +24,7 @@ import { useData } from '../app/DataProvider';
 import { Shell } from '../app/Shell';
 import { exerciseCard, exercisesCatalog, placeCard, placesCatalog } from '../data/catalog';
 import { Card } from '../ui/Card';
+import { SIDE_LIST, SidePane } from '../ui/SidePane';
 import { cn } from '../ui/cn';
 import { CardTitle, Empty, Stat } from '../ui/Stat';
 import { Tag } from '../ui/Tag';
@@ -92,7 +93,7 @@ function SearchBox({
   label: string;
 }) {
   return (
-    <label className="mb-3 flex h-11 items-center gap-2 rounded-[12px] border border-line-1 bg-surface-0 px-3 text-text-muted focus-within:border-accent">
+    <label className="flex h-11 flex-none items-center gap-2 rounded-[12px] border border-line-1 bg-surface-0 px-3 text-text-muted focus-within:border-accent">
       <Search size={17} />
       <input
         value={value}
@@ -232,9 +233,9 @@ export function ExercisesCatalogPage() {
   return (
     <Shell title="Exercícios">
       <div className="grid grid-cols-[260px_1fr] items-start gap-5 xl:grid-cols-[300px_1fr]">
-        <div>
+        <SidePane>
           <SearchBox value={query} onChange={setQuery} label="Buscar exercício" />
-          <Card className="overflow-hidden">
+          <Card className={SIDE_LIST}>
             {shown.length === 0 && (
               <Empty icon={<Search size={18} />}>Nenhum exercício com esse nome.</Empty>
             )}
@@ -271,7 +272,7 @@ export function ExercisesCatalogPage() {
                 </div>
               ))}
           </Card>
-        </div>
+        </SidePane>
         {chosen ? <ExerciseDetail key={chosen} id={chosen} /> : null}
       </div>
     </Shell>
@@ -353,22 +354,24 @@ export function PlacesPage() {
   return (
     <Shell title="Locais">
       <div className="grid grid-cols-[260px_1fr] items-start gap-5 xl:grid-cols-[300px_1fr]">
-        <Card className="divide-y divide-line-1 overflow-hidden">
-          {places.length === 0 ? (
-            <Empty icon={<MapPin size={18} />}>Nenhum local ainda.</Empty>
-          ) : (
-            places.map((place) => (
-              <SideItem
-                key={place.id}
-                to={`/locais/${place.id}`}
-                on={place.id === chosen}
-                icon={<MapPin size={17} className="text-accent" />}
-                title={place.name}
-                sub={place.workoutCount === 1 ? '1 treino' : `${place.workoutCount} treinos`}
-              />
-            ))
-          )}
-        </Card>
+        <SidePane>
+          <Card className={`divide-y divide-line-1 ${SIDE_LIST}`}>
+            {places.length === 0 ? (
+              <Empty icon={<MapPin size={18} />}>Nenhum local ainda.</Empty>
+            ) : (
+              places.map((place) => (
+                <SideItem
+                  key={place.id}
+                  to={`/locais/${place.id}`}
+                  on={place.id === chosen}
+                  icon={<MapPin size={17} className="text-accent" />}
+                  title={place.name}
+                  sub={place.workoutCount === 1 ? '1 treino' : `${place.workoutCount} treinos`}
+                />
+              ))
+            )}
+          </Card>
+        </SidePane>
         {chosen ? <PlaceDetail key={chosen} id={chosen} /> : null}
       </div>
     </Shell>

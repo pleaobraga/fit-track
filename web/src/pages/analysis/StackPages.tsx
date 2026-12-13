@@ -27,6 +27,7 @@ import {
   summaryView,
   type StackView,
 } from '../../data/analysis';
+import { SIDE_LIST, SidePane } from '../../ui/SidePane';
 import { Card } from '../../ui/Card';
 import { StackedBars, workTick } from '../../ui/charts';
 import { cn } from '../../ui/cn';
@@ -38,7 +39,11 @@ import { AnalysisLayout } from './AnalysisLayout';
 const COLORS = THEMES.ocean.colors.combinations.map((item) => item.color);
 
 function ChoiceList({ children }: { children: ReactNode }) {
-  return <Card className="divide-y divide-line-1 self-start overflow-hidden">{children}</Card>;
+  return (
+    <SidePane>
+      <Card className={`divide-y divide-line-1 ${SIDE_LIST}`}>{children}</Card>
+    </SidePane>
+  );
 }
 
 function Choice({

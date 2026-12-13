@@ -18,6 +18,7 @@ import { workoutHeart, type WorkoutHeart } from '../data/heart';
 import { workoutDetail, workoutsView, type WorkoutDetail } from '../data/views';
 import { exerciseBandsFor, HeartChart, setBandsFor } from '../ui/HeartChart';
 import { CardTitle, Stat } from '../ui/Stat';
+import { SIDE_LIST, SidePane } from '../ui/SidePane';
 import { Card } from '../ui/Card';
 import { cn } from '../ui/cn';
 import { DiffText } from '../ui/DiffText';
@@ -364,7 +365,7 @@ function Detail({ detail }: { detail: WorkoutDetail }) {
           </span>
         )}
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-4">
+      <div className="mt-4 grid grid-cols-2 gap-4 2xl:grid-cols-4">
         <Stat
           label="Duração"
           icon={<Clock size={19} className="text-accent" />}
@@ -445,8 +446,8 @@ export function WorkoutsPage() {
   return (
     <Shell title="Treinos">
       <div className="flex items-start gap-6">
-        <div className="w-[270px] flex-none xl:w-[320px]">
-          <div className="mb-3 flex gap-2">
+        <SidePane className="w-[270px] flex-none xl:w-[320px]">
+          <div className="flex gap-2">
             {FILTERS.map((option) => (
               <button
                 key={option.value}
@@ -464,7 +465,7 @@ export function WorkoutsPage() {
               </button>
             ))}
           </div>
-          <Card className="overflow-hidden">
+          <Card className={SIDE_LIST}>
             {items.length === 0 && (
               <p className="px-4 py-4 text-[14px] text-text-muted">Nenhum treino aqui.</p>
             )}
@@ -481,7 +482,7 @@ export function WorkoutsPage() {
               </div>
             ))}
           </Card>
-        </div>
+        </SidePane>
         {detail ? (
           <Detail detail={detail} />
         ) : (

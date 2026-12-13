@@ -58,6 +58,7 @@ An Android app for logging weight-training workouts: routines with variations, w
 | `v1.9.0` | The Garmin integration and the "Saúde" tab                                                                                                                                                                     |
 | `v1.9.1` | A workout's file asked from Garmin as any type, since Garmin refuses it when asked as JSON                                                                                                                     |
 | `v1.9.2` | The notices of a tapped Garmin sync: a toast when the watch data were updated, and the red error toast with "Copiar log" when it broke                                                                         |
+| `v1.10.0` | The computer link: the phone reads the QR of fit-track.pleaobraga.com and sends a copy of its data to that browser, which shows it read-only on a big screen |
 
 ## Requirements
 

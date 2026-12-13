@@ -123,6 +123,10 @@ jobs:
       - name: End-to-end
         run: pnpm --filter fit-track-web test:e2e
 
+      - name: Show what the page had when an end-to-end test failed
+        if: failure()
+        run: find web/test-results -name error-context.md -exec cat {} + || true
+
   deploy:
     needs: [static, app, site]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

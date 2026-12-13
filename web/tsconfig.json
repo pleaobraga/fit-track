@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["vite/client"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["../src/*"],
+      "@web/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "src",
+    "test",
+    "e2e",
+    "scripts",
+    ".storybook",
+    "vite.config.ts",
+    "playwright.config.ts"
+  ]
+}

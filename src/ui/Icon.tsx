@@ -48,6 +48,8 @@ import {
   Unlink,
   SlidersHorizontal,
   Smartphone,
+  Monitor,
+  CircleAlert,
   Sofa,
   Timer,
   TrendingUp,
@@ -158,6 +160,9 @@ const icons = {
   // "Incremento da carga": the plus over the minus (mockup 172, G2).
   diff: Diff,
   smartphone: Smartphone,
+  // "Ligar ao computador" (mockup 280).
+  monitor: Monitor,
+  'circle-alert': CircleAlert,
   'file-text': FileText,
   lock: Lock,
   // The watch data (mockups 257–270).

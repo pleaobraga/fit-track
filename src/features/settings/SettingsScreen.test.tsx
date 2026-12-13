@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 
+import { recordSentToComputer } from '@/db/repositories/computer';
 import { getSettings, updateSettings } from '@/db/repositories/settings';
 import { formatErrorLog, listErrors, recordError } from '@/errors/errorLog';
 import { renderWithProviders } from '@/testing/renderWithProviders';
@@ -10,6 +11,14 @@ import SettingsScreen from './SettingsScreen';
 import appConfig from '../../../app.json';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useRouter: () => ({ push: mockPush, back: jest.fn() }),
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
 
 const setStringAsync = jest.mocked(Clipboard.setStringAsync);
 
@@ -339,13 +348,27 @@ describe('SettingsScreen', () => {
     consoleError.mockRestore();
   });
 
-  it('says there is no backup yet', async () => {
+  it('says the data stay here and on the linked computer, with no backup (280 Tela 1)', async () => {
     await renderWithProviders(<SettingsScreen />);
     expect(
       screen.getByText(
-        'Seus dados ficam só neste aparelho. Ainda não há backup: se o celular for perdido ou restaurado, o histórico vai junto.',
+        'Seus dados ficam só aqui e no computador que você ligar. Sem backup: se o celular for perdido, o histórico vai junto.',
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('has the Computador section, with when the data last went (280 Tela 1)', async () => {
+    const { db, unmount } = await renderWithProviders(<SettingsScreen />);
+    expect(screen.getByText('Computador')).toBeOnTheScreen();
+    expect(screen.getByText('Ligar ao computador')).toBeOnTheScreen();
+    expect(screen.getByText('ver os treinos em tela grande')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Ligar ao computador'));
+    expect(mockPush).toHaveBeenCalledWith('/ligar');
+    await unmount();
+
+    recordSentToComputer(db, new Date(2026, 11, 12, 14, 53).getTime());
+    await renderWithProviders(<SettingsScreen />, { db });
+    expect(screen.getByText('dados mandados em 12/12, 14:53')).toBeOnTheScreen();
   });
 
   it('switches the theme live and keeps the choice after reopening', async () => {

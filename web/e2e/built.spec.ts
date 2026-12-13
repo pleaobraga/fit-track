@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { FIXTURE_FILE } from './fixture';
+import { fakeMeetingPoint, FIXTURE_FILE } from './fixture';
 
 /** Every message about the site's security policy: none may show (a blocked script, style or call). */
 function policyBreaks(page: Page): string[] {
@@ -50,6 +50,7 @@ test('the built site installs, shows its version, and opens with no internet', a
   context,
 }) => {
   const breaks = policyBreaks(page);
+  await fakeMeetingPoint(context);
   await page.clock.setFixedTime(new Date(2026, 11, 12, 15));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Ligue o seu celular' })).toBeVisible();

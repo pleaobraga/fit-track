@@ -2,20 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { FIXTURE_FILE } from './fixture';
-
-/** A meeting point that opens rooms and never gets an answer: the QR waits. */
-async function fakeMeetingPoint(page: Page) {
-  await page.route('**/api/room', (route) =>
-    route.fulfill({
-      status: 201,
-      contentType: 'application/json',
-      body: JSON.stringify({ id: 'a'.repeat(32), key: 'b'.repeat(32) }),
-    }),
-  );
-  await page.route('**/api/room/*/offer', (route) => route.fulfill({ status: 204 }));
-  await page.route('**/api/room/*/answer', (route) => route.fulfill({ status: 204 }));
-}
+import { fakeMeetingPoint, FIXTURE_FILE } from './fixture';
 
 /** Keeps the invented copy in this browser, as a link with the phone would. */
 async function keepFixture(page: Page) {

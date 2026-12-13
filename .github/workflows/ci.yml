@@ -112,6 +112,11 @@ jobs:
             sleep 6
           done
           curl -fsS "$site/" | grep -q 'manifest' || { echo "::error::the first page did not open"; exit 1; }
-          version=$(curl -fsS "$site/version.json")
-          echo "Published: $version"
-          echo "$version" | grep -q "${GITHUB_SHA::7}" || { echo "::error::the site is not this commit"; exit 1; }
+          # A new version takes a few seconds to reach every edge: ask again for up to a minute.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            version=$(curl -fsS -H 'Cache-Control: no-cache' "$site/version.json?t=$attempt")
+            echo "Published: $version"
+            if echo "$version" | grep -q "${GITHUB_SHA::7}"; then break; fi
+            [ "$attempt" = 10 ] && { echo "::error::the site is not this commit"; exit 1; }
+            sleep 6
+          done

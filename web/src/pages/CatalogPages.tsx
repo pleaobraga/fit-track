@@ -186,32 +186,30 @@ function ExerciseDetail({ id }: { id: string }) {
         {sessions.length === 0 ? (
           <p className="mt-2 text-[14px] text-text-muted">Ainda não foi feito.</p>
         ) : (
-          <table className="mt-2 w-full text-left text-[14.5px]">
-            <tbody className="divide-y divide-line-1">
-              {sessions.map((session) => {
-                const work = session.sets.filter((set) => set.kind === 'work');
-                return (
-                  <tr key={session.workoutId}>
-                    <td className="py-2.5 pr-4 whitespace-nowrap text-text-secondary">
+          <ul className="mt-2 divide-y divide-line-1 text-[14.5px]">
+            {sessions.map((session) => {
+              const work = session.sets.filter((set) => set.kind === 'work');
+              return (
+                <li key={session.workoutId}>
+                  <Link
+                    to={`/treinos/${session.workoutId}`}
+                    className="-mx-2 flex items-center gap-4 rounded-[8px] px-2 py-2.5 hover:bg-surface-2"
+                  >
+                    <span className="w-24 flex-none whitespace-nowrap text-text-secondary">
                       {shortWeekday(session.date)}, {formatIsoDayMonth(session.date)}
-                    </td>
-                    <td className="max-w-0 py-2.5 pr-4">
-                      <Link
-                        to={`/treinos/${session.workoutId}`}
-                        className="flex min-w-0 items-center gap-2 hover:text-accent"
-                      >
-                        <span className="truncate">{session.titleParts.name}</span>
-                        {session.titleParts.variation && <Tag>{session.titleParts.variation}</Tag>}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 text-right font-condensed text-[16.5px] whitespace-nowrap text-work-set">
+                    </span>
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="truncate">{session.titleParts.name}</span>
+                      {session.titleParts.variation && <Tag>{session.titleParts.variation}</Tag>}
+                    </span>
+                    <span className="flex-none font-condensed text-[16.5px] whitespace-nowrap text-work-set">
                       {work.length > 0 ? setsLine(work) : '—'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </Card>
     </div>

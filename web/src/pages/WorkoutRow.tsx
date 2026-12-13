@@ -47,7 +47,12 @@ export function WorkoutRow({
           <span className="truncate text-[16px] font-semibold">{item.titleParts.name}</span>
           {item.titleParts.variation && !compact && <Tag>{item.titleParts.variation}</Tag>}
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-[14px] text-text-muted">
+        <span
+          className={cn(
+            'flex items-center gap-1.5 text-[14px] text-text-muted',
+            compact ? 'min-w-0' : 'flex-none',
+          )}
+        >
           <Clock size={14} className="flex-none" />
           <span className="whitespace-nowrap">
             {item.timesKnown ? minutesText(item.durationMs) : 'sem horário'}

@@ -267,7 +267,7 @@ export function routineView(
 ): StackView {
   const label = routine.variations[variation];
   return stackView(
-    label ? `${routine.name} · ${label}` : routine.name,
+    label && routine.variations.length > 1 ? `${routine.name} · ${label}` : routine.name,
     listRoutineWorkSets(db, routine.id, variation),
     period,
     'group',

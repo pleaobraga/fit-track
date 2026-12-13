@@ -274,7 +274,8 @@ export function RoutinesPage() {
       key: `${routine.id}:${index}`,
       routine,
       index,
-      label,
+      // A routine with one variation shows only its name.
+      label: routine.variations.length > 1 ? label : '',
     })),
   );
   const chosen = choices.find((choice) => choice.key === id) ?? choices[0];
@@ -293,13 +294,13 @@ export function RoutinesPage() {
                 to={withPeriod(`/analises/fichas/${choice.key}`)}
                 on={choice.key === chosen?.key}
                 icon={<ClipboardList size={17} className="text-accent" />}
-                title={
-                  choice.label ? `${choice.routine.name} · ${choice.label}` : choice.routine.name
-                }
+                title={choice.routine.name}
                 sub={
-                  choice.routine.workoutCount === 1
-                    ? '1 treino'
-                    : `${choice.routine.workoutCount} treinos`
+                  choice.label
+                    ? `variação ${choice.label}`
+                    : choice.routine.workoutCount === 1
+                      ? '1 treino'
+                      : `${choice.routine.workoutCount} treinos`
                 }
               />
             ))

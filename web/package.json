@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
-    "test": "vitest run --project node --project dom",
-    "test:stories": "vitest run --project storybook",
+    "test": "NODE_OPTIONS=--disable-warning=DEP0205 vitest run --project node --project dom",
+    "test:stories": "NODE_OPTIONS=--disable-warning=DEP0205 vitest run --project storybook",
     "test:e2e": "playwright test",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"

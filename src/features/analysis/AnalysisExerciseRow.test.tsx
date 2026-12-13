@@ -253,12 +253,9 @@ describe('AnalysisExerciseRow', () => {
     await render(<AnalysisExerciseRow item={squat} query="" onPress={jest.fn()} />);
     await measure('squat', { row: 300, tag: 200, lines: [120] });
     expect(inMeta('squat').getByText('Quadríceps')).toBeOnTheScreen();
-    // Cut on the meta line, the tag reports a smaller box: that is not its width.
-    await fireEvent(
-      screen.getByTestId('analysis-exercise-tag-squat'),
-      'layout',
-      layoutEvent(0, 90),
-    );
+    // Cut on the meta line, the tag draws a smaller box: that is not its width, so the drawn tag is
+    // never measured (only the hidden copy is), and a layout event does not bubble to the column.
+    expect(screen.getByTestId('analysis-exercise-tag-squat').props.onLayout).toBeUndefined();
     expect(inMeta('squat').getByText('Quadríceps')).toBeOnTheScreen();
   });
 

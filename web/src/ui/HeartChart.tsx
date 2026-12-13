@@ -76,6 +76,10 @@ export function HeartChart({
   const at = pointer === null ? null : from + (pointer / W) * (to - from);
   const beats = at === null ? null : nearest(samples, at);
   const pct = (value: number) => `${(value / W) * 100}%`;
+  // A band may start before the watch's recording (or end after it): only the part inside is drawn.
+  const shown = bands
+    .filter((band) => band.end > from && band.start < to)
+    .map((band) => ({ ...band, start: Math.max(band.start, from), end: Math.min(band.end, to) }));
 
   return (
     <div className="flex gap-3">
@@ -92,7 +96,7 @@ export function HeartChart({
       <div className="relative min-w-0 flex-1">
         <div
           ref={box}
-          className="relative"
+          className="relative overflow-hidden"
           style={{ height }}
           onMouseMove={(event) => {
             const rect = box.current?.getBoundingClientRect();
@@ -100,7 +104,7 @@ export function HeartChart({
           }}
           onMouseLeave={() => setPointer(null)}
         >
-          {bands.map((band) => (
+          {shown.map((band) => (
             <button
               key={band.key}
               type="button"
@@ -185,7 +189,7 @@ export function HeartChart({
               </span>
             ) : null,
           )}
-          {bands.map((band) =>
+          {shown.map((band) =>
             band.label || band.peak ? (
               <span
                 key={band.key}

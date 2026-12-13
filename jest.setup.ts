@@ -58,3 +58,17 @@ jest.mock('expo-secure-store', () => {
     }),
   };
 });
+
+// A list (FlatList, SectionList) puts off rendering more rows by 50 ms. Under Jest that timer fires
+// between a test's awaits, outside act(), and React warns. Here the list renders them at once,
+// inside the act() of the render or event that asked for them.
+{
+  const VirtualizedList = jest.requireActual<{
+    default: { prototype: { _scheduleCellsToRenderUpdate: () => void } };
+  }>('@react-native/virtualized-lists/Lists/VirtualizedList').default;
+  VirtualizedList.prototype._scheduleCellsToRenderUpdate = function update(this: {
+    _updateCellsToRender: () => void;
+  }) {
+    this._updateCellsToRender();
+  };
+}

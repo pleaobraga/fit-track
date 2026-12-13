@@ -9,9 +9,9 @@ import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
-import { appVersion, currentCommit } from './scripts/appVersion';
-import { previewHeaders } from './scripts/headers';
-import { pwaOptions } from './src/pwa';
+import { appVersion, currentCommit } from './scripts/appVersion.ts';
+import { previewHeaders } from './scripts/headers.ts';
+import { pwaOptions } from './src/pwa.ts';
 
 /**
  * `__APP_VERSION__` and `/version.json`: the version made at every build (scripts/appVersion.ts),
@@ -41,6 +41,22 @@ function siteVersion(): Plugin {
  */
 export default defineConfig({
   plugins: [react(), tailwindcss(), siteVersion(), VitePWA(pwaOptions)],
+  // React and the other libraries go in chunks of their own, so no file passes 500 kB.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react',
+              test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/,
+            },
+            { name: 'vendor', test: /node_modules[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   // The local preview sends the site's own headers (public/_headers), so the end-to-end tests run
   // under its real policy.
   preview: {

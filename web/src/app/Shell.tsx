@@ -1,7 +1,13 @@
 import {
+  CalendarDays,
+  ChartColumnBig,
   Check,
   ChevronDown,
+  ClipboardList,
   Dumbbell,
+  HeartPulse,
+  ListChecks,
+  MapPin,
   Ellipsis,
   House,
   Pencil,
@@ -10,7 +16,9 @@ import {
   Smartphone,
   Trash2,
 } from 'lucide-react';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { hasAnyGarminData } from '@/db/repositories/garminQueries';
 import { NavLink } from 'react-router';
 
 import { AppIcon } from '../ui/AppIcon';
@@ -152,6 +160,7 @@ export function Shell({
   children: ReactNode;
 }) {
   const data = useData();
+  const watch = useMemo(() => (data.db ? hasAnyGarminData(data.db) : false), [data.db]);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -181,7 +190,7 @@ export function Shell({
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-[232px] flex-none flex-col border-r border-line-1 px-5 py-6">
+      <aside className="flex w-[200px] flex-none xl:w-[232px] flex-col border-r border-line-1 px-5 py-6">
         <div className="mb-7 flex items-center gap-3 px-1">
           <AppIcon size={44} />
           <span className="font-condensed text-[26px]">Fit-Track</span>
@@ -189,10 +198,19 @@ export function Shell({
         <nav className="flex flex-col gap-2">
           <NavItem to="/" icon={<House size={20} />} label="Início" />
           <NavItem to="/treinos" icon={<Dumbbell size={20} />} label="Treinos" />
+          <NavItem to="/analises" icon={<ChartColumnBig size={20} />} label="Análises" />
+          <NavItem to="/calendario" icon={<CalendarDays size={20} />} label="Calendário" />
+          {watch && <NavItem to="/saude" icon={<HeartPulse size={20} />} label="Saúde" />}
+          <span className="mt-3 mb-1 px-3 text-[11.5px] font-semibold tracking-[0.14em] text-text-faint uppercase">
+            Cadastros
+          </span>
+          <NavItem to="/fichas" icon={<ClipboardList size={20} />} label="Fichas" />
+          <NavItem to="/exercicios" icon={<ListChecks size={20} />} label="Exercícios" />
+          <NavItem to="/locais" icon={<MapPin size={20} />} label="Locais" />
         </nav>
       </aside>
       <main className="relative flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1180px] px-10 py-8">
+        <div className="mx-auto max-w-[1180px] px-6 py-8 xl:px-10">
           <div className="mb-6 flex items-center justify-between gap-6">
             <h1 className="font-condensed text-[44px] leading-none">{title}</h1>
             <DataCluster

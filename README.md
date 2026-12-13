@@ -21,7 +21,7 @@ An Android app for logging weight-training workouts: routines with variations, w
   - CSV export through the share panel.
 - **Saving back into the routine**: today's sets or loads saved into the routine (or into the routine at one place) when they differ.
 - **Garmin** (optional): a read-only link with a Garmin Connect account through a personal API key. With a key stored, a "Saúde" tab shows recovery (Body Battery, HRV, resting heart rate), the sleep of the last nights with its stages, the last workout and the calories of the day and the week. Each workout gets the calories, heart rate, time in each zone and the heart rate of each exercise, crossed with the sets by their order. Without a key, none of this shows and no request is made.
-- **On a computer** ("Configurações › Ligar ao computador"): the phone reads the QR code of [fit-track.pleaobraga.com](https://fit-track.pleaobraga.com) and sends a copy of its data straight to that browser, which shows the week, the workouts and every set on a big screen, read-only. Several phones can be kept apart on one computer. The QR can also be read by the phone's own camera, which opens the app.
+- **On a computer** ("Configurações › Ligar ao computador"): the phone reads the QR code of [fit-track.pleaobraga.com](https://fit-track.pleaobraga.com) and sends a copy of its data straight to that browser, which shows it on a big screen, read-only: the week, every workout with its sets and the watch's heart rate (each exercise and set, the zones), the analyses by day, week, month, year or all time (summary, exercises, muscle groups, routines and the simulator), the calendar, the routines, the exercises with their machine settings, the places and, with watch data, Saúde. Several phones can be kept apart on one computer. The QR can also be read by the phone's own camera, which opens the app.
 - **Themes**: "Oceano" (default) and "Clássico", switched live in "Configurações".
 - **Errors**: an error shows a red toast with "Copiar log", and "Configurações › Registro de erros" keeps the last ones, ready to copy.
 
@@ -88,11 +88,11 @@ The pre-commit hook (husky) runs all four, and a commit goes through only when t
 
 ### The site in `web/`
 
-A read-only site that shows a phone's data on a computer: the phone sends a copy of its database straight to the browser over WebRTC after reading a QR code, and the browser keeps it in IndexedDB. It reads the copy with the app's own code (`src/domain/`, `src/db/`) through sql.js. A small Cloudflare Worker (`web/worker/`, `wrangler.jsonc`) only passes the WebRTC handshake between the two; no workout data goes through it. The site installs as an app on the computer and opens with no internet, showing the copies it keeps; its version (build time and commit) is in the "•••" menu and in `/version.json`.
+A read-only site that shows a phone's data on a computer: the phone sends a copy of its database straight to the browser over WebRTC after reading a QR code, and the browser keeps it in IndexedDB. It reads the copy with the app's own code (`src/domain/`, `src/db/`) through sql.js. It is made for windows at least 1024 px wide (a 13-inch laptop); a narrower window shows only a note to use the app. A small Cloudflare Worker (`web/worker/`, `wrangler.jsonc`) only passes the WebRTC handshake between the two; no workout data goes through it. The site installs as an app on the computer and opens with no internet, showing the copies it keeps; its version (build time and commit) is in the "•••" menu and in `/version.json`.
 
 It is published at `https://fit-track.pleaobraga.com` by CI only: a push to `main` that passes every check runs `wrangler deploy` (GitHub Actions, environment `production`, secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`), then checks the health route and that `/version.json` is that commit. Never deploy by hand.
 
-![The site's first page after a phone sent its data, with invented data](docs/readme/site.png)
+![The site's analyses of an exercise, with invented data](docs/readme/site.png)
 
 ```bash
 pnpm --filter fit-track-web dev            # the site, on Vite

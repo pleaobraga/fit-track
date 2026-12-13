@@ -1,5 +1,5 @@
-import { Check, Flame, Heart } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { Check, Clock, Flame, Gauge, Heart, HeartPulse, TrendingUp, Weight } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 
 import type { HistoryFilter, HistoryItem } from '@/db/repositories/workoutQueries';
@@ -14,7 +14,10 @@ import type { WorkoutExercise, WorkoutSet } from '@/domain/workouts/types';
 import { useData } from '../app/DataProvider';
 import { Shell } from '../app/Shell';
 import { minutesText } from '../app/format';
+import { workoutHeart, type WorkoutHeart } from '../data/heart';
 import { workoutDetail, workoutsView, type WorkoutDetail } from '../data/views';
+import { exerciseBandsFor, HeartChart, setBandsFor } from '../ui/HeartChart';
+import { CardTitle, Stat } from '../ui/Stat';
 import { Card } from '../ui/Card';
 import { cn } from '../ui/cn';
 import { DiffText } from '../ui/DiffText';
@@ -139,20 +142,199 @@ function SetsTable({ detail }: { detail: WorkoutDetail }) {
   );
 }
 
-function Stat({ label, children, foot }: { label: string; children: ReactNode; foot: ReactNode }) {
+const ZONE_VARS = [
+  'var(--c-zone1)',
+  'var(--c-zone2)',
+  'var(--c-zone3)',
+  'var(--c-zone4)',
+  'var(--c-zone5)',
+];
+const WHOLE = 'whole';
+
+function Zones({ minutes }: { minutes: number[] }) {
+  const total = minutes.reduce((sum, value) => sum + value, 0) || 1;
   return (
-    <Card className="min-w-0 flex-1 px-5 py-4">
-      <div className="text-[14px] text-text-muted">{label}</div>
-      <div className="mt-1 flex items-baseline gap-2 font-condensed text-[32px] leading-10">
-        {children}
+    <div>
+      <div className="flex h-3 overflow-hidden rounded-full bg-surface-0">
+        {minutes.map((value, index) =>
+          value > 0 ? (
+            <span
+              key={index}
+              style={{ width: `${(value / total) * 100}%`, background: ZONE_VARS[index] }}
+            />
+          ) : null,
+        )}
       </div>
-      <div className="mt-1 text-[14px] text-text-muted">{foot}</div>
+      <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-text-secondary">
+        {minutes.map((value, index) => (
+          <li key={index} className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full" style={{ background: ZONE_VARS[index] }} />Z
+            {index + 1} <span className="font-semibold text-text">{value} min</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function HeartSection({ heart }: { heart: WorkoutHeart }) {
+  const [chosen, setChosen] = useState(WHOLE);
+  const exercise = heart.exercises.find((item) => item.exerciseId === chosen) ?? null;
+  const first = exercise?.bands[0];
+  const last = exercise?.bands.at(-1);
+  return (
+    <Card className="mt-4 px-5 py-4">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <CardTitle icon={<HeartPulse size={18} className="text-danger" />}>
+          Batimento no treino
+        </CardTitle>
+        {heart.average !== null && (
+          <span className="flex items-center gap-1.5 text-[14px] text-text-muted">
+            <Heart size={15} className="text-danger" />
+            <span className="font-condensed text-[20px] text-text">{heart.average}</span> média
+          </span>
+        )}
+        {heart.max !== null && (
+          <span className="flex items-center gap-1.5 text-[14px] text-text-muted">
+            <TrendingUp size={15} className="text-danger" />
+            <span className="font-condensed text-[20px] text-text">{heart.max}</span> máximo
+          </span>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {[
+          { key: WHOLE, label: 'Treino inteiro' },
+          ...heart.exercises.map((item) => ({ key: item.exerciseId, label: item.name })),
+        ].map((choice) => (
+          <button
+            key={choice.key}
+            type="button"
+            aria-pressed={chosen === choice.key}
+            onClick={() => setChosen(choice.key)}
+            className={cn(
+              'h-9 max-w-60 truncate rounded-full border px-3.5 text-[13.5px] font-medium',
+              chosen === choice.key
+                ? 'border-accent bg-accent-surface text-text'
+                : 'border-line-2 text-text-secondary hover:bg-surface-2',
+            )}
+          >
+            {choice.label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4">
+        <HeartChart
+          label="Batimento ao longo do treino"
+          samples={heart.samples}
+          from={heart.from}
+          to={heart.to}
+          height={exercise ? 150 : 280}
+          zones={heart.zones}
+          bands={exerciseBandsFor(heart.blocks, exercise?.exerciseId ?? null, () => '').map(
+            (band) => ({ ...band, label: undefined }),
+          )}
+          onBand={(key) => setChosen(key.split(':')[0] ?? WHOLE)}
+        />
+      </div>
+      {exercise && first && last && (
+        <div className="mt-5 border-t border-line-1 pt-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <span className="text-[15px] font-semibold">{exercise.name}</span>
+            {exercise.average !== null && (
+              <span className="flex items-center gap-1.5 text-[13.5px] text-text-muted">
+                <Heart size={14} className="text-danger" />{' '}
+                <span className="font-semibold text-text">{exercise.average}</span> média nas séries
+              </span>
+            )}
+            {exercise.peak !== null && (
+              <span className="flex items-center gap-1.5 text-[13.5px] text-text-muted">
+                <TrendingUp size={14} className="text-danger" />{' '}
+                <span className="font-semibold text-text">{exercise.peak}</span> pico
+              </span>
+            )}
+          </div>
+          <div className="mt-4">
+            <HeartChart
+              label={`Batimento em ${exercise.name}`}
+              samples={heart.samples}
+              from={first.start - 15_000}
+              to={last.end + 90_000}
+              height={220}
+              zones={heart.zones}
+              bands={setBandsFor(
+                exercise.bands,
+                (band) =>
+                  exercise.peaks[
+                    exercise.bands.filter((item) => item.kind === 'work').indexOf(band)
+                  ] ?? null,
+              )}
+            />
+          </div>
+        </div>
+      )}
+      {heart.zoneMinutes && (
+        <div className="mt-5 border-t border-line-1 pt-4">
+          <div className="mb-2.5 flex items-center gap-2 text-[14px] font-semibold">
+            <Gauge size={16} className="text-accent" /> Tempo em cada zona
+          </div>
+          <Zones minutes={heart.zoneMinutes} />
+        </div>
+      )}
+      <table className="mt-5 w-full border-t border-line-1 text-left text-[14px]">
+        <thead className="text-[12.5px] text-text-muted">
+          <tr>
+            <th className="pt-3 pb-2 font-medium">Exercício</th>
+            <th className="pt-3 pb-2 text-right font-medium">Em série</th>
+            <th className="pt-3 pb-2 text-right font-medium">Média</th>
+            <th className="pt-3 pb-2 text-right font-medium">Pico</th>
+            <th className="pt-3 pb-2 pl-6 font-medium">Pico de cada série de trabalho</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line-1">
+          {heart.exercises.map((item) => (
+            <tr
+              key={item.exerciseId}
+              onClick={() => setChosen(item.exerciseId)}
+              className={cn(
+                'cursor-pointer hover:bg-surface-2',
+                chosen === item.exerciseId && 'bg-surface-2',
+              )}
+            >
+              <td className="py-2 pr-3">{item.name}</td>
+              <td className="py-2 text-right whitespace-nowrap text-text-secondary">
+                {formatSetTime(item.seconds)}
+              </td>
+              <td className="py-2 text-right font-condensed text-[17px]">{item.average ?? '—'}</td>
+              <td className="py-2 text-right font-condensed text-[17px] text-danger">
+                {item.peak ?? '—'}
+              </td>
+              <td className="py-2 pl-6">
+                <span className="flex flex-wrap gap-1">
+                  {item.peaks.map((peak, index) => (
+                    <span
+                      key={index}
+                      className="inline-flex h-7 items-center rounded-[7px] bg-work-set-tile px-1.5 font-condensed text-[15px] text-work-set"
+                    >
+                      T{index + 1} · {peak ?? '—'}
+                    </span>
+                  ))}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Card>
   );
 }
 
 function Detail({ detail }: { detail: WorkoutDetail }) {
+  const { db } = useData();
   const { workout, activity } = detail;
+  const heart = useMemo(
+    () => (db && activity ? workoutHeart(db, workout, activity) : null),
+    [db, workout, activity],
+  );
   const parts = workoutTitleParts(workout);
   const note = durationNote(workout);
   const comparison = compareWork(detail.work, detail.previousWork, workout, detail.firstWhere);
@@ -162,7 +344,9 @@ function Detail({ detail }: { detail: WorkoutDetail }) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="font-condensed text-[36px] leading-tight">{parts.name}</h2>
+            <h2 className="font-condensed text-[32px] leading-tight xl:text-[36px]">
+              {parts.name}
+            </h2>
             {parts.variation && <Tag>{parts.variation}</Tag>}
           </div>
           <p className="text-[15px] text-text-muted">
@@ -171,18 +355,19 @@ function Detail({ detail }: { detail: WorkoutDetail }) {
           </p>
         </div>
         {workout.status === 'completed' ? (
-          <span className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-up-surface px-2.5 text-[14px] font-semibold text-up">
+          <span className="inline-flex h-8 flex-none items-center gap-1.5 rounded-[8px] bg-up-surface px-2.5 text-[14px] font-semibold text-up">
             <Check size={15} /> Feito
           </span>
         ) : (
-          <span className="inline-flex h-8 items-center rounded-[8px] bg-caution-tile px-2.5 text-[14px] font-semibold text-caution">
+          <span className="inline-flex h-8 flex-none items-center rounded-[8px] bg-caution-tile px-2.5 text-[14px] font-semibold whitespace-nowrap text-caution">
             Não concluído
           </span>
         )}
       </div>
-      <div className="mt-4 flex gap-4">
+      <div className="mt-4 grid grid-cols-2 gap-4">
         <Stat
           label="Duração"
+          icon={<Clock size={19} className="text-accent" />}
           foot={
             <>
               {note.lead && (
@@ -198,6 +383,7 @@ function Detail({ detail }: { detail: WorkoutDetail }) {
         </Stat>
         <Stat
           label="Trabalho total"
+          icon={<Weight size={19} className="text-accent" />}
           foot={
             comparison.lead && detail.previous ? (
               <>
@@ -219,28 +405,28 @@ function Detail({ detail }: { detail: WorkoutDetail }) {
         >
           {formatWork(detail.work)}
         </Stat>
-        {activity && (activity.calories !== null || activity.averageHr !== null) && (
+        {activity?.calories != null && (
           <Stat
-            label="Do relógio"
-            foot={activity.maxHr !== null ? `máximo de ${activity.maxHr} bpm` : ''}
+            label="Calorias"
+            icon={<Flame size={19} className="text-work-set" />}
+            foot="do relógio"
           >
-            {activity.calories !== null && (
-              <span className="flex items-baseline gap-1">
-                <Flame size={18} className="self-center text-work-set" />
-                {activity.calories}
-                <span className="font-sans text-[14px] text-text-muted">kcal</span>
-              </span>
-            )}
-            {activity.averageHr !== null && (
-              <span className="ml-3 flex items-baseline gap-1">
-                <Heart size={18} className="self-center text-danger" />
-                {activity.averageHr}
-                <span className="font-sans text-[14px] text-text-muted">bpm</span>
-              </span>
-            )}
+            {activity.calories}
+            <span className="font-sans text-[14px] text-text-muted">kcal</span>
+          </Stat>
+        )}
+        {activity?.averageHr != null && (
+          <Stat
+            label="Batimento médio"
+            icon={<Heart size={19} className="text-danger" />}
+            foot={activity.maxHr !== null ? `máximo de ${activity.maxHr} bpm` : 'do relógio'}
+          >
+            {activity.averageHr}
+            <span className="font-sans text-[14px] text-text-muted">bpm</span>
           </Stat>
         )}
       </div>
+      {heart && <HeartSection key={workout.id} heart={heart} />}
       <div className="mt-4">
         <SetsTable detail={detail} />
       </div>
@@ -259,7 +445,7 @@ export function WorkoutsPage() {
   return (
     <Shell title="Treinos">
       <div className="flex items-start gap-6">
-        <div className="w-[320px] flex-none">
+        <div className="w-[270px] flex-none xl:w-[320px]">
           <div className="mb-3 flex gap-2">
             {FILTERS.map((option) => (
               <button

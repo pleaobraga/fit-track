@@ -43,15 +43,25 @@ export function WorkoutRow({
     >
       <DayBox date={item.date} />
       <span className={cn('flex min-w-0 flex-1', compact ? 'flex-col' : 'items-center gap-4')}>
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-[16px] font-semibold">{item.titleParts.name}</span>
-          {item.titleParts.variation && <Tag>{item.titleParts.variation}</Tag>}
+          {item.titleParts.variation && !compact && <Tag>{item.titleParts.variation}</Tag>}
         </span>
-        <span className="flex items-center gap-1.5 text-[14px] text-text-muted">
-          <Clock size={14} />
-          {item.timesKnown ? minutesText(item.durationMs) : 'sem horário'}
+        <span
+          className={cn(
+            'flex items-center gap-1.5 text-[14px] text-text-muted',
+            compact ? 'min-w-0' : 'flex-none',
+          )}
+        >
+          <Clock size={14} className="flex-none" />
+          <span className="whitespace-nowrap">
+            {item.timesKnown ? minutesText(item.durationMs) : 'sem horário'}
+          </span>
+          {item.titleParts.variation && compact && (
+            <Tag className="ml-1 min-w-0 flex-initial">{item.titleParts.variation}</Tag>
+          )}
           {item.status === 'incomplete' && !compact && (
-            <span className="ml-2 text-caution">não concluído</span>
+            <span className="ml-2 whitespace-nowrap text-caution">não concluído</span>
           )}
         </span>
       </span>

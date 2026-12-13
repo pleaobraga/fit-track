@@ -15,13 +15,12 @@ const STEPS = [
   ['Pronto', 'Os seus dados chegam em poucos segundos.'],
 ] as const;
 
-/** Top bar of the pages without data: the icon, the name, "no computador". */
+/** Top bar of the pages without data: the icon and the name. */
 export function TopBar() {
   return (
     <header className="flex h-16 flex-none items-center gap-3 border-b border-line-1 px-8">
-      <AppIcon size={28} />
-      <span className="font-condensed text-[22px]">fit-track</span>
-      <span className="text-[13px] text-text-faint">no computador</span>
+      <AppIcon size={36} />
+      <span className="font-condensed text-[24px]">Fit-Track</span>
     </header>
   );
 }

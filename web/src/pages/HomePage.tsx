@@ -1,4 +1,12 @@
-import { CalendarDays } from 'lucide-react';
+import {
+  CalendarClock,
+  ChartColumnBig,
+  Coffee,
+  Dumbbell,
+  History,
+  PersonStanding,
+  Weight,
+} from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -15,6 +23,8 @@ import { Shell } from '../app/Shell';
 import { minutesText } from '../app/format';
 import { homeView, type HomeView } from '../data/views';
 import { Card } from '../ui/Card';
+import { workTick } from '../ui/charts';
+import { CardTitle } from '../ui/Stat';
 import { cn } from '../ui/cn';
 import { DiffText } from '../ui/DiffText';
 import { Tag } from '../ui/Tag';
@@ -22,11 +32,13 @@ import { WorkoutRow } from './WorkoutRow';
 
 function Fact({
   label,
+  icon,
   children,
   foot,
   tone,
 }: {
   label: ReactNode;
+  icon: ReactNode;
   children: ReactNode;
   foot: ReactNode;
   tone?: 'accent';
@@ -42,8 +54,11 @@ function Fact({
       >
         {label}
       </span>
-      <span className="mt-1.5 flex min-w-0 items-center gap-2 font-condensed text-[32px] leading-10">
-        {children}
+      <span className="mt-1.5 flex min-w-0 items-center gap-2.5 font-condensed text-[30px] leading-10">
+        <span className="flex size-9 flex-none items-center justify-center rounded-[10px] bg-surface-0">
+          {icon}
+        </span>
+        <span className="flex min-w-0 items-center gap-2">{children}</span>
       </span>
       <span className="mt-1 truncate text-[13px] text-text-muted">{foot}</span>
     </Card>
@@ -63,21 +78,21 @@ function WeekChart({ weeks }: { weeks: HomeView['weeks'] }) {
   const at = (value: number) => `${(value / top) * 100}%`;
   return (
     <Card className="flex flex-col px-5 py-4">
-      <div className="text-[16px] font-semibold">
-        Trabalho por semana{' '}
-        <span className="ml-2 text-[13px] font-normal text-text-muted">
-          últimas {weeks.length} semanas, em toneladas
-        </span>
-      </div>
+      <CardTitle
+        icon={<ChartColumnBig size={18} className="text-accent" />}
+        note={`últimas ${weeks.length} semanas`}
+      >
+        Trabalho por semana
+      </CardTitle>
       <div className="mt-6 flex min-h-[200px] flex-1 gap-3">
-        <div className="relative w-8 flex-none text-right text-[11px] text-text-faint">
+        <div className="relative w-14 flex-none text-right text-[11px] text-text-faint">
           {ticks.map((tick) => (
             <span
               key={tick}
               className="absolute right-0 translate-y-1/2"
               style={{ bottom: at(tick) }}
             >
-              {Math.round(tick / 1_000_000)}t
+              {workTick(tick)}
             </span>
           ))}
         </div>
@@ -131,15 +146,14 @@ function Groups({ view }: { view: HomeView }) {
   const groups = view.week.volume.groups;
   return (
     <Card className="px-5 py-4">
-      <div className="text-[16px] font-semibold">
-        Por grupo muscular{' '}
-        <span className="ml-1 text-[13px] font-normal text-text-muted">esta semana</span>
-      </div>
+      <CardTitle icon={<PersonStanding size={18} className="text-accent" />} note="esta semana">
+        Por grupo muscular
+      </CardTitle>
       {groups.length === 0 ? (
         <p className="mt-4 text-[14px] text-text-muted">Nenhuma série de trabalho nesta semana.</p>
       ) : (
         <ul className="mt-3 space-y-3">
-          {groups.map((group) => (
+          {groups.slice(0, 6).map((group) => (
             <li key={group.groupId}>
               <div className="flex justify-between text-[15px]">
                 <span>{group.name}</span>
@@ -157,6 +171,16 @@ function Groups({ view }: { view: HomeView }) {
               </div>
             </li>
           ))}
+          {groups.length > 6 && (
+            <li>
+              <Link
+                to="/analises/grupos?p=week"
+                className="flex items-center gap-1.5 text-[14.5px] font-semibold text-accent"
+              >
+                <PersonStanding size={16} /> Ver os {groups.length} grupos
+              </Link>
+            </li>
+          )}
         </ul>
       )}
     </Card>
@@ -173,9 +197,10 @@ export function HomePage() {
   const last = view.last;
   return (
     <Shell title="Início">
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Fact
           label="Trabalho da semana"
+          icon={<Weight size={19} className="text-accent" />}
           foot={
             volume.diff && volume.diff.direction !== 'same' ? (
               <>
@@ -190,12 +215,14 @@ export function HomePage() {
         </Fact>
         <Fact
           label="Treinos na semana"
+          icon={<Dumbbell size={19} className="text-accent" />}
           foot={`${volume.setCount === 1 ? '1 série' : `${volume.setCount} séries`} de trabalho · ${weekRange(view.week.monday)}`}
         >
           {volume.workoutCount}
         </Fact>
         <Fact
           label="Último treino"
+          icon={<History size={19} className="text-accent" />}
           foot={
             last
               ? `${shortWeekday(last.date)}, ${formatIsoDayMonth(last.date)} · ${last.timesKnown ? `${minutesText(last.durationMs)} · ` : ''}${formatWork(last.work)}`
@@ -213,11 +240,14 @@ export function HomePage() {
         </Fact>
         <Fact
           tone="accent"
-          label={
-            <>
-              <CalendarDays size={14} /> Programada para hoje
-            </>
+          icon={
+            view.planned ? (
+              <CalendarClock size={19} className="text-accent" />
+            ) : (
+              <Coffee size={19} className="text-accent" />
+            )
           }
+          label="Programada para hoje"
           foot={
             view.planned
               ? `${view.planned.exerciseCount === 1 ? '1 exercício' : `${view.planned.exerciseCount} exercícios`} · ${formatEstimate(view.planned.estimatedSeconds)}`

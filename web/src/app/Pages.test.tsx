@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { openCopy } from '../data/openCopy';
 import { Store } from '../data/store';
@@ -53,6 +53,12 @@ function show(path = '/') {
 
 const openMenu = (name: RegExp | string) =>
   fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' });
+
+// The pages are loaded in chunks of their own (React.lazy). Load them once before the tests, so a
+// test waits for its page and not for the import of every page on a slow machine.
+beforeAll(async () => {
+  await Promise.all([import('./DataPages'), import('../pages/FirstPage')]);
+}, 30_000);
 
 describe('the site', () => {
   it('shows the first page while no phone is kept', async () => {
